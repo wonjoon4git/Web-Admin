@@ -1,0 +1,111 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import { inquiriesTable } from "@workspace/db/schema";
+import { eq, ilike, or, and, sql } from "drizzle-orm";
+
+const router = Router();
+
+router.get("/", async (req, res) => {
+  try {
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 20;
+    const offset = (page - 1) * limit;
+    const search = req.query.search as string | undefined;
+    const status = req.query.status as string | undefined;
+    const type = req.query.type as string | undefined;
+
+    const conditions: any[] = [];
+
+    if (status && ["OPEN", "RESOLVED"].includes(status)) {
+      conditions.push(eq(inquiriesTable.status, status));
+    }
+
+    if (type && ["INQUIRY", "REPORT"].includes(type)) {
+      conditions.push(eq(inquiriesTable.type, type));
+    }
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(inquiriesTable.title, `%${search}%`),
+          ilike(inquiriesTable.content, `%${search}%`),
+          ilike(inquiriesTable.reporterName, `%${search}%`)
+        )
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [inquiries, countResult] = await Promise.all([
+      db.select().from(inquiriesTable).where(whereClause).orderBy(sql`${inquiriesTable.createdAt} desc`).limit(limit).offset(offset),
+      db.select({ count: sql<number>`count(*)` }).from(inquiriesTable).where(whereClause),
+    ]);
+
+    const total = Number(countResult[0]?.count || 0);
+    res.json({
+      inquiries: inquiries.map(fmt),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/:inquiryId", async (req, res) => {
+  try {
+    const inquiryId = Number(req.params.inquiryId);
+    const [inquiry] = await db.select().from(inquiriesTable).where(eq(inquiriesTable.id, inquiryId));
+    if (!inquiry) return res.status(404).json({ error: "Inquiry not found" });
+    res.json(fmt(inquiry));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/:inquiryId/resolve", async (req, res) => {
+  try {
+    const inquiryId = Number(req.params.inquiryId);
+    const { adminMemo } = req.body;
+    const [inquiry] = await db.update(inquiriesTable).set({
+      status: "RESOLVED",
+      ...(adminMemo !== undefined && { adminMemo }),
+      updatedAt: new Date(),
+    }).where(eq(inquiriesTable.id, inquiryId)).returning();
+    if (!inquiry) return res.status(404).json({ error: "Inquiry not found" });
+    res.json(fmt(inquiry));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/:inquiryId/memo", async (req, res) => {
+  try {
+    const inquiryId = Number(req.params.inquiryId);
+    const { adminMemo } = req.body;
+    const [inquiry] = await db.update(inquiriesTable).set({
+      adminMemo,
+      updatedAt: new Date(),
+    }).where(eq(inquiriesTable.id, inquiryId)).returning();
+    if (!inquiry) return res.status(404).json({ error: "Inquiry not found" });
+    res.json(fmt(inquiry));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+function fmt(i: any) {
+  return {
+    ...i,
+    createdAt: i.createdAt instanceof Date ? i.createdAt.toISOString() : i.createdAt,
+    updatedAt: i.updatedAt instanceof Date ? i.updatedAt.toISOString() : i.updatedAt,
+  };
+}
+
+export default router;

@@ -1,22 +1,34 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: 수선집 Admin API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: shops
+    description: Shop management
+  - name: experts
+    description: Expert management
+  - name: memberships
+    description: Membership approval
+  - name: service-templates
+    description: Service template management
+  - name: reservations
+    description: Reservation monitoring
+  - name: inquiries
+    description: Inquiry and report management
+  - name: dashboard
+    description: Dashboard statistics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +36,632 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /shops:
+    get:
+      operationId: listShops
+      tags: [shops]
+      summary: List shops
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: isPublic
+          in: query
+          schema:
+            type: boolean
+        - name: region
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of shops
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopListResponse"
+    post:
+      operationId: createShop
+      tags: [shops]
+      summary: Create a new shop
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShopRequest"
+      responses:
+        "201":
+          description: Shop created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shop"
+
+  /shops/{shopId}:
+    get:
+      operationId: getShop
+      tags: [shops]
+      summary: Get shop by ID
+      parameters:
+        - name: shopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Shop detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shop"
+        "404":
+          description: Shop not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateShop
+      tags: [shops]
+      summary: Update a shop
+      parameters:
+        - name: shopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShopRequest"
+      responses:
+        "200":
+          description: Shop updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shop"
+    delete:
+      operationId: deleteShop
+      tags: [shops]
+      summary: Delete a shop
+      parameters:
+        - name: shopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Shop deleted
+
+  /shops/{shopId}/toggle-public:
+    patch:
+      operationId: toggleShopPublic
+      tags: [shops]
+      summary: Toggle shop public status
+      parameters:
+        - name: shopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Shop visibility updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shop"
+
+  /experts:
+    get:
+      operationId: listExperts
+      tags: [experts]
+      summary: List experts
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED]
+      responses:
+        "200":
+          description: List of experts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertListResponse"
+
+  /experts/{expertId}:
+    get:
+      operationId: getExpert
+      tags: [experts]
+      summary: Get expert by ID
+      parameters:
+        - name: expertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expert detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expert"
+        "404":
+          description: Expert not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /experts/{expertId}/approve:
+    patch:
+      operationId: approveExpert
+      tags: [experts]
+      summary: Approve an expert
+      parameters:
+        - name: expertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expert approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expert"
+
+  /experts/{expertId}/reject:
+    patch:
+      operationId: rejectExpert
+      tags: [experts]
+      summary: Reject an expert
+      parameters:
+        - name: expertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                adminMemo:
+                  type: string
+      responses:
+        "200":
+          description: Expert rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expert"
+
+  /experts/{expertId}/memo:
+    patch:
+      operationId: updateExpertMemo
+      tags: [experts]
+      summary: Update expert admin memo
+      parameters:
+        - name: expertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [adminMemo]
+              properties:
+                adminMemo:
+                  type: string
+      responses:
+        "200":
+          description: Memo updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expert"
+
+  /memberships:
+    get:
+      operationId: listMemberships
+      tags: [memberships]
+      summary: List membership requests
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of memberships
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipListResponse"
+
+  /memberships/{membershipId}/approve:
+    patch:
+      operationId: approveMembership
+      tags: [memberships]
+      summary: Approve a membership request
+      parameters:
+        - name: membershipId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Membership approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+
+  /memberships/{membershipId}/reject:
+    patch:
+      operationId: rejectMembership
+      tags: [memberships]
+      summary: Reject a membership request
+      parameters:
+        - name: membershipId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Membership rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+
+  /service-templates:
+    get:
+      operationId: listServiceTemplates
+      tags: [service-templates]
+      summary: List service templates
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: isActive
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of service templates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTemplateListResponse"
+    post:
+      operationId: createServiceTemplate
+      tags: [service-templates]
+      summary: Create a service template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceTemplateRequest"
+      responses:
+        "201":
+          description: Template created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTemplate"
+
+  /service-templates/{templateId}:
+    put:
+      operationId: updateServiceTemplate
+      tags: [service-templates]
+      summary: Update a service template
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceTemplateRequest"
+      responses:
+        "200":
+          description: Template updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTemplate"
+    delete:
+      operationId: deleteServiceTemplate
+      tags: [service-templates]
+      summary: Delete a service template
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Template deleted
+
+  /service-templates/{templateId}/toggle-active:
+    patch:
+      operationId: toggleServiceTemplate
+      tags: [service-templates]
+      summary: Toggle service template active status
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Template status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTemplate"
+
+  /reservations:
+    get:
+      operationId: listReservations
+      tags: [reservations]
+      summary: List reservations
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, CONFIRMED, COMPLETED, CANCELLED]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of reservations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationListResponse"
+
+  /reservations/{reservationId}:
+    get:
+      operationId: getReservation
+      tags: [reservations]
+      summary: Get reservation detail
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reservation detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  /inquiries:
+    get:
+      operationId: listInquiries
+      tags: [inquiries]
+      summary: List inquiries and reports
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [OPEN, RESOLVED]
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [INQUIRY, REPORT]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of inquiries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InquiryListResponse"
+
+  /inquiries/{inquiryId}:
+    get:
+      operationId: getInquiry
+      tags: [inquiries]
+      summary: Get inquiry detail
+      parameters:
+        - name: inquiryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Inquiry detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inquiry"
+
+  /inquiries/{inquiryId}/resolve:
+    patch:
+      operationId: resolveInquiry
+      tags: [inquiries]
+      summary: Resolve an inquiry
+      parameters:
+        - name: inquiryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                adminMemo:
+                  type: string
+      responses:
+        "200":
+          description: Inquiry resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inquiry"
+
+  /inquiries/{inquiryId}/memo:
+    patch:
+      operationId: updateInquiryMemo
+      tags: [inquiries]
+      summary: Update inquiry admin memo
+      parameters:
+        - name: inquiryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [adminMemo]
+              properties:
+                adminMemo:
+                  type: string
+      responses:
+        "200":
+          description: Memo updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inquiry"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +672,514 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    DashboardStats:
+      type: object
+      properties:
+        pendingExperts:
+          type: integer
+        pendingMemberships:
+          type: integer
+        newReservations:
+          type: integer
+        openInquiries:
+          type: integer
+        totalShops:
+          type: integer
+        publicShops:
+          type: integer
+        totalExperts:
+          type: integer
+        approvedExperts:
+          type: integer
+      required:
+        - pendingExperts
+        - pendingMemberships
+        - newReservations
+        - openInquiries
+        - totalShops
+        - publicShops
+        - totalExperts
+        - approvedExperts
+
+    Shop:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        businessHours:
+          type: string
+          nullable: true
+        categories:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        isPublic:
+          type: boolean
+        region:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - name
+        - address
+        - categories
+        - tags
+        - isPublic
+        - createdAt
+        - updatedAt
+
+    CreateShopRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        businessHours:
+          type: string
+          nullable: true
+        categories:
+          type: array
+          items:
+            type: string
+          default: []
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+        isPublic:
+          type: boolean
+          default: false
+        region:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+      required:
+        - name
+        - address
+
+    UpdateShopRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        businessHours:
+          type: string
+          nullable: true
+        categories:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        isPublic:
+          type: boolean
+        region:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+
+    ShopListResponse:
+      type: object
+      properties:
+        shops:
+          type: array
+          items:
+            $ref: "#/components/schemas/Shop"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - shops
+        - total
+        - page
+        - limit
+        - totalPages
+
+    Expert:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        approvalStatus:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+        adminMemo:
+          type: string
+          nullable: true
+        rejectReason:
+          type: string
+          nullable: true
+        profileImageUrl:
+          type: string
+          nullable: true
+        specialties:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - approvalStatus
+        - specialties
+        - createdAt
+        - updatedAt
+
+    ExpertListResponse:
+      type: object
+      properties:
+        experts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Expert"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - experts
+        - total
+        - page
+        - limit
+        - totalPages
+
+    Membership:
+      type: object
+      properties:
+        id:
+          type: integer
+        expertId:
+          type: integer
+        shopId:
+          type: integer
+        status:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+        rejectReason:
+          type: string
+          nullable: true
+        expert:
+          $ref: "#/components/schemas/Expert"
+        shop:
+          $ref: "#/components/schemas/Shop"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - expertId
+        - shopId
+        - status
+        - expert
+        - shop
+        - createdAt
+        - updatedAt
+
+    MembershipListResponse:
+      type: object
+      properties:
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - memberships
+        - total
+        - page
+        - limit
+        - totalPages
+
+    ServiceTemplate:
+      type: object
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+        title:
+          type: string
+        guideText:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - category
+        - title
+        - isActive
+        - createdAt
+        - updatedAt
+
+    CreateServiceTemplateRequest:
+      type: object
+      properties:
+        category:
+          type: string
+        title:
+          type: string
+        guideText:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+          default: true
+      required:
+        - category
+        - title
+
+    UpdateServiceTemplateRequest:
+      type: object
+      properties:
+        category:
+          type: string
+        title:
+          type: string
+        guideText:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+
+    ServiceTemplateListResponse:
+      type: object
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceTemplate"
+        total:
+          type: integer
+      required:
+        - templates
+        - total
+
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: integer
+          nullable: true
+        customerName:
+          type: string
+        expertId:
+          type: integer
+          nullable: true
+        expertName:
+          type: string
+          nullable: true
+        shopId:
+          type: integer
+          nullable: true
+        shopName:
+          type: string
+          nullable: true
+        serviceTitle:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, CONFIRMED, COMPLETED, CANCELLED]
+        scheduledAt:
+          type: string
+          nullable: true
+        adminMemo:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - customerName
+        - serviceTitle
+        - status
+        - createdAt
+        - updatedAt
+
+    ReservationListResponse:
+      type: object
+      properties:
+        reservations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reservation"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - reservations
+        - total
+        - page
+        - limit
+        - totalPages
+
+    Inquiry:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [INQUIRY, REPORT]
+        status:
+          type: string
+          enum: [OPEN, RESOLVED]
+        title:
+          type: string
+        content:
+          type: string
+        reporterId:
+          type: integer
+          nullable: true
+        reporterName:
+          type: string
+          nullable: true
+        targetType:
+          type: string
+          nullable: true
+        targetId:
+          type: integer
+          nullable: true
+        adminMemo:
+          type: string
+          nullable: true
+        relatedReservationId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - type
+        - status
+        - title
+        - content
+        - createdAt
+        - updatedAt
+
+    InquiryListResponse:
+      type: object
+      properties:
+        inquiries:
+          type: array
+          items:
+            $ref: "#/components/schemas/Inquiry"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - inquiries
+        - total
+        - page
+        - limit
+        - totalPages

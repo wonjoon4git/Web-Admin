@@ -1,0 +1,122 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import { expertsTable } from "@workspace/db/schema";
+import { eq, ilike, or, and, sql } from "drizzle-orm";
+
+const router = Router();
+
+router.get("/", async (req, res) => {
+  try {
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 20;
+    const offset = (page - 1) * limit;
+    const search = req.query.search as string | undefined;
+    const status = req.query.status as string | undefined;
+
+    const conditions: any[] = [];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(expertsTable.name, `%${search}%`),
+          ilike(expertsTable.email, `%${search}%`)
+        )
+      );
+    }
+
+    if (status && ["PENDING", "APPROVED", "REJECTED"].includes(status)) {
+      conditions.push(eq(expertsTable.approvalStatus, status));
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [experts, countResult] = await Promise.all([
+      db.select().from(expertsTable).where(whereClause).orderBy(sql`${expertsTable.createdAt} desc`).limit(limit).offset(offset),
+      db.select({ count: sql<number>`count(*)` }).from(expertsTable).where(whereClause),
+    ]);
+
+    const total = Number(countResult[0]?.count || 0);
+    res.json({
+      experts: experts.map(formatExpert),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/:expertId", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.id, expertId));
+    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    res.json(formatExpert(expert));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/:expertId/approve", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const [expert] = await db.update(expertsTable).set({
+      approvalStatus: "APPROVED",
+      rejectReason: null,
+      updatedAt: new Date(),
+    }).where(eq(expertsTable.id, expertId)).returning();
+    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    res.json(formatExpert(expert));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/:expertId/reject", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const { reason, adminMemo } = req.body;
+    const [expert] = await db.update(expertsTable).set({
+      approvalStatus: "REJECTED",
+      rejectReason: reason ?? null,
+      ...(adminMemo !== undefined && { adminMemo }),
+      updatedAt: new Date(),
+    }).where(eq(expertsTable.id, expertId)).returning();
+    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    res.json(formatExpert(expert));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/:expertId/memo", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const { adminMemo } = req.body;
+    const [expert] = await db.update(expertsTable).set({
+      adminMemo,
+      updatedAt: new Date(),
+    }).where(eq(expertsTable.id, expertId)).returning();
+    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    res.json(formatExpert(expert));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+function formatExpert(expert: any) {
+  return {
+    ...expert,
+    createdAt: expert.createdAt instanceof Date ? expert.createdAt.toISOString() : expert.createdAt,
+    updatedAt: expert.updatedAt instanceof Date ? expert.updatedAt.toISOString() : expert.updatedAt,
+  };
+}
+
+export default router;

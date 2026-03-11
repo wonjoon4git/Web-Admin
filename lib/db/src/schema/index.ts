@@ -1,20 +1,110 @@
-// Export your models here. Add one export per file
-// export * from "./posts";
-//
-// Each model/table should ideally be split into different files.
-// Each model/table should define a Drizzle table, insert schema, and types:
-//
-//   import { pgTable, text, serial } from "drizzle-orm/pg-core";
-//   import { createInsertSchema } from "drizzle-zod";
-//   import { z } from "zod/v4";
-//
-//   export const postsTable = pgTable("posts", {
-//     id: serial("id").primaryKey(),
-//     title: text("title").notNull(),
-//   });
-//
-//   export const insertPostSchema = createInsertSchema(postsTable).omit({ id: true });
-//   export type InsertPost = z.infer<typeof insertPostSchema>;
-//   export type Post = typeof postsTable.$inferSelect;
+import { pgTable, serial, text, boolean, real, integer, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
 
-export {}
+export const shopsTable = pgTable("shops", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  address: text("address").notNull(),
+  lat: real("lat"),
+  lng: real("lng"),
+  phone: text("phone"),
+  businessHours: text("business_hours"),
+  categories: text("categories").array().notNull().default([]),
+  tags: text("tags").array().notNull().default([]),
+  isPublic: boolean("is_public").notNull().default(false),
+  region: text("region"),
+  imageUrl: text("image_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const expertsTable = pgTable("experts", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  phone: text("phone"),
+  approvalStatus: text("approval_status").notNull().default("PENDING"),
+  adminMemo: text("admin_memo"),
+  rejectReason: text("reject_reason"),
+  profileImageUrl: text("profile_image_url"),
+  specialties: text("specialties").array().notNull().default([]),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const membershipsTable = pgTable("memberships", {
+  id: serial("id").primaryKey(),
+  expertId: integer("expert_id").notNull().references(() => expertsTable.id),
+  shopId: integer("shop_id").notNull().references(() => shopsTable.id),
+  status: text("status").notNull().default("PENDING"),
+  rejectReason: text("reject_reason"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const serviceTemplatesTable = pgTable("service_templates", {
+  id: serial("id").primaryKey(),
+  category: text("category").notNull(),
+  title: text("title").notNull(),
+  guideText: text("guide_text"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const reservationsTable = pgTable("reservations", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id"),
+  customerName: text("customer_name").notNull(),
+  expertId: integer("expert_id"),
+  expertName: text("expert_name"),
+  shopId: integer("shop_id"),
+  shopName: text("shop_name"),
+  serviceTitle: text("service_title").notNull(),
+  status: text("status").notNull().default("PENDING"),
+  scheduledAt: timestamp("scheduled_at"),
+  adminMemo: text("admin_memo"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const inquiriesTable = pgTable("inquiries", {
+  id: serial("id").primaryKey(),
+  type: text("type").notNull().default("INQUIRY"),
+  status: text("status").notNull().default("OPEN"),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  reporterId: integer("reporter_id"),
+  reporterName: text("reporter_name"),
+  targetType: text("target_type"),
+  targetId: integer("target_id"),
+  adminMemo: text("admin_memo"),
+  relatedReservationId: integer("related_reservation_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertShopSchema = createInsertSchema(shopsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertShop = z.infer<typeof insertShopSchema>;
+export type Shop = typeof shopsTable.$inferSelect;
+
+export const insertExpertSchema = createInsertSchema(expertsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertExpert = z.infer<typeof insertExpertSchema>;
+export type Expert = typeof expertsTable.$inferSelect;
+
+export const insertMembershipSchema = createInsertSchema(membershipsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertMembership = z.infer<typeof insertMembershipSchema>;
+export type Membership = typeof membershipsTable.$inferSelect;
+
+export const insertServiceTemplateSchema = createInsertSchema(serviceTemplatesTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertServiceTemplate = z.infer<typeof insertServiceTemplateSchema>;
+export type ServiceTemplate = typeof serviceTemplatesTable.$inferSelect;
+
+export const insertReservationSchema = createInsertSchema(reservationsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertReservation = z.infer<typeof insertReservationSchema>;
+export type Reservation = typeof reservationsTable.$inferSelect;
+
+export const insertInquirySchema = createInsertSchema(inquiriesTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertInquiry = z.infer<typeof insertInquirySchema>;
+export type Inquiry = typeof inquiriesTable.$inferSelect;
