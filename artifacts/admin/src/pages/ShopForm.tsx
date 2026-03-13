@@ -1,0 +1,226 @@
+import { useState, useEffect } from "react";
+import { useLocation, useParams } from "wouter";
+import { useGetShop, useCreateShop, useUpdateShop } from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { ArrowLeft, MapPin, Loader2, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+
+export default function ShopForm() {
+  const params = useParams<{ id?: string }>();
+  const isEdit = !!params.id;
+  const shopId = isEdit ? Number(params.id) : undefined;
+  const [, navigate] = useLocation();
+  const qc = useQueryClient();
+
+  const { data: existing } = useGetShop(shopId!, { query: { enabled: isEdit } });
+
+  const [form, setForm] = useState({
+    name: "", address: "", phone: "", businessHours: "",
+    lat: "", lng: "", region: "", isPublic: false,
+    categories: [] as string[], tags: [] as string[],
+  });
+  const [catInput, setCatInput] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const [geocoding, setGeocoding] = useState(false);
+  const [geocodeError, setGeocodeError] = useState("");
+
+  useEffect(() => {
+    if (existing) {
+      setForm({
+        name: existing.name, address: existing.address,
+        phone: existing.phone ?? "", businessHours: existing.businessHours ?? "",
+        lat: existing.lat?.toString() ?? "", lng: existing.lng?.toString() ?? "",
+        region: existing.region ?? "", isPublic: existing.isPublic,
+        categories: existing.categories, tags: existing.tags,
+      });
+    }
+  }, [existing]);
+
+  const { mutate: createShop, isPending: creating } = useCreateShop({
+    mutation: {
+      onSuccess: () => { qc.invalidateQueries({ queryKey: ["/api/shops"] }); navigate("/shops"); }
+    }
+  });
+
+  const { mutate: updateShop, isPending: updating } = useUpdateShop({
+    mutation: {
+      onSuccess: () => { qc.invalidateQueries({ queryKey: ["/api/shops"] }); navigate("/shops"); }
+    }
+  });
+
+  const handleGeocode = async () => {
+    if (!form.address) return;
+    setGeocoding(true);
+    setGeocodeError("");
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(form.address)}&format=json&limit=1`,
+        { headers: { "Accept-Language": "ko" } }
+      );
+      const data = await res.json();
+      if (data && data.length > 0) {
+        setForm(f => ({ ...f, lat: data[0].lat, lng: data[0].lon }));
+      } else {
+        setGeocodeError("주소를 찾을 수 없습니다. 주소를 확인해 주세요.");
+      }
+    } catch {
+      setGeocodeError("지오코딩 중 오류가 발생했습니다.");
+    } finally {
+      setGeocoding(false);
+    }
+  };
+
+  const addChip = (list: string[], val: string, setter: (v: string[]) => void, inputSetter: (v: string) => void) => {
+    const trimmed = val.trim();
+    if (trimmed && !list.includes(trimmed)) setter([...list, trimmed]);
+    inputSetter("");
+  };
+
+  const removeChip = (list: string[], val: string, setter: (v: string[]) => void) => {
+    setter(list.filter(v => v !== val));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const body = {
+      name: form.name, address: form.address,
+      phone: form.phone || undefined, businessHours: form.businessHours || undefined,
+      lat: form.lat ? parseFloat(form.lat) : undefined,
+      lng: form.lng ? parseFloat(form.lng) : undefined,
+      region: form.region || undefined, isPublic: form.isPublic,
+      categories: form.categories, tags: form.tags,
+    };
+    if (isEdit) {
+      updateShop({ shopId: shopId!, data: body });
+    } else {
+      createShop({ data: body as any });
+    }
+  };
+
+  const inputCls = "w-full px-3 py-2 text-sm border border-input rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring";
+  const labelCls = "block text-sm font-medium text-foreground mb-1";
+
+  return (
+    <div className="max-w-2xl">
+      <div className="flex items-center gap-3 mb-6">
+        <Button variant="ghost" size="sm" className="gap-1" onClick={() => navigate("/shops")}>
+          <ArrowLeft size={16} />뒤로
+        </Button>
+        <div>
+          <h1 className="text-2xl font-bold">{isEdit ? "업장 수정" : "업장 등록"}</h1>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-6 space-y-5">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className={labelCls}>업장명 <span className="text-destructive">*</span></label>
+            <input required className={inputCls} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="업장명을 입력하세요" />
+          </div>
+
+          <div className="col-span-2">
+            <label className={labelCls}>주소 <span className="text-destructive">*</span></label>
+            <div className="flex gap-2">
+              <input required className={`${inputCls} flex-1`} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} placeholder="도로명 주소를 입력하세요" />
+              <Button type="button" variant="secondary" size="sm" onClick={handleGeocode} disabled={geocoding || !form.address} className="gap-1 whitespace-nowrap">
+                {geocoding ? <Loader2 size={14} className="animate-spin" /> : <MapPin size={14} />}
+                좌표 가져오기
+              </Button>
+            </div>
+            {geocodeError && <p className="text-xs text-destructive mt-1">{geocodeError}</p>}
+          </div>
+
+          <div>
+            <label className={labelCls}>위도 (lat)</label>
+            <input className={inputCls} value={form.lat} onChange={e => setForm(f => ({ ...f, lat: e.target.value }))} placeholder="37.5665" />
+          </div>
+          <div>
+            <label className={labelCls}>경도 (lng)</label>
+            <input className={inputCls} value={form.lng} onChange={e => setForm(f => ({ ...f, lng: e.target.value }))} placeholder="126.9780" />
+          </div>
+
+          {form.lat && form.lng && (
+            <div className="col-span-2 bg-blue-50 border border-blue-200 rounded-md p-3 text-sm text-blue-700">
+              📍 좌표: {form.lat}, {form.lng}
+            </div>
+          )}
+
+          <div>
+            <label className={labelCls}>전화번호</label>
+            <input className={inputCls} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="02-1234-5678" />
+          </div>
+          <div>
+            <label className={labelCls}>지역</label>
+            <input className={inputCls} value={form.region} onChange={e => setForm(f => ({ ...f, region: e.target.value }))} placeholder="강남, 마포..." />
+          </div>
+
+          <div className="col-span-2">
+            <label className={labelCls}>영업시간</label>
+            <input className={inputCls} value={form.businessHours} onChange={e => setForm(f => ({ ...f, businessHours: e.target.value }))} placeholder="09:00-20:00" />
+          </div>
+
+          <div className="col-span-2">
+            <label className={labelCls}>카테고리</label>
+            <div className="flex flex-wrap gap-1 mb-2">
+              {form.categories.map(c => (
+                <span key={c} className="flex items-center gap-1 bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">
+                  {c}
+                  <button type="button" onClick={() => removeChip(form.categories, c, v => setForm(f => ({ ...f, categories: v })))}><X size={12} /></button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                className={`${inputCls} flex-1`}
+                value={catInput}
+                onChange={e => setCatInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addChip(form.categories, catInput, v => setForm(f => ({ ...f, categories: v })), setCatInput); } }}
+                placeholder="카테고리 입력 후 Enter"
+              />
+              <Button type="button" variant="secondary" size="sm" onClick={() => addChip(form.categories, catInput, v => setForm(f => ({ ...f, categories: v })), setCatInput)}>추가</Button>
+            </div>
+          </div>
+
+          <div className="col-span-2">
+            <label className={labelCls}>태그</label>
+            <div className="flex flex-wrap gap-1 mb-2">
+              {form.tags.map(t => (
+                <span key={t} className="flex items-center gap-1 bg-secondary text-secondary-foreground text-xs px-2 py-1 rounded-full">
+                  {t}
+                  <button type="button" onClick={() => removeChip(form.tags, t, v => setForm(f => ({ ...f, tags: v })))}><X size={12} /></button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                className={`${inputCls} flex-1`}
+                value={tagInput}
+                onChange={e => setTagInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addChip(form.tags, tagInput, v => setForm(f => ({ ...f, tags: v })), setTagInput); } }}
+                placeholder="태그 입력 후 Enter"
+              />
+              <Button type="button" variant="secondary" size="sm" onClick={() => addChip(form.tags, tagInput, v => setForm(f => ({ ...f, tags: v })), setTagInput)}>추가</Button>
+            </div>
+          </div>
+
+          <div className="col-span-2 flex items-center gap-3">
+            <Switch checked={form.isPublic} onCheckedChange={v => setForm(f => ({ ...f, isPublic: v }))} />
+            <div>
+              <p className="text-sm font-medium">공개 여부</p>
+              <p className="text-xs text-muted-foreground">{form.isPublic ? "고객앱에 노출됩니다" : "현재 비공개 상태입니다"}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-3 pt-2">
+          <Button type="submit" disabled={creating || updating} className="gap-2">
+            {(creating || updating) && <Loader2 size={14} className="animate-spin" />}
+            {isEdit ? "수정 완료" : "업장 등록"}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate("/shops")}>취소</Button>
+        </div>
+      </form>
+    </div>
+  );
+}
