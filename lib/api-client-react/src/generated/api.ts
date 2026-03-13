@@ -2407,3 +2407,89 @@ export const useUpdateInquiryMemo = <
 > => {
   return useMutation(getUpdateInquiryMemoMutationOptions(options));
 };
+
+export type UpdateExpertProfileBody = {
+  name?: string;
+  email?: string;
+  phone?: string;
+  password?: string;
+  specialties?: string[];
+  serviceCategories?: string[];
+};
+
+export const updateExpertProfile = async (
+  expertId: number,
+  updateExpertProfileBody: BodyType<UpdateExpertProfileBody>,
+  options?: SecondParameter<typeof customFetch>,
+) => {
+  return customFetch<Expert>(
+    {
+      url: `/api/experts/${expertId}/profile`,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      data: updateExpertProfileBody,
+    },
+    options,
+  );
+};
+
+export const getUpdateExpertProfileMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpertProfile>>,
+    TError,
+    { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateExpertProfile>>,
+  TError,
+  { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+  TContext
+> => {
+  const mutationKey = ["updateExpertProfile"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateExpertProfile>>,
+    { expertId: number; data: BodyType<UpdateExpertProfileBody> }
+  > = (props) => {
+    const { expertId, data } = props ?? {};
+    return updateExpertProfile(expertId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateExpertProfileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateExpertProfile>>
+>;
+export type UpdateExpertProfileMutationBody = BodyType<UpdateExpertProfileBody>;
+export type UpdateExpertProfileMutationError = ErrorType<unknown>;
+
+export const useUpdateExpertProfile = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpertProfile>>,
+    TError,
+    { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateExpertProfile>>,
+  TError,
+  { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+  TContext
+> => {
+  return useMutation(getUpdateExpertProfileMutationOptions(options));
+};

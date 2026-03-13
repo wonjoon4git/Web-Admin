@@ -61,6 +61,27 @@ router.get("/:expertId", async (req, res) => {
   }
 });
 
+router.patch("/:expertId/profile", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const { name, email, phone, password, specialties, serviceCategories } = req.body;
+    const updateData: any = { updatedAt: new Date() };
+    if (name !== undefined) updateData.name = name;
+    if (email !== undefined) updateData.email = email;
+    if (phone !== undefined) updateData.phone = phone;
+    if (password !== undefined) updateData.password = password;
+    if (specialties !== undefined) updateData.specialties = specialties;
+    if (serviceCategories !== undefined) updateData.serviceCategories = serviceCategories;
+
+    const [expert] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
+    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    res.json(formatExpert(expert));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.patch("/:expertId/approve", async (req, res) => {
   try {
     const expertId = Number(req.params.expertId);
