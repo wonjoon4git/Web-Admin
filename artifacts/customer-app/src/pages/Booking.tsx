@@ -25,8 +25,9 @@ export default function BookingPage() {
   const [error, setError] = useState("");
 
   const handleBook = async () => {
-    if (!expertId) {
-      setError("전문가 정보가 없습니다. 다시 시도해주세요.");
+    const parsedExpertId = Number(expertId);
+    if (!expertId || !Number.isFinite(parsedExpertId) || parsedExpertId <= 0) {
+      setError("전문가 정보가 올바르지 않습니다. 다시 시도해주세요.");
       return;
     }
     if (!serviceTitle) {
@@ -48,9 +49,9 @@ export default function BookingPage() {
       await apiFetch("/reservations", {
         method: "POST",
         body: JSON.stringify({
-          expertId: Number(expertId),
+          expertId: parsedExpertId,
           shopId: shopId && shopId !== "" ? Number(shopId) : undefined,
-          serviceTitle: decodeURIComponent(serviceTitle),
+          serviceTitle,
           scheduledAt,
           note: note || undefined,
         }),
@@ -89,7 +90,7 @@ export default function BookingPage() {
       <div className="px-4 py-5 space-y-5">
         <div className="bg-blue-50 rounded-xl p-4">
           <p className="text-sm font-semibold text-blue-900">
-            {decodeURIComponent(serviceTitle)}
+            {serviceTitle}
           </p>
           {Number(price) > 0 && (
             <p className="text-lg font-bold text-blue-600 mt-1">

@@ -16,15 +16,23 @@ interface Reservation {
   createdAt: string;
 }
 
+const TABS = [
+  { label: "전체", filter: null },
+  { label: "방문예정", filter: ["PENDING", "CONFIRMED", "CHANGE_REQUESTED"] },
+  { label: "완료", filter: ["COMPLETED"] },
+  { label: "취소", filter: ["CANCELLED"] },
+];
+
 export default function ReservationsPage() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState(0);
 
   useEffect(() => {
     if (!user) return;
-    apiFetch<{ reservations: Reservation[] }>("/my/reservations")
+    apiFetch<{ reservations: Reservation[] }>("/my/reservations?limit=1000")
       .then((data) => setReservations(data.reservations))
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -40,27 +48,55 @@ export default function ReservationsPage() {
     );
   }
 
+  const tab = TABS[activeTab];
+  const filtered = tab.filter
+    ? reservations.filter((r) => tab.filter!.includes(r.status))
+    : reservations;
+
   return (
     <div className="bg-white min-h-screen">
-      <div className="px-4 pt-12 pb-4">
+      <div className="px-4 pt-12 pb-2">
         <h1 className="text-lg font-bold text-gray-900">마이수선</h1>
+      </div>
+
+      <div className="px-4 mb-3">
+        <div className="flex border-b border-gray-100">
+          {TABS.map((t, i) => (
+            <button
+              key={t.label}
+              onClick={() => setActiveTab(i)}
+              className={`flex-1 py-2.5 text-sm font-medium text-center transition relative ${
+                activeTab === i ? "text-blue-600" : "text-gray-400"
+              }`}
+            >
+              {t.label}
+              {activeTab === i && (
+                <div className="absolute bottom-0 left-1/4 right-1/4 h-0.5 bg-blue-600 rounded-full" />
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
         <div className="flex justify-center py-16">
           <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
         </div>
-      ) : reservations.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center py-20 px-6">
           <ClipboardList size={48} className="text-gray-200 mb-3" />
-          <p className="text-gray-400 text-sm">아직 예약 내역이 없습니다.</p>
-          <Button variant="outline" className="mt-4" onClick={() => setLocation("/")}>
-            수선집 둘러보기
-          </Button>
+          <p className="text-gray-400 text-sm">
+            {tab.filter ? `${tab.label} 예약이 없습니다.` : "아직 예약 내역이 없습니다."}
+          </p>
+          {!tab.filter && (
+            <Button variant="outline" className="mt-4" onClick={() => setLocation("/")}>
+              수선집 둘러보기
+            </Button>
+          )}
         </div>
       ) : (
         <div className="px-4 space-y-3 pb-4">
-          {reservations.map((res) => (
+          {filtered.map((res) => (
             <Link key={res.id} href={`/reservation/${res.id}`}>
               <div className="border border-gray-100 rounded-xl p-4 hover:shadow-sm transition">
                 <div className="flex items-start justify-between">
