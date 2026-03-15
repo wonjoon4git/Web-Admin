@@ -107,6 +107,16 @@ Expo React Native expert app (수선집 전문가 앱). JWT-based auth for exper
 - Screens: login, dashboard (approval status gating), reservations list/detail, chat placeholder, services list with toggle/delete/edit, MY profile with logout
 - Test credentials: `kim@example.com` / `test1234` (expert with APPROVED status)
 
+### `artifacts/customer-app` (`@workspace/customer-app`)
+
+React + Vite mobile-first customer web app (수선집 이용자 앱). JWT-based auth for customers. 5-tab bottom navigation: 홈 (home/browse), 지도 (map), 찜 (favorites), 마이수선 (reservations), MY (profile).
+
+- Auth: JWT token stored in localStorage, auto-cleared on 401 with redirect to login
+- API calls: `src/lib/api.ts` apiFetch helper with 401 interceptor
+- Pages: login, register, home (category grid + shop list), category shops, shop detail (experts + reviews), expert detail (services + reviews), booking (date/time picker), map (stub + shop list), favorites list, reservations list/detail, review write, chat stub, MY profile with logout, my reviews
+- Test credentials: `customer@example.com` / `test1234`
+- Preview path: `/customer-app/`
+
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
