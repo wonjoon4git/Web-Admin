@@ -10,6 +10,7 @@ const LOGIN_METHOD_STYLES: Record<string, { label: string; bg: string; color: st
   애플:   { label: "애플",   bg: "hsl(0 0% 50% / 0.1)",    color: "hsl(0 0% 30%)" },
   휴대폰: { label: "휴대폰", bg: "hsl(213 94% 58% / 0.1)", color: "hsl(213 80% 38%)" },
   이메일: { label: "이메일", bg: "hsl(243 75% 62% / 0.1)", color: "hsl(243 60% 45%)" },
+  email:  { label: "이메일", bg: "hsl(243 75% 62% / 0.1)", color: "hsl(243 60% 45%)" },
   아이디: { label: "아이디", bg: "hsl(263 70% 58% / 0.1)", color: "hsl(263 55% 42%)" },
 };
 

@@ -4,14 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Star, Calendar, ExternalLink, Store, User, Wrench, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const LOGIN_METHOD_CONFIG: Record<string, { label: string; cls: string; icon?: string }> = {
+const LOGIN_METHOD_CONFIG: Record<string, { label: string; cls: string }> = {
   카카오: { label: "카카오", cls: "bg-yellow-100 text-yellow-800 border-yellow-200" },
   네이버: { label: "네이버", cls: "bg-green-100 text-green-800 border-green-200" },
   애플: { label: "애플", cls: "bg-gray-100 text-gray-800 border-gray-200" },
   휴대폰: { label: "휴대폰", cls: "bg-blue-100 text-blue-800 border-blue-200" },
   이메일: { label: "이메일", cls: "bg-indigo-100 text-indigo-800 border-indigo-200" },
+  email:  { label: "이메일", cls: "bg-indigo-100 text-indigo-800 border-indigo-200" },
   아이디: { label: "아이디", cls: "bg-purple-100 text-purple-800 border-purple-200" },
 };
+
+function normalizeLoginMethod(method: string): string {
+  if (method === "email") return "이메일";
+  return method;
+}
+
+function isGmail(email?: string | null): boolean {
+  return !!email && email.toLowerCase().endsWith("@gmail.com");
+}
 
 const RESERVATION_STATUS: Record<string, { label: string; cls: string }> = {
   PENDING: { label: "대기중", cls: "bg-amber-100 text-amber-700" },
@@ -70,6 +80,7 @@ export default function UserDetail() {
     return <div className="text-center py-20 text-muted-foreground">이용자를 찾을 수 없습니다.</div>;
   }
 
+  const normalizedMethod = normalizeLoginMethod(user.loginMethod);
   const methodCfg = LOGIN_METHOD_CONFIG[user.loginMethod] ?? { label: user.loginMethod, cls: "bg-gray-100 text-gray-700 border-gray-200" };
   const ALL_METHODS = ["카카오", "네이버", "애플", "휴대폰", "이메일", "아이디"];
 
@@ -100,7 +111,15 @@ export default function UserDetail() {
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">이메일</span>
-              <span className="text-sm font-medium">{user.email || "-"}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">{user.email || "-"}</span>
+                {isGmail(user.email) && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/></svg>
+                    Gmail
+                  </span>
+                )}
+              </div>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">전화번호</span>
@@ -122,7 +141,7 @@ export default function UserDetail() {
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">로그인 수단</h2>
           <div className="grid grid-cols-3 gap-2">
             {ALL_METHODS.map(method => {
-              const isActive = user.loginMethod === method;
+              const isActive = normalizedMethod === method;
               const cfg = LOGIN_METHOD_CONFIG[method];
               return (
                 <div
@@ -139,7 +158,7 @@ export default function UserDetail() {
               );
             })}
           </div>
-          <p className="text-xs text-muted-foreground mt-3">현재 로그인 수단: <span className={`font-medium px-1.5 py-0.5 rounded ${methodCfg.cls}`}>{user.loginMethod}</span></p>
+          <p className="text-xs text-muted-foreground mt-3">현재 로그인 수단: <span className={`font-medium px-1.5 py-0.5 rounded ${methodCfg.cls}`}>{methodCfg.label}</span></p>
         </div>
       </div>
 
