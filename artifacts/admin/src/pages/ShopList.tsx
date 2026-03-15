@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useListShops, useDeleteShop, useToggleShopPublic } from "@workspace/api-client-react";
-import { Plus, Search, Pencil, Trash2, X, SlidersHorizontal } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, X, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useQueryClient } from "@tanstack/react-query";
 
 const CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
+
+type SortKey = "name" | "region" | "isPublic" | "createdAt";
+type SortDir = "asc" | "desc";
 
 interface Filters {
   search: string;
@@ -24,10 +27,28 @@ function activeCount(f: Filters) {
   return Object.values(f).filter(v => v !== "").length;
 }
 
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-[12px] font-medium px-2.5 py-1 rounded-full" style={{ background: "hsl(var(--primary) / 0.1)", color: "hsl(var(--primary))" }}>
+      {label}
+      <button onClick={onRemove} className="hover:opacity-70 ml-0.5"><X size={11} /></button>
+    </span>
+  );
+}
+
+function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
+  if (col !== sortKey) return <ChevronsUpDown size={13} className="text-muted-foreground/40 ml-1 flex-shrink-0" />;
+  return sortDir === "asc"
+    ? <ChevronUp size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />
+    : <ChevronDown size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />;
+}
+
 export default function ShopList() {
   const [page, setPage] = useState(1);
   const [applied, setApplied] = useState<Filters>(EMPTY);
   const [draft, setDraft] = useState<Filters>(EMPTY);
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
   const qc = useQueryClient();
 
   const { data, isLoading } = useListShops({
@@ -38,6 +59,8 @@ export default function ShopList() {
     isPublic: applied.isPublic === "" ? undefined : applied.isPublic === "true",
     dateFrom: applied.dateFrom || undefined,
     dateTo: applied.dateTo || undefined,
+    sortBy: sortKey,
+    sortDir,
   } as any);
 
   const { mutate: deleteShop } = useDeleteShop({
@@ -51,11 +74,22 @@ export default function ShopList() {
   const resetFilters = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
   const set = (key: keyof Filters, val: string) => setDraft(d => ({ ...d, [key]: val }));
 
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir(d => d === "asc" ? "desc" : "asc");
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+    setPage(1);
+  };
+
   const handleDelete = (id: number, name: string) => {
     if (confirm(`"${name}" 업장을 삭제하시겠습니까?`)) deleteShop({ shopId: id });
   };
 
   const ac = activeCount(applied);
+  const thClass = "cursor-pointer select-none hover:bg-muted/60 transition-colors";
 
   return (
     <div>
@@ -89,7 +123,6 @@ export default function ShopList() {
         </div>
 
         <div className="p-5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-          {/* 업장명/주소 */}
           <div className="xl:col-span-2">
             <label className="filter-label">업장명 · 주소</label>
             <div className="relative">
@@ -105,7 +138,6 @@ export default function ShopList() {
             </div>
           </div>
 
-          {/* 카테고리 */}
           <div>
             <label className="filter-label">카테고리</label>
             <select className="filter-select w-full text-[13px]" value={draft.category} onChange={e => set("category", e.target.value)}>
@@ -114,7 +146,6 @@ export default function ShopList() {
             </select>
           </div>
 
-          {/* 지역 */}
           <div>
             <label className="filter-label">지역</label>
             <input
@@ -127,7 +158,6 @@ export default function ShopList() {
             />
           </div>
 
-          {/* 공개 */}
           <div>
             <label className="filter-label">공개 여부</label>
             <select className="filter-select w-full text-[13px]" value={draft.isPublic} onChange={e => set("isPublic", e.target.value)}>
@@ -137,23 +167,12 @@ export default function ShopList() {
             </select>
           </div>
 
-          {/* 등록일 */}
           <div>
             <label className="filter-label">등록일</label>
             <div className="flex gap-1.5 items-center">
-              <input
-                type="date"
-                className="filter-input flex-1 text-[12px] px-2"
-                value={draft.dateFrom}
-                onChange={e => set("dateFrom", e.target.value)}
-              />
+              <input type="date" className="filter-input flex-1 text-[12px] px-2" value={draft.dateFrom} onChange={e => set("dateFrom", e.target.value)} />
               <span className="text-muted-foreground/50 text-xs flex-shrink-0">~</span>
-              <input
-                type="date"
-                className="filter-input flex-1 text-[12px] px-2"
-                value={draft.dateTo}
-                onChange={e => set("dateTo", e.target.value)}
-              />
+              <input type="date" className="filter-input flex-1 text-[12px] px-2" value={draft.dateTo} onChange={e => set("dateTo", e.target.value)} />
             </div>
           </div>
         </div>
@@ -180,12 +199,20 @@ export default function ShopList() {
         <table>
           <thead>
             <tr>
-              <th>업장명</th>
+              <th className={thClass} onClick={() => handleSort("name")}>
+                <span className="inline-flex items-center">업장명 <SortIcon col="name" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
               <th>주소</th>
               <th>카테고리</th>
-              <th>지역</th>
-              <th className="text-center">공개</th>
-              <th>등록일</th>
+              <th className={thClass} onClick={() => handleSort("region")}>
+                <span className="inline-flex items-center">지역 <SortIcon col="region" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={`text-center ${thClass}`} onClick={() => handleSort("isPublic")}>
+                <span className="inline-flex items-center justify-center">공개 <SortIcon col="isPublic" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("createdAt")}>
+                <span className="inline-flex items-center">등록일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
               <th>액션</th>
             </tr>
           </thead>
@@ -244,14 +271,5 @@ export default function ShopList() {
         </div>
       )}
     </div>
-  );
-}
-
-function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
-  return (
-    <span className="inline-flex items-center gap-1 text-[12px] font-medium px-2.5 py-1 rounded-full" style={{ background: "hsl(var(--primary) / 0.1)", color: "hsl(var(--primary))" }}>
-      {label}
-      <button onClick={onRemove} className="hover:opacity-70 ml-0.5"><X size={11} /></button>
-    </span>
   );
 }

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { shopsTable, expertsTable } from "@workspace/db/schema";
-import { eq, ilike, or, and, sql, asc } from "drizzle-orm";
+import { eq, ilike, or, and, sql, asc, desc } from "drizzle-orm";
 
 const router = Router();
 
@@ -38,10 +38,22 @@ router.get("/", async (req, res) => {
       conditions.push(sql`${shopsTable.createdAt} <= ${end}`);
     }
 
+    const sortBy  = req.query.sortBy  as string | undefined;
+    const sortDir = req.query.sortDir === "desc" ? "desc" : "asc";
+
+    const sortableColumns: Record<string, ReturnType<typeof sql>> = {
+      name:      sql`shops.name`,
+      region:    sql`shops.region`,
+      isPublic:  sql`shops.is_public`,
+      createdAt: sql`shops.created_at`,
+    };
+    const sortCol      = sortBy && sortableColumns[sortBy] ? sortableColumns[sortBy] : sql`shops.name`;
+    const orderByExpr  = sortDir === "desc" ? desc(sortCol) : asc(sortCol);
+
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const [shops, countResult] = await Promise.all([
-      db.select().from(shopsTable).where(whereClause).orderBy(asc(shopsTable.name)).limit(limit).offset(offset),
+      db.select().from(shopsTable).where(whereClause).orderBy(orderByExpr).limit(limit).offset(offset),
       db.select({ count: sql`count(*)` }).from(shopsTable).where(whereClause),
     ]);
 

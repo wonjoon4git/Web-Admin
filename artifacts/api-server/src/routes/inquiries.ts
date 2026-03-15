@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { inquiriesTable } from "@workspace/db/schema";
-import { eq, ilike, or, and, sql, gte, lte } from "drizzle-orm";
+import { eq, ilike, or, and, sql, asc, desc, gte, lte } from "drizzle-orm";
 
 const router = Router();
 
@@ -33,10 +33,22 @@ router.get("/", async (req, res) => {
     if (dateFrom) conditions.push(gte(inquiriesTable.createdAt, new Date(dateFrom)));
     if (dateTo)   { const d = new Date(dateTo); d.setHours(23,59,59,999); conditions.push(lte(inquiriesTable.createdAt, d)); }
 
+    const sortBy  = req.query.sortBy  as string | undefined;
+    const sortDir = req.query.sortDir === "asc" ? "asc" : "desc";
+
+    const sortableColumns: Record<string, ReturnType<typeof sql>> = {
+      type:         sql`inquiries.type`,
+      status:       sql`inquiries.status`,
+      reporterName: sql`inquiries.reporter_name`,
+      createdAt:    sql`inquiries.created_at`,
+    };
+    const sortCol     = sortBy && sortableColumns[sortBy] ? sortableColumns[sortBy] : sql`inquiries.created_at`;
+    const orderByExpr = sortDir === "asc" ? asc(sortCol) : desc(sortCol);
+
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const [inquiries, countResult] = await Promise.all([
-      db.select().from(inquiriesTable).where(whereClause).orderBy(sql`${inquiriesTable.createdAt} desc`).limit(limit).offset(offset),
+      db.select().from(inquiriesTable).where(whereClause).orderBy(orderByExpr).limit(limit).offset(offset),
       db.select({ count: sql<number>`count(*)` }).from(inquiriesTable).where(whereClause),
     ]);
 

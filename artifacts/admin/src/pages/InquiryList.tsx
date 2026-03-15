@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useListInquiries, useGetInquiry, useResolveInquiry, useUpdateInquiryMemo } from "@workspace/api-client-react";
-import { Search, X, Loader2, Save, SlidersHorizontal } from "lucide-react";
+import { Search, X, Loader2, Save, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 
 type Status = "" | "OPEN" | "RESOLVED";
 type Type   = "" | "INQUIRY" | "REPORT";
+type SortKey = "type" | "status" | "reporterName" | "createdAt";
+type SortDir = "asc" | "desc";
 
 const statusStyles: Record<string, { label: string; bg: string; color: string }> = {
   OPEN:     { label: "처리중", bg: "hsl(32 95% 48% / 0.12)",  color: "hsl(32 80% 35%)" },
@@ -27,6 +29,13 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
       <button onClick={onRemove} className="hover:opacity-70 ml-0.5"><X size={11} /></button>
     </span>
   );
+}
+
+function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
+  if (col !== sortKey) return <ChevronsUpDown size={13} className="text-muted-foreground/40 ml-1 flex-shrink-0" />;
+  return sortDir === "asc"
+    ? <ChevronUp size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />
+    : <ChevronDown size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />;
 }
 
 function DetailModal({ inquiryId, onClose }: { inquiryId: number; onClose: () => void }) {
@@ -121,6 +130,8 @@ export default function InquiryList() {
   const [applied, setApplied]   = useState<Filters>(EMPTY);
   const [draft, setDraft]       = useState<Filters>(EMPTY);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [sortKey, setSortKey]   = useState<SortKey>("createdAt");
+  const [sortDir, setSortDir]   = useState<SortDir>("desc");
 
   const { data, isLoading } = useListInquiries({
     page, limit: 20,
@@ -129,11 +140,23 @@ export default function InquiryList() {
     search: applied.search || undefined,
     dateFrom: applied.dateFrom || undefined,
     dateTo:   applied.dateTo   || undefined,
+    sortBy:   sortKey,
+    sortDir,
   } as any);
 
   const set = (k: keyof Filters, v: string) => setDraft(d => ({ ...d, [k]: v }));
   const applyFilters = () => { setApplied({ ...draft }); setPage(1); };
   const resetFilters = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir(d => d === "asc" ? "desc" : "asc");
+    } else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+    setPage(1);
+  };
 
   const statusTabs: { value: Status; label: string }[] = [
     { value: "OPEN",     label: "처리중" },
@@ -142,6 +165,7 @@ export default function InquiryList() {
   ];
 
   const ac = activeCount(applied);
+  const thClass = "cursor-pointer select-none hover:bg-muted/60 transition-colors";
 
   return (
     <div>
@@ -175,7 +199,6 @@ export default function InquiryList() {
         </div>
 
         <div className="p-5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
-          {/* 제목/신고자 */}
           <div className="col-span-2">
             <label className="filter-label">제목 · 신고자</label>
             <div className="relative">
@@ -186,7 +209,6 @@ export default function InquiryList() {
             </div>
           </div>
 
-          {/* 유형 */}
           <div>
             <label className="filter-label">유형</label>
             <select className="filter-select w-full text-[13px]" value={draft.type} onChange={e => set("type", e.target.value as Type)}>
@@ -196,7 +218,6 @@ export default function InquiryList() {
             </select>
           </div>
 
-          {/* 등록일 */}
           <div>
             <label className="filter-label">등록일</label>
             <div className="flex gap-1.5 items-center">
@@ -228,10 +249,18 @@ export default function InquiryList() {
           <thead>
             <tr>
               <th>제목</th>
-              <th>유형</th>
-              <th>상태</th>
-              <th>신고자</th>
-              <th>등록일</th>
+              <th className={thClass} onClick={() => handleSort("type")}>
+                <span className="inline-flex items-center">유형 <SortIcon col="type" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("status")}>
+                <span className="inline-flex items-center">상태 <SortIcon col="status" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("reporterName")}>
+                <span className="inline-flex items-center">신고자 <SortIcon col="reporterName" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("createdAt")}>
+                <span className="inline-flex items-center">등록일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
             </tr>
           </thead>
           <tbody>

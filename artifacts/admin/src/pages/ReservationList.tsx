@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useListReservations, useGetReservation } from "@workspace/api-client-react";
-import { Search, X, ExternalLink, SlidersHorizontal } from "lucide-react";
+import { Search, X, ExternalLink, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type Status = "" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+type SortKey = "status" | "scheduledAt" | "createdAt";
+type SortDir = "asc" | "desc";
 
 const statusStyles: Record<string, { label: string; bg: string; color: string }> = {
   PENDING:   { label: "대기중", bg: "hsl(213 94% 58% / 0.12)", color: "hsl(213 80% 38%)" },
@@ -24,6 +26,13 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
       <button onClick={onRemove} className="hover:opacity-70 ml-0.5"><X size={11} /></button>
     </span>
   );
+}
+
+function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
+  if (col !== sortKey) return <ChevronsUpDown size={13} className="text-muted-foreground/40 ml-1 flex-shrink-0" />;
+  return sortDir === "asc"
+    ? <ChevronUp size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />
+    : <ChevronDown size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />;
 }
 
 function LinkedName({ name, href }: { name: string | null | undefined; href: string }) {
@@ -103,6 +112,8 @@ export default function ReservationList() {
   const [applied, setApplied]   = useState<Filters>(EMPTY);
   const [draft, setDraft]       = useState<Filters>(EMPTY);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [sortKey, setSortKey]   = useState<SortKey>("createdAt");
+  const [sortDir, setSortDir]   = useState<SortDir>("desc");
 
   const { data, isLoading } = useListReservations({
     page, limit: 20,
@@ -110,11 +121,23 @@ export default function ReservationList() {
     search:   applied.search   || undefined,
     dateFrom: applied.dateFrom || undefined,
     dateTo:   applied.dateTo   || undefined,
+    sortBy:   sortKey,
+    sortDir,
   } as any);
 
   const set = (k: keyof Filters, v: string) => setDraft(d => ({ ...d, [k]: v }));
   const applyFilters = () => { setApplied({ ...draft }); setPage(1); };
   const resetFilters = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir(d => d === "asc" ? "desc" : "asc");
+    } else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+    setPage(1);
+  };
 
   const tabs: { value: Status; label: string }[] = [
     { value: "", label: "전체" },
@@ -125,6 +148,7 @@ export default function ReservationList() {
   ];
 
   const ac = activeCount(applied);
+  const thClass = "cursor-pointer select-none hover:bg-muted/60 transition-colors";
 
   return (
     <div>
@@ -158,7 +182,6 @@ export default function ReservationList() {
         </div>
 
         <div className="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {/* 고객명/전문가/업장/서비스 */}
           <div className="xl:col-span-2">
             <label className="filter-label">고객명 · 전문가 · 업장 · 서비스</label>
             <div className="relative">
@@ -169,7 +192,6 @@ export default function ReservationList() {
             </div>
           </div>
 
-          {/* 예약 일시 */}
           <div>
             <label className="filter-label">예약 일시</label>
             <div className="flex gap-1.5 items-center">
@@ -203,9 +225,15 @@ export default function ReservationList() {
               <th>전문가</th>
               <th>업장</th>
               <th>서비스</th>
-              <th>상태</th>
-              <th>예약 일시</th>
-              <th>신청일</th>
+              <th className={thClass} onClick={() => handleSort("status")}>
+                <span className="inline-flex items-center">상태 <SortIcon col="status" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("scheduledAt")}>
+                <span className="inline-flex items-center">예약 일시 <SortIcon col="scheduledAt" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("createdAt")}>
+                <span className="inline-flex items-center">신청일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
             </tr>
           </thead>
           <tbody>

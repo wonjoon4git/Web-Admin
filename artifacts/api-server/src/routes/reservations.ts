@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { reservationsTable } from "@workspace/db/schema";
-import { eq, ilike, or, and, sql, gte, lte } from "drizzle-orm";
+import { eq, ilike, or, and, sql, asc, desc, gte, lte } from "drizzle-orm";
 
 const router = Router();
 
@@ -34,10 +34,21 @@ router.get("/", async (req, res) => {
     if (dateFrom) conditions.push(gte(reservationsTable.scheduledAt, new Date(dateFrom)));
     if (dateTo)   { const d = new Date(dateTo); d.setHours(23,59,59,999); conditions.push(lte(reservationsTable.scheduledAt, d)); }
 
+    const sortBy  = req.query.sortBy  as string | undefined;
+    const sortDir = req.query.sortDir === "asc" ? "asc" : "desc";
+
+    const sortableColumns: Record<string, ReturnType<typeof sql>> = {
+      status:      sql`reservations.status`,
+      scheduledAt: sql`reservations.scheduled_at`,
+      createdAt:   sql`reservations.created_at`,
+    };
+    const sortCol     = sortBy && sortableColumns[sortBy] ? sortableColumns[sortBy] : sql`reservations.created_at`;
+    const orderByExpr = sortDir === "asc" ? asc(sortCol) : desc(sortCol);
+
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const [reservations, countResult] = await Promise.all([
-      db.select().from(reservationsTable).where(whereClause).orderBy(sql`${reservationsTable.createdAt} desc`).limit(limit).offset(offset),
+      db.select().from(reservationsTable).where(whereClause).orderBy(orderByExpr).limit(limit).offset(offset),
       db.select({ count: sql<number>`count(*)` }).from(reservationsTable).where(whereClause),
     ]);
 

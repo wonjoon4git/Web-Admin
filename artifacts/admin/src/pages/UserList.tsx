@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, X, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+type SortKey = "name" | "email" | "phone" | "loginMethod" | "createdAt";
+type SortDir = "asc" | "desc";
 
 const LOGIN_METHOD_STYLES: Record<string, { label: string; bg: string; color: string }> = {
   카카오: { label: "카카오", bg: "hsl(45 96% 58% / 0.15)", color: "hsl(35 90% 35%)" },
@@ -29,15 +32,24 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
   );
 }
 
+function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
+  if (col !== sortKey) return <ChevronsUpDown size={13} className="text-muted-foreground/40 ml-1 flex-shrink-0" />;
+  return sortDir === "asc"
+    ? <ChevronUp size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />
+    : <ChevronDown size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />;
+}
+
 export default function UserList() {
   const [page, setPage] = useState(1);
   const [applied, setApplied] = useState<Filters>(EMPTY);
   const [draft, setDraft] = useState<Filters>(EMPTY);
+  const [sortKey, setSortKey] = useState<SortKey>("createdAt");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/users", { page, ...applied }],
+    queryKey: ["/api/users", { page, ...applied, sortBy: sortKey, sortDir }],
     queryFn: async () => {
-      const p = new URLSearchParams({ page: String(page), limit: "20" });
+      const p = new URLSearchParams({ page: String(page), limit: "20", sortBy: sortKey, sortDir });
       if (applied.search)      p.set("search",      applied.search);
       if (applied.loginMethod) p.set("loginMethod", applied.loginMethod);
       if (applied.hasPassword) p.set("hasPassword", applied.hasPassword);
@@ -52,18 +64,21 @@ export default function UserList() {
   const set = (k: keyof Filters, v: string) => setDraft(d => ({ ...d, [k]: v }));
   const applyFilters = () => { setApplied({ ...draft }); setPage(1); };
   const resetFilters = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
-  const removeOne = (k: keyof Filters) => {
-    setApplied(a => ({ ...a, [k]: "" }));
-    setDraft(d => ({ ...d, [k]: "" }));
-    setPage(1);
-  };
-  const removeDate = () => {
-    setApplied(a => ({ ...a, dateFrom: "", dateTo: "" }));
-    setDraft(d => ({ ...d, dateFrom: "", dateTo: "" }));
+  const removeOne = (k: keyof Filters) => { setApplied(a => ({ ...a, [k]: "" })); setDraft(d => ({ ...d, [k]: "" })); setPage(1); };
+  const removeDate = () => { setApplied(a => ({ ...a, dateFrom: "", dateTo: "" })); setDraft(d => ({ ...d, dateFrom: "", dateTo: "" })); setPage(1); };
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir(d => d === "asc" ? "desc" : "asc");
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
     setPage(1);
   };
 
   const ac = activeCount(applied);
+  const thClass = "cursor-pointer select-none hover:bg-muted/60 transition-colors";
 
   return (
     <div>
@@ -88,7 +103,6 @@ export default function UserList() {
         </div>
 
         <div className="p-5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-          {/* 이름/이메일/전화번호 */}
           <div className="xl:col-span-2">
             <label className="filter-label">이름 · 이메일 · 전화번호</label>
             <div className="relative">
@@ -99,7 +113,6 @@ export default function UserList() {
             </div>
           </div>
 
-          {/* 로그인 수단 */}
           <div>
             <label className="filter-label">로그인 수단</label>
             <select className="filter-select w-full text-[13px]" value={draft.loginMethod} onChange={e => set("loginMethod", e.target.value)}>
@@ -108,7 +121,6 @@ export default function UserList() {
             </select>
           </div>
 
-          {/* 비밀번호 */}
           <div>
             <label className="filter-label">비밀번호</label>
             <select className="filter-select w-full text-[13px]" value={draft.hasPassword} onChange={e => set("hasPassword", e.target.value)}>
@@ -118,7 +130,6 @@ export default function UserList() {
             </select>
           </div>
 
-          {/* 가입일 */}
           <div>
             <label className="filter-label">가입일</label>
             <div className="flex gap-1.5 items-center">
@@ -150,12 +161,22 @@ export default function UserList() {
         <table style={{ minWidth: "700px" }}>
           <thead>
             <tr>
-              <th>이름</th>
-              <th>이메일</th>
-              <th>전화번호</th>
-              <th>로그인 수단</th>
+              <th className={thClass} onClick={() => handleSort("name")}>
+                <span className="inline-flex items-center">이름 <SortIcon col="name" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("email")}>
+                <span className="inline-flex items-center">이메일 <SortIcon col="email" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("phone")}>
+                <span className="inline-flex items-center">전화번호 <SortIcon col="phone" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("loginMethod")}>
+                <span className="inline-flex items-center">로그인 수단 <SortIcon col="loginMethod" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
               <th>비밀번호</th>
-              <th>가입일</th>
+              <th className={thClass} onClick={() => handleSort("createdAt")}>
+                <span className="inline-flex items-center">가입일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
               <th>액션</th>
             </tr>
           </thead>
