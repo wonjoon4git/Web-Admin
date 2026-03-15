@@ -1,26 +1,85 @@
 const http = require("http");
 const { spawn, execSync } = require("child_process");
 const net = require("net");
+const fs = require("fs");
 
 const PORT = parseInt(process.env.PORT || "23710", 10);
 const EXPO_PORT = PORT + 100;
 const BASE_PATH = "/customer-app";
 
-function killPortHolder(port) {
+function findPidsOnPort(port) {
+  const pids = new Set();
   try {
-    const pids = execSync(`lsof -ti:${port} 2>/dev/null`, { encoding: "utf8" })
-      .trim()
-      .split("\n")
-      .filter(Boolean);
-    for (const pid of pids) {
-      if (pid && parseInt(pid) !== process.pid) {
-        try {
-          process.kill(parseInt(pid), "SIGKILL");
-          console.log(`Killed stale process ${pid} on port ${port}`);
-        } catch (_) {}
+    const tcp = fs.readFileSync("/proc/net/tcp", "utf8");
+    const hexPort = port.toString(16).toUpperCase().padStart(4, "0");
+    for (const line of tcp.split("\n").slice(1)) {
+      const cols = line.trim().split(/\s+/);
+      if (!cols[1]) continue;
+      const localPort = cols[1].split(":")[1];
+      if (localPort === hexPort) {
+        const inode = cols[9];
+        if (inode && inode !== "0") {
+          try {
+            const fds = fs.readdirSync("/proc");
+            for (const pid of fds) {
+              if (!/^\d+$/.test(pid)) continue;
+              try {
+                const fdDir = `/proc/${pid}/fd`;
+                const links = fs.readdirSync(fdDir);
+                for (const fd of links) {
+                  try {
+                    const target = fs.readlinkSync(`${fdDir}/${fd}`);
+                    if (target.includes(`socket:[${inode}]`)) {
+                      pids.add(parseInt(pid));
+                    }
+                  } catch (_) {}
+                }
+              } catch (_) {}
+            }
+          } catch (_) {}
+        }
       }
     }
   } catch (_) {}
+
+  if (pids.size === 0) {
+    for (const cmd of ["lsof", "fuser", "ss"]) {
+      try {
+        let out = "";
+        if (cmd === "lsof") {
+          out = execSync(`lsof -ti:${port} 2>/dev/null`, { encoding: "utf8" });
+        } else if (cmd === "fuser") {
+          out = execSync(`fuser ${port}/tcp 2>/dev/null`, { encoding: "utf8" });
+        } else if (cmd === "ss") {
+          out = execSync(`ss -tlnp sport = :${port} 2>/dev/null`, { encoding: "utf8" });
+          const pidMatch = out.match(/pid=(\d+)/g);
+          if (pidMatch) {
+            pidMatch.forEach((m) => pids.add(parseInt(m.replace("pid=", ""))));
+          }
+          continue;
+        }
+        out.trim().split(/[\s,]+/).filter(Boolean).forEach((p) => {
+          const n = parseInt(p);
+          if (n > 0) pids.add(n);
+        });
+        if (pids.size > 0) break;
+      } catch (_) {}
+    }
+  }
+
+  return [...pids];
+}
+
+function killPortHolder(port) {
+  const pids = findPidsOnPort(port);
+  for (const pid of pids) {
+    if (pid !== process.pid) {
+      try {
+        process.kill(pid, "SIGKILL");
+        console.log(`Killed stale process ${pid} on port ${port}`);
+      } catch (_) {}
+    }
+  }
 }
 
 function isPortFree(port) {
@@ -34,12 +93,16 @@ function isPortFree(port) {
 
 async function ensurePortFree(port) {
   if (await isPortFree(port)) return;
-  console.log(`Port ${port} in use, killing stale process...`);
+  console.log(`Port ${port} in use, attempting cleanup...`);
   killPortHolder(port);
-  await new Promise((r) => setTimeout(r, 500));
-  if (!(await isPortFree(port))) {
-    throw new Error(`Port ${port} still occupied after cleanup`);
+  for (let i = 0; i < 5; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    if (await isPortFree(port)) {
+      console.log(`Port ${port} is now free`);
+      return;
+    }
   }
+  console.warn(`Warning: Port ${port} may still be occupied, attempting to start anyway`);
 }
 
 async function start() {
