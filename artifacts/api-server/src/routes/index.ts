@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import healthRouter from "./health";
 import shopsRouter from "./shops";
 import expertsRouter from "./experts";
@@ -7,8 +7,11 @@ import reservationsRouter from "./reservations";
 import inquiriesRouter from "./inquiries";
 import dashboardRouter from "./dashboard";
 import usersRouter from "./users";
+import { requireAuth } from "../middleware/auth";
 
 const router = Router();
+
+router.use(requireAuth);
 
 router.use(healthRouter);
 router.use("/shops", shopsRouter);

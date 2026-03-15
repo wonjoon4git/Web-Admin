@@ -1,8 +1,9 @@
 import { Link, useLocation } from "wouter";
 import { useGetDashboardStats } from "@workspace/api-client-react";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, Store, Users, UserCircle,
-  CalendarCheck, MessageSquare
+  CalendarCheck, MessageSquare, LogOut
 } from "lucide-react";
 
 interface NavItem {
@@ -24,6 +25,7 @@ const navItems: NavItem[] = [
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { data: stats } = useGetDashboardStats();
+  const { username, logout } = useAuth();
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
@@ -64,9 +66,21 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Footer */}
+        {/* Footer — user info + logout */}
         <div className="p-4 border-t border-sidebar-border">
-          <p className="text-xs text-sidebar-foreground/50">수선집 어드민 v1.0</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-sidebar-foreground/80">{username}</p>
+              <p className="text-xs text-sidebar-foreground/40">관리자</p>
+            </div>
+            <button
+              onClick={logout}
+              className="p-1.5 rounded-md hover:bg-sidebar-accent text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors"
+              title="로그아웃"
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
         </div>
       </aside>
 
