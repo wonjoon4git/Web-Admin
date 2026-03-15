@@ -16,6 +16,11 @@ router.get("/", async (req, res) => {
     const lat = req.query.lat ? Number(req.query.lat) : undefined;
     const lng = req.query.lng ? Number(req.query.lng) : undefined;
     const radius = req.query.radius ? Number(req.query.radius) : 10;
+    // Accept one or more service titles: ?services=기장수선&services=지퍼수선
+    const servicesParam = req.query.services;
+    const services: string[] = servicesParam
+      ? (Array.isArray(servicesParam) ? servicesParam : [servicesParam]) as string[]
+      : [];
 
     const conditions = [eq(shopsTable.isPublic, true)] as ReturnType<typeof eq>[];
 
@@ -33,6 +38,23 @@ router.get("/", async (req, res) => {
       conditions.push(
         sql`(COALESCE(${shopsTable.lat}, 0) - ${lat})^2 + (COALESCE(${shopsTable.lng}, 0) - ${lng})^2 <= ${(radius / 111.0) * (radius / 111.0)}`
       );
+    }
+
+    // Filter by expert service titles: only shops that have at least one approved expert
+    // offering ALL of the requested services
+    if (services.length > 0) {
+      for (const serviceTitle of services) {
+        conditions.push(
+          sql`${shopsTable.id} IN (
+            SELECT DISTINCT e.shop_id
+            FROM experts e
+            JOIN expert_services es ON es.expert_id = e.id
+            WHERE e.approval_status = 'APPROVED'
+              AND es.is_active = true
+              AND es.title = ${serviceTitle}
+          )`
+        );
+      }
     }
 
     const whereClause = and(...conditions);

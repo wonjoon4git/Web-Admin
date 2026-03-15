@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "wouter";
 import { Star, MapPin, Search, ShoppingCart, SlidersHorizontal, ChevronDown, X, Check } from "lucide-react";
 import { apiFetch } from "@/lib/api";
@@ -21,8 +21,11 @@ export default function CategoryShops() {
   const [activeCat, setActiveCat] = useState(params.categoryId);
   const [showFilter, setShowFilter] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
+  const [appliedFilters, setAppliedFilters] = useState<string[]>([]);
   const [deliveryMethod, setDeliveryMethod] = useState<"visit" | "delivery">("visit");
+  const [appliedDeliveryMethod, setAppliedDeliveryMethod] = useState<"visit" | "delivery">("visit");
   const [instantDiscount, setInstantDiscount] = useState(false);
+  const [appliedInstantDiscount, setAppliedInstantDiscount] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,37 +39,22 @@ export default function CategoryShops() {
   useEffect(() => {
     setLoading(true);
     const categoryLabel = CATEGORIES.find((c) => c.id === activeCat)?.label || activeCat;
-    apiFetch<{ shops: Shop[] }>(`/shops?category=${encodeURIComponent(categoryLabel)}`)
+    const url = new URL("/api/app/shops", window.location.origin);
+    url.searchParams.set("category", categoryLabel);
+    for (const svc of appliedFilters) {
+      url.searchParams.append("services", svc);
+    }
+    apiFetch<{ shops: Shop[] }>(`/shops?${url.searchParams.toString()}`)
       .then((data) => setShops(data.shops))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [activeCat]);
+  }, [activeCat, appliedFilters]);
 
   const toggleFilter = (f: string) => {
     setSelectedFilters((prev) =>
       prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]
     );
   };
-
-  const [appliedFilters, setAppliedFilters] = useState<string[]>([]);
-  const [appliedDeliveryMethod, setAppliedDeliveryMethod] = useState<"visit" | "delivery">("visit");
-  const [appliedInstantDiscount, setAppliedInstantDiscount] = useState(false);
-
-  const filteredShops = useMemo(() => {
-    let result = shops;
-    if (appliedFilters.length > 0) {
-      result = result.filter((shop) =>
-        appliedFilters.some((f) =>
-          shop.name.toLowerCase().includes(f.toLowerCase()) ||
-          shop.categories?.some((cat) => {
-            const catLabel = CATEGORIES.find((c) => c.id === cat)?.label || "";
-            return f.includes(catLabel) || catLabel.includes(f);
-          })
-        )
-      );
-    }
-    return result;
-  }, [shops, appliedFilters]);
 
   const activeFilterCount = appliedFilters.length + (appliedInstantDiscount ? 1 : 0);
 
@@ -142,13 +130,13 @@ export default function CategoryShops() {
         <div className="flex justify-center py-12">
           <div className="w-6 h-6 border-2 border-[#00C471] border-t-transparent rounded-full animate-spin" />
         </div>
-      ) : filteredShops.length === 0 ? (
+      ) : shops.length === 0 ? (
         <div className="text-center py-16 text-gray-400 text-sm">
-          {shops.length === 0 ? "해당 카테고리의 수선집이 없습니다." : "필터 조건에 맞는 수선집이 없습니다."}
+          {appliedFilters.length > 0 ? "선택한 서비스를 제공하는 수선집이 없습니다." : "해당 카테고리의 수선집이 없습니다."}
         </div>
       ) : (
         <div className="px-4 space-y-4 pb-4">
-          {filteredShops.map((shop) => (
+          {shops.map((shop) => (
             <Link key={shop.id} href={`/shop/${shop.id}`}>
               <div className="border-b border-gray-100 pb-4">
                 <div className="flex gap-2 mb-3 overflow-x-auto">
