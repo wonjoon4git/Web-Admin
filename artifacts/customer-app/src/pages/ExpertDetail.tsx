@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
-import { Star, Clock, MapPin, Phone, Heart, Search, ShoppingCart, MessageSquare, ChevronLeft } from "lucide-react";
+import { Star, Clock, MapPin, Phone, Heart, Search, ShoppingCart, ShoppingBag, MessageSquare, ChevronLeft, Check } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useCart } from "@/lib/cart";
 
 interface Service {
   id: number;
@@ -49,6 +50,7 @@ export default function ExpertDetailPage() {
   const params = useParams<{ expertId: string }>();
   const { user } = useAuth();
   const [, setLocation] = useLocation();
+  const { addItem, hasItem, itemCount: cartItemCount } = useCart();
   const [expert, setExpert] = useState<ExpertInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("services");
@@ -73,7 +75,7 @@ export default function ExpertDetailPage() {
     return (
       <div>
         <div className="sticky top-0 z-40 bg-white border-b border-gray-100 h-12 flex items-center px-4">
-          <button onClick={() => window.history.back()} className="p-1"><ChevronLeft size={22} /></button>
+          <button onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/")} className="p-1"><ChevronLeft size={22} /></button>
         </div>
         <div className="text-center py-20 text-gray-400">전문가를 찾을 수 없습니다.</div>
       </div>
@@ -95,15 +97,22 @@ export default function ExpertDetailPage() {
           )}
         </div>
         <div className="absolute top-12 left-0 right-0 flex items-center justify-between px-4">
-          <button onClick={() => window.history.back()} className="p-2 bg-white/80 rounded-full">
+          <button onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/")} className="p-2 bg-white/80 rounded-full">
             <ChevronLeft size={22} />
           </button>
           <div className="flex items-center gap-2">
-            <button className="p-2 bg-white/80 rounded-full"><Search size={18} /></button>
+            <button onClick={() => setLocation("/search")} className="p-2 bg-white/80 rounded-full"><Search size={18} /></button>
             <button onClick={() => setIsFav(!isFav)} className="p-2 bg-white/80 rounded-full">
               <Heart size={18} className={isFav ? "text-red-500 fill-red-500" : ""} />
             </button>
-            <button className="p-2 bg-white/80 rounded-full"><ShoppingCart size={18} /></button>
+            <button onClick={() => setLocation("/cart")} className="relative p-2 bg-white/80 rounded-full">
+              <ShoppingCart size={18} />
+              {cartItemCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 bg-[#00C471] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
+                  {cartItemCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
       </div>
@@ -243,16 +252,40 @@ export default function ExpertDetailPage() {
                         )}
                         <p className="text-xs text-gray-400 mt-1">리뷰 {expert.reviewCount > 999 ? "999+" : expert.reviewCount}개</p>
                         {user && (
-                          <button
-                            onClick={() =>
-                              setLocation(
-                                `/booking?expertId=${expert.id}&shopId=${expert.shop?.id || ""}&serviceTitle=${encodeURIComponent(svc.title)}&price=${svc.priceMin}`,
-                              )
-                            }
-                            className="mt-2 bg-[#00C471] text-white text-xs font-semibold px-4 py-1.5 rounded-lg"
-                          >
-                            예약
-                          </button>
+                          <div className="flex items-center gap-2 mt-2">
+                            {hasItem(svc.id) ? (
+                              <span className="flex items-center gap-1 text-xs font-semibold text-[#00C471] border border-[#00C471] bg-[#E8F8EF] px-3 py-1.5 rounded-lg">
+                                <Check size={12} /> 담김
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() =>
+                                  addItem({
+                                    serviceId: svc.id,
+                                    serviceTitle: svc.title,
+                                    price: svc.priceMin,
+                                    expertId: expert.id,
+                                    expertName: expert.name,
+                                    shopId: expert.shop?.id || null,
+                                    shopName: expert.shop?.name || null,
+                                  })
+                                }
+                                className="flex items-center gap-1 border border-[#00C471] text-[#00C471] text-xs font-semibold px-3 py-1.5 rounded-lg"
+                              >
+                                <ShoppingBag size={12} /> 담기
+                              </button>
+                            )}
+                            <button
+                              onClick={() =>
+                                setLocation(
+                                  `/booking?expertId=${expert.id}&shopId=${expert.shop?.id || ""}&serviceTitle=${encodeURIComponent(svc.title)}&price=${svc.priceMin}`,
+                                )
+                              }
+                              className="bg-[#00C471] text-white text-xs font-semibold px-4 py-1.5 rounded-lg"
+                            >
+                              예약
+                            </button>
+                          </div>
                         )}
                       </div>
                       <div className="w-20 h-20 bg-gray-100 rounded-lg shrink-0 ml-3" />

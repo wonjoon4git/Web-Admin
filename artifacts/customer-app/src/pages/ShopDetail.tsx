@@ -4,6 +4,7 @@ import { Star, MapPin, Phone, Heart, Search, ShoppingCart, MessageSquare, Chevro
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIES } from "@/lib/constants";
+import { useCart } from "@/lib/cart";
 
 interface Expert {
   id: number;
@@ -38,6 +39,7 @@ export default function ShopDetailPage() {
   const params = useParams<{ shopId: string }>();
   const { user } = useAuth();
   const [, setLocation] = useLocation();
+  const { itemCount: cartItemCount } = useCart();
   const [shop, setShop] = useState<ShopInfo | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isFav, setIsFav] = useState(false);
@@ -101,7 +103,7 @@ export default function ShopDetailPage() {
     return (
       <div>
         <div className="sticky top-0 z-40 bg-white border-b border-gray-100 h-12 flex items-center px-4">
-          <button onClick={() => window.history.back()} className="p-1"><ChevronLeft size={22} /></button>
+          <button onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/")} className="p-1"><ChevronLeft size={22} /></button>
         </div>
         <div className="text-center py-20 text-gray-400">수선집을 찾을 수 없습니다.</div>
       </div>
@@ -117,15 +119,22 @@ export default function ShopDetailPage() {
           </div>
         </div>
         <div className="absolute top-12 left-0 right-0 flex items-center justify-between px-4">
-          <button onClick={() => window.history.back()} className="p-2 bg-white/80 rounded-full">
+          <button onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/")} className="p-2 bg-white/80 rounded-full">
             <ChevronLeft size={22} />
           </button>
           <div className="flex items-center gap-2">
-            <button className="p-2 bg-white/80 rounded-full"><Search size={18} /></button>
+            <button onClick={() => setLocation("/search")} className="p-2 bg-white/80 rounded-full"><Search size={18} /></button>
             <button onClick={toggleFav} className="p-2 bg-white/80 rounded-full">
               <Heart size={18} className={isFav ? "text-red-500 fill-red-500" : ""} />
             </button>
-            <button className="p-2 bg-white/80 rounded-full"><ShoppingCart size={18} /></button>
+            <button onClick={() => setLocation("/cart")} className="relative p-2 bg-white/80 rounded-full">
+              <ShoppingCart size={18} />
+              {cartItemCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 bg-[#00C471] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
+                  {cartItemCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
       </div>

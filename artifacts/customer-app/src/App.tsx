@@ -1,5 +1,6 @@
 import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { CartProvider } from "@/lib/cart";
 import MobileLayout from "@/components/MobileLayout";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -22,6 +23,8 @@ import ProfileEditPage from "@/pages/ProfileEdit";
 import AddressManagementPage from "@/pages/AddressManagement";
 import RecentExpertsPage from "@/pages/RecentExperts";
 import NoticesPage from "@/pages/Notices";
+import CartPage from "@/pages/Cart";
+import SearchPage from "@/pages/Search";
 
 function AppRoutes() {
   return (
@@ -35,6 +38,8 @@ function AppRoutes() {
         <Route path="/shop/:shopId" component={ShopDetailPage} />
         <Route path="/expert/:expertId" component={ExpertDetailPage} />
         <Route path="/booking" component={BookingPage} />
+        <Route path="/cart" component={CartPage} />
+        <Route path="/search" component={SearchPage} />
         <Route path="/map" component={MapPage} />
         <Route path="/favorites" component={FavoritesPage} />
         <Route path="/reservations" component={ReservationsPage} />
@@ -59,9 +64,11 @@ function AppRoutes() {
 function App() {
   return (
     <AuthProvider>
-      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-        <AppRoutes />
-      </WouterRouter>
+      <CartProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <AppRoutes />
+        </WouterRouter>
+      </CartProvider>
     </AuthProvider>
   );
 }

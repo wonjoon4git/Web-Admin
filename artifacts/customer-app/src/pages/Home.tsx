@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Search, ChevronDown, Star, SlidersHorizontal, Bell, ShoppingCart } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { CATEGORIES } from "@/lib/constants";
+import { useCart } from "@/lib/cart";
 
 interface Shop {
   id: number;
@@ -34,6 +35,7 @@ function getSelectedAddress(): string {
 
 export default function Home() {
   const [, setLocation] = useLocation();
+  const { itemCount: cartItemCount } = useCart();
   const [shops, setShops] = useState<Shop[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -94,9 +96,16 @@ export default function Home() {
             {currentAddress} <ChevronDown size={16} className="text-gray-500" />
           </button>
           <div className="flex items-center gap-3">
-            <button className="text-gray-600"><SlidersHorizontal size={20} /></button>
+            <button onClick={() => setLocation("/search")} className="text-gray-600"><Search size={20} /></button>
             <button className="text-gray-600"><Bell size={20} /></button>
-            <button className="text-gray-600"><ShoppingCart size={20} /></button>
+            <button onClick={() => setLocation("/cart")} className="relative text-gray-600">
+              <ShoppingCart size={20} />
+              {cartItemCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-[#00C471] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
+                  {cartItemCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
       </div>

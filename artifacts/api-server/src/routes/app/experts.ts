@@ -1,9 +1,63 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { expertsTable, expertServicesTable, reviewsTable, shopsTable, usersTable } from "@workspace/db/schema";
-import { eq, and, sql, asc, desc } from "drizzle-orm";
+import { eq, and, sql, asc, desc, ilike, or } from "drizzle-orm";
 
 const router = Router();
+
+router.get("/", async (req, res) => {
+  try {
+    const search = req.query.search as string | undefined;
+    const limit = Math.min(Number(req.query.limit) || 20, 50);
+
+    const conditions = [eq(expertsTable.approvalStatus, "APPROVED")] as ReturnType<typeof eq>[];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(expertsTable.name, `%${search}%`),
+          sql`EXISTS (SELECT 1 FROM ${shopsTable} WHERE ${shopsTable.id} = ${expertsTable.shopId} AND ${ilike(shopsTable.name, `%${search}%`)})`,
+        )!,
+      );
+    }
+
+    const experts = await db
+      .select({
+        id: expertsTable.id,
+        name: expertsTable.name,
+        specialties: expertsTable.specialties,
+        profileImageUrl: expertsTable.profileImageUrl,
+        shopId: expertsTable.shopId,
+      })
+      .from(expertsTable)
+      .where(and(...conditions))
+      .orderBy(asc(expertsTable.name))
+      .limit(limit);
+
+    const shopIds = [...new Set(experts.map((e) => e.shopId).filter(Boolean))] as number[];
+    let shopMap: Record<number, { id: number; name: string }> = {};
+    if (shopIds.length > 0) {
+      const shops = await db
+        .select({ id: shopsTable.id, name: shopsTable.name })
+        .from(shopsTable)
+        .where(sql`${shopsTable.id} IN (${sql.join(shopIds.map((id) => sql`${id}`), sql`, `)})`);
+      shopMap = Object.fromEntries(shops.map((s) => [s.id, s]));
+    }
+
+    res.json({
+      experts: experts.map((e) => ({
+        id: e.id,
+        name: e.name,
+        specialties: e.specialties,
+        profileImageUrl: e.profileImageUrl,
+        shop: e.shopId && shopMap[e.shopId] ? shopMap[e.shopId] : null,
+      })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
 
 router.get("/:expertId", async (req, res) => {
   try {

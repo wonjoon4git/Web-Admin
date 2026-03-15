@@ -140,7 +140,7 @@ export default function BookingPage() {
       <div className="sticky top-0 z-40 bg-white border-b border-gray-100">
         <div className="flex items-center justify-between h-12 px-4">
           <div className="flex items-center gap-2">
-            <button onClick={() => window.history.back()} className="p-1 -ml-1">
+            <button onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/")} className="p-1 -ml-1">
               <ChevronLeft size={22} />
             </button>
             <h1 className="text-base font-semibold">장바구니</h1>

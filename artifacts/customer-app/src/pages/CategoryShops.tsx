@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { Star, MapPin, Search, ShoppingCart, SlidersHorizontal, ChevronDown, X, Check } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { CATEGORIES, CATEGORY_FILTER_OPTIONS } from "@/lib/constants";
 import BackHeader from "@/components/BackHeader";
+import { useCart } from "@/lib/cart";
 
 interface Shop {
   id: number;
@@ -14,8 +15,19 @@ interface Shop {
   reviewCount: number | null;
 }
 
+const SORT_OPTIONS = [
+  { key: "default", label: "기본순" },
+  { key: "rating", label: "평점순" },
+  { key: "reviews", label: "리뷰많은순" },
+  { key: "name", label: "이름순" },
+] as const;
+
+type SortKey = (typeof SORT_OPTIONS)[number]["key"];
+
 export default function CategoryShops() {
   const params = useParams<{ categoryId: string }>();
+  const [, setLocation] = useLocation();
+  const { itemCount: cartItemCount } = useCart();
   const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCat, setActiveCat] = useState(params.categoryId);
@@ -26,6 +38,8 @@ export default function CategoryShops() {
   const [appliedDeliveryMethod, setAppliedDeliveryMethod] = useState<"visit" | "delivery">("visit");
   const [instantDiscount, setInstantDiscount] = useState(false);
   const [appliedInstantDiscount, setAppliedInstantDiscount] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>("default");
+  const [showSortMenu, setShowSortMenu] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,12 +72,27 @@ export default function CategoryShops() {
 
   const activeFilterCount = appliedFilters.length + (appliedInstantDiscount ? 1 : 0);
 
+  const sortedShops = [...shops].sort((a, b) => {
+    switch (sortKey) {
+      case "rating":
+        return (Number(b.averageRating) || 0) - (Number(a.averageRating) || 0);
+      case "reviews":
+        return (Number(b.reviewCount) || 0) - (Number(a.reviewCount) || 0);
+      case "name":
+        return a.name.localeCompare(b.name, "ko");
+      default:
+        return 0;
+    }
+  });
+
+  const currentSortLabel = SORT_OPTIONS.find((o) => o.key === sortKey)?.label || "기본순";
+
   return (
     <div className="bg-white min-h-screen">
       <div className="sticky top-0 z-40 bg-white">
         <div className="flex items-center justify-between h-12 px-4">
           <div className="flex items-center gap-2">
-            <button onClick={() => window.history.back()} className="p-1 -ml-1">
+            <button onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/")} className="p-1 -ml-1">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
@@ -71,9 +100,15 @@ export default function CategoryShops() {
             <h1 className="text-base font-semibold">수선/수리</h1>
           </div>
           <div className="flex items-center gap-3">
-            <button className="text-gray-600"><SlidersHorizontal size={20} /></button>
-            <button className="text-gray-600"><Search size={20} /></button>
-            <button className="text-gray-600"><ShoppingCart size={20} /></button>
+            <button onClick={() => setLocation("/search")} className="text-gray-600"><Search size={20} /></button>
+            <button onClick={() => setLocation("/cart")} className="relative text-gray-600">
+              <ShoppingCart size={20} />
+              {cartItemCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-[#00C471] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
+                  {cartItemCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
@@ -120,9 +155,39 @@ export default function CategoryShops() {
           >
             필터{activeFilterCount > 0 && ` (${activeFilterCount})`} <SlidersHorizontal size={12} />
           </button>
-          <button className="flex items-center gap-1 border border-gray-300 rounded-full px-3 py-1.5 text-xs text-gray-600">
-            기본순 <ChevronDown size={12} />
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setShowSortMenu(!showSortMenu)}
+              className={`flex items-center gap-1 border rounded-full px-3 py-1.5 text-xs ${
+                sortKey !== "default" ? "border-[#00C471] text-[#00C471] bg-[#E8F8EF]" : "border-gray-300 text-gray-600"
+              }`}
+            >
+              {currentSortLabel} <ChevronDown size={12} />
+            </button>
+            {showSortMenu && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setShowSortMenu(false)} />
+                <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-40 py-1 min-w-[120px]">
+                  {SORT_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.key}
+                      onClick={() => {
+                        setSortKey(opt.key);
+                        setShowSortMenu(false);
+                      }}
+                      className={`w-full text-left px-4 py-2.5 text-sm ${
+                        sortKey === opt.key
+                          ? "text-[#00C471] font-semibold bg-[#E8F8EF]"
+                          : "text-gray-700 hover:bg-gray-50"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -130,13 +195,13 @@ export default function CategoryShops() {
         <div className="flex justify-center py-12">
           <div className="w-6 h-6 border-2 border-[#00C471] border-t-transparent rounded-full animate-spin" />
         </div>
-      ) : shops.length === 0 ? (
+      ) : sortedShops.length === 0 ? (
         <div className="text-center py-16 text-gray-400 text-sm">
           {appliedFilters.length > 0 ? "선택한 서비스를 제공하는 수선집이 없습니다." : "해당 카테고리의 수선집이 없습니다."}
         </div>
       ) : (
         <div className="px-4 space-y-4 pb-4">
-          {shops.map((shop) => (
+          {sortedShops.map((shop) => (
             <Link key={shop.id} href={`/shop/${shop.id}`}>
               <div className="border-b border-gray-100 pb-4">
                 <div className="flex gap-2 mb-3 overflow-x-auto">
