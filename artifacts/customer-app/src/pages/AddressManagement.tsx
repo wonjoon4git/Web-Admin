@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { ChevronLeft, MapPin, Plus, Check } from "lucide-react";
 
 interface Address {
@@ -8,16 +9,36 @@ interface Address {
   isDefault: boolean;
 }
 
-export default function AddressManagementPage() {
-  const [addresses, setAddresses] = useState<Address[]>([
+const STORAGE_KEY = "selected_address";
+
+function loadAddresses(): Address[] {
+  const saved = localStorage.getItem("address_list");
+  if (saved) {
+    try { return JSON.parse(saved); } catch { /* ignore */ }
+  }
+  return [
     { id: 1, label: "집", address: "서울시 영등포구 은행로 54", isDefault: true },
     { id: 2, label: "회사", address: "서울시 강남구 테헤란로 123", isDefault: false },
-  ]);
+  ];
+}
+
+function saveAddresses(addresses: Address[]) {
+  localStorage.setItem("address_list", JSON.stringify(addresses));
+}
+
+export default function AddressManagementPage() {
+  const [, setLocation] = useLocation();
+  const [addresses, setAddresses] = useState<Address[]>(loadAddresses);
 
   const setDefault = (id: number) => {
-    setAddresses((prev) =>
-      prev.map((a) => ({ ...a, isDefault: a.id === id }))
-    );
+    const updated = addresses.map((a) => ({ ...a, isDefault: a.id === id }));
+    const selected = updated.find((a) => a.isDefault);
+    setAddresses(updated);
+    saveAddresses(updated);
+    if (selected) {
+      localStorage.setItem(STORAGE_KEY, selected.address);
+    }
+    setLocation("/");
   };
 
   return (

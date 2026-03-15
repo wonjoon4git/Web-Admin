@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Search, ChevronDown, Star, SlidersHorizontal, Bell, ShoppingCart } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { CATEGORIES } from "@/lib/constants";
@@ -26,13 +26,27 @@ interface Review {
 
 const REVIEW_CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"];
 
+const DEFAULT_ADDRESS = "영등포구 은행로 54";
+
+function getSelectedAddress(): string {
+  return localStorage.getItem("selected_address") || DEFAULT_ADDRESS;
+}
+
 export default function Home() {
+  const [, setLocation] = useLocation();
   const [shops, setShops] = useState<Shop[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"repair" | "laundry">("repair");
   const [reviewCat, setReviewCat] = useState("의류");
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [currentAddress, setCurrentAddress] = useState(getSelectedAddress);
+
+  useEffect(() => {
+    const handleFocus = () => setCurrentAddress(getSelectedAddress());
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, []);
 
   useEffect(() => {
     apiFetch<{ shops: Shop[] }>("/shops")
@@ -73,8 +87,11 @@ export default function Home() {
     <div className="bg-white min-h-screen">
       <div className="px-4 pt-12 pb-2">
         <div className="flex items-center justify-between">
-          <button className="flex items-center gap-1 text-base font-semibold text-gray-900">
-            영등포구 은행로 54 <ChevronDown size={16} className="text-gray-500" />
+          <button
+            onClick={() => setLocation("/my/addresses")}
+            className="flex items-center gap-1 text-base font-semibold text-gray-900"
+          >
+            {currentAddress} <ChevronDown size={16} className="text-gray-500" />
           </button>
           <div className="flex items-center gap-3">
             <button className="text-gray-600"><SlidersHorizontal size={20} /></button>
