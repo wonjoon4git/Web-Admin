@@ -217,7 +217,12 @@ BEGIN
     (9,  s_multi, e_seo,  5, '기장수선 퀄리티가 진짜 최고예요. 다른 곳이랑 비교 불가입니다. 빠르고 저렴해요.', NOW() - INTERVAL '33 days'),
     (12, s_multi, e_park, 5, '찢어진 패딩 수선했는데 찢어진 부분이 어딘지 모를 정도로 깔끔해졌어요.', NOW() - INTERVAL '24 days'),
     (16, s_multi, e_seo,  4, '허리 수선 만족스러워요. 자세히 상담해주셔서 원하는 대로 맞출 수 있었습니다.', NOW() - INTERVAL '13 days'),
-    (17, s_multi, e_park, 5, '지퍼 교체 당일 완성이요! 바지 버리려고 했는데 살렸어요. 너무 감사합니다.', NOW() - INTERVAL '1 day')
+    (17, s_multi, e_park, 5, '지퍼 교체 당일 완성이요! 바지 버리려고 했는데 살렸어요. 너무 감사합니다.', NOW() - INTERVAL '1 day'),
+    -- 수선의달인 (shop 1) - expert 미배치, expert_id NULL
+    (2,  1, NULL, 4, '동네에서 오래된 수선집인데 솜씨가 믿음직스러워요. 청바지 기장 수선 잘 해주셨습니다.', NOW() - INTERVAL '50 days'),
+    (4,  1, NULL, 3, '수선 결과는 괜찮은데 가게가 좀 낡고 접근성이 아쉬워요. 실력은 있으신 것 같습니다.', NOW() - INTERVAL '36 days'),
+    (6,  1, NULL, 5, '어머니가 오래 다니시던 집인데 직접 가보니 정말 꼼꼼하게 해주시네요. 강력 추천합니다.', NOW() - INTERVAL '27 days'),
+    (10, 1, NULL, 3, '기다리는 시간이 좀 길었어요. 수선 자체는 평균 이상이지만 예약 시스템이 아쉽습니다.', NOW() - INTERVAL '15 days')
   ON CONFLICT DO NOTHING;
 END $$;
 
