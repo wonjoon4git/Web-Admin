@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { reviewsTable, reservationsTable, shopsTable, usersTable } from "@workspace/db/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
 const router = Router();
@@ -11,9 +11,9 @@ router.get("/recent", async (req, res) => {
     const limit = Math.min(Number(req.query.limit) || 10, 50);
     const category = req.query.category as string | undefined;
 
-    const conditions: ReturnType<typeof eq>[] = [];
+    const conditions: SQL[] = [eq(shopsTable.isPublic, true)];
     if (category) {
-      conditions.push(sql`${shopsTable.categories} @> ARRAY[${category}]::text[]` as any);
+      conditions.push(sql`${shopsTable.categories} @> ARRAY[${category}]::text[]`);
     }
 
     const baseQuery = db
@@ -30,10 +30,8 @@ router.get("/recent", async (req, res) => {
       .from(reviewsTable)
       .innerJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id));
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-    const reviews = whereClause
-      ? await baseQuery.where(whereClause).orderBy(desc(reviewsTable.createdAt)).limit(limit)
-      : await baseQuery.orderBy(desc(reviewsTable.createdAt)).limit(limit);
+    const whereClause = and(...conditions);
+    const reviews = await baseQuery.where(whereClause).orderBy(desc(reviewsTable.createdAt)).limit(limit);
 
     const userIds = reviews.map(r => r.userId).filter(Boolean) as number[];
     let userNames: Record<number, string> = {};
