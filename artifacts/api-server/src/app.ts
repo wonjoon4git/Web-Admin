@@ -3,6 +3,7 @@ import cors from "cors";
 import session from "express-session";
 import router from "./routes";
 import authRouter from "./routes/auth";
+import appRouter from "./routes/app";
 
 const app: Express = express();
 
@@ -28,6 +29,7 @@ app.use(session({
 }));
 
 app.use("/api/auth", authRouter);
+app.use("/api/app", appRouter);
 app.use("/api", router);
 
 export default app;

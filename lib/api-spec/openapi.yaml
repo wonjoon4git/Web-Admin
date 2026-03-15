@@ -23,6 +23,22 @@ tags:
     description: Inquiry and report management
   - name: dashboard
     description: Dashboard statistics
+  - name: app-auth
+    description: App user/expert authentication (JWT)
+  - name: app-shops
+    description: App public shop browsing
+  - name: app-experts
+    description: App public expert browsing
+  - name: app-reservations
+    description: App customer reservation management
+  - name: app-favorites
+    description: App customer favorites
+  - name: app-reviews
+    description: App customer reviews
+  - name: app-my
+    description: App customer personal data
+  - name: app-expert
+    description: App expert-facing operations
 paths:
   /healthz:
     get:
@@ -244,6 +260,75 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /experts/{expertId}/profile:
+    patch:
+      operationId: updateExpertProfile
+      tags: [experts]
+      summary: Update expert profile
+      parameters:
+        - name: expertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                password:
+                  type: string
+                specialties:
+                  type: array
+                  items:
+                    type: string
+                serviceCategories:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Expert updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expert"
+
+  /experts/{expertId}/shop:
+    patch:
+      operationId: updateExpertShop
+      tags: [experts]
+      summary: Update expert shop assignment
+      parameters:
+        - name: expertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shopId:
+                  type: integer
+                  nullable: true
+      responses:
+        "200":
+          description: Expert shop updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expert"
 
   /experts/{expertId}/approve:
     patch:
@@ -662,7 +747,554 @@ paths:
               schema:
                 $ref: "#/components/schemas/Inquiry"
 
+  /app/auth/register:
+    post:
+      operationId: appRegister
+      tags: [app-auth]
+      summary: Register a new customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppAuthResponse"
+
+  /app/auth/login:
+    post:
+      operationId: appLogin
+      tags: [app-auth]
+      summary: Customer login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppAuthResponse"
+
+  /app/auth/expert/login:
+    post:
+      operationId: appExpertLogin
+      tags: [app-auth]
+      summary: Expert login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Expert login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppExpertAuthResponse"
+
+  /app/shops:
+    get:
+      operationId: appListShops
+      tags: [app-shops]
+      summary: List public shops
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: lat
+          in: query
+          schema:
+            type: number
+        - name: lng
+          in: query
+          schema:
+            type: number
+        - name: radius
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: List of public shops
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopListResponse"
+
+  /app/shops/{shopId}:
+    get:
+      operationId: appGetShop
+      tags: [app-shops]
+      summary: Get public shop detail with experts
+      parameters:
+        - name: shopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Shop detail with experts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppShopDetail"
+
+  /app/experts/{expertId}:
+    get:
+      operationId: appGetExpert
+      tags: [app-experts]
+      summary: Get expert detail with services and reviews
+      parameters:
+        - name: expertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expert detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppExpertDetail"
+
+  /app/experts/{expertId}/services:
+    get:
+      operationId: appGetExpertServices
+      tags: [app-experts]
+      summary: Get expert services
+      parameters:
+        - name: expertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expert services
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertServiceListResponse"
+
+  /app/reservations:
+    post:
+      operationId: appCreateReservation
+      tags: [app-reservations]
+      summary: Create a reservation (requires JWT)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expertId, serviceTitle, scheduledAt]
+              properties:
+                expertId:
+                  type: integer
+                shopId:
+                  type: integer
+                serviceTitle:
+                  type: string
+                scheduledAt:
+                  type: string
+                note:
+                  type: string
+      responses:
+        "201":
+          description: Reservation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  /app/reservations/{reservationId}/cancel:
+    patch:
+      operationId: appCancelReservation
+      tags: [app-reservations]
+      summary: Cancel a reservation (requires JWT)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reservation cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  /app/favorites:
+    post:
+      operationId: appAddFavorite
+      tags: [app-favorites]
+      summary: Add a favorite (requires JWT)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shopId:
+                  type: integer
+                expertId:
+                  type: integer
+      responses:
+        "201":
+          description: Favorite added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppFavorite"
+
+  /app/favorites/{favoriteId}:
+    delete:
+      operationId: appRemoveFavorite
+      tags: [app-favorites]
+      summary: Remove a favorite (requires JWT)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: favoriteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Favorite removed
+
+  /app/reviews:
+    post:
+      operationId: appCreateReview
+      tags: [app-reviews]
+      summary: Create a review for completed reservation (requires JWT)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reservationId, rating]
+              properties:
+                reservationId:
+                  type: integer
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                content:
+                  type: string
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppReview"
+
+  /app/my/reservations:
+    get:
+      operationId: appMyReservations
+      tags: [app-my]
+      summary: Get my reservations (requires JWT)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: My reservations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationListResponse"
+
+  /app/my/favorites:
+    get:
+      operationId: appMyFavorites
+      tags: [app-my]
+      summary: Get my favorites (requires JWT)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: My favorites
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppFavoriteListResponse"
+
+  /app/my/reviews:
+    get:
+      operationId: appMyReviews
+      tags: [app-my]
+      summary: Get my reviews (requires JWT)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: My reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppReviewListResponse"
+
+  /app/expert/me:
+    get:
+      operationId: appExpertMe
+      tags: [app-expert]
+      summary: Get my expert profile (requires expert JWT)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Expert profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppExpertProfile"
+
+  /app/expert/dashboard:
+    get:
+      operationId: appExpertDashboard
+      tags: [app-expert]
+      summary: Get expert dashboard stats (requires expert JWT)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppExpertDashboardStats"
+
+  /app/expert/reservations:
+    get:
+      operationId: appExpertReservations
+      tags: [app-expert]
+      summary: Get expert reservations (requires expert JWT)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Expert reservations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationListResponse"
+
+  /app/expert/reservations/{reservationId}/status:
+    patch:
+      operationId: appExpertUpdateReservationStatus
+      tags: [app-expert]
+      summary: Update reservation status (requires expert JWT)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [CONFIRMED, COMPLETED, CANCELLED, CHANGE_REQUESTED]
+                memo:
+                  type: string
+      responses:
+        "200":
+          description: Reservation status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  /app/expert/services:
+    get:
+      operationId: appExpertListServices
+      tags: [app-expert]
+      summary: List my services (requires expert JWT)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: My services
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertServiceListResponse"
+    post:
+      operationId: appExpertCreateService
+      tags: [app-expert]
+      summary: Create a service (requires expert JWT)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpertServiceRequest"
+      responses:
+        "201":
+          description: Service created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertService"
+
+  /app/expert/services/{serviceId}:
+    patch:
+      operationId: appExpertUpdateService
+      tags: [app-expert]
+      summary: Update a service (requires expert JWT)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: serviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExpertServiceRequest"
+      responses:
+        "200":
+          description: Service updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertService"
+    delete:
+      operationId: appExpertDeleteService
+      tags: [app-expert]
+      summary: Delete a service (requires expert JWT)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: serviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Service deleted
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     HealthStatus:
       type: object
@@ -1183,3 +1815,381 @@ components:
         - page
         - limit
         - totalPages
+
+    AppAuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            email:
+              type: string
+            phone:
+              type: string
+              nullable: true
+      required:
+        - token
+        - user
+
+    AppExpertAuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        expert:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            email:
+              type: string
+            phone:
+              type: string
+              nullable: true
+            approvalStatus:
+              type: string
+            profileImageUrl:
+              type: string
+              nullable: true
+            specialties:
+              type: array
+              items:
+                type: string
+            serviceCategories:
+              type: array
+              items:
+                type: string
+            shopId:
+              type: integer
+              nullable: true
+      required:
+        - token
+        - expert
+
+    AppShopDetail:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/Shop"
+        - type: object
+          properties:
+            experts:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  phone:
+                    type: string
+                    nullable: true
+                  profileImageUrl:
+                    type: string
+                    nullable: true
+                  specialties:
+                    type: array
+                    items:
+                      type: string
+                  serviceCategories:
+                    type: array
+                    items:
+                      type: string
+
+    ExpertService:
+      type: object
+      properties:
+        id:
+          type: integer
+        expertId:
+          type: integer
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        priceMin:
+          type: integer
+        priceMax:
+          type: integer
+        options:
+          nullable: true
+        estimatedDuration:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - expertId
+        - category
+        - title
+        - priceMin
+        - priceMax
+        - isActive
+        - createdAt
+        - updatedAt
+
+    ExpertServiceListResponse:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpertService"
+      required:
+        - services
+
+    CreateExpertServiceRequest:
+      type: object
+      properties:
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        priceMin:
+          type: integer
+        priceMax:
+          type: integer
+        options:
+          nullable: true
+        estimatedDuration:
+          type: string
+        imageUrl:
+          type: string
+      required:
+        - category
+        - title
+        - priceMin
+        - priceMax
+
+    UpdateExpertServiceRequest:
+      type: object
+      properties:
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        priceMin:
+          type: integer
+        priceMax:
+          type: integer
+        options:
+          nullable: true
+        estimatedDuration:
+          type: string
+        imageUrl:
+          type: string
+        isActive:
+          type: boolean
+
+    AppExpertDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        profileImageUrl:
+          type: string
+          nullable: true
+        specialties:
+          type: array
+          items:
+            type: string
+        serviceCategories:
+          type: array
+          items:
+            type: string
+        shop:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            address:
+              type: string
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpertService"
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppReview"
+        reviewCount:
+          type: integer
+        avgRating:
+          type: number
+          nullable: true
+      required:
+        - id
+        - name
+        - specialties
+        - serviceCategories
+        - services
+        - reviews
+        - reviewCount
+
+    AppReview:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+          nullable: true
+        userName:
+          type: string
+        rating:
+          type: integer
+        content:
+          type: string
+          nullable: true
+        shopId:
+          type: integer
+          nullable: true
+        expertId:
+          type: integer
+          nullable: true
+        reservationId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - rating
+        - createdAt
+
+    AppReviewListResponse:
+      type: object
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppReview"
+      required:
+        - reviews
+
+    AppFavorite:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        shopId:
+          type: integer
+          nullable: true
+        expertId:
+          type: integer
+          nullable: true
+        shop:
+          type: object
+          nullable: true
+        expert:
+          type: object
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - createdAt
+
+    AppFavoriteListResponse:
+      type: object
+      properties:
+        favorites:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppFavorite"
+      required:
+        - favorites
+
+    AppExpertProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        approvalStatus:
+          type: string
+        rejectReason:
+          type: string
+          nullable: true
+        profileImageUrl:
+          type: string
+          nullable: true
+        specialties:
+          type: array
+          items:
+            type: string
+        serviceCategories:
+          type: array
+          items:
+            type: string
+        shop:
+          type: object
+          nullable: true
+        memberships:
+          type: array
+          items:
+            type: object
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - approvalStatus
+        - specialties
+        - serviceCategories
+        - createdAt
+
+    AppExpertDashboardStats:
+      type: object
+      properties:
+        todayReservations:
+          type: integer
+        newReservations:
+          type: integer
+        pendingInquiries:
+          type: integer
+      required:
+        - todayReservations
+        - newReservations
+        - pendingInquiries

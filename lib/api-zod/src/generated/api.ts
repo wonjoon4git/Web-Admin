@@ -239,6 +239,61 @@ export const GetExpertResponse = zod.object({
 });
 
 /**
+ * @summary Update expert profile
+ */
+export const UpdateExpertProfileParams = zod.object({
+  expertId: zod.coerce.number(),
+});
+
+export const UpdateExpertProfileBody = zod.object({
+  name: zod.string().optional(),
+  email: zod.string().optional(),
+  phone: zod.string().optional(),
+  password: zod.string().optional(),
+  specialties: zod.array(zod.string()).optional(),
+  serviceCategories: zod.array(zod.string()).optional(),
+});
+
+export const UpdateExpertProfileResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string(),
+  phone: zod.string().nullish(),
+  approvalStatus: zod.enum(["PENDING", "APPROVED", "REJECTED"]),
+  adminMemo: zod.string().nullish(),
+  rejectReason: zod.string().nullish(),
+  profileImageUrl: zod.string().nullish(),
+  specialties: zod.array(zod.string()),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Update expert shop assignment
+ */
+export const UpdateExpertShopParams = zod.object({
+  expertId: zod.coerce.number(),
+});
+
+export const UpdateExpertShopBody = zod.object({
+  shopId: zod.number().nullish(),
+});
+
+export const UpdateExpertShopResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string(),
+  phone: zod.string().nullish(),
+  approvalStatus: zod.enum(["PENDING", "APPROVED", "REJECTED"]),
+  adminMemo: zod.string().nullish(),
+  rejectReason: zod.string().nullish(),
+  profileImageUrl: zod.string().nullish(),
+  specialties: zod.array(zod.string()),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
  * @summary Approve an expert
  */
 export const ApproveExpertParams = zod.object({
@@ -724,4 +779,522 @@ export const UpdateInquiryMemoResponse = zod.object({
   relatedReservationId: zod.number().nullish(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
+});
+
+/**
+ * @summary Register a new customer
+ */
+export const AppRegisterBody = zod.object({
+  name: zod.string(),
+  email: zod.string(),
+  password: zod.string(),
+  phone: zod.string().optional(),
+});
+
+/**
+ * @summary Customer login
+ */
+export const AppLoginBody = zod.object({
+  email: zod.string(),
+  password: zod.string(),
+});
+
+export const AppLoginResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.number().optional(),
+    name: zod.string().optional(),
+    email: zod.string().optional(),
+    phone: zod.string().nullish(),
+  }),
+});
+
+/**
+ * @summary Expert login
+ */
+export const AppExpertLoginBody = zod.object({
+  email: zod.string(),
+  password: zod.string(),
+});
+
+export const AppExpertLoginResponse = zod.object({
+  token: zod.string(),
+  expert: zod.object({
+    id: zod.number().optional(),
+    name: zod.string().optional(),
+    email: zod.string().optional(),
+    phone: zod.string().nullish(),
+    approvalStatus: zod.string().optional(),
+    profileImageUrl: zod.string().nullish(),
+    specialties: zod.array(zod.string()).optional(),
+    serviceCategories: zod.array(zod.string()).optional(),
+    shopId: zod.number().nullish(),
+  }),
+});
+
+/**
+ * @summary List public shops
+ */
+export const appListShopsQueryPageDefault = 1;
+export const appListShopsQueryLimitDefault = 20;
+
+export const AppListShopsQueryParams = zod.object({
+  page: zod.coerce.number().default(appListShopsQueryPageDefault),
+  limit: zod.coerce.number().default(appListShopsQueryLimitDefault),
+  search: zod.coerce.string().optional(),
+  category: zod.coerce.string().optional(),
+  region: zod.coerce.string().optional(),
+  lat: zod.coerce.number().optional(),
+  lng: zod.coerce.number().optional(),
+  radius: zod.coerce.number().optional(),
+});
+
+export const AppListShopsResponse = zod.object({
+  shops: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      address: zod.string(),
+      lat: zod.number().nullish(),
+      lng: zod.number().nullish(),
+      phone: zod.string().nullish(),
+      businessHours: zod.string().nullish(),
+      categories: zod.array(zod.string()),
+      tags: zod.array(zod.string()),
+      isPublic: zod.boolean(),
+      region: zod.string().nullish(),
+      imageUrl: zod.string().nullish(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+  total: zod.number(),
+  page: zod.number(),
+  limit: zod.number(),
+  totalPages: zod.number(),
+});
+
+/**
+ * @summary Get public shop detail with experts
+ */
+export const AppGetShopParams = zod.object({
+  shopId: zod.coerce.number(),
+});
+
+export const AppGetShopResponse = zod
+  .object({
+    id: zod.number(),
+    name: zod.string(),
+    address: zod.string(),
+    lat: zod.number().nullish(),
+    lng: zod.number().nullish(),
+    phone: zod.string().nullish(),
+    businessHours: zod.string().nullish(),
+    categories: zod.array(zod.string()),
+    tags: zod.array(zod.string()),
+    isPublic: zod.boolean(),
+    region: zod.string().nullish(),
+    imageUrl: zod.string().nullish(),
+    createdAt: zod.string(),
+    updatedAt: zod.string(),
+  })
+  .and(
+    zod.object({
+      experts: zod
+        .array(
+          zod.object({
+            id: zod.number().optional(),
+            name: zod.string().optional(),
+            phone: zod.string().nullish(),
+            profileImageUrl: zod.string().nullish(),
+            specialties: zod.array(zod.string()).optional(),
+            serviceCategories: zod.array(zod.string()).optional(),
+          }),
+        )
+        .optional(),
+    }),
+  );
+
+/**
+ * @summary Get expert detail with services and reviews
+ */
+export const AppGetExpertParams = zod.object({
+  expertId: zod.coerce.number(),
+});
+
+export const AppGetExpertResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  phone: zod.string().nullish(),
+  profileImageUrl: zod.string().nullish(),
+  specialties: zod.array(zod.string()),
+  serviceCategories: zod.array(zod.string()),
+  shop: zod
+    .object({
+      id: zod.number().optional(),
+      name: zod.string().optional(),
+      address: zod.string().optional(),
+    })
+    .nullish(),
+  services: zod.array(
+    zod.object({
+      id: zod.number(),
+      expertId: zod.number(),
+      category: zod.string(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      priceMin: zod.number(),
+      priceMax: zod.number(),
+      options: zod.unknown().nullish(),
+      estimatedDuration: zod.string().nullish(),
+      imageUrl: zod.string().nullish(),
+      isActive: zod.boolean(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+  reviews: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.number().nullish(),
+      userName: zod.string().optional(),
+      rating: zod.number(),
+      content: zod.string().nullish(),
+      shopId: zod.number().nullish(),
+      expertId: zod.number().nullish(),
+      reservationId: zod.number().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+  reviewCount: zod.number(),
+  avgRating: zod.number().nullish(),
+});
+
+/**
+ * @summary Get expert services
+ */
+export const AppGetExpertServicesParams = zod.object({
+  expertId: zod.coerce.number(),
+});
+
+export const AppGetExpertServicesResponse = zod.object({
+  services: zod.array(
+    zod.object({
+      id: zod.number(),
+      expertId: zod.number(),
+      category: zod.string(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      priceMin: zod.number(),
+      priceMax: zod.number(),
+      options: zod.unknown().nullish(),
+      estimatedDuration: zod.string().nullish(),
+      imageUrl: zod.string().nullish(),
+      isActive: zod.boolean(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Create a reservation (requires JWT)
+ */
+export const AppCreateReservationBody = zod.object({
+  expertId: zod.number(),
+  shopId: zod.number().optional(),
+  serviceTitle: zod.string(),
+  scheduledAt: zod.string(),
+  note: zod.string().optional(),
+});
+
+/**
+ * @summary Cancel a reservation (requires JWT)
+ */
+export const AppCancelReservationParams = zod.object({
+  reservationId: zod.coerce.number(),
+});
+
+export const AppCancelReservationResponse = zod.object({
+  id: zod.number(),
+  customerId: zod.number().nullish(),
+  customerName: zod.string(),
+  expertId: zod.number().nullish(),
+  expertName: zod.string().nullish(),
+  shopId: zod.number().nullish(),
+  shopName: zod.string().nullish(),
+  serviceTitle: zod.string(),
+  status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+  scheduledAt: zod.string().nullish(),
+  adminMemo: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Add a favorite (requires JWT)
+ */
+export const AppAddFavoriteBody = zod.object({
+  shopId: zod.number().optional(),
+  expertId: zod.number().optional(),
+});
+
+/**
+ * @summary Remove a favorite (requires JWT)
+ */
+export const AppRemoveFavoriteParams = zod.object({
+  favoriteId: zod.coerce.number(),
+});
+
+/**
+ * @summary Create a review for completed reservation (requires JWT)
+ */
+export const appCreateReviewBodyRatingMax = 5;
+
+export const AppCreateReviewBody = zod.object({
+  reservationId: zod.number(),
+  rating: zod.number().min(1).max(appCreateReviewBodyRatingMax),
+  content: zod.string().optional(),
+});
+
+/**
+ * @summary Get my reservations (requires JWT)
+ */
+export const appMyReservationsQueryPageDefault = 1;
+export const appMyReservationsQueryLimitDefault = 20;
+
+export const AppMyReservationsQueryParams = zod.object({
+  status: zod.coerce.string().optional(),
+  page: zod.coerce.number().default(appMyReservationsQueryPageDefault),
+  limit: zod.coerce.number().default(appMyReservationsQueryLimitDefault),
+});
+
+export const AppMyReservationsResponse = zod.object({
+  reservations: zod.array(
+    zod.object({
+      id: zod.number(),
+      customerId: zod.number().nullish(),
+      customerName: zod.string(),
+      expertId: zod.number().nullish(),
+      expertName: zod.string().nullish(),
+      shopId: zod.number().nullish(),
+      shopName: zod.string().nullish(),
+      serviceTitle: zod.string(),
+      status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+      scheduledAt: zod.string().nullish(),
+      adminMemo: zod.string().nullish(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+  total: zod.number(),
+  page: zod.number(),
+  limit: zod.number(),
+  totalPages: zod.number(),
+});
+
+/**
+ * @summary Get my favorites (requires JWT)
+ */
+export const AppMyFavoritesResponse = zod.object({
+  favorites: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.number(),
+      shopId: zod.number().nullish(),
+      expertId: zod.number().nullish(),
+      shop: zod.object({}).passthrough().nullish(),
+      expert: zod.object({}).passthrough().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get my reviews (requires JWT)
+ */
+export const AppMyReviewsResponse = zod.object({
+  reviews: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.number().nullish(),
+      userName: zod.string().optional(),
+      rating: zod.number(),
+      content: zod.string().nullish(),
+      shopId: zod.number().nullish(),
+      expertId: zod.number().nullish(),
+      reservationId: zod.number().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get my expert profile (requires expert JWT)
+ */
+export const AppExpertMeResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string(),
+  phone: zod.string().nullish(),
+  approvalStatus: zod.string(),
+  rejectReason: zod.string().nullish(),
+  profileImageUrl: zod.string().nullish(),
+  specialties: zod.array(zod.string()),
+  serviceCategories: zod.array(zod.string()),
+  shop: zod.object({}).passthrough().nullish(),
+  memberships: zod.array(zod.object({}).passthrough()).optional(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Get expert dashboard stats (requires expert JWT)
+ */
+export const AppExpertDashboardResponse = zod.object({
+  todayReservations: zod.number(),
+  newReservations: zod.number(),
+  pendingInquiries: zod.number(),
+});
+
+/**
+ * @summary Get expert reservations (requires expert JWT)
+ */
+export const appExpertReservationsQueryPageDefault = 1;
+export const appExpertReservationsQueryLimitDefault = 20;
+
+export const AppExpertReservationsQueryParams = zod.object({
+  status: zod.coerce.string().optional(),
+  page: zod.coerce.number().default(appExpertReservationsQueryPageDefault),
+  limit: zod.coerce.number().default(appExpertReservationsQueryLimitDefault),
+});
+
+export const AppExpertReservationsResponse = zod.object({
+  reservations: zod.array(
+    zod.object({
+      id: zod.number(),
+      customerId: zod.number().nullish(),
+      customerName: zod.string(),
+      expertId: zod.number().nullish(),
+      expertName: zod.string().nullish(),
+      shopId: zod.number().nullish(),
+      shopName: zod.string().nullish(),
+      serviceTitle: zod.string(),
+      status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+      scheduledAt: zod.string().nullish(),
+      adminMemo: zod.string().nullish(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+  total: zod.number(),
+  page: zod.number(),
+  limit: zod.number(),
+  totalPages: zod.number(),
+});
+
+/**
+ * @summary Update reservation status (requires expert JWT)
+ */
+export const AppExpertUpdateReservationStatusParams = zod.object({
+  reservationId: zod.coerce.number(),
+});
+
+export const AppExpertUpdateReservationStatusBody = zod.object({
+  status: zod.enum(["CONFIRMED", "COMPLETED", "CANCELLED", "CHANGE_REQUESTED"]),
+  memo: zod.string().optional(),
+});
+
+export const AppExpertUpdateReservationStatusResponse = zod.object({
+  id: zod.number(),
+  customerId: zod.number().nullish(),
+  customerName: zod.string(),
+  expertId: zod.number().nullish(),
+  expertName: zod.string().nullish(),
+  shopId: zod.number().nullish(),
+  shopName: zod.string().nullish(),
+  serviceTitle: zod.string(),
+  status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+  scheduledAt: zod.string().nullish(),
+  adminMemo: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary List my services (requires expert JWT)
+ */
+export const AppExpertListServicesResponse = zod.object({
+  services: zod.array(
+    zod.object({
+      id: zod.number(),
+      expertId: zod.number(),
+      category: zod.string(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      priceMin: zod.number(),
+      priceMax: zod.number(),
+      options: zod.unknown().nullish(),
+      estimatedDuration: zod.string().nullish(),
+      imageUrl: zod.string().nullish(),
+      isActive: zod.boolean(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Create a service (requires expert JWT)
+ */
+export const AppExpertCreateServiceBody = zod.object({
+  category: zod.string(),
+  title: zod.string(),
+  description: zod.string().optional(),
+  priceMin: zod.number(),
+  priceMax: zod.number(),
+  options: zod.unknown().nullish(),
+  estimatedDuration: zod.string().optional(),
+  imageUrl: zod.string().optional(),
+});
+
+/**
+ * @summary Update a service (requires expert JWT)
+ */
+export const AppExpertUpdateServiceParams = zod.object({
+  serviceId: zod.coerce.number(),
+});
+
+export const AppExpertUpdateServiceBody = zod.object({
+  category: zod.string().optional(),
+  title: zod.string().optional(),
+  description: zod.string().optional(),
+  priceMin: zod.number().optional(),
+  priceMax: zod.number().optional(),
+  options: zod.unknown().nullish(),
+  estimatedDuration: zod.string().optional(),
+  imageUrl: zod.string().optional(),
+  isActive: zod.boolean().optional(),
+});
+
+export const AppExpertUpdateServiceResponse = zod.object({
+  id: zod.number(),
+  expertId: zod.number(),
+  category: zod.string(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  priceMin: zod.number(),
+  priceMax: zod.number(),
+  options: zod.unknown().nullish(),
+  estimatedDuration: zod.string().nullish(),
+  imageUrl: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Delete a service (requires expert JWT)
+ */
+export const AppExpertDeleteServiceParams = zod.object({
+  serviceId: zod.coerce.number(),
 });

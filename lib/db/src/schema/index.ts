@@ -1,4 +1,4 @@
-import { pgTable, serial, text, boolean, real, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, boolean, real, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -93,6 +93,7 @@ export const usersTable = pgTable("users", {
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
+  passwordHash: text("password_hash"),
   loginMethod: text("login_method").notNull().default("이메일"),
   hasPassword: boolean("has_password").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -109,6 +110,38 @@ export const reviewsTable = pgTable("reviews", {
   content: text("content"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const expertServicesTable = pgTable("expert_services", {
+  id: serial("id").primaryKey(),
+  expertId: integer("expert_id").notNull().references(() => expertsTable.id),
+  category: text("category").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  priceMin: integer("price_min").notNull(),
+  priceMax: integer("price_max").notNull(),
+  options: jsonb("options"),
+  estimatedDuration: text("estimated_duration"),
+  imageUrl: text("image_url"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const favoritesTable = pgTable("favorites", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => usersTable.id),
+  shopId: integer("shop_id").references(() => shopsTable.id),
+  expertId: integer("expert_id").references(() => expertsTable.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertExpertServiceSchema = createInsertSchema(expertServicesTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertExpertService = z.infer<typeof insertExpertServiceSchema>;
+export type ExpertService = typeof expertServicesTable.$inferSelect;
+
+export const insertFavoriteSchema = createInsertSchema(favoritesTable).omit({ id: true, createdAt: true });
+export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
+export type Favorite = typeof favoritesTable.$inferSelect;
 
 export const insertShopSchema = createInsertSchema(shopsTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertShop = z.infer<typeof insertShopSchema>;

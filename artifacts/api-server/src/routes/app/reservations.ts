@@ -1,0 +1,99 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import { reservationsTable, usersTable, expertsTable, shopsTable } from "@workspace/db/schema";
+import { eq, and } from "drizzle-orm";
+import { requireUserAuth } from "../../middleware/jwt";
+
+const router = Router();
+
+router.post("/", requireUserAuth, async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const { expertId, shopId, serviceTitle, scheduledAt, note, photos } = req.body;
+
+    if (!expertId || !serviceTitle || !scheduledAt) {
+      return res.status(400).json({ error: "전문가, 서비스, 예약 날짜는 필수입니다." });
+    }
+
+    const [user] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId));
+    if (!user) return res.status(404).json({ error: "이용자를 찾을 수 없습니다." });
+
+    const [expert] = await db.select({ name: expertsTable.name, shopId: expertsTable.shopId, approvalStatus: expertsTable.approvalStatus })
+      .from(expertsTable).where(eq(expertsTable.id, expertId));
+    if (!expert) {
+      return res.status(400).json({ error: "존재하지 않는 전문가입니다." });
+    }
+    if (expert.approvalStatus !== "APPROVED") {
+      return res.status(400).json({ error: "승인된 전문가만 예약할 수 있습니다." });
+    }
+
+    const scheduledDate = new Date(scheduledAt);
+    if (isNaN(scheduledDate.getTime())) {
+      return res.status(400).json({ error: "유효하지 않은 날짜입니다." });
+    }
+
+    let shopName: string | null = null;
+    const resolvedShopId = shopId ?? expert.shopId ?? null;
+    if (resolvedShopId) {
+      const [shop] = await db.select({ name: shopsTable.name }).from(shopsTable).where(eq(shopsTable.id, resolvedShopId));
+      shopName = shop?.name ?? null;
+    }
+
+    const [reservation] = await db.insert(reservationsTable).values({
+      customerId: userId,
+      customerName: user.name,
+      expertId,
+      expertName: expert?.name ?? null,
+      shopId: resolvedShopId,
+      shopName,
+      serviceTitle,
+      status: "PENDING",
+      scheduledAt: scheduledDate,
+      adminMemo: note ?? null,
+    }).returning();
+
+    res.status(201).json(fmtRes(reservation));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
+
+    if (!reservation) {
+      return res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    }
+
+    if (reservation.status === "COMPLETED" || reservation.status === "CANCELLED") {
+      return res.status(400).json({ error: "이미 완료되었거나 취소된 예약입니다." });
+    }
+
+    const [updated] = await db.update(reservationsTable)
+      .set({ status: "CANCELLED", updatedAt: new Date() })
+      .where(eq(reservationsTable.id, reservationId))
+      .returning();
+
+    res.json(fmtRes(updated));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+function fmtRes(r: any) {
+  return {
+    ...r,
+    scheduledAt: r.scheduledAt instanceof Date ? r.scheduledAt.toISOString() : r.scheduledAt,
+    createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+    updatedAt: r.updatedAt instanceof Date ? r.updatedAt.toISOString() : r.updatedAt,
+  };
+}
+
+export default router;

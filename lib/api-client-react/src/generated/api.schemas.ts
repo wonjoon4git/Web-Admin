@@ -239,6 +239,170 @@ export interface InquiryListResponse {
   totalPages: number;
 }
 
+export type AppAuthResponseUser = {
+  id?: number;
+  name?: string;
+  email?: string;
+  phone?: string | null;
+};
+
+export interface AppAuthResponse {
+  token: string;
+  user: AppAuthResponseUser;
+}
+
+export type AppExpertAuthResponseExpert = {
+  id?: number;
+  name?: string;
+  email?: string;
+  phone?: string | null;
+  approvalStatus?: string;
+  profileImageUrl?: string | null;
+  specialties?: string[];
+  serviceCategories?: string[];
+  shopId?: number | null;
+};
+
+export interface AppExpertAuthResponse {
+  token: string;
+  expert: AppExpertAuthResponseExpert;
+}
+
+export type AppShopDetailExpertsItem = {
+  id?: number;
+  name?: string;
+  phone?: string | null;
+  profileImageUrl?: string | null;
+  specialties?: string[];
+  serviceCategories?: string[];
+};
+
+export type AppShopDetail = Shop & {
+  experts?: AppShopDetailExpertsItem[];
+};
+
+export interface ExpertService {
+  id: number;
+  expertId: number;
+  category: string;
+  title: string;
+  description?: string | null;
+  priceMin: number;
+  priceMax: number;
+  options?: unknown | null;
+  estimatedDuration?: string | null;
+  imageUrl?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExpertServiceListResponse {
+  services: ExpertService[];
+}
+
+export interface CreateExpertServiceRequest {
+  category: string;
+  title: string;
+  description?: string;
+  priceMin: number;
+  priceMax: number;
+  options?: unknown | null;
+  estimatedDuration?: string;
+  imageUrl?: string;
+}
+
+export interface UpdateExpertServiceRequest {
+  category?: string;
+  title?: string;
+  description?: string;
+  priceMin?: number;
+  priceMax?: number;
+  options?: unknown | null;
+  estimatedDuration?: string;
+  imageUrl?: string;
+  isActive?: boolean;
+}
+
+export type AppExpertDetailShop = {
+  id?: number;
+  name?: string;
+  address?: string;
+} | null;
+
+export interface AppReview {
+  id: number;
+  userId?: number | null;
+  userName?: string;
+  rating: number;
+  content?: string | null;
+  shopId?: number | null;
+  expertId?: number | null;
+  reservationId?: number | null;
+  createdAt: string;
+}
+
+export interface AppExpertDetail {
+  id: number;
+  name: string;
+  phone?: string | null;
+  profileImageUrl?: string | null;
+  specialties: string[];
+  serviceCategories: string[];
+  shop?: AppExpertDetailShop;
+  services: ExpertService[];
+  reviews: AppReview[];
+  reviewCount: number;
+  avgRating?: number | null;
+}
+
+export interface AppReviewListResponse {
+  reviews: AppReview[];
+}
+
+export type AppFavoriteShop = { [key: string]: unknown } | null;
+
+export type AppFavoriteExpert = { [key: string]: unknown } | null;
+
+export interface AppFavorite {
+  id: number;
+  userId: number;
+  shopId?: number | null;
+  expertId?: number | null;
+  shop?: AppFavoriteShop;
+  expert?: AppFavoriteExpert;
+  createdAt: string;
+}
+
+export interface AppFavoriteListResponse {
+  favorites: AppFavorite[];
+}
+
+export type AppExpertProfileShop = { [key: string]: unknown } | null;
+
+export type AppExpertProfileMembershipsItem = { [key: string]: unknown };
+
+export interface AppExpertProfile {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string | null;
+  approvalStatus: string;
+  rejectReason?: string | null;
+  profileImageUrl?: string | null;
+  specialties: string[];
+  serviceCategories: string[];
+  shop?: AppExpertProfileShop;
+  memberships?: AppExpertProfileMembershipsItem[];
+  createdAt: string;
+}
+
+export interface AppExpertDashboardStats {
+  todayReservations: number;
+  newReservations: number;
+  pendingInquiries: number;
+}
+
 export type ListShopsParams = {
   page?: number;
   limit?: number;
@@ -263,6 +427,19 @@ export const ListExpertsStatus = {
   APPROVED: "APPROVED",
   REJECTED: "REJECTED",
 } as const;
+
+export type UpdateExpertProfileBody = {
+  name?: string;
+  email?: string;
+  phone?: string;
+  password?: string;
+  specialties?: string[];
+  serviceCategories?: string[];
+};
+
+export type UpdateExpertShopBody = {
+  shopId?: number | null;
+};
 
 export type RejectExpertBody = {
   reason?: string;
@@ -345,4 +522,82 @@ export type ResolveInquiryBody = {
 
 export type UpdateInquiryMemoBody = {
   adminMemo: string;
+};
+
+export type AppRegisterBody = {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+};
+
+export type AppLoginBody = {
+  email: string;
+  password: string;
+};
+
+export type AppExpertLoginBody = {
+  email: string;
+  password: string;
+};
+
+export type AppListShopsParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  category?: string;
+  region?: string;
+  lat?: number;
+  lng?: number;
+  radius?: number;
+};
+
+export type AppCreateReservationBody = {
+  expertId: number;
+  shopId?: number;
+  serviceTitle: string;
+  scheduledAt: string;
+  note?: string;
+};
+
+export type AppAddFavoriteBody = {
+  shopId?: number;
+  expertId?: number;
+};
+
+export type AppCreateReviewBody = {
+  reservationId: number;
+  /**
+   * @minimum 1
+   * @maximum 5
+   */
+  rating: number;
+  content?: string;
+};
+
+export type AppMyReservationsParams = {
+  status?: string;
+  page?: number;
+  limit?: number;
+};
+
+export type AppExpertReservationsParams = {
+  status?: string;
+  page?: number;
+  limit?: number;
+};
+
+export type AppExpertUpdateReservationStatusBodyStatus =
+  (typeof AppExpertUpdateReservationStatusBodyStatus)[keyof typeof AppExpertUpdateReservationStatusBodyStatus];
+
+export const AppExpertUpdateReservationStatusBodyStatus = {
+  CONFIRMED: "CONFIRMED",
+  COMPLETED: "COMPLETED",
+  CANCELLED: "CANCELLED",
+  CHANGE_REQUESTED: "CHANGE_REQUESTED",
+} as const;
+
+export type AppExpertUpdateReservationStatusBody = {
+  status: AppExpertUpdateReservationStatusBodyStatus;
+  memo?: string;
 };

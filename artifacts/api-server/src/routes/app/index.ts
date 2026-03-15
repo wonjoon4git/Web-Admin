@@ -1,0 +1,22 @@
+import { Router } from "express";
+import appAuthRouter from "./auth";
+import appShopsRouter from "./shops";
+import appExpertsRouter from "./experts";
+import appReservationsRouter from "./reservations";
+import appFavoritesRouter from "./favorites";
+import appReviewsRouter from "./reviews";
+import appMyRouter from "./my";
+import appExpertRouter from "./expert";
+
+const router = Router();
+
+router.use("/auth", appAuthRouter);
+router.use("/shops", appShopsRouter);
+router.use("/experts", appExpertsRouter);
+router.use("/reservations", appReservationsRouter);
+router.use("/favorites", appFavoritesRouter);
+router.use("/reviews", appReviewsRouter);
+router.use("/my", appMyRouter);
+router.use("/expert", appExpertRouter);
+
+export default router;

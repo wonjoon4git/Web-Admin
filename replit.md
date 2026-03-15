@@ -55,9 +55,13 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
 
 - Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
+- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, admin routes at `/api`, app routes at `/api/app`
+- Admin routes: `src/routes/index.ts` (session auth via `requireAuth`) — shops, experts, memberships, reservations, inquiries, dashboard, users
+- App routes: `src/routes/app/index.ts` (JWT auth via `requireAppAuth/requireUserAuth/requireExpertAuth`) — auth, shops, experts, reservations, favorites, reviews, my, expert
+- JWT middleware: `src/middleware/jwt.ts` — signs/verifies JWT tokens, role-based auth (user/expert)
+- Admin auth: `src/routes/auth.ts` — session-based admin login
+- App auth: `src/routes/app/auth.ts` — JWT-based register/login for users, login for experts
+- Depends on: `@workspace/db`, `@workspace/api-zod`, bcryptjs, jsonwebtoken
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
 - `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
 - Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
@@ -67,8 +71,7 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
 
 - `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
+- `src/schema/index.ts` — ALL table definitions in single file: shopsTable, expertsTable, membershipsTable, serviceTemplatesTable, reservationsTable, inquiriesTable, usersTable, reviewsTable, expertServicesTable, favoritesTable
 - `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
 - Exports: `.` (pool, db, schema), `./schema` (schema only)
 

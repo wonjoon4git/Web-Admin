@@ -1,0 +1,120 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import { usersTable, expertsTable } from "@workspace/db/schema";
+import { eq } from "drizzle-orm";
+import bcrypt from "bcryptjs";
+import { signToken } from "../../middleware/jwt";
+
+const router = Router();
+
+router.post("/register", async (req, res) => {
+  try {
+    const { name, email, password, phone } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: "이름, 이메일, 비밀번호는 필수입니다." });
+    }
+
+    const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email));
+    if (existing) {
+      return res.status(409).json({ error: "이미 등록된 이메일입니다." });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const [user] = await db.insert(usersTable).values({
+      name,
+      email,
+      phone: phone ?? null,
+      passwordHash,
+      loginMethod: "이메일",
+      hasPassword: true,
+    }).returning();
+
+    const token = signToken({ id: user.id, role: "user", email: user.email! });
+    res.status(201).json({
+      token,
+      user: { id: user.id, name: user.name, email: user.email, phone: user.phone },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: "이메일과 비밀번호를 입력해주세요." });
+    }
+
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+    if (!user || !user.passwordHash) {
+      return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
+    }
+
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) {
+      return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
+    }
+
+    const token = signToken({ id: user.id, role: "user", email: user.email! });
+    res.json({
+      token,
+      user: { id: user.id, name: user.name, email: user.email, phone: user.phone },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/expert/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: "이메일과 비밀번호를 입력해주세요." });
+    }
+
+    const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.email, email));
+    if (!expert || !expert.password) {
+      return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
+    }
+
+    const isHashed = expert.password.startsWith("$2");
+    let valid: boolean;
+    if (isHashed) {
+      valid = await bcrypt.compare(password, expert.password);
+    } else {
+      valid = expert.password === password;
+      if (valid) {
+        const hashed = await bcrypt.hash(password, 10);
+        await db.update(expertsTable).set({ password: hashed }).where(eq(expertsTable.id, expert.id));
+      }
+    }
+
+    if (!valid) {
+      return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
+    }
+
+    const token = signToken({ id: expert.id, role: "expert", email: expert.email });
+    res.json({
+      token,
+      expert: {
+        id: expert.id,
+        name: expert.name,
+        email: expert.email,
+        phone: expert.phone,
+        approvalStatus: expert.approvalStatus,
+        profileImageUrl: expert.profileImageUrl,
+        specialties: expert.specialties,
+        serviceCategories: expert.serviceCategories,
+        shopId: expert.shopId,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+export default router;

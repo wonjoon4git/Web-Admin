@@ -17,12 +17,35 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AppAddFavoriteBody,
+  AppAuthResponse,
+  AppCreateReservationBody,
+  AppCreateReviewBody,
+  AppExpertAuthResponse,
+  AppExpertDashboardStats,
+  AppExpertDetail,
+  AppExpertLoginBody,
+  AppExpertProfile,
+  AppExpertReservationsParams,
+  AppExpertUpdateReservationStatusBody,
+  AppFavorite,
+  AppFavoriteListResponse,
+  AppListShopsParams,
+  AppLoginBody,
+  AppMyReservationsParams,
+  AppRegisterBody,
+  AppReview,
+  AppReviewListResponse,
+  AppShopDetail,
+  CreateExpertServiceRequest,
   CreateServiceTemplateRequest,
   CreateShopRequest,
   DashboardStats,
   ErrorResponse,
   Expert,
   ExpertListResponse,
+  ExpertService,
+  ExpertServiceListResponse,
   HealthStatus,
   Inquiry,
   InquiryListResponse,
@@ -44,6 +67,9 @@ import type {
   Shop,
   ShopListResponse,
   UpdateExpertMemoBody,
+  UpdateExpertProfileBody,
+  UpdateExpertServiceRequest,
+  UpdateExpertShopBody,
   UpdateInquiryMemoBody,
   UpdateServiceTemplateRequest,
   UpdateShopRequest,
@@ -898,6 +924,180 @@ export function useGetExpert<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Update expert profile
+ */
+export const getUpdateExpertProfileUrl = (expertId: number) => {
+  return `/api/experts/${expertId}/profile`;
+};
+
+export const updateExpertProfile = async (
+  expertId: number,
+  updateExpertProfileBody: UpdateExpertProfileBody,
+  options?: RequestInit,
+): Promise<Expert> => {
+  return customFetch<Expert>(getUpdateExpertProfileUrl(expertId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateExpertProfileBody),
+  });
+};
+
+export const getUpdateExpertProfileMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpertProfile>>,
+    TError,
+    { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateExpertProfile>>,
+  TError,
+  { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+  TContext
+> => {
+  const mutationKey = ["updateExpertProfile"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateExpertProfile>>,
+    { expertId: number; data: BodyType<UpdateExpertProfileBody> }
+  > = (props) => {
+    const { expertId, data } = props ?? {};
+
+    return updateExpertProfile(expertId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateExpertProfileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateExpertProfile>>
+>;
+export type UpdateExpertProfileMutationBody = BodyType<UpdateExpertProfileBody>;
+export type UpdateExpertProfileMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update expert profile
+ */
+export const useUpdateExpertProfile = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpertProfile>>,
+    TError,
+    { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateExpertProfile>>,
+  TError,
+  { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+  TContext
+> => {
+  return useMutation(getUpdateExpertProfileMutationOptions(options));
+};
+
+/**
+ * @summary Update expert shop assignment
+ */
+export const getUpdateExpertShopUrl = (expertId: number) => {
+  return `/api/experts/${expertId}/shop`;
+};
+
+export const updateExpertShop = async (
+  expertId: number,
+  updateExpertShopBody: UpdateExpertShopBody,
+  options?: RequestInit,
+): Promise<Expert> => {
+  return customFetch<Expert>(getUpdateExpertShopUrl(expertId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateExpertShopBody),
+  });
+};
+
+export const getUpdateExpertShopMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpertShop>>,
+    TError,
+    { expertId: number; data: BodyType<UpdateExpertShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateExpertShop>>,
+  TError,
+  { expertId: number; data: BodyType<UpdateExpertShopBody> },
+  TContext
+> => {
+  const mutationKey = ["updateExpertShop"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateExpertShop>>,
+    { expertId: number; data: BodyType<UpdateExpertShopBody> }
+  > = (props) => {
+    const { expertId, data } = props ?? {};
+
+    return updateExpertShop(expertId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateExpertShopMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateExpertShop>>
+>;
+export type UpdateExpertShopMutationBody = BodyType<UpdateExpertShopBody>;
+export type UpdateExpertShopMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update expert shop assignment
+ */
+export const useUpdateExpertShop = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpertShop>>,
+    TError,
+    { expertId: number; data: BodyType<UpdateExpertShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateExpertShop>>,
+  TError,
+  { expertId: number; data: BodyType<UpdateExpertShopBody> },
+  TContext
+> => {
+  return useMutation(getUpdateExpertShopMutationOptions(options));
+};
 
 /**
  * @summary Approve an expert
@@ -2408,88 +2608,1995 @@ export const useUpdateInquiryMemo = <
   return useMutation(getUpdateInquiryMemoMutationOptions(options));
 };
 
-export type UpdateExpertProfileBody = {
-  name?: string;
-  email?: string;
-  phone?: string;
-  password?: string;
-  specialties?: string[];
-  serviceCategories?: string[];
+/**
+ * @summary Register a new customer
+ */
+export const getAppRegisterUrl = () => {
+  return `/api/app/auth/register`;
 };
 
-export const getUpdateExpertProfileUrl = (expertId: number) =>
-  `/api/experts/${expertId}/profile`;
-
-export const updateExpertProfile = async (
-  expertId: number,
-  updateExpertProfileBody: BodyType<UpdateExpertProfileBody>,
+export const appRegister = async (
+  appRegisterBody: AppRegisterBody,
   options?: RequestInit,
-): Promise<Expert> => {
-  return customFetch<Expert>(getUpdateExpertProfileUrl(expertId), {
+): Promise<AppAuthResponse> => {
+  return customFetch<AppAuthResponse>(getAppRegisterUrl(), {
     ...options,
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", ...((options as any)?.headers) },
-    body: JSON.stringify(updateExpertProfileBody),
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(appRegisterBody),
   });
 };
 
-export const getUpdateExpertProfileMutationOptions = <
+export const getAppRegisterMutationOptions = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateExpertProfile>>,
+    Awaited<ReturnType<typeof appRegister>>,
     TError,
-    { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+    { data: BodyType<AppRegisterBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof updateExpertProfile>>,
+  Awaited<ReturnType<typeof appRegister>>,
   TError,
-  { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+  { data: BodyType<AppRegisterBody> },
   TContext
 > => {
-  const mutationKey = ["updateExpertProfile"];
+  const mutationKey = ["appRegister"];
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateExpertProfile>>,
-    { expertId: number; data: BodyType<UpdateExpertProfileBody> }
+    Awaited<ReturnType<typeof appRegister>>,
+    { data: BodyType<AppRegisterBody> }
   > = (props) => {
-    const { expertId, data } = props ?? {};
-    return updateExpertProfile(expertId, data, requestOptions);
+    const { data } = props ?? {};
+
+    return appRegister(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type UpdateExpertProfileMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateExpertProfile>>
+export type AppRegisterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appRegister>>
 >;
-export type UpdateExpertProfileMutationBody = BodyType<UpdateExpertProfileBody>;
-export type UpdateExpertProfileMutationError = ErrorType<unknown>;
+export type AppRegisterMutationBody = BodyType<AppRegisterBody>;
+export type AppRegisterMutationError = ErrorType<unknown>;
 
-export const useUpdateExpertProfile = <
+/**
+ * @summary Register a new customer
+ */
+export const useAppRegister = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateExpertProfile>>,
+    Awaited<ReturnType<typeof appRegister>>,
     TError,
-    { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+    { data: BodyType<AppRegisterBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof updateExpertProfile>>,
+  Awaited<ReturnType<typeof appRegister>>,
   TError,
-  { expertId: number; data: BodyType<UpdateExpertProfileBody> },
+  { data: BodyType<AppRegisterBody> },
   TContext
 > => {
-  return useMutation(getUpdateExpertProfileMutationOptions(options));
+  return useMutation(getAppRegisterMutationOptions(options));
+};
+
+/**
+ * @summary Customer login
+ */
+export const getAppLoginUrl = () => {
+  return `/api/app/auth/login`;
+};
+
+export const appLogin = async (
+  appLoginBody: AppLoginBody,
+  options?: RequestInit,
+): Promise<AppAuthResponse> => {
+  return customFetch<AppAuthResponse>(getAppLoginUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(appLoginBody),
+  });
+};
+
+export const getAppLoginMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appLogin>>,
+    TError,
+    { data: BodyType<AppLoginBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appLogin>>,
+  TError,
+  { data: BodyType<AppLoginBody> },
+  TContext
+> => {
+  const mutationKey = ["appLogin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appLogin>>,
+    { data: BodyType<AppLoginBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return appLogin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppLoginMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appLogin>>
+>;
+export type AppLoginMutationBody = BodyType<AppLoginBody>;
+export type AppLoginMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Customer login
+ */
+export const useAppLogin = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appLogin>>,
+    TError,
+    { data: BodyType<AppLoginBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appLogin>>,
+  TError,
+  { data: BodyType<AppLoginBody> },
+  TContext
+> => {
+  return useMutation(getAppLoginMutationOptions(options));
+};
+
+/**
+ * @summary Expert login
+ */
+export const getAppExpertLoginUrl = () => {
+  return `/api/app/auth/expert/login`;
+};
+
+export const appExpertLogin = async (
+  appExpertLoginBody: AppExpertLoginBody,
+  options?: RequestInit,
+): Promise<AppExpertAuthResponse> => {
+  return customFetch<AppExpertAuthResponse>(getAppExpertLoginUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(appExpertLoginBody),
+  });
+};
+
+export const getAppExpertLoginMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertLogin>>,
+    TError,
+    { data: BodyType<AppExpertLoginBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appExpertLogin>>,
+  TError,
+  { data: BodyType<AppExpertLoginBody> },
+  TContext
+> => {
+  const mutationKey = ["appExpertLogin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appExpertLogin>>,
+    { data: BodyType<AppExpertLoginBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return appExpertLogin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppExpertLoginMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertLogin>>
+>;
+export type AppExpertLoginMutationBody = BodyType<AppExpertLoginBody>;
+export type AppExpertLoginMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Expert login
+ */
+export const useAppExpertLogin = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertLogin>>,
+    TError,
+    { data: BodyType<AppExpertLoginBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appExpertLogin>>,
+  TError,
+  { data: BodyType<AppExpertLoginBody> },
+  TContext
+> => {
+  return useMutation(getAppExpertLoginMutationOptions(options));
+};
+
+/**
+ * @summary List public shops
+ */
+export const getAppListShopsUrl = (params?: AppListShopsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/app/shops?${stringifiedParams}`
+    : `/api/app/shops`;
+};
+
+export const appListShops = async (
+  params?: AppListShopsParams,
+  options?: RequestInit,
+): Promise<ShopListResponse> => {
+  return customFetch<ShopListResponse>(getAppListShopsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppListShopsQueryKey = (params?: AppListShopsParams) => {
+  return [`/api/app/shops`, ...(params ? [params] : [])] as const;
+};
+
+export const getAppListShopsQueryOptions = <
+  TData = Awaited<ReturnType<typeof appListShops>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AppListShopsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appListShops>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAppListShopsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof appListShops>>> = ({
+    signal,
+  }) => appListShops(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof appListShops>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppListShopsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appListShops>>
+>;
+export type AppListShopsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List public shops
+ */
+
+export function useAppListShops<
+  TData = Awaited<ReturnType<typeof appListShops>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AppListShopsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appListShops>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppListShopsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get public shop detail with experts
+ */
+export const getAppGetShopUrl = (shopId: number) => {
+  return `/api/app/shops/${shopId}`;
+};
+
+export const appGetShop = async (
+  shopId: number,
+  options?: RequestInit,
+): Promise<AppShopDetail> => {
+  return customFetch<AppShopDetail>(getAppGetShopUrl(shopId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppGetShopQueryKey = (shopId: number) => {
+  return [`/api/app/shops/${shopId}`] as const;
+};
+
+export const getAppGetShopQueryOptions = <
+  TData = Awaited<ReturnType<typeof appGetShop>>,
+  TError = ErrorType<unknown>,
+>(
+  shopId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appGetShop>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAppGetShopQueryKey(shopId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof appGetShop>>> = ({
+    signal,
+  }) => appGetShop(shopId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!shopId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof appGetShop>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppGetShopQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appGetShop>>
+>;
+export type AppGetShopQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get public shop detail with experts
+ */
+
+export function useAppGetShop<
+  TData = Awaited<ReturnType<typeof appGetShop>>,
+  TError = ErrorType<unknown>,
+>(
+  shopId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appGetShop>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppGetShopQueryOptions(shopId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get expert detail with services and reviews
+ */
+export const getAppGetExpertUrl = (expertId: number) => {
+  return `/api/app/experts/${expertId}`;
+};
+
+export const appGetExpert = async (
+  expertId: number,
+  options?: RequestInit,
+): Promise<AppExpertDetail> => {
+  return customFetch<AppExpertDetail>(getAppGetExpertUrl(expertId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppGetExpertQueryKey = (expertId: number) => {
+  return [`/api/app/experts/${expertId}`] as const;
+};
+
+export const getAppGetExpertQueryOptions = <
+  TData = Awaited<ReturnType<typeof appGetExpert>>,
+  TError = ErrorType<unknown>,
+>(
+  expertId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appGetExpert>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAppGetExpertQueryKey(expertId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof appGetExpert>>> = ({
+    signal,
+  }) => appGetExpert(expertId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!expertId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof appGetExpert>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppGetExpertQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appGetExpert>>
+>;
+export type AppGetExpertQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get expert detail with services and reviews
+ */
+
+export function useAppGetExpert<
+  TData = Awaited<ReturnType<typeof appGetExpert>>,
+  TError = ErrorType<unknown>,
+>(
+  expertId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appGetExpert>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppGetExpertQueryOptions(expertId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get expert services
+ */
+export const getAppGetExpertServicesUrl = (expertId: number) => {
+  return `/api/app/experts/${expertId}/services`;
+};
+
+export const appGetExpertServices = async (
+  expertId: number,
+  options?: RequestInit,
+): Promise<ExpertServiceListResponse> => {
+  return customFetch<ExpertServiceListResponse>(
+    getAppGetExpertServicesUrl(expertId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getAppGetExpertServicesQueryKey = (expertId: number) => {
+  return [`/api/app/experts/${expertId}/services`] as const;
+};
+
+export const getAppGetExpertServicesQueryOptions = <
+  TData = Awaited<ReturnType<typeof appGetExpertServices>>,
+  TError = ErrorType<unknown>,
+>(
+  expertId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appGetExpertServices>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAppGetExpertServicesQueryKey(expertId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof appGetExpertServices>>
+  > = ({ signal }) =>
+    appGetExpertServices(expertId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!expertId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof appGetExpertServices>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppGetExpertServicesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appGetExpertServices>>
+>;
+export type AppGetExpertServicesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get expert services
+ */
+
+export function useAppGetExpertServices<
+  TData = Awaited<ReturnType<typeof appGetExpertServices>>,
+  TError = ErrorType<unknown>,
+>(
+  expertId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appGetExpertServices>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppGetExpertServicesQueryOptions(expertId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a reservation (requires JWT)
+ */
+export const getAppCreateReservationUrl = () => {
+  return `/api/app/reservations`;
+};
+
+export const appCreateReservation = async (
+  appCreateReservationBody: AppCreateReservationBody,
+  options?: RequestInit,
+): Promise<Reservation> => {
+  return customFetch<Reservation>(getAppCreateReservationUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(appCreateReservationBody),
+  });
+};
+
+export const getAppCreateReservationMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appCreateReservation>>,
+    TError,
+    { data: BodyType<AppCreateReservationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appCreateReservation>>,
+  TError,
+  { data: BodyType<AppCreateReservationBody> },
+  TContext
+> => {
+  const mutationKey = ["appCreateReservation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appCreateReservation>>,
+    { data: BodyType<AppCreateReservationBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return appCreateReservation(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppCreateReservationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appCreateReservation>>
+>;
+export type AppCreateReservationMutationBody =
+  BodyType<AppCreateReservationBody>;
+export type AppCreateReservationMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a reservation (requires JWT)
+ */
+export const useAppCreateReservation = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appCreateReservation>>,
+    TError,
+    { data: BodyType<AppCreateReservationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appCreateReservation>>,
+  TError,
+  { data: BodyType<AppCreateReservationBody> },
+  TContext
+> => {
+  return useMutation(getAppCreateReservationMutationOptions(options));
+};
+
+/**
+ * @summary Cancel a reservation (requires JWT)
+ */
+export const getAppCancelReservationUrl = (reservationId: number) => {
+  return `/api/app/reservations/${reservationId}/cancel`;
+};
+
+export const appCancelReservation = async (
+  reservationId: number,
+  options?: RequestInit,
+): Promise<Reservation> => {
+  return customFetch<Reservation>(getAppCancelReservationUrl(reservationId), {
+    ...options,
+    method: "PATCH",
+  });
+};
+
+export const getAppCancelReservationMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appCancelReservation>>,
+    TError,
+    { reservationId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appCancelReservation>>,
+  TError,
+  { reservationId: number },
+  TContext
+> => {
+  const mutationKey = ["appCancelReservation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appCancelReservation>>,
+    { reservationId: number }
+  > = (props) => {
+    const { reservationId } = props ?? {};
+
+    return appCancelReservation(reservationId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppCancelReservationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appCancelReservation>>
+>;
+
+export type AppCancelReservationMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Cancel a reservation (requires JWT)
+ */
+export const useAppCancelReservation = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appCancelReservation>>,
+    TError,
+    { reservationId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appCancelReservation>>,
+  TError,
+  { reservationId: number },
+  TContext
+> => {
+  return useMutation(getAppCancelReservationMutationOptions(options));
+};
+
+/**
+ * @summary Add a favorite (requires JWT)
+ */
+export const getAppAddFavoriteUrl = () => {
+  return `/api/app/favorites`;
+};
+
+export const appAddFavorite = async (
+  appAddFavoriteBody: AppAddFavoriteBody,
+  options?: RequestInit,
+): Promise<AppFavorite> => {
+  return customFetch<AppFavorite>(getAppAddFavoriteUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(appAddFavoriteBody),
+  });
+};
+
+export const getAppAddFavoriteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appAddFavorite>>,
+    TError,
+    { data: BodyType<AppAddFavoriteBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appAddFavorite>>,
+  TError,
+  { data: BodyType<AppAddFavoriteBody> },
+  TContext
+> => {
+  const mutationKey = ["appAddFavorite"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appAddFavorite>>,
+    { data: BodyType<AppAddFavoriteBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return appAddFavorite(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppAddFavoriteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appAddFavorite>>
+>;
+export type AppAddFavoriteMutationBody = BodyType<AppAddFavoriteBody>;
+export type AppAddFavoriteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a favorite (requires JWT)
+ */
+export const useAppAddFavorite = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appAddFavorite>>,
+    TError,
+    { data: BodyType<AppAddFavoriteBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appAddFavorite>>,
+  TError,
+  { data: BodyType<AppAddFavoriteBody> },
+  TContext
+> => {
+  return useMutation(getAppAddFavoriteMutationOptions(options));
+};
+
+/**
+ * @summary Remove a favorite (requires JWT)
+ */
+export const getAppRemoveFavoriteUrl = (favoriteId: number) => {
+  return `/api/app/favorites/${favoriteId}`;
+};
+
+export const appRemoveFavorite = async (
+  favoriteId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getAppRemoveFavoriteUrl(favoriteId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAppRemoveFavoriteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appRemoveFavorite>>,
+    TError,
+    { favoriteId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appRemoveFavorite>>,
+  TError,
+  { favoriteId: number },
+  TContext
+> => {
+  const mutationKey = ["appRemoveFavorite"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appRemoveFavorite>>,
+    { favoriteId: number }
+  > = (props) => {
+    const { favoriteId } = props ?? {};
+
+    return appRemoveFavorite(favoriteId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppRemoveFavoriteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appRemoveFavorite>>
+>;
+
+export type AppRemoveFavoriteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a favorite (requires JWT)
+ */
+export const useAppRemoveFavorite = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appRemoveFavorite>>,
+    TError,
+    { favoriteId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appRemoveFavorite>>,
+  TError,
+  { favoriteId: number },
+  TContext
+> => {
+  return useMutation(getAppRemoveFavoriteMutationOptions(options));
+};
+
+/**
+ * @summary Create a review for completed reservation (requires JWT)
+ */
+export const getAppCreateReviewUrl = () => {
+  return `/api/app/reviews`;
+};
+
+export const appCreateReview = async (
+  appCreateReviewBody: AppCreateReviewBody,
+  options?: RequestInit,
+): Promise<AppReview> => {
+  return customFetch<AppReview>(getAppCreateReviewUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(appCreateReviewBody),
+  });
+};
+
+export const getAppCreateReviewMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appCreateReview>>,
+    TError,
+    { data: BodyType<AppCreateReviewBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appCreateReview>>,
+  TError,
+  { data: BodyType<AppCreateReviewBody> },
+  TContext
+> => {
+  const mutationKey = ["appCreateReview"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appCreateReview>>,
+    { data: BodyType<AppCreateReviewBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return appCreateReview(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppCreateReviewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appCreateReview>>
+>;
+export type AppCreateReviewMutationBody = BodyType<AppCreateReviewBody>;
+export type AppCreateReviewMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a review for completed reservation (requires JWT)
+ */
+export const useAppCreateReview = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appCreateReview>>,
+    TError,
+    { data: BodyType<AppCreateReviewBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appCreateReview>>,
+  TError,
+  { data: BodyType<AppCreateReviewBody> },
+  TContext
+> => {
+  return useMutation(getAppCreateReviewMutationOptions(options));
+};
+
+/**
+ * @summary Get my reservations (requires JWT)
+ */
+export const getAppMyReservationsUrl = (params?: AppMyReservationsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/app/my/reservations?${stringifiedParams}`
+    : `/api/app/my/reservations`;
+};
+
+export const appMyReservations = async (
+  params?: AppMyReservationsParams,
+  options?: RequestInit,
+): Promise<ReservationListResponse> => {
+  return customFetch<ReservationListResponse>(getAppMyReservationsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppMyReservationsQueryKey = (
+  params?: AppMyReservationsParams,
+) => {
+  return [`/api/app/my/reservations`, ...(params ? [params] : [])] as const;
+};
+
+export const getAppMyReservationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof appMyReservations>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AppMyReservationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appMyReservations>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAppMyReservationsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof appMyReservations>>
+  > = ({ signal }) => appMyReservations(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof appMyReservations>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppMyReservationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appMyReservations>>
+>;
+export type AppMyReservationsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get my reservations (requires JWT)
+ */
+
+export function useAppMyReservations<
+  TData = Awaited<ReturnType<typeof appMyReservations>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AppMyReservationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appMyReservations>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppMyReservationsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get my favorites (requires JWT)
+ */
+export const getAppMyFavoritesUrl = () => {
+  return `/api/app/my/favorites`;
+};
+
+export const appMyFavorites = async (
+  options?: RequestInit,
+): Promise<AppFavoriteListResponse> => {
+  return customFetch<AppFavoriteListResponse>(getAppMyFavoritesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppMyFavoritesQueryKey = () => {
+  return [`/api/app/my/favorites`] as const;
+};
+
+export const getAppMyFavoritesQueryOptions = <
+  TData = Awaited<ReturnType<typeof appMyFavorites>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appMyFavorites>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAppMyFavoritesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof appMyFavorites>>> = ({
+    signal,
+  }) => appMyFavorites({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof appMyFavorites>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppMyFavoritesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appMyFavorites>>
+>;
+export type AppMyFavoritesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get my favorites (requires JWT)
+ */
+
+export function useAppMyFavorites<
+  TData = Awaited<ReturnType<typeof appMyFavorites>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appMyFavorites>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppMyFavoritesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get my reviews (requires JWT)
+ */
+export const getAppMyReviewsUrl = () => {
+  return `/api/app/my/reviews`;
+};
+
+export const appMyReviews = async (
+  options?: RequestInit,
+): Promise<AppReviewListResponse> => {
+  return customFetch<AppReviewListResponse>(getAppMyReviewsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppMyReviewsQueryKey = () => {
+  return [`/api/app/my/reviews`] as const;
+};
+
+export const getAppMyReviewsQueryOptions = <
+  TData = Awaited<ReturnType<typeof appMyReviews>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appMyReviews>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAppMyReviewsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof appMyReviews>>> = ({
+    signal,
+  }) => appMyReviews({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof appMyReviews>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppMyReviewsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appMyReviews>>
+>;
+export type AppMyReviewsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get my reviews (requires JWT)
+ */
+
+export function useAppMyReviews<
+  TData = Awaited<ReturnType<typeof appMyReviews>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appMyReviews>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppMyReviewsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get my expert profile (requires expert JWT)
+ */
+export const getAppExpertMeUrl = () => {
+  return `/api/app/expert/me`;
+};
+
+export const appExpertMe = async (
+  options?: RequestInit,
+): Promise<AppExpertProfile> => {
+  return customFetch<AppExpertProfile>(getAppExpertMeUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppExpertMeQueryKey = () => {
+  return [`/api/app/expert/me`] as const;
+};
+
+export const getAppExpertMeQueryOptions = <
+  TData = Awaited<ReturnType<typeof appExpertMe>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertMe>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAppExpertMeQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof appExpertMe>>> = ({
+    signal,
+  }) => appExpertMe({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertMe>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppExpertMeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertMe>>
+>;
+export type AppExpertMeQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get my expert profile (requires expert JWT)
+ */
+
+export function useAppExpertMe<
+  TData = Awaited<ReturnType<typeof appExpertMe>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertMe>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppExpertMeQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get expert dashboard stats (requires expert JWT)
+ */
+export const getAppExpertDashboardUrl = () => {
+  return `/api/app/expert/dashboard`;
+};
+
+export const appExpertDashboard = async (
+  options?: RequestInit,
+): Promise<AppExpertDashboardStats> => {
+  return customFetch<AppExpertDashboardStats>(getAppExpertDashboardUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppExpertDashboardQueryKey = () => {
+  return [`/api/app/expert/dashboard`] as const;
+};
+
+export const getAppExpertDashboardQueryOptions = <
+  TData = Awaited<ReturnType<typeof appExpertDashboard>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertDashboard>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAppExpertDashboardQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof appExpertDashboard>>
+  > = ({ signal }) => appExpertDashboard({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertDashboard>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppExpertDashboardQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertDashboard>>
+>;
+export type AppExpertDashboardQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get expert dashboard stats (requires expert JWT)
+ */
+
+export function useAppExpertDashboard<
+  TData = Awaited<ReturnType<typeof appExpertDashboard>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertDashboard>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppExpertDashboardQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get expert reservations (requires expert JWT)
+ */
+export const getAppExpertReservationsUrl = (
+  params?: AppExpertReservationsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/app/expert/reservations?${stringifiedParams}`
+    : `/api/app/expert/reservations`;
+};
+
+export const appExpertReservations = async (
+  params?: AppExpertReservationsParams,
+  options?: RequestInit,
+): Promise<ReservationListResponse> => {
+  return customFetch<ReservationListResponse>(
+    getAppExpertReservationsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getAppExpertReservationsQueryKey = (
+  params?: AppExpertReservationsParams,
+) => {
+  return [`/api/app/expert/reservations`, ...(params ? [params] : [])] as const;
+};
+
+export const getAppExpertReservationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof appExpertReservations>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AppExpertReservationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appExpertReservations>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAppExpertReservationsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof appExpertReservations>>
+  > = ({ signal }) =>
+    appExpertReservations(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertReservations>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppExpertReservationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertReservations>>
+>;
+export type AppExpertReservationsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get expert reservations (requires expert JWT)
+ */
+
+export function useAppExpertReservations<
+  TData = Awaited<ReturnType<typeof appExpertReservations>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AppExpertReservationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appExpertReservations>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppExpertReservationsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update reservation status (requires expert JWT)
+ */
+export const getAppExpertUpdateReservationStatusUrl = (
+  reservationId: number,
+) => {
+  return `/api/app/expert/reservations/${reservationId}/status`;
+};
+
+export const appExpertUpdateReservationStatus = async (
+  reservationId: number,
+  appExpertUpdateReservationStatusBody: AppExpertUpdateReservationStatusBody,
+  options?: RequestInit,
+): Promise<Reservation> => {
+  return customFetch<Reservation>(
+    getAppExpertUpdateReservationStatusUrl(reservationId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(appExpertUpdateReservationStatusBody),
+    },
+  );
+};
+
+export const getAppExpertUpdateReservationStatusMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertUpdateReservationStatus>>,
+    TError,
+    {
+      reservationId: number;
+      data: BodyType<AppExpertUpdateReservationStatusBody>;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appExpertUpdateReservationStatus>>,
+  TError,
+  {
+    reservationId: number;
+    data: BodyType<AppExpertUpdateReservationStatusBody>;
+  },
+  TContext
+> => {
+  const mutationKey = ["appExpertUpdateReservationStatus"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appExpertUpdateReservationStatus>>,
+    {
+      reservationId: number;
+      data: BodyType<AppExpertUpdateReservationStatusBody>;
+    }
+  > = (props) => {
+    const { reservationId, data } = props ?? {};
+
+    return appExpertUpdateReservationStatus(
+      reservationId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppExpertUpdateReservationStatusMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertUpdateReservationStatus>>
+>;
+export type AppExpertUpdateReservationStatusMutationBody =
+  BodyType<AppExpertUpdateReservationStatusBody>;
+export type AppExpertUpdateReservationStatusMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update reservation status (requires expert JWT)
+ */
+export const useAppExpertUpdateReservationStatus = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertUpdateReservationStatus>>,
+    TError,
+    {
+      reservationId: number;
+      data: BodyType<AppExpertUpdateReservationStatusBody>;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appExpertUpdateReservationStatus>>,
+  TError,
+  {
+    reservationId: number;
+    data: BodyType<AppExpertUpdateReservationStatusBody>;
+  },
+  TContext
+> => {
+  return useMutation(
+    getAppExpertUpdateReservationStatusMutationOptions(options),
+  );
+};
+
+/**
+ * @summary List my services (requires expert JWT)
+ */
+export const getAppExpertListServicesUrl = () => {
+  return `/api/app/expert/services`;
+};
+
+export const appExpertListServices = async (
+  options?: RequestInit,
+): Promise<ExpertServiceListResponse> => {
+  return customFetch<ExpertServiceListResponse>(getAppExpertListServicesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAppExpertListServicesQueryKey = () => {
+  return [`/api/app/expert/services`] as const;
+};
+
+export const getAppExpertListServicesQueryOptions = <
+  TData = Awaited<ReturnType<typeof appExpertListServices>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertListServices>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAppExpertListServicesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof appExpertListServices>>
+  > = ({ signal }) => appExpertListServices({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertListServices>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppExpertListServicesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertListServices>>
+>;
+export type AppExpertListServicesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List my services (requires expert JWT)
+ */
+
+export function useAppExpertListServices<
+  TData = Awaited<ReturnType<typeof appExpertListServices>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof appExpertListServices>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppExpertListServicesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a service (requires expert JWT)
+ */
+export const getAppExpertCreateServiceUrl = () => {
+  return `/api/app/expert/services`;
+};
+
+export const appExpertCreateService = async (
+  createExpertServiceRequest: CreateExpertServiceRequest,
+  options?: RequestInit,
+): Promise<ExpertService> => {
+  return customFetch<ExpertService>(getAppExpertCreateServiceUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createExpertServiceRequest),
+  });
+};
+
+export const getAppExpertCreateServiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertCreateService>>,
+    TError,
+    { data: BodyType<CreateExpertServiceRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appExpertCreateService>>,
+  TError,
+  { data: BodyType<CreateExpertServiceRequest> },
+  TContext
+> => {
+  const mutationKey = ["appExpertCreateService"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appExpertCreateService>>,
+    { data: BodyType<CreateExpertServiceRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return appExpertCreateService(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppExpertCreateServiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertCreateService>>
+>;
+export type AppExpertCreateServiceMutationBody =
+  BodyType<CreateExpertServiceRequest>;
+export type AppExpertCreateServiceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a service (requires expert JWT)
+ */
+export const useAppExpertCreateService = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertCreateService>>,
+    TError,
+    { data: BodyType<CreateExpertServiceRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appExpertCreateService>>,
+  TError,
+  { data: BodyType<CreateExpertServiceRequest> },
+  TContext
+> => {
+  return useMutation(getAppExpertCreateServiceMutationOptions(options));
+};
+
+/**
+ * @summary Update a service (requires expert JWT)
+ */
+export const getAppExpertUpdateServiceUrl = (serviceId: number) => {
+  return `/api/app/expert/services/${serviceId}`;
+};
+
+export const appExpertUpdateService = async (
+  serviceId: number,
+  updateExpertServiceRequest: UpdateExpertServiceRequest,
+  options?: RequestInit,
+): Promise<ExpertService> => {
+  return customFetch<ExpertService>(getAppExpertUpdateServiceUrl(serviceId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateExpertServiceRequest),
+  });
+};
+
+export const getAppExpertUpdateServiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertUpdateService>>,
+    TError,
+    { serviceId: number; data: BodyType<UpdateExpertServiceRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appExpertUpdateService>>,
+  TError,
+  { serviceId: number; data: BodyType<UpdateExpertServiceRequest> },
+  TContext
+> => {
+  const mutationKey = ["appExpertUpdateService"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appExpertUpdateService>>,
+    { serviceId: number; data: BodyType<UpdateExpertServiceRequest> }
+  > = (props) => {
+    const { serviceId, data } = props ?? {};
+
+    return appExpertUpdateService(serviceId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppExpertUpdateServiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertUpdateService>>
+>;
+export type AppExpertUpdateServiceMutationBody =
+  BodyType<UpdateExpertServiceRequest>;
+export type AppExpertUpdateServiceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a service (requires expert JWT)
+ */
+export const useAppExpertUpdateService = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertUpdateService>>,
+    TError,
+    { serviceId: number; data: BodyType<UpdateExpertServiceRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appExpertUpdateService>>,
+  TError,
+  { serviceId: number; data: BodyType<UpdateExpertServiceRequest> },
+  TContext
+> => {
+  return useMutation(getAppExpertUpdateServiceMutationOptions(options));
+};
+
+/**
+ * @summary Delete a service (requires expert JWT)
+ */
+export const getAppExpertDeleteServiceUrl = (serviceId: number) => {
+  return `/api/app/expert/services/${serviceId}`;
+};
+
+export const appExpertDeleteService = async (
+  serviceId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getAppExpertDeleteServiceUrl(serviceId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAppExpertDeleteServiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertDeleteService>>,
+    TError,
+    { serviceId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof appExpertDeleteService>>,
+  TError,
+  { serviceId: number },
+  TContext
+> => {
+  const mutationKey = ["appExpertDeleteService"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof appExpertDeleteService>>,
+    { serviceId: number }
+  > = (props) => {
+    const { serviceId } = props ?? {};
+
+    return appExpertDeleteService(serviceId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AppExpertDeleteServiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof appExpertDeleteService>>
+>;
+
+export type AppExpertDeleteServiceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a service (requires expert JWT)
+ */
+export const useAppExpertDeleteService = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof appExpertDeleteService>>,
+    TError,
+    { serviceId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof appExpertDeleteService>>,
+  TError,
+  { serviceId: number },
+  TContext
+> => {
+  return useMutation(getAppExpertDeleteServiceMutationOptions(options));
 };
