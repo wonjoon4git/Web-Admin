@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
 import { ChevronLeft, MapPin, Plus, Check } from "lucide-react";
 
 interface Address {
@@ -27,7 +26,6 @@ function saveAddresses(addresses: Address[]) {
 }
 
 export default function AddressManagementPage() {
-  const [, setLocation] = useLocation();
   const [addresses, setAddresses] = useState<Address[]>(loadAddresses);
 
   const setDefault = (id: number) => {
@@ -38,7 +36,7 @@ export default function AddressManagementPage() {
     if (selected) {
       localStorage.setItem(STORAGE_KEY, selected.address);
     }
-    setLocation("/");
+    window.history.back();
   };
 
   return (
