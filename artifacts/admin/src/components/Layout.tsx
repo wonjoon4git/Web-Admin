@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useGetDashboardStats } from "@workspace/api-client-react";
 import {
-  LayoutDashboard, Store, Users, FileText,
+  LayoutDashboard, Store, Users, UserCircle,
   CalendarCheck, MessageSquare
 } from "lucide-react";
 
@@ -16,7 +16,7 @@ const navItems: NavItem[] = [
   { path: "/", label: "대시보드", icon: <LayoutDashboard size={18} /> },
   { path: "/shops", label: "업장 관리", icon: <Store size={18} /> },
   { path: "/experts", label: "전문가 관리", icon: <Users size={18} />, badgeKey: "pendingExperts" },
-  { path: "/service-templates", label: "서비스 템플릿", icon: <FileText size={18} /> },
+  { path: "/users", label: "이용자 관리", icon: <UserCircle size={18} /> },
   { path: "/reservations", label: "예약 모니터링", icon: <CalendarCheck size={18} /> },
   { path: "/inquiries", label: "문의·신고", icon: <MessageSquare size={18} />, badgeKey: "openInquiries" },
 ];

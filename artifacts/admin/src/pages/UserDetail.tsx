@@ -1,0 +1,226 @@
+import { useState } from "react";
+import { useRoute, Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Star, Calendar, Store, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+const LOGIN_METHOD_CONFIG: Record<string, { label: string; cls: string; icon?: string }> = {
+  카카오: { label: "카카오", cls: "bg-yellow-100 text-yellow-800 border-yellow-200" },
+  네이버: { label: "네이버", cls: "bg-green-100 text-green-800 border-green-200" },
+  애플: { label: "애플", cls: "bg-gray-100 text-gray-800 border-gray-200" },
+  휴대폰: { label: "휴대폰", cls: "bg-blue-100 text-blue-800 border-blue-200" },
+  이메일: { label: "이메일", cls: "bg-indigo-100 text-indigo-800 border-indigo-200" },
+  아이디: { label: "아이디", cls: "bg-purple-100 text-purple-800 border-purple-200" },
+};
+
+const RESERVATION_STATUS: Record<string, { label: string; cls: string }> = {
+  PENDING: { label: "대기중", cls: "bg-amber-100 text-amber-700" },
+  CONFIRMED: { label: "확정", cls: "bg-blue-100 text-blue-700" },
+  COMPLETED: { label: "완료", cls: "bg-green-100 text-green-700" },
+  CANCELLED: { label: "취소", cls: "bg-red-100 text-red-700" },
+};
+
+type Tab = "reservations" | "reviews";
+
+export default function UserDetail() {
+  const [, params] = useRoute("/users/:id");
+  const userId = Number(params?.id);
+  const [tab, setTab] = useState<Tab>("reservations");
+
+  const { data: user, isLoading } = useQuery({
+    queryKey: ["/api/users", userId],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}`);
+      if (!res.ok) throw new Error("User not found");
+      return res.json();
+    },
+    enabled: !!userId,
+  });
+
+  const { data: reservations = [] } = useQuery({
+    queryKey: ["/api/users", userId, "reservations"],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}/reservations`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!userId && tab === "reservations",
+  });
+
+  const { data: reviews = [] } = useQuery({
+    queryKey: ["/api/users", userId, "reviews"],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}/reviews`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!userId && tab === "reviews",
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-8 bg-muted rounded w-48 animate-pulse"></div>
+        <div className="h-48 bg-muted rounded animate-pulse"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <div className="text-center py-20 text-muted-foreground">이용자를 찾을 수 없습니다.</div>;
+  }
+
+  const methodCfg = LOGIN_METHOD_CONFIG[user.loginMethod] ?? { label: user.loginMethod, cls: "bg-gray-100 text-gray-700 border-gray-200" };
+  const ALL_METHODS = ["카카오", "네이버", "애플", "휴대폰", "이메일", "아이디"];
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <Link href="/users">
+          <Button variant="ghost" size="sm">
+            <ArrowLeft size={16} className="mr-1" /> 뒤로
+          </Button>
+        </Link>
+        <div>
+          <h1 className="text-2xl font-bold">{user.name}</h1>
+          <p className="text-muted-foreground text-sm">가입일 {new Date(user.createdAt).toLocaleDateString("ko-KR")}</p>
+        </div>
+      </div>
+
+      {/* Info cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        {/* Login info */}
+        <div className="bg-card border border-border rounded-lg p-5">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">로그인 정보</h2>
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-muted-foreground">이름</span>
+              <span className="text-sm font-medium">{user.name}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-muted-foreground">이메일</span>
+              <span className="text-sm font-medium">{user.email || "-"}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-muted-foreground">전화번호</span>
+              <span className="text-sm font-medium">{user.phone || "-"}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-muted-foreground">비밀번호</span>
+              {user.hasPassword ? (
+                <span className="text-xs text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">설정됨</span>
+              ) : (
+                <span className="text-xs text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full">없음</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Login methods */}
+        <div className="bg-card border border-border rounded-lg p-5">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">로그인 수단</h2>
+          <div className="grid grid-cols-3 gap-2">
+            {ALL_METHODS.map(method => {
+              const isActive = user.loginMethod === method;
+              const cfg = LOGIN_METHOD_CONFIG[method];
+              return (
+                <div
+                  key={method}
+                  className={`flex items-center justify-center py-2 px-3 rounded-lg border text-sm font-medium transition-colors ${
+                    isActive
+                      ? `${cfg.cls} border-current`
+                      : "bg-muted/30 text-muted-foreground border-border"
+                  }`}
+                >
+                  {isActive && <span className="mr-1.5">✓</span>}
+                  {method}
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground mt-3">현재 로그인 수단: <span className={`font-medium px-1.5 py-0.5 rounded ${methodCfg.cls}`}>{user.loginMethod}</span></p>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-border mb-4">
+        {([
+          { value: "reservations", label: "예약 내역", count: (reservations as any[]).length },
+          { value: "reviews", label: "리뷰 내역", count: (reviews as any[]).length },
+        ] as { value: Tab; label: string; count: number }[]).map(t => (
+          <button
+            key={t.value}
+            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-1.5 ${tab === t.value ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            onClick={() => setTab(t.value)}
+          >
+            {t.label}
+            {t.count > 0 && <span className="text-xs bg-muted px-1.5 py-0.5 rounded-full">{t.count}</span>}
+          </button>
+        ))}
+      </div>
+
+      {/* Reservations */}
+      {tab === "reservations" && (
+        <div className="space-y-2">
+          {(reservations as any[]).length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground bg-card border border-border rounded-lg">예약 내역이 없습니다.</div>
+          ) : (
+            (reservations as any[]).map((r: any) => {
+              const st = RESERVATION_STATUS[r.status] ?? { label: r.status, cls: "bg-gray-100 text-gray-700" };
+              return (
+                <div key={r.id} className="bg-card border border-border rounded-lg p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <Calendar size={16} className="text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">{r.serviceTitle}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {r.shopName && <span className="mr-2">📍 {r.shopName}</span>}
+                        {r.expertName && <span>👤 {r.expertName}</span>}
+                      </p>
+                      {r.scheduledAt && (
+                        <p className="text-xs text-muted-foreground">{new Date(r.scheduledAt).toLocaleString("ko-KR")}</p>
+                      )}
+                    </div>
+                  </div>
+                  <span className={`text-xs font-medium px-2 py-1 rounded-full ${st.cls}`}>{st.label}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Reviews */}
+      {tab === "reviews" && (
+        <div className="space-y-2">
+          {(reviews as any[]).length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground bg-card border border-border rounded-lg">리뷰 내역이 없습니다.</div>
+          ) : (
+            (reviews as any[]).map((r: any) => (
+              <div key={r.id} className="bg-card border border-border rounded-lg p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        size={14}
+                        className={i < r.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"}
+                      />
+                    ))}
+                    <span className="text-sm font-medium ml-1">{r.rating}점</span>
+                  </div>
+                  <span className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleDateString("ko-KR")}</span>
+                </div>
+                {r.content && <p className="text-sm text-foreground">{r.content}</p>}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -88,6 +88,28 @@ export const inquiriesTable = pgTable("inquiries", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const usersTable = pgTable("users", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  loginMethod: text("login_method").notNull().default("이메일"),
+  hasPassword: boolean("has_password").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const reviewsTable = pgTable("reviews", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => usersTable.id),
+  shopId: integer("shop_id").references(() => shopsTable.id),
+  expertId: integer("expert_id").references(() => expertsTable.id),
+  reservationId: integer("reservation_id"),
+  rating: integer("rating").notNull().default(5),
+  content: text("content"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertShopSchema = createInsertSchema(shopsTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertShop = z.infer<typeof insertShopSchema>;
 export type Shop = typeof shopsTable.$inferSelect;
