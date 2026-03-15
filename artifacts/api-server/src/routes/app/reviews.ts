@@ -1,10 +1,65 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reviewsTable, reservationsTable } from "@workspace/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { reviewsTable, reservationsTable, shopsTable, usersTable } from "@workspace/db/schema";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
 const router = Router();
+
+router.get("/recent", async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 10, 50);
+    const category = req.query.category as string | undefined;
+
+    const conditions: ReturnType<typeof eq>[] = [];
+    if (category) {
+      conditions.push(sql`${shopsTable.categories} @> ARRAY[${category}]::text[]` as any);
+    }
+
+    const baseQuery = db
+      .select({
+        id: reviewsTable.id,
+        rating: reviewsTable.rating,
+        content: reviewsTable.content,
+        createdAt: reviewsTable.createdAt,
+        userId: reviewsTable.userId,
+        shopId: reviewsTable.shopId,
+        shopName: shopsTable.name,
+        shopCategories: shopsTable.categories,
+      })
+      .from(reviewsTable)
+      .innerJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id));
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const reviews = whereClause
+      ? await baseQuery.where(whereClause).orderBy(desc(reviewsTable.createdAt)).limit(limit)
+      : await baseQuery.orderBy(desc(reviewsTable.createdAt)).limit(limit);
+
+    const userIds = reviews.map(r => r.userId).filter(Boolean) as number[];
+    let userNames: Record<number, string> = {};
+    if (userIds.length > 0) {
+      const users = await db.select({ id: usersTable.id, name: usersTable.name })
+        .from(usersTable)
+        .where(sql`${usersTable.id} IN (${sql.join(userIds.map(id => sql`${id}`), sql`, `)})`);
+      userNames = Object.fromEntries(users.map(u => [u.id, u.name]));
+    }
+
+    res.json({
+      reviews: reviews.map(r => ({
+        id: r.id,
+        rating: r.rating,
+        content: r.content,
+        userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
+        shopName: r.shopName,
+        shopCategories: r.shopCategories,
+        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+      })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
 
 router.post("/", requireUserAuth, async (req, res) => {
   try {

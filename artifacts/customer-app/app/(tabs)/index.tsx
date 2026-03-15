@@ -18,13 +18,24 @@ import Colors from "@/constants/colors";
 
 const C = Colors.light;
 
+const REVIEW_CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"];
+
 interface Shop {
   id: number;
   name: string;
   description: string;
-  rating: number;
+  averageRating: number;
   reviewCount: number;
   address: string;
+}
+
+interface Review {
+  id: number;
+  rating: number;
+  content: string | null;
+  userName: string;
+  shopName: string;
+  createdAt: string;
 }
 
 export default function HomeScreen() {
@@ -33,6 +44,10 @@ export default function HomeScreen() {
   const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState<"repair" | "laundry">("repair");
+  const [reviewCat, setReviewCat] = useState("의류");
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
 
   const fetchShops = useCallback(async () => {
     try {
@@ -45,15 +60,32 @@ export default function HomeScreen() {
     }
   }, []);
 
+  const fetchReviews = useCallback(async (category: string) => {
+    setReviewsLoading(true);
+    try {
+      const data = await apiFetch<{ reviews: Review[] }>(`/reviews/recent?limit=5&category=${encodeURIComponent(category)}`);
+      setReviews(data.reviews || []);
+    } catch {
+      setReviews([]);
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchShops();
+    fetchReviews(reviewCat);
   }, [fetchShops]);
+
+  useEffect(() => {
+    fetchReviews(reviewCat);
+  }, [reviewCat]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await fetchShops();
+    await Promise.all([fetchShops(), fetchReviews(reviewCat)]);
     setRefreshing(false);
-  }, [fetchShops]);
+  }, [fetchShops, fetchReviews, reviewCat]);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -72,6 +104,25 @@ export default function HomeScreen() {
             )}
           </Pressable>
         </View>
+      </View>
+
+      <View style={styles.tabRow}>
+        <Pressable
+          style={[styles.tab, activeTab === "repair" && styles.tabActive]}
+          onPress={() => setActiveTab("repair")}
+        >
+          <Text style={[styles.tabText, activeTab === "repair" && styles.tabTextActive]}>
+            수선/수리
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.tab, activeTab === "laundry" && styles.tabActive]}
+          onPress={() => setActiveTab("laundry")}
+        >
+          <Text style={[styles.tabText, activeTab === "laundry" && styles.tabTextActive]}>
+            세탁
+          </Text>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -103,7 +154,7 @@ export default function HomeScreen() {
           ) : shops.length === 0 ? (
             <Text style={styles.emptyText}>등록된 수선집이 없습니다.</Text>
           ) : (
-            shops.map((shop) => (
+            shops.slice(0, 5).map((shop) => (
               <Pressable
                 key={shop.id}
                 style={styles.shopCard}
@@ -114,7 +165,7 @@ export default function HomeScreen() {
                   <View style={styles.ratingRow}>
                     <Feather name="star" size={14} color="#F59E0B" />
                     <Text style={styles.ratingText}>
-                      {shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0})
+                      {(shop.averageRating || 0).toFixed(1)} ({shop.reviewCount || 0})
                     </Text>
                   </View>
                 </View>
@@ -128,6 +179,51 @@ export default function HomeScreen() {
                   </Text>
                 </View>
               </Pressable>
+            ))
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>수선집 고객들의 실제 리뷰</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.reviewCatScroll}
+          >
+            {REVIEW_CATEGORIES.map((cat) => (
+              <Pressable
+                key={cat}
+                style={[styles.reviewCatChip, reviewCat === cat && styles.reviewCatChipActive]}
+                onPress={() => setReviewCat(cat)}
+              >
+                <Text style={[styles.reviewCatText, reviewCat === cat && styles.reviewCatTextActive]}>
+                  {cat}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          {reviewsLoading ? (
+            <ActivityIndicator color={C.primary} style={{ marginTop: 16 }} />
+          ) : reviews.length === 0 ? (
+            <Text style={styles.noReviewText}>리뷰가 없습니다.</Text>
+          ) : (
+            reviews.map((review) => (
+              <View key={review.id} style={styles.reviewCard}>
+                <View style={styles.reviewHeader}>
+                  <Text style={styles.reviewUser}>{review.userName}</Text>
+                  <View style={styles.reviewRating}>
+                    <Feather name="star" size={13} color={C.primary} />
+                    <Text style={styles.reviewRatingText}>{review.rating.toFixed(1)}</Text>
+                  </View>
+                </View>
+                {review.content && (
+                  <Text style={styles.reviewContent} numberOfLines={3}>
+                    {review.content}
+                  </Text>
+                )}
+                <Text style={styles.reviewShop}>{review.shopName}</Text>
+              </View>
             ))
           )}
         </View>
@@ -165,6 +261,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: { color: "#fff", fontSize: 10, fontWeight: "700" },
+  tabRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 10,
+    backgroundColor: C.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+  },
+  tab: {
+    paddingHorizontal: 24,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  tabActive: {
+    backgroundColor: C.primary,
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: C.textTertiary,
+  },
+  tabTextActive: {
+    color: "#fff",
+  },
   categorySection: { padding: 20 },
   sectionTitle: { fontSize: 18, fontWeight: "700", color: C.text, marginBottom: 16 },
   categoryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
@@ -201,4 +322,39 @@ const styles = StyleSheet.create({
   addressRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   addressText: { fontSize: 12, color: C.textTertiary, flex: 1 },
   emptyText: { fontSize: 14, color: C.textTertiary, textAlign: "center", marginTop: 20 },
+  reviewCatScroll: { gap: 8, paddingBottom: 12, marginTop: 4 },
+  reviewCatChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: C.border,
+    backgroundColor: C.surface,
+  },
+  reviewCatChipActive: {
+    backgroundColor: C.primary,
+    borderColor: C.primary,
+  },
+  reviewCatText: { fontSize: 13, color: C.textSecondary },
+  reviewCatTextActive: { color: "#fff", fontWeight: "600" },
+  noReviewText: { fontSize: 13, color: C.textTertiary, paddingVertical: 16 },
+  reviewCard: {
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  reviewHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  reviewUser: { fontSize: 14, fontWeight: "600", color: C.text },
+  reviewRating: { flexDirection: "row", alignItems: "center", gap: 3 },
+  reviewRatingText: { fontSize: 13, fontWeight: "600", color: C.text },
+  reviewContent: { fontSize: 13, color: C.textSecondary, lineHeight: 19, marginBottom: 6 },
+  reviewShop: { fontSize: 12, color: C.textTertiary },
 });

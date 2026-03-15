@@ -68,8 +68,34 @@ router.get("/", async (req, res) => {
       db.select({ count: sql`count(*)` }).from(shopsTable).where(whereClause),
     ]);
 
+    const shopIds = shops.map(s => s.id);
+    let reviewStats: Record<number, { avg: number; count: number }> = {};
+    if (shopIds.length > 0) {
+      const stats = await db
+        .select({
+          shopId: reviewsTable.shopId,
+          avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
+          count: sql<number>`COUNT(*)::int`,
+        })
+        .from(reviewsTable)
+        .where(sql`${reviewsTable.shopId} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`)
+        .groupBy(reviewsTable.shopId);
+      for (const s of stats) {
+        if (s.shopId != null) {
+          reviewStats[s.shopId] = { avg: Number(s.avg), count: Number(s.count) };
+        }
+      }
+    }
+
     const total = Number(countResult[0]?.count || 0);
-    res.json({ shops: shops.map(fmt), total, page, limit, totalPages: Math.ceil(total / limit) });
+    res.json({
+      shops: shops.map(s => ({
+        ...fmt(s),
+        averageRating: reviewStats[s.id]?.avg ?? 0,
+        reviewCount: reviewStats[s.id]?.count ?? 0,
+      })),
+      total, page, limit, totalPages: Math.ceil(total / limit),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
