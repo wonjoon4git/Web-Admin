@@ -109,13 +109,15 @@ Expo React Native expert app (수선집 전문가 앱). JWT-based auth for exper
 
 ### `artifacts/customer-app` (`@workspace/customer-app`)
 
-React + Vite mobile-first customer web app (수선집 이용자 앱). JWT-based auth for customers. 5-tab bottom navigation: 홈 (home/browse), 지도 (map), 찜 (favorites), 마이수선 (reservations), MY (profile).
+Expo React Native customer app (수선집 이용자 앱). JWT-based auth for customers. 5-tab bottom navigation: 홈 (home/browse), 지도 (map), 찜 (favorites), 마이수선 (reservations), MY (profile).
 
-- Auth: JWT token stored in localStorage, auto-cleared on 401 with redirect to login
-- API calls: `src/lib/api.ts` apiFetch helper with 401 interceptor
-- Pages: login, register, home (category grid + shop list), category shops, shop detail (experts + reviews), expert detail (services + reviews), booking (date/time picker), map (stub + shop list), favorites list, reservations list/detail, review write, chat stub, MY profile with logout, my reviews
+- Auth: JWT token stored in SecureStore (native) / AsyncStorage (web), auto-cleared on 401 with redirect to login
+- API calls: `lib/api.ts` apiFetch helper with 401 interceptor, base URL from `EXPO_PUBLIC_DOMAIN`
+- Cart: AsyncStorage-based cart context with add/remove/clear
+- Screens: login, register, home (category grid + shop list), category shops, shop detail (experts + favorites), expert detail (services + add-to-cart), booking (date/time picker), cart, map (placeholder), favorites list, reservations list/detail, review write, chat (placeholder), MY profile with logout, my reviews, address management, recent experts, notices
 - Test credentials: `customer@example.com` / `test1234`
 - Preview path: `/customer-app/`
+- Build/serve: `scripts/build.js` for production web export, `server/serve.js` for static serving with landing page
 
 ### `scripts` (`@workspace/scripts`)
 

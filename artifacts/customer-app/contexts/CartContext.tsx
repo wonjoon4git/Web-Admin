@@ -1,0 +1,85 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+export interface CartItem {
+  serviceId: number;
+  serviceTitle: string;
+  price: number;
+  expertId: number;
+  expertName: string;
+  shopId: number | null;
+  shopName: string | null;
+}
+
+interface CartContextType {
+  items: CartItem[];
+  addItem: (item: CartItem) => void;
+  removeItem: (serviceId: number) => void;
+  clearCart: () => void;
+  hasItem: (serviceId: number) => boolean;
+  itemCount: number;
+}
+
+const STORAGE_KEY = "customer_cart";
+
+const CartContext = createContext<CartContextType | null>(null);
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<CartItem[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const stored = await AsyncStorage.getItem(STORAGE_KEY);
+        if (stored) setItems(JSON.parse(stored));
+      } catch {}
+    })();
+  }, []);
+
+  const persist = useCallback(async (next: CartItem[]) => {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  }, []);
+
+  const addItem = useCallback((item: CartItem) => {
+    setItems((prev) => {
+      if (prev.some((i) => i.serviceId === item.serviceId)) return prev;
+      const next = [...prev, item];
+      persist(next);
+      return next;
+    });
+  }, [persist]);
+
+  const removeItem = useCallback((serviceId: number) => {
+    setItems((prev) => {
+      const next = prev.filter((i) => i.serviceId !== serviceId);
+      persist(next);
+      return next;
+    });
+  }, [persist]);
+
+  const clearCart = useCallback(() => {
+    setItems([]);
+    AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
+  }, []);
+
+  const hasItem = useCallback(
+    (serviceId: number) => items.some((i) => i.serviceId === serviceId),
+    [items],
+  );
+
+  return (
+    <CartContext.Provider
+      value={{ items, addItem, removeItem, clearCart, hasItem, itemCount: items.length }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart() {
+  const ctx = useContext(CartContext);
+  if (!ctx) throw new Error("useCart must be used inside CartProvider");
+  return ctx;
+}
