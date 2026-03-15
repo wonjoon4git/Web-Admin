@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 export default function Register() {
   const { register } = useAuth();
@@ -40,48 +38,61 @@ export default function Register() {
     <div className="flex flex-col items-center justify-center min-h-screen px-6 bg-white">
       <div className="w-full max-w-sm">
         <div className="text-center mb-10">
-          <h1 className="text-3xl font-bold text-gray-900">수선집</h1>
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <div className="w-8 h-8 bg-[#00C471] rounded-lg flex items-center justify-center">
+              <span className="text-white text-lg">✂</span>
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900">수선집</h1>
+          </div>
           <p className="mt-2 text-sm text-gray-500">회원가입</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
+          <input
             placeholder="이름"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C471]"
           />
-          <Input
+          <input
             type="email"
             placeholder="이메일"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="email"
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C471]"
           />
-          <Input
+          <input
             type="password"
             placeholder="비밀번호 (6자 이상)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C471]"
           />
-          <Input
+          <input
             type="password"
             placeholder="비밀번호 확인"
             value={confirmPw}
             onChange={(e) => setConfirmPw(e.target.value)}
             required
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C471]"
           />
           {error && <p className="text-sm text-red-500">{error}</p>}
-          <Button type="submit" className="w-full" disabled={loading}>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-[#00C471] text-white font-semibold py-3 rounded-xl disabled:opacity-50"
+          >
             {loading ? "가입 중..." : "회원가입"}
-          </Button>
+          </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-500">
           이미 계정이 있으신가요?{" "}
-          <Link href="/login" className="text-blue-600 font-medium">
+          <Link href="/login" className="text-[#00C471] font-medium">
             로그인
           </Link>
         </p>

@@ -14,13 +14,20 @@ import ReservationsPage from "@/pages/Reservations";
 import ReservationDetailPage from "@/pages/ReservationDetail";
 import ReviewWritePage from "@/pages/ReviewWrite";
 import ChatStubPage from "@/pages/ChatStub";
+import ChatListPage from "@/pages/ChatList";
 import MyPage from "@/pages/MyPage";
 import MyReviewsPage from "@/pages/MyReviews";
+import SplashPage from "@/pages/Splash";
+import ProfileEditPage from "@/pages/ProfileEdit";
+import AddressManagementPage from "@/pages/AddressManagement";
+import RecentExpertsPage from "@/pages/RecentExperts";
+import NoticesPage from "@/pages/Notices";
 
 function AppRoutes() {
   return (
     <MobileLayout>
       <Switch>
+        <Route path="/splash" component={SplashPage} />
         <Route path="/login" component={Login} />
         <Route path="/register" component={Register} />
         <Route path="/" component={Home} />
@@ -33,8 +40,13 @@ function AppRoutes() {
         <Route path="/reservations" component={ReservationsPage} />
         <Route path="/reservation/:reservationId" component={ReservationDetailPage} />
         <Route path="/review" component={ReviewWritePage} />
+        <Route path="/chat/list" component={ChatListPage} />
         <Route path="/chat/:chatId" component={ChatStubPage} />
         <Route path="/my" component={MyPage} />
+        <Route path="/my/profile" component={ProfileEditPage} />
+        <Route path="/my/addresses" component={AddressManagementPage} />
+        <Route path="/my/recent-experts" component={RecentExpertsPage} />
+        <Route path="/my/notices" component={NoticesPage} />
         <Route path="/my-reviews" component={MyReviewsPage} />
         <Route>
           <Redirect to="/" />
