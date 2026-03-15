@@ -32,36 +32,7 @@ export default function DashboardScreen() {
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ["expertDashboard"],
     queryFn: () => authFetch<DashboardStats>("/api/app/expert/dashboard"),
-    enabled: expert?.approvalStatus === "APPROVED",
   });
-
-  if (expert?.approvalStatus === "PENDING") {
-    return (
-      <View style={[styles.centered, { paddingTop: insets.top + webTopInset }]}>
-        <View style={[styles.statusCard, { backgroundColor: Colors.light.warningBg }]}>
-          <Feather name="clock" size={40} color={Colors.light.warning} />
-          <Text style={styles.statusTitle}>승인 대기 중</Text>
-          <Text style={styles.statusDesc}>
-            관리자의 승인을 기다리고 있습니다.{"\n"}승인 후 모든 기능을 이용하실 수 있습니다.
-          </Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (expert?.approvalStatus === "REJECTED") {
-    return (
-      <View style={[styles.centered, { paddingTop: insets.top + webTopInset }]}>
-        <View style={[styles.statusCard, { backgroundColor: Colors.light.dangerBg }]}>
-          <Feather name="x-circle" size={40} color={Colors.light.danger} />
-          <Text style={styles.statusTitle}>승인 거절됨</Text>
-          <Text style={styles.statusDesc}>
-            가입 승인이 거절되었습니다.{"\n"}관리자에게 문의해주세요.
-          </Text>
-        </View>
-      </View>
-    );
-  }
 
   return (
     <ScrollView
@@ -169,34 +140,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.light.background,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: Colors.light.background,
-    paddingHorizontal: 24,
-  },
-  statusCard: {
-    borderRadius: 16,
-    padding: 32,
-    alignItems: "center",
-    width: "100%",
-    maxWidth: 340,
-  },
-  statusTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    color: Colors.light.text,
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  statusDesc: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-    textAlign: "center",
-    lineHeight: 22,
   },
   header: {
     flexDirection: "row",

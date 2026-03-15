@@ -1,5 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
+import { getSecureItem, deleteSecureItem } from "@/lib/secure-storage";
 
 const AUTH_TOKEN_KEY = "expert_auth_token";
 
@@ -11,15 +11,15 @@ function getBaseUrl(): string {
 }
 
 async function clearAuthAndRedirect() {
-  await AsyncStorage.removeItem(AUTH_TOKEN_KEY);
-  await AsyncStorage.removeItem("expert_auth_data");
+  await deleteSecureItem(AUTH_TOKEN_KEY);
+  await deleteSecureItem("expert_auth_data");
   try {
     router.replace("/login");
   } catch (_) {}
 }
 
 export async function authFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
+  const token = await getSecureItem(AUTH_TOKEN_KEY);
   const url = `${getBaseUrl()}${path}`;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",

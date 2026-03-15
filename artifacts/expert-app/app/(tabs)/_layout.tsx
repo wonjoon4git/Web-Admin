@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Colors from "@/constants/colors";
 import { useAuth } from "@/contexts/AuthContext";
+import { ApprovalGate } from "@/components/ApprovalGate";
 
 function NativeTabLayout() {
   return (
@@ -146,7 +147,7 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
-  const { token, isLoading, expert } = useAuth();
+  const { token, isLoading, isApproved } = useAuth();
 
   if (isLoading) {
     return (
@@ -158,6 +159,10 @@ export default function TabLayout() {
 
   if (!token) {
     return <Redirect href="/login" />;
+  }
+
+  if (!isApproved) {
+    return <ApprovalGate><View /></ApprovalGate>;
   }
 
   if (isLiquidGlassAvailable()) {

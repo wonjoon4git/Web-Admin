@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getSecureItem, setSecureItem, deleteSecureItem } from "@/lib/secure-storage";
 
 const AUTH_TOKEN_KEY = "expert_auth_token";
 const AUTH_EXPERT_KEY = "expert_auth_data";
@@ -20,6 +20,7 @@ interface AuthContextType {
   token: string | null;
   expert: ExpertData | null;
   isLoading: boolean;
+  isApproved: boolean;
   login: (token: string, expert: ExpertData) => Promise<void>;
   logout: () => Promise<void>;
   updateExpert: (expert: ExpertData) => Promise<void>;
@@ -32,12 +33,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [expert, setExpert] = useState<ExpertData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const isApproved = expert?.approvalStatus === "APPROVED";
+
   useEffect(() => {
     (async () => {
       try {
         const [savedToken, savedExpert] = await Promise.all([
-          AsyncStorage.getItem(AUTH_TOKEN_KEY),
-          AsyncStorage.getItem(AUTH_EXPERT_KEY),
+          getSecureItem(AUTH_TOKEN_KEY),
+          getSecureItem(AUTH_EXPERT_KEY),
         ]);
         if (savedToken) {
           setToken(savedToken);
@@ -55,8 +58,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(newToken);
     setExpert(expertData);
     await Promise.all([
-      AsyncStorage.setItem(AUTH_TOKEN_KEY, newToken),
-      AsyncStorage.setItem(AUTH_EXPERT_KEY, JSON.stringify(expertData)),
+      setSecureItem(AUTH_TOKEN_KEY, newToken),
+      setSecureItem(AUTH_EXPERT_KEY, JSON.stringify(expertData)),
     ]);
   }, []);
 
@@ -64,18 +67,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     setExpert(null);
     await Promise.all([
-      AsyncStorage.removeItem(AUTH_TOKEN_KEY),
-      AsyncStorage.removeItem(AUTH_EXPERT_KEY),
+      deleteSecureItem(AUTH_TOKEN_KEY),
+      deleteSecureItem(AUTH_EXPERT_KEY),
     ]);
   }, []);
 
   const updateExpert = useCallback(async (expertData: ExpertData) => {
     setExpert(expertData);
-    await AsyncStorage.setItem(AUTH_EXPERT_KEY, JSON.stringify(expertData));
+    await setSecureItem(AUTH_EXPERT_KEY, JSON.stringify(expertData));
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, expert, isLoading, login, logout, updateExpert }}>
+    <AuthContext.Provider value={{ token, expert, isLoading, isApproved, login, logout, updateExpert }}>
       {children}
     </AuthContext.Provider>
   );
