@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/expert-app/"
+title = "수선집 전문가"
+version = "1.0.0"
+id = "artifacts/expert-app"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+localPort = 23378
+name = "expo"
+paths = ["/expert-app/"]
+
+[services.development]
+run = "pnpm --filter @workspace/expert-app run dev"
+
+[services.env]
+PORT = "23378"
+BASE_PATH = "/expert-app/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/expert-app", "run", "build"]
+run = ["pnpm", "--filter", "@workspace/expert-app", "run", "serve"]

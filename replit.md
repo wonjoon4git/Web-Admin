@@ -94,6 +94,19 @@ Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used b
 
 Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
 
+### `artifacts/admin` (`@workspace/admin`)
+
+React + Vite admin panel (수선집 어드민). Session-based auth with credentials `suseonzip` / `A15410a0!!`. Provides list pages for shops, experts, memberships, reservations, inquiries, and detail pages with filter panels.
+
+### `artifacts/expert-app` (`@workspace/expert-app`)
+
+Expo React Native expert app (수선집 전문가 앱). JWT-based auth for experts. 5-tab layout: 대시보드 (dashboard), 예약 (reservations), 문의 (chat stub), 서비스 (services CRUD), MY (profile). Additional screens: reservation detail with status actions, service add/edit form.
+
+- Auth: JWT token stored in AsyncStorage, auto-cleared on 401 with redirect to login
+- API calls: `lib/api.ts` authFetch helper with `EXPO_PUBLIC_DOMAIN` base URL
+- Screens: login, dashboard (approval status gating), reservations list/detail, chat placeholder, services list with toggle/delete/edit, MY profile with logout
+- Test credentials: `kim@example.com` / `test1234` (expert with APPROVED status)
+
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
