@@ -7,6 +7,7 @@ import Layout from "@/components/Layout";
 import LoginPage from "@/pages/LoginPage";
 import Dashboard from "@/pages/Dashboard";
 import ShopList from "@/pages/ShopList";
+import ShopDetail from "@/pages/ShopDetail";
 import ShopForm from "@/pages/ShopForm";
 import ExpertList from "@/pages/ExpertList";
 import ExpertDetail from "@/pages/ExpertDetail";
@@ -33,6 +34,7 @@ function Router() {
         <Route path="/shops" component={ShopList} />
         <Route path="/shops/new" component={ShopForm} />
         <Route path="/shops/:id/edit" component={ShopForm} />
+        <Route path="/shops/:id" component={ShopDetail} />
         <Route path="/experts" component={ExpertList} />
         <Route path="/experts/:id" component={ExpertDetail} />
         <Route path="/users" component={UserList} />

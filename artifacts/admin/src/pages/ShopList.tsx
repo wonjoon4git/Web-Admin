@@ -101,7 +101,11 @@ export default function ShopList() {
             ) : (
               data?.shops.map(shop => (
                 <tr key={shop.id}>
-                  <td className="font-medium">{shop.name}</td>
+                  <td className="font-medium">
+                    <Link href={`/shops/${shop.id}`} className="hover:text-primary hover:underline">
+                      {shop.name}
+                    </Link>
+                  </td>
                   <td className="text-muted-foreground max-w-[200px] truncate">{shop.address}</td>
                   <td>
                     <div className="flex flex-wrap gap-1">

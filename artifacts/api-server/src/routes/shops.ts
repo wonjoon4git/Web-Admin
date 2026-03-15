@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { shopsTable } from "@workspace/db/schema";
+import { shopsTable, expertsTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, asc } from "drizzle-orm";
 
 const router = Router();
@@ -53,6 +53,38 @@ router.post("/", async (req, res) => {
       tags: tags ?? [], isPublic: isPublic ?? false, region: region ?? null, imageUrl: imageUrl ?? null,
     }).returning();
     res.status(201).json(fmt(shop));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/:shopId/experts", async (req, res) => {
+  try {
+    const shopId = Number(req.params.shopId);
+    const [shop] = await db.select().from(shopsTable).where(eq(shopsTable.id, shopId));
+    if (!shop) return res.status(404).json({ error: "Shop not found" });
+
+    const experts = await db
+      .select()
+      .from(expertsTable)
+      .where(eq(expertsTable.shopId, shopId))
+      .orderBy(asc(expertsTable.name));
+
+    res.json({
+      shop: fmt(shop),
+      experts: experts.map(e => ({
+        id: e.id,
+        name: e.name,
+        email: e.email,
+        phone: e.phone,
+        approvalStatus: e.approvalStatus,
+        specialties: e.specialties,
+        serviceCategories: e.serviceCategories,
+        profileImageUrl: e.profileImageUrl,
+        createdAt: e.createdAt instanceof Date ? e.createdAt.toISOString() : e.createdAt,
+      })),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal server error" });
