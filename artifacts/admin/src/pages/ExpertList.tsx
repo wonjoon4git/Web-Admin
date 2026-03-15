@@ -2,13 +2,15 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { useListExperts, useListShops } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Search, X, SlidersHorizontal } from "lucide-react";
+import { Search, X, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { ShopCombobox } from "@/components/ShopCombobox";
 
 type Status = "" | "PENDING" | "APPROVED" | "REJECTED";
+type SortKey = "name" | "email" | "phone" | "status" | "shopName" | "createdAt" | "reviewCount";
+type SortDir = "asc" | "desc";
 
 const SPECIALTIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
 
@@ -41,12 +43,21 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
   );
 }
 
+function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
+  if (col !== sortKey) return <ChevronsUpDown size={13} className="text-muted-foreground/40 ml-1 flex-shrink-0" />;
+  return sortDir === "asc"
+    ? <ChevronUp size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />
+    : <ChevronDown size={13} className="ml-1 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />;
+}
+
 export default function ExpertList() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<Status>("");
   const [applied, setApplied] = useState<Filters>(EMPTY);
   const [draft, setDraft] = useState<Filters>(EMPTY);
   const [assigningId, setAssigningId] = useState<number | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
   const qc = useQueryClient();
   const { toast } = useToast();
 
@@ -58,6 +69,8 @@ export default function ExpertList() {
     shopId: applied.shopId || undefined,
     dateFrom: applied.dateFrom || undefined,
     dateTo: applied.dateTo || undefined,
+    sortBy: sortKey,
+    sortDir,
   } as any);
 
   const { data: shopsData } = useListShops({ page: 1, limit: 200 });
@@ -66,6 +79,16 @@ export default function ExpertList() {
   const applyFilters = () => { setApplied({ ...draft }); setPage(1); };
   const resetFilters = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
   const set = (key: keyof Filters, val: string) => setDraft(d => ({ ...d, [key]: val }));
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir(d => d === "asc" ? "desc" : "asc");
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+    setPage(1);
+  };
 
   const handleShopChange = async (expertId: number, shopId: number | null) => {
     setAssigningId(expertId);
@@ -95,6 +118,8 @@ export default function ExpertList() {
   ];
 
   const ac = activeCount(applied);
+
+  const thClass = "cursor-pointer select-none hover:bg-muted/60 transition-colors";
 
   return (
     <div>
@@ -132,7 +157,6 @@ export default function ExpertList() {
         </div>
 
         <div className="p-5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-          {/* 이름/이메일/전화번호 */}
           <div className="xl:col-span-2">
             <label className="filter-label">이름 · 이메일 · 전화번호</label>
             <div className="relative">
@@ -148,7 +172,6 @@ export default function ExpertList() {
             </div>
           </div>
 
-          {/* 전문분야 */}
           <div>
             <label className="filter-label">전문분야</label>
             <select className="filter-select w-full text-[13px]" value={draft.specialty} onChange={e => set("specialty", e.target.value)}>
@@ -157,7 +180,6 @@ export default function ExpertList() {
             </select>
           </div>
 
-          {/* 소속 */}
           <div>
             <label className="filter-label">소속 업장</label>
             <select className="filter-select w-full text-[13px]" value={draft.shopId} onChange={e => set("shopId", e.target.value)}>
@@ -167,7 +189,6 @@ export default function ExpertList() {
             </select>
           </div>
 
-          {/* 등록일 */}
           <div>
             <label className="filter-label">등록일</label>
             <div className="flex gap-1.5 items-center">
@@ -207,29 +228,47 @@ export default function ExpertList() {
 
       {/* Table */}
       <div className="admin-table-wrap overflow-x-auto">
-        <table style={{ minWidth: "920px" }}>
+        <table style={{ minWidth: "1020px" }}>
           <thead>
             <tr>
-              <th>이름</th>
-              <th>이메일</th>
-              <th>전화번호</th>
+              <th className={thClass} onClick={() => handleSort("name")}>
+                <span className="inline-flex items-center">이름 <SortIcon col="name" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("email")}>
+                <span className="inline-flex items-center">이메일 <SortIcon col="email" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("phone")}>
+                <span className="inline-flex items-center">전화번호 <SortIcon col="phone" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
               <th>전문분야</th>
-              <th>소속</th>
-              <th>상태</th>
-              <th>등록일</th>
+              <th className={thClass} onClick={() => handleSort("shopName")}>
+                <span className="inline-flex items-center">소속 <SortIcon col="shopName" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("status")}>
+                <span className="inline-flex items-center">상태 <SortIcon col="status" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("createdAt")}>
+                <span className="inline-flex items-center">등록일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
+              </th>
+              <th className={thClass} onClick={() => handleSort("reviewCount")}>
+                <span className="inline-flex items-center">
+                  <Star size={12} className="mr-1" />리뷰 <SortIcon col="reviewCount" sortKey={sortKey} sortDir={sortDir} />
+                </span>
+              </th>
               <th>액션</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i}>{Array.from({ length: 8 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
+                <tr key={i}>{Array.from({ length: 9 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
               ))
             ) : data?.experts.length === 0 ? (
-              <tr><td colSpan={8} className="text-center py-12 text-muted-foreground">조건에 맞는 전문가가 없습니다.</td></tr>
+              <tr><td colSpan={9} className="text-center py-12 text-muted-foreground">조건에 맞는 전문가가 없습니다.</td></tr>
             ) : (
               data?.experts.map(expert => {
                 const st = statusStyles[expert.approvalStatus];
+                const reviewCount = (expert as any).reviewCount ?? 0;
                 return (
                   <tr key={expert.id}>
                     <td className="font-medium whitespace-nowrap">{expert.name}</td>
@@ -259,6 +298,15 @@ export default function ExpertList() {
                       </span>
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap">{new Date(expert.createdAt).toLocaleDateString("ko-KR")}</td>
+                    <td>
+                      {reviewCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: "hsl(var(--primary))" }}>
+                          <Star size={11} className="fill-current" />{reviewCount}
+                        </span>
+                      ) : (
+                        <span className="text-[12px] text-muted-foreground">-</span>
+                      )}
+                    </td>
                     <td>
                       <Link href={`/experts/${expert.id}`}>
                         <Button variant="outline" size="sm" className="rounded-xl">상세보기</Button>

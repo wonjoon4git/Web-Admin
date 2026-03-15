@@ -35,6 +35,8 @@ router.get("/", async (req, res) => {
     const shopId = req.query.shopId as string | undefined;
     const dateFrom = req.query.dateFrom as string | undefined;
     const dateTo = req.query.dateTo as string | undefined;
+    const sortBy = req.query.sortBy as string | undefined;
+    const sortDir = req.query.sortDir === "desc" ? "desc" : "asc";
 
     const conditions = [] as ReturnType<typeof eq>[];
 
@@ -73,14 +75,55 @@ router.get("/", async (req, res) => {
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
+    const reviewCountExpr = sql<number>`(SELECT COUNT(*)::int FROM reviews WHERE reviews.expert_id = experts.id)`;
+
+    const sortableColumns: Record<string, ReturnType<typeof sql>> = {
+      name: sql`experts.name`,
+      email: sql`experts.email`,
+      phone: sql`experts.phone`,
+      createdAt: sql`experts.created_at`,
+      status: sql`experts.approval_status`,
+      shopName: sql`shops.name`,
+      reviewCount: reviewCountExpr,
+    };
+
+    const sortCol = sortBy && sortableColumns[sortBy] ? sortableColumns[sortBy] : sql`experts.name`;
+    const orderByExpr = sortDir === "desc" ? desc(sortCol) : asc(sortCol);
+
     const [experts, countResult] = await Promise.all([
-      db.select().from(expertsTable).where(whereClause).orderBy(asc(expertsTable.name)).limit(limit).offset(offset),
+      db
+        .select({
+          id: expertsTable.id,
+          name: expertsTable.name,
+          email: expertsTable.email,
+          phone: expertsTable.phone,
+          specialties: expertsTable.specialties,
+          serviceCategories: expertsTable.serviceCategories,
+          shopId: expertsTable.shopId,
+          approvalStatus: expertsTable.approvalStatus,
+          rejectReason: expertsTable.rejectReason,
+          adminMemo: expertsTable.adminMemo,
+          createdAt: expertsTable.createdAt,
+          updatedAt: expertsTable.updatedAt,
+          reviewCount: reviewCountExpr,
+        })
+        .from(expertsTable)
+        .leftJoin(shopsTable, eq(expertsTable.shopId, shopsTable.id))
+        .where(whereClause)
+        .orderBy(orderByExpr)
+        .limit(limit)
+        .offset(offset),
       db.select({ count: sql<number>`count(*)` }).from(expertsTable).where(whereClause),
     ]);
 
     const total = Number(countResult[0]?.count || 0);
     res.json({
-      experts: experts.map(formatExpert),
+      experts: experts.map(e => ({
+        ...e,
+        createdAt: e.createdAt instanceof Date ? e.createdAt.toISOString() : e.createdAt,
+        updatedAt: e.updatedAt instanceof Date ? e.updatedAt.toISOString() : e.updatedAt,
+        reviewCount: Number(e.reviewCount ?? 0),
+      })),
       total,
       page,
       limit,
