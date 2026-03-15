@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { shopsTable } from "@workspace/db/schema";
-import { eq, ilike, or, and, sql } from "drizzle-orm";
+import { eq, ilike, or, and, sql, asc } from "drizzle-orm";
 
 const router = Router();
 
@@ -31,7 +31,7 @@ router.get("/", async (req, res) => {
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const [shops, countResult] = await Promise.all([
-      db.select().from(shopsTable).where(whereClause).orderBy(sql`${shopsTable.createdAt} desc`).limit(limit).offset(offset),
+      db.select().from(shopsTable).where(whereClause).orderBy(asc(shopsTable.name)).limit(limit).offset(offset),
       db.select({ count: sql`count(*)` }).from(shopsTable).where(whereClause),
     ]);
 
