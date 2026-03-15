@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useListReservations, useGetReservation } from "@workspace/api-client-react";
-import { Search, X, ExternalLink } from "lucide-react";
+import { Search, X, ExternalLink, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type Status = "" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
@@ -13,12 +13,24 @@ const statusStyles: Record<string, { label: string; bg: string; color: string }>
   CANCELLED: { label: "취소",   bg: "hsl(0 84% 58% / 0.1)",   color: "hsl(0 70% 44%)" },
 };
 
+interface Filters { search: string; dateFrom: string; dateTo: string; }
+const EMPTY: Filters = { search: "", dateFrom: "", dateTo: "" };
+function activeCount(f: Filters) { return Object.values(f).filter(v => v !== "").length; }
+
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-[12px] font-medium px-2.5 py-1 rounded-full" style={{ background: "hsl(var(--primary) / 0.1)", color: "hsl(var(--primary))" }}>
+      {label}
+      <button onClick={onRemove} className="hover:opacity-70 ml-0.5"><X size={11} /></button>
+    </span>
+  );
+}
+
 function LinkedName({ name, href }: { name: string | null | undefined; href: string }) {
   if (!name) return <span className="text-muted-foreground">-</span>;
   return (
     <Link href={href} className="inline-flex items-center gap-1 text-primary hover:underline font-medium">
-      {name}
-      <ExternalLink size={11} className="opacity-50" />
+      {name}<ExternalLink size={11} className="opacity-50" />
     </Link>
   );
 }
@@ -86,23 +98,33 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
 }
 
 export default function ReservationList() {
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<Status>("");
-  const [search, setSearch] = useState("");
-  const [searchInput, setSearchInput] = useState("");
+  const [page, setPage]         = useState(1);
+  const [status, setStatus]     = useState<Status>("");
+  const [applied, setApplied]   = useState<Filters>(EMPTY);
+  const [draft, setDraft]       = useState<Filters>(EMPTY);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  const { data, isLoading } = useListReservations({ page, limit: 20, status: status || undefined, search: search || undefined });
+  const { data, isLoading } = useListReservations({
+    page, limit: 20,
+    status:   status || undefined,
+    search:   applied.search   || undefined,
+    dateFrom: applied.dateFrom || undefined,
+    dateTo:   applied.dateTo   || undefined,
+  } as any);
 
-  const handleSearch = (e: React.FormEvent) => { e.preventDefault(); setSearch(searchInput); setPage(1); };
+  const set = (k: keyof Filters, v: string) => setDraft(d => ({ ...d, [k]: v }));
+  const applyFilters = () => { setApplied({ ...draft }); setPage(1); };
+  const resetFilters = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
 
   const tabs: { value: Status; label: string }[] = [
     { value: "", label: "전체" },
-    { value: "PENDING", label: "대기중" },
+    { value: "PENDING",   label: "대기중" },
     { value: "CONFIRMED", label: "확인됨" },
     { value: "COMPLETED", label: "완료" },
     { value: "CANCELLED", label: "취소" },
   ];
+
+  const ac = activeCount(applied);
 
   return (
     <div>
@@ -111,6 +133,7 @@ export default function ReservationList() {
         <p className="text-muted-foreground text-[13.5px] mt-1">예약 현황 확인 (읽기 전용)</p>
       </div>
 
+      {/* Status tabs */}
       <div className="tab-bar">
         {tabs.map(t => (
           <button key={t.value} className={`tab-item ${status === t.value ? "active" : ""}`} onClick={() => { setStatus(t.value); setPage(1); }}>
@@ -119,13 +142,58 @@ export default function ReservationList() {
         ))}
       </div>
 
-      <form onSubmit={handleSearch} className="flex gap-2 mb-4 max-w-sm">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={15} />
-          <input type="search" placeholder="고객명, 서비스명 검색..." className="filter-input" value={searchInput} onChange={e => setSearchInput(e.target.value)} />
+      {/* Filter panel */}
+      <div className="bg-card rounded-2xl mb-5" style={{ border: "1px solid hsl(var(--border))" }}>
+        <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-2 text-[13px] font-semibold">
+            <SlidersHorizontal size={14} className="text-muted-foreground" />
+            필터
+            {ac > 0 && <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full text-white" style={{ background: "hsl(var(--primary))" }}>{ac}</span>}
+          </div>
+          {ac > 0 && (
+            <button onClick={resetFilters} className="text-[12px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors">
+              <X size={12} />전체 초기화
+            </button>
+          )}
         </div>
-        <Button type="submit" variant="secondary" size="sm" className="rounded-xl">검색</Button>
-      </form>
+
+        <div className="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {/* 고객명/전문가/업장/서비스 */}
+          <div className="xl:col-span-2">
+            <label className="filter-label">고객명 · 전문가 · 업장 · 서비스</label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
+              <input type="search" placeholder="검색..." className="filter-input w-full text-[13px]"
+                value={draft.search} onChange={e => set("search", e.target.value)}
+                onKeyDown={e => e.key === "Enter" && applyFilters()} />
+            </div>
+          </div>
+
+          {/* 예약 일시 */}
+          <div>
+            <label className="filter-label">예약 일시</label>
+            <div className="flex gap-1.5 items-center">
+              <input type="date" className="filter-input flex-1 text-[12px] px-2" value={draft.dateFrom} onChange={e => set("dateFrom", e.target.value)} />
+              <span className="text-muted-foreground/50 text-xs flex-shrink-0">~</span>
+              <input type="date" className="filter-input flex-1 text-[12px] px-2" value={draft.dateTo} onChange={e => set("dateTo", e.target.value)} />
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 pb-4 flex justify-end">
+          <Button size="sm" className="rounded-xl px-5 gap-2" onClick={applyFilters}>
+            <Search size={13} />필터 적용
+          </Button>
+        </div>
+      </div>
+
+      {/* Active chips */}
+      {ac > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {applied.search && <FilterChip label={`검색: "${applied.search}"`} onRemove={() => { setApplied(a => ({...a, search:""})); setDraft(d => ({...d, search:""})); setPage(1); }} />}
+          {(applied.dateFrom || applied.dateTo) && <FilterChip label={`예약일시: ${applied.dateFrom || "~"} ~ ${applied.dateTo || "~"}`} onRemove={() => { setApplied(a => ({...a, dateFrom:"", dateTo:""})); setDraft(d => ({...d, dateFrom:"", dateTo:""})); setPage(1); }} />}
+        </div>
+      )}
 
       <div className="admin-table-wrap">
         <table>
@@ -146,7 +214,7 @@ export default function ReservationList() {
                 <tr key={i}>{Array.from({ length: 7 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
               ))
             ) : data?.reservations.length === 0 ? (
-              <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">예약이 없습니다.</td></tr>
+              <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">조건에 맞는 예약이 없습니다.</td></tr>
             ) : (
               data?.reservations.map(r => {
                 const rv = r as any;
