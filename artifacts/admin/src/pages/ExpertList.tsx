@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { ShopCombobox } from "@/components/ShopCombobox";
 
 type Status = "" | "PENDING" | "APPROVED" | "REJECTED";
 
@@ -41,16 +42,17 @@ export default function ExpertList() {
     setPage(1);
   };
 
-  const handleShopChange = async (expertId: number, shopId: string) => {
+  const handleShopChange = async (expertId: number, shopId: number | null) => {
     setAssigningId(expertId);
     try {
       const res = await fetch(`/api/experts/${expertId}/shop`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shopId: shopId === "" ? null : Number(shopId) }),
+        body: JSON.stringify({ shopId }),
       });
       if (!res.ok) throw new Error("소속 변경 실패");
       await qc.invalidateQueries({ queryKey: ["/api/experts"] });
+      await qc.invalidateQueries({ queryKey: ["/api/shops"] });
       toast({ title: "소속이 변경되었습니다." });
     } catch {
       toast({ title: "소속 변경에 실패했습니다.", variant: "destructive" });
@@ -102,8 +104,8 @@ export default function ExpertList() {
       </form>
 
       {/* Table */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="bg-card border border-border rounded-lg overflow-x-auto">
+        <table className="w-full min-w-[900px] text-sm">
           <thead className="bg-muted/50 border-b border-border">
             <tr>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">이름</th>
@@ -134,9 +136,9 @@ export default function ExpertList() {
                 const isAssigning = assigningId === expert.id;
                 return (
                   <tr key={expert.id} className="border-b border-border hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 font-medium">{expert.name}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{expert.email}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{expert.phone || "-"}</td>
+                    <td className="px-4 py-3 font-medium whitespace-nowrap">{expert.name}</td>
+                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{expert.email}</td>
+                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{expert.phone || "-"}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
                         {expert.specialties.slice(0, 2).map(s => (
@@ -146,17 +148,12 @@ export default function ExpertList() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <select
+                      <ShopCombobox
+                        shops={shops}
+                        value={currentShopId === "" ? null : Number(currentShopId)}
+                        onChange={shopId => handleShopChange(expert.id, shopId)}
                         disabled={isAssigning}
-                        value={String(currentShopId)}
-                        onChange={e => handleShopChange(expert.id, e.target.value)}
-                        className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 max-w-[160px]"
-                      >
-                        <option value="">미지정</option>
-                        {shops.map(s => (
-                          <option key={s.id} value={String(s.id)}>{s.name}</option>
-                        ))}
-                      </select>
+                      />
                     </td>
                     <td className="px-4 py-3">
                       <span className={`text-xs font-medium px-2 py-1 rounded-full border ${st.cls}`}>{st.label}</span>
