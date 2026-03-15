@@ -7,6 +7,7 @@ import {
   Pressable,
   ActivityIndicator,
   Alert,
+  Image,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -25,6 +26,15 @@ interface Expert {
   reviewCount: number;
 }
 
+interface Review {
+  id: number;
+  rating: number;
+  content: string | null;
+  photos: string[];
+  userName: string;
+  createdAt: string;
+}
+
 interface Shop {
   id: number;
   name: string;
@@ -37,6 +47,10 @@ interface Shop {
   experts: Expert[];
 }
 
+function getPhotoUrl(objectPath: string, baseUrl: string): string {
+  return `${baseUrl}/api/app/storage${objectPath}`;
+}
+
 export default function ShopDetailScreen() {
   const insets = useSafeAreaInsets();
   const { shopId } = useLocalSearchParams<{ shopId: string }>();
@@ -44,6 +58,10 @@ export default function ShopDetailScreen() {
   const [shop, setShop] = useState<Shop | null>(null);
   const [loading, setLoading] = useState(true);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+
+  const baseUrl = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
 
   const fetchShop = useCallback(async () => {
     try {
@@ -56,14 +74,27 @@ export default function ShopDetailScreen() {
     }
   }, [shopId]);
 
+  const fetchReviews = useCallback(async () => {
+    setReviewsLoading(true);
+    try {
+      const data = await apiFetch<{ reviews: Review[] }>(`/shops/${shopId}/reviews?limit=10`);
+      setReviews(data.reviews || []);
+    } catch {
+      setReviews([]);
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [shopId]);
+
   useEffect(() => {
     fetchShop();
+    fetchReviews();
     if (token) {
       apiFetch<{ isFavorite: boolean }>(`/favorites/check/${shopId}`)
         .then((d) => setIsFavorite(d.isFavorite))
         .catch(() => {});
     }
-  }, [fetchShop, shopId, token]);
+  }, [fetchShop, fetchReviews, shopId, token]);
 
   const toggleFavorite = async () => {
     if (!token) {
@@ -171,6 +202,51 @@ export default function ShopDetailScreen() {
             ))
           )}
         </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>리뷰</Text>
+          {reviewsLoading ? (
+            <ActivityIndicator color={C.primary} style={{ marginTop: 16 }} />
+          ) : reviews.length === 0 ? (
+            <Text style={styles.emptyText}>아직 리뷰가 없습니다.</Text>
+          ) : (
+            reviews.map((review) => (
+              <View key={review.id} style={styles.reviewCard}>
+                <View style={styles.reviewHeader}>
+                  <Text style={styles.reviewUser}>{review.userName}</Text>
+                  <View style={styles.reviewStars}>
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Feather key={i} name="star" size={12} color={i < review.rating ? "#F59E0B" : C.border} />
+                    ))}
+                  </View>
+                </View>
+                {review.content ? (
+                  <Text style={styles.reviewContent} numberOfLines={4}>{review.content}</Text>
+                ) : null}
+                {review.photos && review.photos.length > 0 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.reviewPhotos}
+                  >
+                    {review.photos.map((photo, i) => (
+                      <Image
+                        key={i}
+                        source={{ uri: getPhotoUrl(photo, baseUrl) }}
+                        style={styles.reviewPhoto}
+                        resizeMode="cover"
+                      />
+                    ))}
+                  </ScrollView>
+                )}
+                <Text style={styles.reviewDate}>
+                  {new Date(review.createdAt).toLocaleDateString("ko-KR")}
+                </Text>
+              </View>
+            ))
+          )}
+        </View>
+
         <View style={{ height: 40 }} />
       </ScrollView>
     </View>
@@ -242,6 +318,26 @@ const styles = StyleSheet.create({
   expertSpecialty: { fontSize: 13, color: C.textSecondary, marginTop: 2 },
   expertRating: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
   expertRatingText: { fontSize: 12, color: C.textTertiary },
+  reviewCard: {
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  reviewHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  reviewUser: { fontSize: 14, fontWeight: "600", color: C.text },
+  reviewStars: { flexDirection: "row", gap: 2 },
+  reviewContent: { fontSize: 14, color: C.textSecondary, lineHeight: 20, marginBottom: 8 },
+  reviewPhotos: { gap: 8, marginBottom: 8 },
+  reviewPhoto: { width: 100, height: 100, borderRadius: 8, backgroundColor: C.border },
+  reviewDate: { fontSize: 12, color: C.textTertiary },
   emptyContainer: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40 },
   emptyText: { fontSize: 14, color: C.textTertiary, textAlign: "center" },
 });

@@ -7,6 +7,7 @@ import {
   Pressable,
   RefreshControl,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -19,10 +20,17 @@ const C = Colors.light;
 interface Review {
   id: number;
   rating: number;
-  comment: string;
+  content: string | null;
+  photos: string[] | null;
   createdAt: string;
   expert?: { name: string };
   shop?: { name: string };
+  shopName?: string;
+}
+
+function getPhotoUrl(objectPath: string): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
+  return `https://${domain}/api/app/storage${objectPath}`;
 }
 
 export default function MyReviewsScreen() {
@@ -33,7 +41,7 @@ export default function MyReviewsScreen() {
 
   const fetchReviews = useCallback(async () => {
     try {
-      const data = await apiFetch<{ reviews: Review[] }>("/reviews/my");
+      const data = await apiFetch<{ reviews: Review[] }>("/my/reviews");
       setReviews(data.reviews || []);
     } catch {
       setReviews([]);
@@ -73,20 +81,43 @@ export default function MyReviewsScreen() {
             <Text style={styles.emptyTitle}>작성한 리뷰가 없습니다</Text>
           </View>
         ) : (
-          reviews.map((review) => (
-            <View key={review.id} style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.expertName}>{review.expert?.name || review.shop?.name || ""}</Text>
-                <View style={styles.starsRow}>
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Feather key={i} name="star" size={12} color={i < review.rating ? "#F59E0B" : C.border} />
-                  ))}
+          reviews.map((review) => {
+            const photos = review.photos ?? [];
+            return (
+              <View key={review.id} style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.shopName}>
+                    {review.shopName || review.expert?.name || review.shop?.name || ""}
+                  </Text>
+                  <View style={styles.starsRow}>
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Feather key={i} name="star" size={12} color={i < review.rating ? "#F59E0B" : C.border} />
+                    ))}
+                  </View>
                 </View>
+                {review.content ? (
+                  <Text style={styles.comment} numberOfLines={3}>{review.content}</Text>
+                ) : null}
+                {photos.length > 0 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.photoRow}
+                  >
+                    {photos.map((photo, i) => (
+                      <Image
+                        key={i}
+                        source={{ uri: getPhotoUrl(photo) }}
+                        style={styles.photo}
+                        resizeMode="cover"
+                      />
+                    ))}
+                  </ScrollView>
+                )}
+                <Text style={styles.date}>{new Date(review.createdAt).toLocaleDateString("ko-KR")}</Text>
               </View>
-              <Text style={styles.comment}>{review.comment}</Text>
-              <Text style={styles.date}>{new Date(review.createdAt).toLocaleDateString("ko-KR")}</Text>
-            </View>
-          ))
+            );
+          })
         )}
       </ScrollView>
     </View>
@@ -117,10 +148,12 @@ const styles = StyleSheet.create({
     borderColor: C.border,
   },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  expertName: { fontSize: 15, fontWeight: "600", color: C.text },
+  shopName: { fontSize: 15, fontWeight: "600", color: C.text, flex: 1, marginRight: 8 },
   starsRow: { flexDirection: "row", gap: 2 },
-  comment: { fontSize: 14, color: C.textSecondary, lineHeight: 20 },
-  date: { fontSize: 12, color: C.textTertiary, marginTop: 8 },
+  comment: { fontSize: 14, color: C.textSecondary, lineHeight: 20, marginBottom: 8 },
+  photoRow: { gap: 8, marginBottom: 8 },
+  photo: { width: 90, height: 90, borderRadius: 8, backgroundColor: C.border },
+  date: { fontSize: 12, color: C.textTertiary, marginTop: 4 },
   emptyContainer: { alignItems: "center", justifyContent: "center", padding: 60, gap: 12 },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: C.textSecondary },
 });

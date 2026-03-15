@@ -172,6 +172,7 @@ router.get("/:shopId/reviews", async (req, res) => {
         id: r.id,
         rating: r.rating,
         content: r.content,
+        photos: r.photos ?? [],
         userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
         createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
       })),

@@ -21,6 +21,7 @@ router.get("/recent", async (req, res) => {
         id: reviewsTable.id,
         rating: reviewsTable.rating,
         content: reviewsTable.content,
+        photos: reviewsTable.photos,
         createdAt: reviewsTable.createdAt,
         userId: reviewsTable.userId,
         shopId: reviewsTable.shopId,
@@ -47,6 +48,7 @@ router.get("/recent", async (req, res) => {
         id: r.id,
         rating: r.rating,
         content: r.content,
+        photos: r.photos ?? [],
         userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
         shopName: r.shopName,
         shopCategories: r.shopCategories,
@@ -62,7 +64,7 @@ router.get("/recent", async (req, res) => {
 router.post("/", requireUserAuth, async (req, res) => {
   try {
     const userId = req.appUser!.id;
-    const { reservationId, rating, content } = req.body;
+    const { reservationId, rating, content, photos } = req.body;
 
     if (!reservationId || !rating) {
       return res.status(400).json({ error: "예약 ID와 별점은 필수입니다." });
@@ -71,6 +73,10 @@ router.post("/", requireUserAuth, async (req, res) => {
     if (rating < 1 || rating > 5) {
       return res.status(400).json({ error: "별점은 1~5 범위여야 합니다." });
     }
+
+    const photosArray: string[] = Array.isArray(photos)
+      ? photos.filter((p): p is string => typeof p === "string")
+      : [];
 
     const [reservation] = await db.select().from(reservationsTable)
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
@@ -96,10 +102,12 @@ router.post("/", requireUserAuth, async (req, res) => {
       reservationId,
       rating,
       content: content ?? null,
+      photos: photosArray.length > 0 ? photosArray : null,
     }).returning();
 
     res.status(201).json({
       ...review,
+      photos: review.photos ?? [],
       createdAt: review.createdAt instanceof Date ? review.createdAt.toISOString() : review.createdAt,
     });
   } catch (err) {
