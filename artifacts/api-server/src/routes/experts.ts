@@ -31,6 +31,10 @@ router.get("/", async (req, res) => {
     const offset = (page - 1) * limit;
     const search = req.query.search as string | undefined;
     const status = req.query.status as string | undefined;
+    const specialty = req.query.specialty as string | undefined;
+    const shopId = req.query.shopId as string | undefined;
+    const dateFrom = req.query.dateFrom as string | undefined;
+    const dateTo = req.query.dateTo as string | undefined;
 
     const conditions: any[] = [];
 
@@ -38,13 +42,33 @@ router.get("/", async (req, res) => {
       conditions.push(
         or(
           ilike(expertsTable.name, `%${search}%`),
-          ilike(expertsTable.email, `%${search}%`)
+          ilike(expertsTable.email, `%${search}%`),
+          ilike(expertsTable.phone, `%${search}%`)
         )
       );
     }
 
     if (status && ["PENDING", "APPROVED", "REJECTED"].includes(status)) {
       conditions.push(eq(expertsTable.approvalStatus, status));
+    }
+
+    if (specialty) {
+      conditions.push(sql`${expertsTable.specialties} @> ARRAY[${specialty}]::text[]`);
+    }
+
+    if (shopId === "none") {
+      conditions.push(sql`${expertsTable.shopId} IS NULL`);
+    } else if (shopId && !isNaN(Number(shopId))) {
+      conditions.push(eq(expertsTable.shopId, Number(shopId)));
+    }
+
+    if (dateFrom) {
+      conditions.push(sql`${expertsTable.createdAt} >= ${new Date(dateFrom)}`);
+    }
+    if (dateTo) {
+      const end = new Date(dateTo);
+      end.setHours(23, 59, 59, 999);
+      conditions.push(sql`${expertsTable.createdAt} <= ${end}`);
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;

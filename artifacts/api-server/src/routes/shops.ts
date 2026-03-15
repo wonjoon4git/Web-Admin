@@ -14,6 +14,8 @@ router.get("/", async (req, res) => {
     const category = req.query.category as string | undefined;
     const region = req.query.region as string | undefined;
     const isPublicParam = req.query.isPublic as string | undefined;
+    const dateFrom = req.query.dateFrom as string | undefined;
+    const dateTo = req.query.dateTo as string | undefined;
 
     const conditions: any[] = [];
 
@@ -26,6 +28,14 @@ router.get("/", async (req, res) => {
     }
     if (category) {
       conditions.push(sql`${shopsTable.categories} @> ARRAY[${category}]::text[]`);
+    }
+    if (dateFrom) {
+      conditions.push(sql`${shopsTable.createdAt} >= ${new Date(dateFrom)}`);
+    }
+    if (dateTo) {
+      const end = new Date(dateTo);
+      end.setHours(23, 59, 59, 999);
+      conditions.push(sql`${shopsTable.createdAt} <= ${end}`);
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
