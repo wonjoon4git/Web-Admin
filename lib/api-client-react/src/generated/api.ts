@@ -2417,20 +2417,20 @@ export type UpdateExpertProfileBody = {
   serviceCategories?: string[];
 };
 
+export const getUpdateExpertProfileUrl = (expertId: number) =>
+  `/api/experts/${expertId}/profile`;
+
 export const updateExpertProfile = async (
   expertId: number,
   updateExpertProfileBody: BodyType<UpdateExpertProfileBody>,
-  options?: SecondParameter<typeof customFetch>,
-) => {
-  return customFetch<Expert>(
-    {
-      url: `/api/experts/${expertId}/profile`,
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      data: updateExpertProfileBody,
-    },
-    options,
-  );
+  options?: RequestInit,
+): Promise<Expert> => {
+  return customFetch<Expert>(getUpdateExpertProfileUrl(expertId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...((options as any)?.headers) },
+    body: JSON.stringify(updateExpertProfileBody),
+  });
 };
 
 export const getUpdateExpertProfileMutationOptions = <
