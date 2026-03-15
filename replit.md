@@ -116,7 +116,10 @@ Expo React Native customer app (수선집 이용자 앱). JWT-based auth for cus
 - Cart: AsyncStorage-based cart context with add/remove/clear
 - Screens: login, register, home (category grid + shop list), category shops, shop detail (experts + favorites), expert detail (services + add-to-cart), booking (date/time picker), cart, map (placeholder), favorites list, reservations list/detail, review write, chat (placeholder), MY profile with logout, my reviews, address management, recent experts, notices
 - Test credentials: `customer@example.com` / `test1234`
-- Preview path: `/customer-app/`
+- Preview path: `/customer-app/` — served via `dev-proxy.js` which spawns Expo web bundler internally
+- Dev proxy: `dev-proxy.js` on PORT, Expo on PORT+100; rewrites HTML script src attributes to add `/customer-app/` prefix
+- Metro config: `metro.config.js` uses `rewriteRequestUrl` to strip `/customer-app/` prefix before Metro processes requests
+- Expo Router baseUrl: `app.json` `experiments.baseUrl: "/customer-app"` + postinstall patch (`scripts/patch-expo-router.js`) enables baseUrl in dev mode and fixes Metro publicPath for assets
 - Build/serve: `scripts/build.js` for production web export, `server/serve.js` for static serving with landing page
 
 ### `scripts` (`@workspace/scripts`)
