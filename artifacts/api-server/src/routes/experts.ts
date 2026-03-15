@@ -113,7 +113,7 @@ router.get("/:expertId/reviews", async (req, res) => {
     const conditions: any[] = [eq(reviewsTable.expertId, expertId)];
 
     if (category) {
-      conditions.push(sql`${shopsTable.categories} @> ARRAY[${category}]::text[]`);
+      conditions.push(sql`${shopsTable.categories}[1] = ${category}`);
     }
     if (service) {
       conditions.push(eq(reservationsTable.serviceTitle, service));

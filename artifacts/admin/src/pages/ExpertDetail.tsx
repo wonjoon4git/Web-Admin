@@ -201,10 +201,15 @@ export default function ExpertDetail() {
 
   if (isLoading) {
     return (
-      <div className="max-w-3xl animate-pulse">
-        <div className="h-8 bg-muted rounded w-32 mb-4"></div>
-        <div className="bg-card border border-border rounded-lg p-6 space-y-4">
-          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-6 bg-muted rounded"></div>)}
+      <div className="animate-pulse">
+        <div className="h-8 bg-muted rounded w-32 mb-6"></div>
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-6">
+          <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-6 bg-muted rounded"></div>)}
+          </div>
+          <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+            {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-6 bg-muted rounded"></div>)}
+          </div>
         </div>
       </div>
     );
@@ -217,7 +222,7 @@ export default function ExpertDetail() {
   const labelCls = "block text-sm font-medium text-foreground mb-1";
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <div className="flex items-center gap-3 mb-6">
         <Button variant="ghost" size="sm" className="gap-1" onClick={() => navigate("/experts")}>
           <ArrowLeft size={16} />뒤로
@@ -225,162 +230,169 @@ export default function ExpertDetail() {
         <h1 className="text-2xl font-bold">전문가 상세</h1>
       </div>
 
-      {/* Status & Actions */}
-      <div className="bg-card border border-border rounded-lg p-6 mb-4">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h2 className="text-xl font-semibold">{expert.name}</h2>
-            <p className="text-muted-foreground">{expert.email}</p>
-          </div>
-          <span className={`text-sm font-medium px-3 py-1 rounded-full border ${st.cls}`}>{st.label}</span>
-        </div>
-
-        {expert.approvalStatus === "PENDING" && (
-          <div className="flex gap-3 pt-2 border-t border-border">
-            <Button className="gap-2" onClick={() => approve({ expertId })} disabled={approving}>
-              {approving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}승인
-            </Button>
-            <Button variant="destructive" className="gap-2" onClick={() => setShowRejectModal(true)}>
-              <XCircle size={14} />거절
-            </Button>
-          </div>
-        )}
-        {expert.approvalStatus === "REJECTED" && expert.rejectReason && (
-          <p className="text-sm text-destructive mt-2">거절 사유: {expert.rejectReason}</p>
-        )}
-      </div>
-
-      {/* Profile Edit */}
-      <div className="bg-card border border-border rounded-lg p-6 mb-4">
-        <h3 className="font-semibold mb-4">기본 정보 수정</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className={labelCls}>이름</label>
-            <input
-              className={inputCls}
-              value={profileForm.name}
-              onChange={e => handleProfileField("name", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>이메일</label>
-            <input
-              type="email"
-              className={inputCls}
-              value={profileForm.email}
-              onChange={e => handleProfileField("email", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>전화번호</label>
-            <input
-              className={inputCls}
-              value={profileForm.phone}
-              onChange={e => handleProfileField("phone", e.target.value)}
-              placeholder="010-0000-0000"
-            />
-          </div>
-          <div>
-            <label className={labelCls}>비밀번호</label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                className={`${inputCls} pr-10`}
-                value={profileForm.password}
-                onChange={e => handleProfileField("password", e.target.value)}
-                placeholder="변경하려면 입력하세요"
-              />
-              <button
-                type="button"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-6 items-start">
+        {/* Left Column: Profile / Specialties / Memo */}
+        <div>
+          {/* Status & Actions */}
+          <div className="bg-card border border-border rounded-lg p-6 mb-4">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h2 className="text-xl font-semibold">{expert.name}</h2>
+                <p className="text-muted-foreground">{expert.email}</p>
+              </div>
+              <span className={`text-sm font-medium px-3 py-1 rounded-full border ${st.cls}`}>{st.label}</span>
             </div>
+
+            {expert.approvalStatus === "PENDING" && (
+              <div className="flex gap-3 pt-2 border-t border-border">
+                <Button className="gap-2" onClick={() => approve({ expertId })} disabled={approving}>
+                  {approving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}승인
+                </Button>
+                <Button variant="destructive" className="gap-2" onClick={() => setShowRejectModal(true)}>
+                  <XCircle size={14} />거절
+                </Button>
+              </div>
+            )}
+            {expert.approvalStatus === "REJECTED" && expert.rejectReason && (
+              <p className="text-sm text-destructive mt-2">거절 사유: {expert.rejectReason}</p>
+            )}
           </div>
-        </div>
-      </div>
 
-      {/* Specialties */}
-      <div className="bg-card border border-border rounded-lg p-6 mb-4">
-        <h3 className="font-semibold mb-4">전문분야 선택 <span className="text-muted-foreground font-normal text-sm">(복수 선택 가능)</span></h3>
-        <div className="flex flex-wrap gap-2 mb-6">
-          {SPECIALTIES.map(sp => {
-            const checked = profileForm.specialties.includes(sp);
-            return (
-              <button
-                key={sp}
-                type="button"
-                onClick={() => handleSpecialtyToggle(sp)}
-                className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
-                  checked
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background text-foreground border-border hover:border-primary hover:text-primary"
-                }`}
-              >
-                {sp}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Service categories per selected specialty */}
-        {profileForm.specialties.filter(sp => sp in SERVICE_MAP).length > 0 && (
-          <div>
-            <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">제공 서비스</h4>
-            <div className="space-y-3">
-              {profileForm.specialties
-                .filter(sp => sp in SERVICE_MAP)
-                .map(sp => (
-                  <ServiceCategorySection
-                    key={sp}
-                    specialty={sp as Specialty}
-                    selected={profileForm.serviceCategories}
-                    onChange={handleServiceCategoryChange}
+          {/* Profile Edit */}
+          <div className="bg-card border border-border rounded-lg p-6 mb-4">
+            <h3 className="font-semibold mb-4">기본 정보 수정</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>이름</label>
+                <input
+                  className={inputCls}
+                  value={profileForm.name}
+                  onChange={e => handleProfileField("name", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>이메일</label>
+                <input
+                  type="email"
+                  className={inputCls}
+                  value={profileForm.email}
+                  onChange={e => handleProfileField("email", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>전화번호</label>
+                <input
+                  className={inputCls}
+                  value={profileForm.phone}
+                  onChange={e => handleProfileField("phone", e.target.value)}
+                  placeholder="010-0000-0000"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>비밀번호</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    className={`${inputCls} pr-10`}
+                    value={profileForm.password}
+                    onChange={e => handleProfileField("password", e.target.value)}
+                    placeholder="변경하려면 입력하세요"
                   />
-                ))}
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        )}
-      </div>
 
-      {/* Save Profile Button */}
-      <div className="mb-4">
-        <Button
-          onClick={handleProfileSave}
-          disabled={savingProfile || !profileDirty}
-          className="gap-2"
-        >
-          {savingProfile ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-          변경사항 저장
-        </Button>
-        {profileDirty && <span className="ml-3 text-sm text-amber-600">저장하지 않은 변경사항이 있습니다</span>}
-      </div>
+          {/* Specialties */}
+          <div className="bg-card border border-border rounded-lg p-6 mb-4">
+            <h3 className="font-semibold mb-4">전문분야 선택 <span className="text-muted-foreground font-normal text-sm">(복수 선택 가능)</span></h3>
+            <div className="flex flex-wrap gap-2 mb-6">
+              {SPECIALTIES.map(sp => {
+                const checked = profileForm.specialties.includes(sp);
+                return (
+                  <button
+                    key={sp}
+                    type="button"
+                    onClick={() => handleSpecialtyToggle(sp)}
+                    className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
+                      checked
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-foreground border-border hover:border-primary hover:text-primary"
+                    }`}
+                  >
+                    {sp}
+                  </button>
+                );
+              })}
+            </div>
 
-      {/* Reviews Section */}
-      <ExpertReviews expertId={expertId} specialties={expert.specialties ?? []} />
+            {/* Service categories per selected specialty */}
+            {profileForm.specialties.filter(sp => sp in SERVICE_MAP).length > 0 && (
+              <div>
+                <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">제공 서비스</h4>
+                <div className="space-y-3">
+                  {profileForm.specialties
+                    .filter(sp => sp in SERVICE_MAP)
+                    .map(sp => (
+                      <ServiceCategorySection
+                        key={sp}
+                        specialty={sp as Specialty}
+                        selected={profileForm.serviceCategories}
+                        onChange={handleServiceCategoryChange}
+                      />
+                    ))}
+                </div>
+              </div>
+            )}
+          </div>
 
-      {/* Admin Memo */}
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-medium mb-3">운영자 메모</h3>
-        <textarea
-          rows={4}
-          className="w-full px-3 py-2 text-sm border border-input rounded-md bg-background resize-none focus:outline-none focus:ring-2 focus:ring-ring"
-          placeholder="내부 메모를 입력하세요..."
-          value={memo}
-          onChange={e => setMemo(e.target.value)}
-        />
-        <Button
-          size="sm"
-          variant="secondary"
-          className="mt-2 gap-2"
-          onClick={() => saveMemo({ expertId, data: { adminMemo: memo } })}
-          disabled={savingMemo}
-        >
-          {savingMemo ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
-          메모 저장
-        </Button>
+          {/* Save Profile Button */}
+          <div className="mb-4">
+            <Button
+              onClick={handleProfileSave}
+              disabled={savingProfile || !profileDirty}
+              className="gap-2"
+            >
+              {savingProfile ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+              변경사항 저장
+            </Button>
+            {profileDirty && <span className="ml-3 text-sm text-amber-600">저장하지 않은 변경사항이 있습니다</span>}
+          </div>
+
+          {/* Admin Memo */}
+          <div className="bg-card border border-border rounded-lg p-6">
+            <h3 className="font-medium mb-3">운영자 메모</h3>
+            <textarea
+              rows={4}
+              className="w-full px-3 py-2 text-sm border border-input rounded-md bg-background resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+              placeholder="내부 메모를 입력하세요..."
+              value={memo}
+              onChange={e => setMemo(e.target.value)}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-2 gap-2"
+              onClick={() => saveMemo({ expertId, data: { adminMemo: memo } })}
+              disabled={savingMemo}
+            >
+              {savingMemo ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+              메모 저장
+            </Button>
+          </div>
+        </div>
+
+        {/* Right Column: Reviews */}
+        <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+          <ExpertReviews expertId={expertId} specialties={expert.specialties ?? []} />
+        </div>
       </div>
 
       {/* Reject Modal */}
