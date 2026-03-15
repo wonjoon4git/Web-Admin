@@ -26,6 +26,12 @@ export default function CategoryShops() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (params.categoryId && params.categoryId !== activeCat) {
+      setActiveCat(params.categoryId);
+    }
+  }, [params.categoryId]);
+
+  useEffect(() => {
     setLoading(true);
     const categoryLabel = CATEGORIES.find((c) => c.id === activeCat)?.label || activeCat;
     apiFetch<{ shops: Shop[] }>(`/shops?category=${encodeURIComponent(categoryLabel)}`)
