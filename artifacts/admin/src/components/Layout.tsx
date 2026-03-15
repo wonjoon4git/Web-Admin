@@ -3,7 +3,7 @@ import { useGetDashboardStats } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, Store, Users, UserCircle,
-  CalendarCheck, MessageSquare, LogOut
+  CalendarCheck, MessageSquare, LogOut, Scissors
 } from "lucide-react";
 
 interface NavItem {
@@ -14,30 +14,55 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { path: "/", label: "대시보드", icon: <LayoutDashboard size={18} /> },
-  { path: "/shops", label: "업장 관리", icon: <Store size={18} /> },
-  { path: "/experts", label: "전문가 관리", icon: <Users size={18} />, badgeKey: "pendingExperts" },
-  { path: "/users", label: "이용자 관리", icon: <UserCircle size={18} /> },
-  { path: "/reservations", label: "예약 모니터링", icon: <CalendarCheck size={18} /> },
-  { path: "/inquiries", label: "문의·신고", icon: <MessageSquare size={18} />, badgeKey: "openInquiries" },
+  { path: "/", label: "대시보드", icon: <LayoutDashboard size={16} /> },
+  { path: "/shops", label: "업장 관리", icon: <Store size={16} /> },
+  { path: "/experts", label: "전문가 관리", icon: <Users size={16} />, badgeKey: "pendingExperts" },
+  { path: "/users", label: "이용자 관리", icon: <UserCircle size={16} /> },
+  { path: "/reservations", label: "예약 모니터링", icon: <CalendarCheck size={16} /> },
+  { path: "/inquiries", label: "문의·신고", icon: <MessageSquare size={16} />, badgeKey: "openInquiries" },
 ];
+
+const sectionLabels: Record<string, string> = {
+  "/": "대시보드",
+  "/shops": "업장 관리",
+  "/experts": "전문가 관리",
+  "/users": "이용자 관리",
+  "/reservations": "예약 모니터링",
+  "/inquiries": "문의·신고",
+};
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { data: stats } = useGetDashboardStats();
   const { username, logout } = useAuth();
 
+  const activeItem = navItems.find(n =>
+    n.path === "/" ? location === "/" : location.startsWith(n.path)
+  );
+  const pageTitle = activeItem?.label ?? "페이지";
+
   return (
     <div className="flex h-screen bg-background overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-60 flex-shrink-0 bg-sidebar text-sidebar-foreground flex flex-col border-r border-sidebar-border">
+      <aside className="w-[220px] flex-shrink-0 flex flex-col" style={{
+        background: "hsl(var(--sidebar))",
+        borderRight: "1px solid hsl(var(--sidebar-border))",
+      }}>
         {/* Logo */}
-        <div className="h-14 flex items-center px-5 border-b border-sidebar-border">
-          <span className="text-base font-bold text-white">수선집 어드민</span>
+        <div className="h-[60px] flex items-center gap-3 px-5" style={{ borderBottom: "1px solid hsl(var(--sidebar-border))" }}>
+          <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--sidebar-primary))" }}>
+            <Scissors size={14} className="text-white" />
+          </div>
+          <span className="text-[15px] font-semibold tracking-tight text-white">수선집 어드민</span>
+        </div>
+
+        {/* Nav label */}
+        <div className="px-4 pt-5 pb-2">
+          <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--sidebar-foreground) / 0.35)" }}>메뉴</p>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2">
+        <nav className="flex-1 overflow-y-auto px-3 space-y-0.5">
           {navItems.map((item) => {
             const isActive = item.path === "/"
               ? location === "/"
@@ -48,16 +73,25 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.path}
                 href={item.path}
-                className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm mb-0.5 transition-colors cursor-pointer ${
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-150 relative group ${
                   isActive
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent"
+                    ? "text-white"
+                    : "hover:text-white"
                 }`}
+                style={{
+                  background: isActive ? "hsl(var(--sidebar-primary) / 0.18)" : "transparent",
+                  color: isActive ? "white" : "hsl(var(--sidebar-foreground) / 0.65)",
+                }}
               >
-                {item.icon}
+                {isActive && (
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full" style={{ background: "hsl(var(--sidebar-primary))" }} />
+                )}
+                <span className={`flex items-center justify-center w-6 h-6 rounded-md flex-shrink-0 transition-colors ${isActive ? "bg-white/15" : "group-hover:bg-white/10"}`}>
+                  {item.icon}
+                </span>
                 <span className="flex-1">{item.label}</span>
                 {badgeCount > 0 && (
-                  <span className="bg-red-500 text-white text-xs font-semibold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center text-white" style={{ background: "hsl(0 84% 58%)" }}>
                     {badgeCount}
                   </span>
                 )}
@@ -66,19 +100,25 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Footer — user info + logout */}
-        <div className="p-4 border-t border-sidebar-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-sidebar-foreground/80">{username}</p>
-              <p className="text-xs text-sidebar-foreground/40">관리자</p>
+        {/* Footer */}
+        <div className="p-4" style={{ borderTop: "1px solid hsl(var(--sidebar-border))" }}>
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-[11px] font-bold text-white" style={{ background: "hsl(var(--sidebar-primary))" }}>
+              {username?.charAt(0).toUpperCase()}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[12.5px] font-medium truncate" style={{ color: "hsl(var(--sidebar-foreground) / 0.85)" }}>{username}</p>
+              <p className="text-[11px]" style={{ color: "hsl(var(--sidebar-foreground) / 0.4)" }}>관리자</p>
             </div>
             <button
               onClick={logout}
-              className="p-1.5 rounded-md hover:bg-sidebar-accent text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors"
+              className="p-1.5 rounded-md transition-colors flex-shrink-0"
+              style={{ color: "hsl(var(--sidebar-foreground) / 0.4)" }}
+              onMouseEnter={e => (e.currentTarget.style.color = "hsl(var(--sidebar-foreground) / 0.9)")}
+              onMouseLeave={e => (e.currentTarget.style.color = "hsl(var(--sidebar-foreground) / 0.4)")}
               title="로그아웃"
             >
-              <LogOut size={15} />
+              <LogOut size={14} />
             </button>
           </div>
         </div>
@@ -87,15 +127,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* Main area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top header */}
-        <header className="h-14 bg-card border-b border-border flex items-center px-6 gap-2 flex-shrink-0">
-          {/* Breadcrumb */}
-          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-            {navItems.find(n => n.path === "/" ? location === "/" : location.startsWith(n.path))?.label || "페이지"}
+        <header className="h-[60px] bg-card flex items-center justify-between px-7 flex-shrink-0" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground text-[13px]">수선집 어드민</span>
+            <span className="text-muted-foreground/40 text-xs">/</span>
+            <span className="text-foreground font-medium text-[13px]">{pageTitle}</span>
           </div>
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-7">
           {children}
         </main>
       </div>

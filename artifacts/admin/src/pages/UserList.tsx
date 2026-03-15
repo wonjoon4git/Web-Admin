@@ -3,15 +3,14 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
-const LOGIN_METHOD_CONFIG: Record<string, { label: string; cls: string }> = {
-  카카오: { label: "카카오", cls: "bg-yellow-100 text-yellow-800 border-yellow-200" },
-  네이버: { label: "네이버", cls: "bg-green-100 text-green-800 border-green-200" },
-  애플: { label: "애플", cls: "bg-gray-100 text-gray-800 border-gray-200" },
-  휴대폰: { label: "휴대폰", cls: "bg-blue-100 text-blue-800 border-blue-200" },
-  이메일: { label: "이메일", cls: "bg-indigo-100 text-indigo-800 border-indigo-200" },
-  아이디: { label: "아이디", cls: "bg-purple-100 text-purple-800 border-purple-200" },
+const LOGIN_METHOD_STYLES: Record<string, { label: string; bg: string; color: string }> = {
+  카카오: { label: "카카오", bg: "hsl(45 96% 58% / 0.15)", color: "hsl(35 90% 35%)" },
+  네이버: { label: "네이버", bg: "hsl(142 68% 45% / 0.12)", color: "hsl(142 60% 30%)" },
+  애플:   { label: "애플",   bg: "hsl(0 0% 50% / 0.1)",    color: "hsl(0 0% 30%)" },
+  휴대폰: { label: "휴대폰", bg: "hsl(213 94% 58% / 0.1)", color: "hsl(213 80% 38%)" },
+  이메일: { label: "이메일", bg: "hsl(243 75% 62% / 0.1)", color: "hsl(243 60% 45%)" },
+  아이디: { label: "아이디", bg: "hsl(263 70% 58% / 0.1)", color: "hsl(263 55% 42%)" },
 };
 
 export default function UserList() {
@@ -24,7 +23,7 @@ export default function UserList() {
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), limit: "20" });
       if (search) params.set("search", search);
-      const res = await fetch(`/api/users?${params}`);
+      const res = await fetch(`/api/users?${params}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch users");
       return res.json();
     },
@@ -38,46 +37,44 @@ export default function UserList() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">이용자 관리</h1>
-        <p className="text-muted-foreground mt-1">가입 이용자 조회 및 관리</p>
+      <div className="page-header">
+        <h1>이용자 관리</h1>
+        <p className="text-muted-foreground text-[13.5px] mt-1">가입 이용자 조회 및 관리</p>
       </div>
 
-      {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2 mb-4 max-w-sm">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={15} />
           <input
             type="search"
             placeholder="이름, 이메일, 전화번호 검색..."
-            className="w-full pl-9 pr-4 py-2 text-sm border border-input rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+            className="filter-input"
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
           />
         </div>
-        <Button type="submit" variant="secondary" size="sm">검색</Button>
+        <Button type="submit" variant="secondary" size="sm" className="rounded-xl">검색</Button>
       </form>
 
-      {/* Table */}
-      <div className="bg-card border border-border rounded-lg overflow-x-auto">
-        <table className="w-full min-w-[700px] text-sm">
-          <thead className="bg-muted/50 border-b border-border">
+      <div className="admin-table-wrap overflow-x-auto">
+        <table style={{ minWidth: "700px" }}>
+          <thead>
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">이름</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">이메일</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">전화번호</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">로그인 수단</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">비밀번호</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">가입일</th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">액션</th>
+              <th>이름</th>
+              <th>이메일</th>
+              <th>전화번호</th>
+              <th>로그인 수단</th>
+              <th>비밀번호</th>
+              <th>가입일</th>
+              <th>액션</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i} className="border-b border-border">
+                <tr key={i}>
                   {Array.from({ length: 7 }).map((_, j) => (
-                    <td key={j} className="px-4 py-3"><div className="h-4 bg-muted rounded animate-pulse"></div></td>
+                    <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>
                   ))}
                 </tr>
               ))
@@ -85,28 +82,28 @@ export default function UserList() {
               <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">이용자가 없습니다.</td></tr>
             ) : (
               data?.users?.map((user: any) => {
-                const methodCfg = LOGIN_METHOD_CONFIG[user.loginMethod] ?? { label: user.loginMethod, cls: "bg-gray-100 text-gray-700 border-gray-200" };
+                const m = LOGIN_METHOD_STYLES[user.loginMethod] ?? { label: user.loginMethod, bg: "hsl(220 14% 90%)", color: "hsl(220 14% 40%)" };
                 return (
-                  <tr key={user.id} className="border-b border-border hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 font-medium whitespace-nowrap">{user.name}</td>
-                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{user.email || "-"}</td>
-                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{user.phone || "-"}</td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${methodCfg.cls}`}>
-                        {methodCfg.label}
+                  <tr key={user.id}>
+                    <td className="font-medium whitespace-nowrap">{user.name}</td>
+                    <td className="text-muted-foreground whitespace-nowrap">{user.email || "-"}</td>
+                    <td className="text-muted-foreground whitespace-nowrap">{user.phone || "-"}</td>
+                    <td>
+                      <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: m.bg, color: m.color }}>
+                        {m.label}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       {user.hasPassword ? (
-                        <span className="text-xs text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">설정됨</span>
+                        <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 30%)" }}>설정됨</span>
                       ) : (
-                        <span className="text-xs text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full">없음</span>
+                        <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: "hsl(220 14% 90%)", color: "hsl(220 14% 50%)" }}>없음</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{new Date(user.createdAt).toLocaleDateString("ko-KR")}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="text-muted-foreground whitespace-nowrap">{new Date(user.createdAt).toLocaleDateString("ko-KR")}</td>
+                    <td>
                       <Link href={`/users/${user.id}`}>
-                        <Button variant="outline" size="sm">상세보기</Button>
+                        <Button variant="outline" size="sm" className="rounded-xl">상세보기</Button>
                       </Link>
                     </td>
                   </tr>
@@ -118,12 +115,12 @@ export default function UserList() {
       </div>
 
       {data && data.totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 text-sm">
+        <div className="pagination-bar">
           <p className="text-muted-foreground">총 {data.total}명</p>
           <div className="flex gap-1">
-            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>이전</Button>
+            <Button variant="outline" size="sm" className="rounded-xl" disabled={page === 1} onClick={() => setPage(p => p - 1)}>이전</Button>
             <span className="px-3 py-1 text-muted-foreground">{page} / {data.totalPages}</span>
-            <Button variant="outline" size="sm" disabled={page === data.totalPages} onClick={() => setPage(p => p + 1)}>다음</Button>
+            <Button variant="outline" size="sm" className="rounded-xl" disabled={page === data.totalPages} onClick={() => setPage(p => p + 1)}>다음</Button>
           </div>
         </div>
       )}

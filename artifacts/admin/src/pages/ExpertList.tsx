@@ -10,10 +10,10 @@ import { ShopCombobox } from "@/components/ShopCombobox";
 
 type Status = "" | "PENDING" | "APPROVED" | "REJECTED";
 
-const statusLabels: Record<string, { label: string; cls: string }> = {
-  PENDING: { label: "대기중", cls: "bg-amber-100 text-amber-700 border-amber-200" },
-  APPROVED: { label: "승인", cls: "bg-green-100 text-green-700 border-green-200" },
-  REJECTED: { label: "거절", cls: "bg-red-100 text-red-700 border-red-200" },
+const statusStyles: Record<string, { label: string; bg: string; color: string }> = {
+  PENDING: { label: "대기중", bg: "hsl(32 95% 48% / 0.12)", color: "hsl(32 80% 35%)" },
+  APPROVED: { label: "승인",   bg: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 30%)" },
+  REJECTED: { label: "거절",   bg: "hsl(0 84% 58% / 0.1)",   color: "hsl(0 70% 45%)" },
 };
 
 export default function ExpertList() {
@@ -25,12 +25,7 @@ export default function ExpertList() {
   const qc = useQueryClient();
   const { toast } = useToast();
 
-  const { data, isLoading } = useListExperts({
-    page, limit: 20,
-    status: status || undefined,
-    search: search || undefined,
-  });
-
+  const { data, isLoading } = useListExperts({ page, limit: 20, status: status || undefined, search: search || undefined });
   const { data: shopsData } = useListShops({ page: 1, limit: 200 });
   const shops = shopsData?.shops ?? [];
   const shopMap: Record<number, string> = {};
@@ -48,9 +43,10 @@ export default function ExpertList() {
       const res = await fetch(`/api/experts/${expertId}/shop`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ shopId }),
       });
-      if (!res.ok) throw new Error("소속 변경 실패");
+      if (!res.ok) throw new Error();
       await qc.invalidateQueries({ queryKey: ["/api/experts"] });
       await qc.invalidateQueries({ queryKey: ["/api/shops"] });
       toast({ title: "소속이 변경되었습니다." });
@@ -70,17 +66,16 @@ export default function ExpertList() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">전문가 관리</h1>
-        <p className="text-muted-foreground mt-1">전문가 가입 승인 및 검수</p>
+      <div className="page-header">
+        <h1>전문가 관리</h1>
+        <p className="text-muted-foreground text-[13.5px] mt-1">전문가 가입 승인 및 검수</p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-border mb-4">
+      <div className="tab-bar">
         {tabs.map(t => (
           <button
             key={t.value}
-            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${status === t.value ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            className={`tab-item ${status === t.value ? "active" : ""}`}
             onClick={() => { setStatus(t.value); setPage(1); }}
           >
             {t.label}
@@ -88,42 +83,40 @@ export default function ExpertList() {
         ))}
       </div>
 
-      {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2 mb-4 max-w-sm">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={15} />
           <input
             type="search"
             placeholder="이름, 이메일 검색..."
-            className="w-full pl-9 pr-4 py-2 text-sm border border-input rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+            className="filter-input"
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
           />
         </div>
-        <Button type="submit" variant="secondary" size="sm">검색</Button>
+        <Button type="submit" variant="secondary" size="sm" className="rounded-xl">검색</Button>
       </form>
 
-      {/* Table */}
-      <div className="bg-card border border-border rounded-lg overflow-x-auto">
-        <table className="w-full min-w-[900px] text-sm">
-          <thead className="bg-muted/50 border-b border-border">
+      <div className="admin-table-wrap overflow-x-auto">
+        <table style={{ minWidth: "900px" }}>
+          <thead>
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">이름</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">이메일</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">전화번호</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">전문분야</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">소속</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">상태</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">등록일</th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">액션</th>
+              <th>이름</th>
+              <th>이메일</th>
+              <th>전화번호</th>
+              <th>전문분야</th>
+              <th>소속</th>
+              <th>상태</th>
+              <th>등록일</th>
+              <th>액션</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i} className="border-b border-border">
+                <tr key={i}>
                   {Array.from({ length: 8 }).map((_, j) => (
-                    <td key={j} className="px-4 py-3"><div className="h-4 bg-muted rounded animate-pulse"></div></td>
+                    <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>
                   ))}
                 </tr>
               ))
@@ -131,37 +124,39 @@ export default function ExpertList() {
               <tr><td colSpan={8} className="text-center py-12 text-muted-foreground">전문가가 없습니다.</td></tr>
             ) : (
               data?.experts.map(expert => {
-                const st = statusLabels[expert.approvalStatus];
-                const currentShopId = (expert as any).shopId ?? "";
-                const isAssigning = assigningId === expert.id;
+                const st = statusStyles[expert.approvalStatus];
                 return (
-                  <tr key={expert.id} className="border-b border-border hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 font-medium whitespace-nowrap">{expert.name}</td>
-                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{expert.email}</td>
-                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{expert.phone || "-"}</td>
-                    <td className="px-4 py-3">
+                  <tr key={expert.id}>
+                    <td className="font-medium whitespace-nowrap">{expert.name}</td>
+                    <td className="text-muted-foreground whitespace-nowrap">{expert.email}</td>
+                    <td className="text-muted-foreground whitespace-nowrap">{expert.phone || "-"}</td>
+                    <td>
                       <div className="flex flex-wrap gap-1">
                         {expert.specialties.slice(0, 2).map(s => (
-                          <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>
+                          <Badge key={s} variant="secondary" className="text-xs rounded-full">{s}</Badge>
                         ))}
-                        {expert.specialties.length > 2 && <Badge variant="secondary" className="text-xs">+{expert.specialties.length - 2}</Badge>}
+                        {expert.specialties.length > 2 && (
+                          <Badge variant="secondary" className="text-xs rounded-full">+{expert.specialties.length - 2}</Badge>
+                        )}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <ShopCombobox
                         shops={shops}
-                        value={currentShopId === "" ? null : Number(currentShopId)}
+                        value={(expert as any).shopId ?? null}
                         onChange={shopId => handleShopChange(expert.id, shopId)}
-                        disabled={isAssigning}
+                        disabled={assigningId === expert.id}
                       />
                     </td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-medium px-2 py-1 rounded-full border ${st.cls}`}>{st.label}</span>
+                    <td>
+                      <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: st.bg, color: st.color }}>
+                        {st.label}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{new Date(expert.createdAt).toLocaleDateString("ko-KR")}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="text-muted-foreground whitespace-nowrap">{new Date(expert.createdAt).toLocaleDateString("ko-KR")}</td>
+                    <td>
                       <Link href={`/experts/${expert.id}`}>
-                        <Button variant="outline" size="sm">상세보기</Button>
+                        <Button variant="outline" size="sm" className="rounded-xl">상세보기</Button>
                       </Link>
                     </td>
                   </tr>
@@ -173,12 +168,12 @@ export default function ExpertList() {
       </div>
 
       {data && data.totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 text-sm">
+        <div className="pagination-bar">
           <p className="text-muted-foreground">총 {data.total}개</p>
           <div className="flex gap-1">
-            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>이전</Button>
+            <Button variant="outline" size="sm" className="rounded-xl" disabled={page === 1} onClick={() => setPage(p => p - 1)}>이전</Button>
             <span className="px-3 py-1 text-muted-foreground">{page} / {data.totalPages}</span>
-            <Button variant="outline" size="sm" disabled={page === data.totalPages} onClick={() => setPage(p => p + 1)}>다음</Button>
+            <Button variant="outline" size="sm" className="rounded-xl" disabled={page === data.totalPages} onClick={() => setPage(p => p + 1)}>다음</Button>
           </div>
         </div>
       )}
