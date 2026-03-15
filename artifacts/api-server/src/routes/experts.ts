@@ -36,7 +36,7 @@ router.get("/", async (req, res) => {
     const dateFrom = req.query.dateFrom as string | undefined;
     const dateTo = req.query.dateTo as string | undefined;
 
-    const conditions: any[] = [];
+    const conditions = [] as ReturnType<typeof eq>[];
 
     if (search) {
       conditions.push(
@@ -108,11 +108,14 @@ router.patch("/:expertId/profile", async (req, res) => {
   try {
     const expertId = Number(req.params.expertId);
     const { name, email, phone, password, specialties, serviceCategories } = req.body;
-    const updateData: any = { updatedAt: new Date() };
+    const updateData: Partial<typeof expertsTable.$inferInsert> & { updatedAt: Date } = { updatedAt: new Date() };
     if (name !== undefined) updateData.name = name;
     if (email !== undefined) updateData.email = email;
     if (phone !== undefined) updateData.phone = phone;
-    if (password !== undefined) updateData.password = password;
+    if (password !== undefined) {
+      const bcrypt = await import("bcryptjs");
+      updateData.passwordHash = await bcrypt.default.hash(password, 10);
+    }
     if (specialties !== undefined) updateData.specialties = specialties;
     if (serviceCategories !== undefined) updateData.serviceCategories = serviceCategories;
 
@@ -215,9 +218,10 @@ router.patch("/:expertId/memo", async (req, res) => {
   }
 });
 
-function formatExpert(expert: any) {
+function formatExpert(expert: Record<string, unknown>) {
+  const { passwordHash: _pw, ...rest } = expert;
   return {
-    ...expert,
+    ...rest,
     createdAt: expert.createdAt instanceof Date ? expert.createdAt.toISOString() : expert.createdAt,
     updatedAt: expert.updatedAt instanceof Date ? expert.updatedAt.toISOString() : expert.updatedAt,
   };

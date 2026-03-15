@@ -16,7 +16,7 @@ router.get("/reservations", async (req, res) => {
     const limit = Number(req.query.limit) || 20;
     const offset = (page - 1) * limit;
 
-    const conditions: any[] = [eq(reservationsTable.customerId, userId)];
+    const conditions = [eq(reservationsTable.customerId, userId)] as ReturnType<typeof eq>[];
     if (status) {
       conditions.push(eq(reservationsTable.status, status));
     }
@@ -52,8 +52,8 @@ router.get("/favorites", async (req, res) => {
     const shopIds = favorites.map(f => f.shopId).filter(Boolean) as number[];
     const expertIds = favorites.map(f => f.expertId).filter(Boolean) as number[];
 
-    let shops: Record<number, any> = {};
-    let experts: Record<number, any> = {};
+    let shops: Record<number, { id: number; name: string; address: string; imageUrl: string | null; categories: string[] }> = {};
+    let experts: Record<number, { id: number; name: string; profileImageUrl: string | null; specialties: string[] }> = {};
 
     if (shopIds.length > 0) {
       const shopRows = await db.select().from(shopsTable)
@@ -101,7 +101,7 @@ router.get("/reviews", async (req, res) => {
   }
 });
 
-function fmtRes(r: any) {
+function fmtRes(r: Record<string, unknown>) {
   return {
     ...r,
     scheduledAt: r.scheduledAt instanceof Date ? r.scheduledAt.toISOString() : r.scheduledAt,

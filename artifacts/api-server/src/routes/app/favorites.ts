@@ -20,7 +20,7 @@ router.post("/", async (req, res) => {
       return res.status(400).json({ error: "업장과 전문가 중 하나만 선택해주세요." });
     }
 
-    const conditions: any[] = [eq(favoritesTable.userId, userId)];
+    const conditions = [eq(favoritesTable.userId, userId)] as ReturnType<typeof eq>[];
     if (shopId) conditions.push(eq(favoritesTable.shopId, shopId));
     if (expertId) conditions.push(eq(favoritesTable.expertId, expertId));
 

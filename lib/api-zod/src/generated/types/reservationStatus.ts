@@ -14,4 +14,5 @@ export const ReservationStatus = {
   CONFIRMED: "CONFIRMED",
   COMPLETED: "COMPLETED",
   CANCELLED: "CANCELLED",
+  CHANGE_REQUESTED: "CHANGE_REQUESTED",
 } as const;

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { shopsTable, expertsTable, expertServicesTable, reviewsTable } from "@workspace/db/schema";
-import { eq, ilike, or, and, sql, asc } from "drizzle-orm";
+import { shopsTable, expertsTable, expertServicesTable, reviewsTable, usersTable } from "@workspace/db/schema";
+import { eq, ilike, or, and, sql, asc, desc } from "drizzle-orm";
 
 const router = Router();
 
@@ -17,7 +17,7 @@ router.get("/", async (req, res) => {
     const lng = req.query.lng ? Number(req.query.lng) : undefined;
     const radius = req.query.radius ? Number(req.query.radius) : 10;
 
-    const conditions: any[] = [eq(shopsTable.isPublic, true)];
+    const conditions = [eq(shopsTable.isPublic, true)] as ReturnType<typeof eq>[];
 
     if (search) {
       conditions.push(or(ilike(shopsTable.name, `%${search}%`), ilike(shopsTable.address, `%${search}%`)));
@@ -29,14 +29,17 @@ router.get("/", async (req, res) => {
       conditions.push(ilike(shopsTable.region, `%${region}%`));
     }
 
+    if (lat !== undefined && lng !== undefined && radius) {
+      conditions.push(
+        sql`(COALESCE(${shopsTable.lat}, 0) - ${lat})^2 + (COALESCE(${shopsTable.lng}, 0) - ${lng})^2 <= ${(radius / 111.0) * (radius / 111.0)}`
+      );
+    }
+
     const whereClause = and(...conditions);
 
-    let orderClause;
-    if (lat !== undefined && lng !== undefined) {
-      orderClause = sql`(COALESCE(${shopsTable.lat}, 0) - ${lat})^2 + (COALESCE(${shopsTable.lng}, 0) - ${lng})^2 ASC`;
-    } else {
-      orderClause = asc(shopsTable.name);
-    }
+    const orderClause = (lat !== undefined && lng !== undefined)
+      ? sql`(COALESCE(${shopsTable.lat}, 0) - ${lat})^2 + (COALESCE(${shopsTable.lng}, 0) - ${lng})^2 ASC`
+      : asc(shopsTable.name);
 
     const [shops, countResult] = await Promise.all([
       db.select().from(shopsTable).where(whereClause).orderBy(orderClause).limit(limit).offset(offset),
@@ -80,12 +83,59 @@ router.get("/:shopId", async (req, res) => {
   }
 });
 
-function fmt(s: any) {
+function fmt(s: Record<string, unknown>) {
   return {
     ...s,
     createdAt: s.createdAt instanceof Date ? s.createdAt.toISOString() : s.createdAt,
     updatedAt: s.updatedAt instanceof Date ? s.updatedAt.toISOString() : s.updatedAt,
   };
 }
+
+router.get("/:shopId/reviews", async (req, res) => {
+  try {
+    const shopId = Number(req.params.shopId);
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 20;
+    const offset = (page - 1) * limit;
+
+    const [shop] = await db.select({ id: shopsTable.id }).from(shopsTable)
+      .where(and(eq(shopsTable.id, shopId), eq(shopsTable.isPublic, true)));
+    if (!shop) return res.status(404).json({ error: "업장을 찾을 수 없습니다." });
+
+    const whereClause = eq(reviewsTable.shopId, shopId);
+    const [reviews, countResult] = await Promise.all([
+      db.select().from(reviewsTable).where(whereClause)
+        .orderBy(desc(reviewsTable.createdAt)).limit(limit).offset(offset),
+      db.select({ count: sql`count(*)` }).from(reviewsTable).where(whereClause),
+    ]);
+
+    const userIds = reviews.map(r => r.userId).filter(Boolean) as number[];
+    let userNames: Record<number, string> = {};
+    if (userIds.length > 0) {
+      const users = await db.select({ id: usersTable.id, name: usersTable.name })
+        .from(usersTable)
+        .where(sql`${usersTable.id} IN (${sql.join(userIds.map(id => sql`${id}`), sql`, `)})`);
+      userNames = Object.fromEntries(users.map(u => [u.id, u.name]));
+    }
+
+    const total = Number(countResult[0]?.count || 0);
+    res.json({
+      reviews: reviews.map(r => ({
+        id: r.id,
+        rating: r.rating,
+        content: r.content,
+        userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
+        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+      })),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
 
 export default router;

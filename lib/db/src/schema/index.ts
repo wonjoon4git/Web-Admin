@@ -23,7 +23,7 @@ export const expertsTable = pgTable("experts", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  password: text("password"),
+  passwordHash: text("password"),
   phone: text("phone"),
   approvalStatus: text("approval_status").notNull().default("PENDING"),
   adminMemo: text("admin_memo"),

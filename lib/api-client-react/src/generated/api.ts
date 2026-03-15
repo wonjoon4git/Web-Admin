@@ -30,6 +30,8 @@ import type {
   AppExpertUpdateReservationStatusBody,
   AppFavorite,
   AppFavoriteListResponse,
+  AppGetShopReviews200,
+  AppGetShopReviewsParams,
   AppListShopsParams,
   AppLoginBody,
   AppMyReservationsParams,
@@ -3039,6 +3041,126 @@ export function useAppGetShop<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAppGetShopQueryOptions(shopId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get shop reviews
+ */
+export const getAppGetShopReviewsUrl = (
+  shopId: number,
+  params?: AppGetShopReviewsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/app/shops/${shopId}/reviews?${stringifiedParams}`
+    : `/api/app/shops/${shopId}/reviews`;
+};
+
+export const appGetShopReviews = async (
+  shopId: number,
+  params?: AppGetShopReviewsParams,
+  options?: RequestInit,
+): Promise<AppGetShopReviews200> => {
+  return customFetch<AppGetShopReviews200>(
+    getAppGetShopReviewsUrl(shopId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getAppGetShopReviewsQueryKey = (
+  shopId: number,
+  params?: AppGetShopReviewsParams,
+) => {
+  return [
+    `/api/app/shops/${shopId}/reviews`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getAppGetShopReviewsQueryOptions = <
+  TData = Awaited<ReturnType<typeof appGetShopReviews>>,
+  TError = ErrorType<unknown>,
+>(
+  shopId: number,
+  params?: AppGetShopReviewsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appGetShopReviews>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAppGetShopReviewsQueryKey(shopId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof appGetShopReviews>>
+  > = ({ signal }) =>
+    appGetShopReviews(shopId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!shopId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof appGetShopReviews>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AppGetShopReviewsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof appGetShopReviews>>
+>;
+export type AppGetShopReviewsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get shop reviews
+ */
+
+export function useAppGetShopReviews<
+  TData = Awaited<ReturnType<typeof appGetShopReviews>>,
+  TError = ErrorType<unknown>,
+>(
+  shopId: number,
+  params?: AppGetShopReviewsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof appGetShopReviews>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAppGetShopReviewsQueryOptions(
+    shopId,
+    params,
+    options,
+  );
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

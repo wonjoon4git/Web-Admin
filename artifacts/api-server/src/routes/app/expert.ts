@@ -29,7 +29,7 @@ router.get("/me", async (req, res) => {
       status: membershipsTable.status,
     }).from(membershipsTable).where(eq(membershipsTable.expertId, expertId));
 
-    let memberShops: any[] = [];
+    let memberShops: Array<{ membershipId: number; shopId: number; shopName: string | null; status: string }> = [];
     if (memberships.length > 0) {
       const shopIds = memberships.map(m => m.shopId);
       const shopRows = await db.select({ id: shopsTable.id, name: shopsTable.name })
@@ -111,7 +111,7 @@ router.get("/reservations", async (req, res) => {
     const limit = Number(req.query.limit) || 20;
     const offset = (page - 1) * limit;
 
-    const conditions: any[] = [eq(reservationsTable.expertId, expertId)];
+    const conditions = [eq(reservationsTable.expertId, expertId)] as ReturnType<typeof eq>[];
     if (status) {
       conditions.push(eq(reservationsTable.status, status));
     }
@@ -154,7 +154,7 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
       return res.status(404).json({ error: "예약을 찾을 수 없습니다." });
     }
 
-    const updateData: any = { status, updatedAt: new Date() };
+    const updateData: Partial<typeof reservationsTable.$inferInsert> & { updatedAt: Date } = { status, updatedAt: new Date() };
     if (memo !== undefined) {
       updateData.adminMemo = memo;
     }
@@ -245,7 +245,7 @@ router.patch("/services/:serviceId", async (req, res) => {
       return res.status(400).json({ error: "최소 가격이 최대 가격보다 클 수 없습니다." });
     }
 
-    const updateData: any = { updatedAt: new Date() };
+    const updateData: Partial<typeof expertServicesTable.$inferInsert> & { updatedAt: Date } = { updatedAt: new Date() };
     if (category !== undefined) updateData.category = category;
     if (title !== undefined) updateData.title = title;
     if (description !== undefined) updateData.description = description;
@@ -291,7 +291,7 @@ router.delete("/services/:serviceId", async (req, res) => {
   }
 });
 
-function fmtRes(r: any) {
+function fmtRes(r: Record<string, unknown>) {
   return {
     ...r,
     scheduledAt: r.scheduledAt instanceof Date ? r.scheduledAt.toISOString() : r.scheduledAt,

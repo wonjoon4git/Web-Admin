@@ -76,19 +76,19 @@ router.post("/expert/login", async (req, res) => {
     }
 
     const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.email, email));
-    if (!expert || !expert.password) {
+    if (!expert || !expert.passwordHash) {
       return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
     }
 
-    const isHashed = expert.password.startsWith("$2");
+    const isHashed = expert.passwordHash.startsWith("$2");
     let valid: boolean;
     if (isHashed) {
-      valid = await bcrypt.compare(password, expert.password);
+      valid = await bcrypt.compare(password, expert.passwordHash);
     } else {
-      valid = expert.password === password;
+      valid = expert.passwordHash === password;
       if (valid) {
         const hashed = await bcrypt.hash(password, 10);
-        await db.update(expertsTable).set({ password: hashed }).where(eq(expertsTable.id, expert.id));
+        await db.update(expertsTable).set({ passwordHash: hashed }).where(eq(expertsTable.id, expert.id));
       }
     }
 

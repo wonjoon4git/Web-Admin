@@ -614,7 +614,13 @@ export const ListReservationsQueryParams = zod.object({
   page: zod.coerce.number().default(listReservationsQueryPageDefault),
   limit: zod.coerce.number().default(listReservationsQueryLimitDefault),
   status: zod
-    .enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"])
+    .enum([
+      "PENDING",
+      "CONFIRMED",
+      "COMPLETED",
+      "CANCELLED",
+      "CHANGE_REQUESTED",
+    ])
     .optional(),
   search: zod.coerce.string().optional(),
 });
@@ -630,7 +636,13 @@ export const ListReservationsResponse = zod.object({
       shopId: zod.number().nullish(),
       shopName: zod.string().nullish(),
       serviceTitle: zod.string(),
-      status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+      status: zod.enum([
+        "PENDING",
+        "CONFIRMED",
+        "COMPLETED",
+        "CANCELLED",
+        "CHANGE_REQUESTED",
+      ]),
       scheduledAt: zod.string().nullish(),
       adminMemo: zod.string().nullish(),
       createdAt: zod.string(),
@@ -659,7 +671,13 @@ export const GetReservationResponse = zod.object({
   shopId: zod.number().nullish(),
   shopName: zod.string().nullish(),
   serviceTitle: zod.string(),
-  status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+  status: zod.enum([
+    "PENDING",
+    "CONFIRMED",
+    "COMPLETED",
+    "CANCELLED",
+    "CHANGE_REQUESTED",
+  ]),
   scheduledAt: zod.string().nullish(),
   adminMemo: zod.string().nullish(),
   createdAt: zod.string(),
@@ -916,6 +934,36 @@ export const AppGetShopResponse = zod
   );
 
 /**
+ * @summary Get shop reviews
+ */
+export const AppGetShopReviewsParams = zod.object({
+  shopId: zod.coerce.number(),
+});
+
+export const AppGetShopReviewsQueryParams = zod.object({
+  page: zod.coerce.number().optional(),
+  limit: zod.coerce.number().optional(),
+});
+
+export const AppGetShopReviewsResponse = zod.object({
+  reviews: zod
+    .array(
+      zod.object({
+        id: zod.number().optional(),
+        rating: zod.number().optional(),
+        content: zod.string().nullish(),
+        userName: zod.string().optional(),
+        createdAt: zod.string().optional(),
+      }),
+    )
+    .optional(),
+  total: zod.number().optional(),
+  page: zod.number().optional(),
+  limit: zod.number().optional(),
+  totalPages: zod.number().optional(),
+});
+
+/**
  * @summary Get expert detail with services and reviews
  */
 export const AppGetExpertParams = zod.object({
@@ -1024,7 +1072,13 @@ export const AppCancelReservationResponse = zod.object({
   shopId: zod.number().nullish(),
   shopName: zod.string().nullish(),
   serviceTitle: zod.string(),
-  status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+  status: zod.enum([
+    "PENDING",
+    "CONFIRMED",
+    "COMPLETED",
+    "CANCELLED",
+    "CHANGE_REQUESTED",
+  ]),
   scheduledAt: zod.string().nullish(),
   adminMemo: zod.string().nullish(),
   createdAt: zod.string(),
@@ -1080,7 +1134,13 @@ export const AppMyReservationsResponse = zod.object({
       shopId: zod.number().nullish(),
       shopName: zod.string().nullish(),
       serviceTitle: zod.string(),
-      status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+      status: zod.enum([
+        "PENDING",
+        "CONFIRMED",
+        "COMPLETED",
+        "CANCELLED",
+        "CHANGE_REQUESTED",
+      ]),
       scheduledAt: zod.string().nullish(),
       adminMemo: zod.string().nullish(),
       createdAt: zod.string(),
@@ -1179,7 +1239,13 @@ export const AppExpertReservationsResponse = zod.object({
       shopId: zod.number().nullish(),
       shopName: zod.string().nullish(),
       serviceTitle: zod.string(),
-      status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+      status: zod.enum([
+        "PENDING",
+        "CONFIRMED",
+        "COMPLETED",
+        "CANCELLED",
+        "CHANGE_REQUESTED",
+      ]),
       scheduledAt: zod.string().nullish(),
       adminMemo: zod.string().nullish(),
       createdAt: zod.string(),
@@ -1213,7 +1279,13 @@ export const AppExpertUpdateReservationStatusResponse = zod.object({
   shopId: zod.number().nullish(),
   shopName: zod.string().nullish(),
   serviceTitle: zod.string(),
-  status: zod.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+  status: zod.enum([
+    "PENDING",
+    "CONFIRMED",
+    "COMPLETED",
+    "CANCELLED",
+    "CHANGE_REQUESTED",
+  ]),
   scheduledAt: zod.string().nullish(),
   adminMemo: zod.string().nullish(),
   createdAt: zod.string(),

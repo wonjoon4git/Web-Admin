@@ -87,7 +87,7 @@ router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
   }
 });
 
-function fmtRes(r: any) {
+function fmtRes(r: Record<string, unknown>) {
   return {
     ...r,
     scheduledAt: r.scheduledAt instanceof Date ? r.scheduledAt.toISOString() : r.scheduledAt,

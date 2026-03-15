@@ -602,7 +602,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [PENDING, CONFIRMED, COMPLETED, CANCELLED]
+            enum: [PENDING, CONFIRMED, COMPLETED, CANCELLED, CHANGE_REQUESTED]
         - name: search
           in: query
           schema:
@@ -892,6 +892,58 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppShopDetail"
+
+  /app/shops/{shopId}/reviews:
+    get:
+      operationId: appGetShopReviews
+      tags: [app-shops]
+      summary: Get shop reviews
+      parameters:
+        - name: shopId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Shop reviews
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reviews:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        rating:
+                          type: integer
+                        content:
+                          type: string
+                          nullable: true
+                        userName:
+                          type: string
+                        createdAt:
+                          type: string
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
+                  totalPages:
+                    type: integer
 
   /app/experts/{expertId}:
     get:
@@ -1707,7 +1759,7 @@ components:
           type: string
         status:
           type: string
-          enum: [PENDING, CONFIRMED, COMPLETED, CANCELLED]
+          enum: [PENDING, CONFIRMED, COMPLETED, CANCELLED, CHANGE_REQUESTED]
         scheduledAt:
           type: string
           nullable: true

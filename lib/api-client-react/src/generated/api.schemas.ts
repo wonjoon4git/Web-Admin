@@ -175,6 +175,7 @@ export const ReservationStatus = {
   CONFIRMED: "CONFIRMED",
   COMPLETED: "COMPLETED",
   CANCELLED: "CANCELLED",
+  CHANGE_REQUESTED: "CHANGE_REQUESTED",
 } as const;
 
 export interface Reservation {
@@ -490,6 +491,7 @@ export const ListReservationsStatus = {
   CONFIRMED: "CONFIRMED",
   COMPLETED: "COMPLETED",
   CANCELLED: "CANCELLED",
+  CHANGE_REQUESTED: "CHANGE_REQUESTED",
 } as const;
 
 export type ListInquiriesParams = {
@@ -550,6 +552,27 @@ export type AppListShopsParams = {
   lat?: number;
   lng?: number;
   radius?: number;
+};
+
+export type AppGetShopReviewsParams = {
+  page?: number;
+  limit?: number;
+};
+
+export type AppGetShopReviews200ReviewsItem = {
+  id?: number;
+  rating?: number;
+  content?: string | null;
+  userName?: string;
+  createdAt?: string;
+};
+
+export type AppGetShopReviews200 = {
+  reviews?: AppGetShopReviews200ReviewsItem[];
+  total?: number;
+  page?: number;
+  limit?: number;
+  totalPages?: number;
 };
 
 export type AppCreateReservationBody = {

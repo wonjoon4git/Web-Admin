@@ -151,7 +151,7 @@ export default function ExpertDetail() {
         name: expert.name,
         email: expert.email,
         phone: expert.phone ?? "",
-        password: (expert as any).password ?? "",
+        password: "",
         specialties: validSpecialties,
         serviceCategories: (expert as any).serviceCategories ?? [],
       });
