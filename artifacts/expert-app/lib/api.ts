@@ -32,8 +32,11 @@ export async function authFetch<T>(path: string, options: RequestInit = {}): Pro
   const res = await fetch(url, { ...options, headers });
 
   if (res.status === 401) {
-    await clearAuthAndRedirect();
-    throw new Error("인증이 만료되었습니다. 다시 로그인해주세요.");
+    const isAuthPath = path.includes("/auth/");
+    if (!isAuthPath && token) {
+      await clearAuthAndRedirect();
+      throw new Error("인증이 만료되었습니다. 다시 로그인해주세요.");
+    }
   }
 
   if (res.status === 204) return undefined as T;
