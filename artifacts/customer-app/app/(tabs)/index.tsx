@@ -7,6 +7,7 @@ import {
   Pressable,
   RefreshControl,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -33,9 +34,15 @@ interface Review {
   id: number;
   rating: number;
   content: string | null;
+  photos: string[];
   userName: string;
   shopName: string;
   createdAt: string;
+}
+
+function getPhotoUrl(objectPath: string): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
+  return `https://${domain}/api/app/storage${objectPath}`;
 }
 
 export default function HomeScreen() {
@@ -221,6 +228,13 @@ export default function HomeScreen() {
                     {review.content}
                   </Text>
                 )}
+                {review.photos && review.photos.length > 0 && (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reviewPhotoRow}>
+                    {review.photos.map((photo, i) => (
+                      <Image key={i} source={{ uri: getPhotoUrl(photo) }} style={styles.reviewPhoto} resizeMode="cover" />
+                    ))}
+                  </ScrollView>
+                )}
                 <Text style={styles.reviewShop}>{review.shopName}</Text>
               </View>
             ))
@@ -355,5 +369,7 @@ const styles = StyleSheet.create({
   reviewRating: { flexDirection: "row", alignItems: "center", gap: 3 },
   reviewRatingText: { fontSize: 13, fontWeight: "600", color: C.text },
   reviewContent: { fontSize: 13, color: C.textSecondary, lineHeight: 19, marginBottom: 6 },
+  reviewPhotoRow: { gap: 6, marginBottom: 8 },
+  reviewPhoto: { width: 80, height: 80, borderRadius: 8, backgroundColor: "#e5e7eb" },
   reviewShop: { fontSize: 12, color: C.textTertiary },
 });
