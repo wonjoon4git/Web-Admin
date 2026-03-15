@@ -545,12 +545,12 @@ function ExpertReviews({ expertId, specialties }: { expertId: number; specialtie
               {r.content && <p className="text-sm text-foreground">{r.content}</p>}
               {r.photos && r.photos.length > 0 && (
                 <div className="flex gap-2 mt-2 overflow-x-auto">
-                  {r.photos.map((url: string, idx: number) => (
+                  {r.photos.map((objectPath: string, idx: number) => (
                     <img
                       key={idx}
-                      src={url}
+                      src={`/api/app/storage${objectPath}`}
                       alt={`리뷰 사진 ${idx + 1}`}
-                      className="w-16 h-16 rounded-md object-cover border border-border flex-shrink-0"
+                      className="w-20 h-20 rounded-md object-cover border border-border flex-shrink-0"
                       onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                     />
                   ))}
