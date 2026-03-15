@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { expertsTable } from "@workspace/db/schema";
+import { expertsTable, shopsTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql } from "drizzle-orm";
 
 const router = Router();
@@ -76,6 +76,28 @@ router.patch("/:expertId/profile", async (req, res) => {
     const [expert] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
     if (!expert) return res.status(404).json({ error: "Expert not found" });
     res.json(formatExpert(expert));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/:expertId/shop", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const { shopId } = req.body;
+    const updateData: any = { updatedAt: new Date() };
+    updateData.shopId = shopId === null || shopId === undefined ? null : Number(shopId);
+
+    const [expert] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
+    if (!expert) return res.status(404).json({ error: "Expert not found" });
+
+    let shopName: string | null = null;
+    if (expert.shopId) {
+      const [shop] = await db.select({ name: shopsTable.name }).from(shopsTable).where(eq(shopsTable.id, expert.shopId));
+      shopName = shop?.name ?? null;
+    }
+    res.json({ ...formatExpert(expert), shopName });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal server error" });

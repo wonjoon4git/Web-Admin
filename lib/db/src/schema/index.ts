@@ -31,6 +31,7 @@ export const expertsTable = pgTable("experts", {
   profileImageUrl: text("profile_image_url"),
   specialties: text("specialties").array().notNull().default([]),
   serviceCategories: text("service_categories").array().notNull().default([]),
+  shopId: integer("shop_id").references(() => shopsTable.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

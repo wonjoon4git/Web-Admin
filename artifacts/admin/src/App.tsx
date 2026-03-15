@@ -8,7 +8,6 @@ import ShopList from "@/pages/ShopList";
 import ShopForm from "@/pages/ShopForm";
 import ExpertList from "@/pages/ExpertList";
 import ExpertDetail from "@/pages/ExpertDetail";
-import MembershipList from "@/pages/MembershipList";
 import ServiceTemplateList from "@/pages/ServiceTemplateList";
 import ReservationList from "@/pages/ReservationList";
 import InquiryList from "@/pages/InquiryList";
@@ -33,7 +32,6 @@ function Router() {
         <Route path="/shops/:id/edit" component={ShopForm} />
         <Route path="/experts" component={ExpertList} />
         <Route path="/experts/:id" component={ExpertDetail} />
-        <Route path="/memberships" component={MembershipList} />
         <Route path="/service-templates" component={ServiceTemplateList} />
         <Route path="/reservations" component={ReservationList} />
         <Route path="/inquiries" component={InquiryList} />

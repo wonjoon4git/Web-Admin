@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { useListExperts } from "@workspace/api-client-react";
+import { useListExperts, useListShops } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 type Status = "" | "PENDING" | "APPROVED" | "REJECTED";
 
@@ -18,6 +20,9 @@ export default function ExpertList() {
   const [status, setStatus] = useState<Status>("");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [assigningId, setAssigningId] = useState<number | null>(null);
+  const qc = useQueryClient();
+  const { toast } = useToast();
 
   const { data, isLoading } = useListExperts({
     page, limit: 20,
@@ -25,10 +30,33 @@ export default function ExpertList() {
     search: search || undefined,
   });
 
+  const { data: shopsData } = useListShops({ page: 1, limit: 200 });
+  const shops = shopsData?.shops ?? [];
+  const shopMap: Record<number, string> = {};
+  for (const s of shops) shopMap[s.id] = s.name;
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setSearch(searchInput);
     setPage(1);
+  };
+
+  const handleShopChange = async (expertId: number, shopId: string) => {
+    setAssigningId(expertId);
+    try {
+      const res = await fetch(`/api/experts/${expertId}/shop`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shopId: shopId === "" ? null : Number(shopId) }),
+      });
+      if (!res.ok) throw new Error("소속 변경 실패");
+      await qc.invalidateQueries({ queryKey: ["/api/experts"] });
+      toast({ title: "소속이 변경되었습니다." });
+    } catch {
+      toast({ title: "소속 변경에 실패했습니다.", variant: "destructive" });
+    } finally {
+      setAssigningId(null);
+    }
   };
 
   const tabs: { value: Status; label: string }[] = [
@@ -82,6 +110,7 @@ export default function ExpertList() {
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">이메일</th>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">전화번호</th>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">전문분야</th>
+              <th className="text-left px-4 py-3 font-medium text-muted-foreground">소속</th>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">상태</th>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">등록일</th>
               <th className="text-right px-4 py-3 font-medium text-muted-foreground">액션</th>
@@ -91,16 +120,18 @@ export default function ExpertList() {
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i} className="border-b border-border">
-                  {Array.from({ length: 7 }).map((_, j) => (
+                  {Array.from({ length: 8 }).map((_, j) => (
                     <td key={j} className="px-4 py-3"><div className="h-4 bg-muted rounded animate-pulse"></div></td>
                   ))}
                 </tr>
               ))
             ) : data?.experts.length === 0 ? (
-              <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">전문가가 없습니다.</td></tr>
+              <tr><td colSpan={8} className="text-center py-12 text-muted-foreground">전문가가 없습니다.</td></tr>
             ) : (
               data?.experts.map(expert => {
                 const st = statusLabels[expert.approvalStatus];
+                const currentShopId = (expert as any).shopId ?? "";
+                const isAssigning = assigningId === expert.id;
                 return (
                   <tr key={expert.id} className="border-b border-border hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-medium">{expert.name}</td>
@@ -113,6 +144,19 @@ export default function ExpertList() {
                         ))}
                         {expert.specialties.length > 2 && <Badge variant="secondary" className="text-xs">+{expert.specialties.length - 2}</Badge>}
                       </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <select
+                        disabled={isAssigning}
+                        value={String(currentShopId)}
+                        onChange={e => handleShopChange(expert.id, e.target.value)}
+                        className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 max-w-[160px]"
+                      >
+                        <option value="">미지정</option>
+                        {shops.map(s => (
+                          <option key={s.id} value={String(s.id)}>{s.name}</option>
+                        ))}
+                      </select>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`text-xs font-medium px-2 py-1 rounded-full border ${st.cls}`}>{st.label}</span>
