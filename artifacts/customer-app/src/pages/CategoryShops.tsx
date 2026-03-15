@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, Link } from "wouter";
 import { Star, MapPin, Search, ShoppingCart, SlidersHorizontal, ChevronDown, X, Check } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { CATEGORIES, SERVICE_FILTER_OPTIONS } from "@/lib/constants";
+import { CATEGORIES, CATEGORY_FILTER_OPTIONS } from "@/lib/constants";
 import BackHeader from "@/components/BackHeader";
 
 interface Shop {
@@ -28,6 +28,8 @@ export default function CategoryShops() {
   useEffect(() => {
     if (params.categoryId && params.categoryId !== activeCat) {
       setActiveCat(params.categoryId);
+      setSelectedFilters([]);
+      setAppliedFilters([]);
     }
   }, [params.categoryId]);
 
@@ -97,7 +99,7 @@ export default function CategoryShops() {
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setActiveCat(cat.id)}
+              onClick={() => { setActiveCat(cat.id); setSelectedFilters([]); setAppliedFilters([]); }}
               className={`shrink-0 pb-2 text-sm font-medium transition relative ${
                 activeCat === cat.id ? "text-[#00C471]" : "text-gray-400"
               }`}
@@ -210,7 +212,7 @@ export default function CategoryShops() {
               </h3>
               <p className="text-sm text-gray-500 mb-4">제공서비스</p>
               <div className="grid grid-cols-2 gap-3">
-                {SERVICE_FILTER_OPTIONS.map((opt) => (
+                {(CATEGORY_FILTER_OPTIONS[activeCat] ?? []).map((opt) => (
                   <label key={opt} className="flex items-center gap-2 py-2">
                     <div
                       className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${
