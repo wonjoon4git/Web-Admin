@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { expertsTable, shopsTable } from "@workspace/db/schema";
-import { eq, ilike, or, and, sql, asc } from "drizzle-orm";
+import { expertsTable, shopsTable, reviewsTable, reservationsTable, usersTable } from "@workspace/db/schema";
+import { eq, ilike, or, and, sql, asc, desc } from "drizzle-orm";
 
 const router = Router();
 
@@ -98,6 +98,67 @@ router.get("/:expertId", async (req, res) => {
     const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.id, expertId));
     if (!expert) return res.status(404).json({ error: "Expert not found" });
     res.json(formatExpert(expert));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/:expertId/reviews", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const category = req.query.category as string | undefined;
+    const service = req.query.service as string | undefined;
+
+    const conditions: any[] = [eq(reviewsTable.expertId, expertId)];
+
+    if (category) {
+      conditions.push(sql`${shopsTable.categories} @> ARRAY[${category}]::text[]`);
+    }
+    if (service) {
+      conditions.push(eq(reservationsTable.serviceTitle, service));
+    }
+
+    const [reviews, countResult] = await Promise.all([
+      db.select({
+        id: reviewsTable.id,
+        userId: reviewsTable.userId,
+        shopId: reviewsTable.shopId,
+        expertId: reviewsTable.expertId,
+        reservationId: reviewsTable.reservationId,
+        rating: reviewsTable.rating,
+        content: reviewsTable.content,
+        photos: reviewsTable.photos,
+        createdAt: reviewsTable.createdAt,
+        shopName: shopsTable.name,
+        shopCategories: shopsTable.categories,
+        userName: usersTable.name,
+        serviceTitle: reservationsTable.serviceTitle,
+      })
+        .from(reviewsTable)
+        .leftJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id))
+        .leftJoin(usersTable, eq(reviewsTable.userId, usersTable.id))
+        .leftJoin(reservationsTable, eq(reviewsTable.reservationId, reservationsTable.id))
+        .where(and(...conditions))
+        .orderBy(desc(reviewsTable.createdAt))
+        .limit(100),
+      db.select({ count: sql<number>`count(*)` })
+        .from(reviewsTable)
+        .leftJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id))
+        .leftJoin(reservationsTable, eq(reviewsTable.reservationId, reservationsTable.id))
+        .where(and(...conditions)),
+    ]);
+
+    const totalCount = Number(countResult[0]?.count || 0);
+    res.json({
+      totalCount,
+      reviews: reviews.map(r => ({
+        ...r,
+        category: r.shopCategories?.[0] ?? null,
+        shopCategories: undefined,
+        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+      })),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal server error" });

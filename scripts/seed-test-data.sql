@@ -174,56 +174,97 @@ BEGIN
   SELECT id INTO e_seo  FROM experts WHERE email = 'seo@suseon.kr'    LIMIT 1;
   SELECT id INTO e_park FROM experts WHERE email = 'park2@suseon.kr'  LIMIT 1;
 
-  INSERT INTO reviews (user_id, shop_id, expert_id, rating, content, created_at)
+  INSERT INTO reviews (user_id, shop_id, expert_id, rating, content, photos, created_at)
   VALUES
     -- 홍길동 수선집
-    (1,  s2, e1, 5, '기장수선 맡겼는데 완전 깔끔하게 해주셨어요. 핏이 너무 예뻐졌습니다. 다음에도 꼭 올게요!', NOW() - INTERVAL '30 days'),
-    (3,  s2, e2, 5, '드레스 허리 수선인데 원단 결이 완벽하게 맞아요. 장인 솜씨가 느껴집니다 진짜로.', NOW() - INTERVAL '25 days'),
-    (5,  s2, e1, 4, '지퍼가 고장났는데 당일에 처리해주셔서 너무 편했어요. 가격도 합리적입니다.', NOW() - INTERVAL '18 days'),
-    (7,  s2, e2, 5, '오래된 코트 품 줄이는 작업 맡겼는데 새옷처럼 됐어요! 솔직히 기대 이상입니다.', NOW() - INTERVAL '12 days'),
-    (13, s2, e1, 4, '소매 수선 빠르게 잘 해주셨어요. 친절하시고 설명도 잘 해주셔서 믿음이 갔습니다.', NOW() - INTERVAL '5 days'),
+    (1,  s2, e1, 5, '기장수선 맡겼는데 완전 깔끔하게 해주셨어요. 핏이 너무 예뻐졌습니다. 다음에도 꼭 올게요!', ARRAY['https://picsum.photos/seed/review1a/400/400','https://picsum.photos/seed/review1b/400/400'], NOW() - INTERVAL '30 days'),
+    (3,  s2, e2, 5, '드레스 허리 수선인데 원단 결이 완벽하게 맞아요. 장인 솜씨가 느껴집니다 진짜로.', NULL, NOW() - INTERVAL '25 days'),
+    (5,  s2, e1, 4, '지퍼가 고장났는데 당일에 처리해주셔서 너무 편했어요. 가격도 합리적입니다.', ARRAY['https://picsum.photos/seed/review3a/400/400'], NOW() - INTERVAL '18 days'),
+    (7,  s2, e2, 5, '오래된 코트 품 줄이는 작업 맡겼는데 새옷처럼 됐어요! 솔직히 기대 이상입니다.', ARRAY['https://picsum.photos/seed/review4a/400/400','https://picsum.photos/seed/review4b/400/400','https://picsum.photos/seed/review4c/400/400'], NOW() - INTERVAL '12 days'),
+    (13, s2, e1, 4, '소매 수선 빠르게 잘 해주셨어요. 친절하시고 설명도 잘 해주셔서 믿음이 갔습니다.', NULL, NOW() - INTERVAL '5 days'),
     -- 명품수선소
-    (2,  s3, e4, 5, '샤넬 가방 가죽 복원 맡겼는데 진짜 새것처럼 됐어요. 가격이 좀 있지만 완전 값어치 해요.', NOW() - INTERVAL '28 days'),
-    (6,  s3, e4, 5, '루이비통 가방 손잡이 교체 맡겼어요. 원본이랑 차이가 없어서 깜짝 놀랐습니다.', NOW() - INTERVAL '20 days'),
-    (9,  s3, e4, 4, '명품가방 세탁 서비스 이용했는데 냄새도 없어지고 깨끗해졌어요. 재방문 의사 있습니다.', NOW() - INTERVAL '10 days'),
-    (14, s3, e4, 3, '수선 결과는 좋은데 예약 대기가 너무 길었어요. 결과물에는 만족합니다.', NOW() - INTERVAL '3 days'),
+    (2,  s3, e4, 5, '샤넬 가방 가죽 복원 맡겼는데 진짜 새것처럼 됐어요. 가격이 좀 있지만 완전 값어치 해요.', ARRAY['https://picsum.photos/seed/review6a/400/400','https://picsum.photos/seed/review6b/400/400'], NOW() - INTERVAL '28 days'),
+    (6,  s3, e4, 5, '루이비통 가방 손잡이 교체 맡겼어요. 원본이랑 차이가 없어서 깜짝 놀랐습니다.', ARRAY['https://picsum.photos/seed/review7a/400/400'], NOW() - INTERVAL '20 days'),
+    (9,  s3, e4, 4, '명품가방 세탁 서비스 이용했는데 냄새도 없어지고 깨끗해졌어요. 재방문 의사 있습니다.', NULL, NOW() - INTERVAL '10 days'),
+    (14, s3, e4, 3, '수선 결과는 좋은데 예약 대기가 너무 길었어요. 결과물에는 만족합니다.', NULL, NOW() - INTERVAL '3 days'),
     -- 서울신발공방
-    (4,  s_shoe1, e_han, 5, '구두 밑창 교체해주셨는데 10년은 더 신을 수 있겠어요. 장인 정신이 느껴집니다!', NOW() - INTERVAL '35 days'),
-    (8,  s_shoe1, e_han, 5, '힐이 완전 닳았는데 새것처럼 복원해주셨어요. 가격도 착하고 친절하십니다.', NOW() - INTERVAL '22 days'),
-    (11, s_shoe1, e_han, 4, '가죽 복원은 잘 되었는데 완성까지 좀 시간이 걸렸어요. 결과물은 만족스럽습니다.', NOW() - INTERVAL '14 days'),
-    (15, s_shoe1, e_han, 5, '클리닝 서비스 대박이에요. 흰 운동화 하얗게 돌아왔습니다. 자주 이용할게요!', NOW() - INTERVAL '4 days'),
+    (4,  s_shoe1, e_han, 5, '구두 밑창 교체해주셨는데 10년은 더 신을 수 있겠어요. 장인 정신이 느껴집니다!', ARRAY['https://picsum.photos/seed/review10a/400/400','https://picsum.photos/seed/review10b/400/400'], NOW() - INTERVAL '35 days'),
+    (8,  s_shoe1, e_han, 5, '힐이 완전 닳았는데 새것처럼 복원해주셨어요. 가격도 착하고 친절하십니다.', NULL, NOW() - INTERVAL '22 days'),
+    (11, s_shoe1, e_han, 4, '가죽 복원은 잘 되었는데 완성까지 좀 시간이 걸렸어요. 결과물은 만족스럽습니다.', ARRAY['https://picsum.photos/seed/review12a/400/400'], NOW() - INTERVAL '14 days'),
+    (15, s_shoe1, e_han, 5, '클리닝 서비스 대박이에요. 흰 운동화 하얗게 돌아왔습니다. 자주 이용할게요!', ARRAY['https://picsum.photos/seed/review13a/400/400','https://picsum.photos/seed/review13b/400/400','https://picsum.photos/seed/review13c/400/400'], NOW() - INTERVAL '4 days'),
     -- 슈케어클리닉
-    (1,  s_shoe2, e_oh, 5, '에르메스 샌들 클리닝 맡겼는데 진짜 새제품 같아졌어요. 명품 신발은 여기!', NOW() - INTERVAL '40 days'),
-    (10, s_shoe2, e_oh, 5, '스웨이드 부츠 복원 믿고 맡겼는데 완벽하게 살아났어요. 이제 여기만 올 것 같아요.', NOW() - INTERVAL '17 days'),
-    (16, s_shoe2, e_oh, 4, '방수코팅까지 해주셔서 비 오는 날도 안심이에요. 세심한 서비스에 감사합니다.', NOW() - INTERVAL '7 days'),
+    (1,  s_shoe2, e_oh, 5, '에르메스 샌들 클리닝 맡겼는데 진짜 새제품 같아졌어요. 명품 신발은 여기!', ARRAY['https://picsum.photos/seed/review14a/400/400'], NOW() - INTERVAL '40 days'),
+    (10, s_shoe2, e_oh, 5, '스웨이드 부츠 복원 믿고 맡겼는데 완벽하게 살아났어요. 이제 여기만 올 것 같아요.', NULL, NOW() - INTERVAL '17 days'),
+    (16, s_shoe2, e_oh, 4, '방수코팅까지 해주셔서 비 오는 날도 안심이에요. 세심한 서비스에 감사합니다.', ARRAY['https://picsum.photos/seed/review16a/400/400','https://picsum.photos/seed/review16b/400/400'], NOW() - INTERVAL '7 days'),
     -- 안경나라
-    (2,  s_glasses, e_jeong, 5, '피팅 서비스 받았는데 안경이 안 흘러내려요. 이게 제대로 된 피팅이구나 싶었습니다.', NOW() - INTERVAL '32 days'),
-    (5,  s_glasses, e_jeong, 5, '다리가 부러진 안경 수선해주셨는데 완전히 멀쩡해졌어요. 빠르고 저렴해서 좋아요.', NOW() - INTERVAL '19 days'),
-    (12, s_glasses, e_jeong, 4, '코패드 교체하고 착용감이 훨씬 좋아졌어요. 친절하게 설명해주셔서 좋았습니다.', NOW() - INTERVAL '8 days'),
+    (2,  s_glasses, e_jeong, 5, '피팅 서비스 받았는데 안경이 안 흘러내려요. 이게 제대로 된 피팅이구나 싶었습니다.', NULL, NOW() - INTERVAL '32 days'),
+    (5,  s_glasses, e_jeong, 5, '다리가 부러진 안경 수선해주셨는데 완전히 멀쩡해졌어요. 빠르고 저렴해서 좋아요.', ARRAY['https://picsum.photos/seed/review18a/400/400'], NOW() - INTERVAL '19 days'),
+    (12, s_glasses, e_jeong, 4, '코패드 교체하고 착용감이 훨씬 좋아졌어요. 친절하게 설명해주셔서 좋았습니다.', NULL, NOW() - INTERVAL '8 days'),
     -- 타임워치수선
-    (3,  s_watch, e_yoo, 5, '오메가 오버홀 받았는데 시계가 새것처럼 돌아가요. 전문성이 엄청나십니다.', NOW() - INTERVAL '45 days'),
-    (7,  s_watch, e_yoo, 5, '배터리 교체가 이렇게 저렴한 줄 몰랐어요. 친절하고 빠르게 해주셨습니다.', NOW() - INTERVAL '23 days'),
-    (13, s_watch, e_yoo, 4, '시계줄 교체했는데 착용감이 달라졌어요. 가격 대비 퀄리티가 너무 좋습니다.', NOW() - INTERVAL '9 days'),
-    (17, s_watch, e_yoo, 5, '유리 교체 후 시계가 너무 이뻐졌어요. 앞으로 시계 관련은 다 여기서 할 것 같습니다!', NOW() - INTERVAL '2 days'),
+    (3,  s_watch, e_yoo, 5, '오메가 오버홀 받았는데 시계가 새것처럼 돌아가요. 전문성이 엄청나십니다.', ARRAY['https://picsum.photos/seed/review20a/400/400','https://picsum.photos/seed/review20b/400/400'], NOW() - INTERVAL '45 days'),
+    (7,  s_watch, e_yoo, 5, '배터리 교체가 이렇게 저렴한 줄 몰랐어요. 친절하고 빠르게 해주셨습니다.', NULL, NOW() - INTERVAL '23 days'),
+    (13, s_watch, e_yoo, 4, '시계줄 교체했는데 착용감이 달라졌어요. 가격 대비 퀄리티가 너무 좋습니다.', NULL, NOW() - INTERVAL '9 days'),
+    (17, s_watch, e_yoo, 5, '유리 교체 후 시계가 너무 이뻐졌어요. 앞으로 시계 관련은 다 여기서 할 것 같습니다!', ARRAY['https://picsum.photos/seed/review23a/400/400'], NOW() - INTERVAL '2 days'),
     -- 황금반지주얼리
-    (4,  s_jewelry, e_na, 5, '결혼반지 사이즈 줄였는데 자연스럽게 잘 해주셨어요. 솜씨가 정말 대단하십니다.', NOW() - INTERVAL '38 days'),
-    (8,  s_jewelry, e_na, 5, '목걸이 체인 끊어졌는데 1시간 만에 고쳐주셨어요. 저렴하고 친절하셔서 단골 결정!', NOW() - INTERVAL '16 days'),
-    (14, s_jewelry, e_na, 4, '도금 서비스 받았는데 금색이 예쁘게 살아났어요. 조금 기다렸지만 결과는 만족합니다.', NOW() - INTERVAL '6 days'),
+    (4,  s_jewelry, e_na, 5, '결혼반지 사이즈 줄였는데 자연스럽게 잘 해주셨어요. 솜씨가 정말 대단하십니다.', ARRAY['https://picsum.photos/seed/review24a/400/400','https://picsum.photos/seed/review24b/400/400'], NOW() - INTERVAL '38 days'),
+    (8,  s_jewelry, e_na, 5, '목걸이 체인 끊어졌는데 1시간 만에 고쳐주셨어요. 저렴하고 친절하셔서 단골 결정!', NULL, NOW() - INTERVAL '16 days'),
+    (14, s_jewelry, e_na, 4, '도금 서비스 받았는데 금색이 예쁘게 살아났어요. 조금 기다렸지만 결과는 만족합니다.', ARRAY['https://picsum.photos/seed/review26a/400/400'], NOW() - INTERVAL '6 days'),
     -- 리폼스튜디오
-    (6,  s_reform, e_lim, 5, '10년 된 청바지를 미니스커트로 리폼했는데 완전 힙해졌어요. 아이디어도 같이 제안해주셨어요!', NOW() - INTERVAL '42 days'),
-    (11, s_reform, e_lim, 5, '낡은 가죽 재킷을 에코백으로 업사이클링했는데 세상에 하나뿐인 가방이 생겼어요.', NOW() - INTERVAL '21 days'),
-    (15, s_reform, e_lim, 4, '디자인 변경 상담이 꼼꼼하게 진행됐어요. 완성품도 기대 이상으로 나왔습니다.', NOW() - INTERVAL '11 days'),
+    (6,  s_reform, e_lim, 5, '10년 된 청바지를 미니스커트로 리폼했는데 완전 힙해졌어요. 아이디어도 같이 제안해주셨어요!', ARRAY['https://picsum.photos/seed/review27a/400/400','https://picsum.photos/seed/review27b/400/400','https://picsum.photos/seed/review27c/400/400'], NOW() - INTERVAL '42 days'),
+    (11, s_reform, e_lim, 5, '낡은 가죽 재킷을 에코백으로 업사이클링했는데 세상에 하나뿐인 가방이 생겼어요.', ARRAY['https://picsum.photos/seed/review28a/400/400'], NOW() - INTERVAL '21 days'),
+    (15, s_reform, e_lim, 4, '디자인 변경 상담이 꼼꼼하게 진행됐어요. 완성품도 기대 이상으로 나왔습니다.', NULL, NOW() - INTERVAL '11 days'),
     -- 강남수선달인
-    (9,  s_multi, e_seo,  5, '기장수선 퀄리티가 진짜 최고예요. 다른 곳이랑 비교 불가입니다. 빠르고 저렴해요.', NOW() - INTERVAL '33 days'),
-    (12, s_multi, e_park, 5, '찢어진 패딩 수선했는데 찢어진 부분이 어딘지 모를 정도로 깔끔해졌어요.', NOW() - INTERVAL '24 days'),
-    (16, s_multi, e_seo,  4, '허리 수선 만족스러워요. 자세히 상담해주셔서 원하는 대로 맞출 수 있었습니다.', NOW() - INTERVAL '13 days'),
-    (17, s_multi, e_park, 5, '지퍼 교체 당일 완성이요! 바지 버리려고 했는데 살렸어요. 너무 감사합니다.', NOW() - INTERVAL '1 day'),
+    (9,  s_multi, e_seo,  5, '기장수선 퀄리티가 진짜 최고예요. 다른 곳이랑 비교 불가입니다. 빠르고 저렴해요.', NULL, NOW() - INTERVAL '33 days'),
+    (12, s_multi, e_park, 5, '찢어진 패딩 수선했는데 찢어진 부분이 어딘지 모를 정도로 깔끔해졌어요.', ARRAY['https://picsum.photos/seed/review31a/400/400','https://picsum.photos/seed/review31b/400/400'], NOW() - INTERVAL '24 days'),
+    (16, s_multi, e_seo,  4, '허리 수선 만족스러워요. 자세히 상담해주셔서 원하는 대로 맞출 수 있었습니다.', NULL, NOW() - INTERVAL '13 days'),
+    (17, s_multi, e_park, 5, '지퍼 교체 당일 완성이요! 바지 버리려고 했는데 살렸어요. 너무 감사합니다.', ARRAY['https://picsum.photos/seed/review33a/400/400'], NOW() - INTERVAL '1 day'),
     -- 수선의달인 (shop 1) - expert 미배치, expert_id NULL
-    (2,  1, NULL, 4, '동네에서 오래된 수선집인데 솜씨가 믿음직스러워요. 청바지 기장 수선 잘 해주셨습니다.', NOW() - INTERVAL '50 days'),
-    (4,  1, NULL, 3, '수선 결과는 괜찮은데 가게가 좀 낡고 접근성이 아쉬워요. 실력은 있으신 것 같습니다.', NOW() - INTERVAL '36 days'),
-    (6,  1, NULL, 5, '어머니가 오래 다니시던 집인데 직접 가보니 정말 꼼꼼하게 해주시네요. 강력 추천합니다.', NOW() - INTERVAL '27 days'),
-    (10, 1, NULL, 3, '기다리는 시간이 좀 길었어요. 수선 자체는 평균 이상이지만 예약 시스템이 아쉽습니다.', NOW() - INTERVAL '15 days')
+    (2,  1, NULL, 4, '동네에서 오래된 수선집인데 솜씨가 믿음직스러워요. 청바지 기장 수선 잘 해주셨습니다.', NULL, NOW() - INTERVAL '50 days'),
+    (4,  1, NULL, 3, '수선 결과는 괜찮은데 가게가 좀 낡고 접근성이 아쉬워요. 실력은 있으신 것 같습니다.', NULL, NOW() - INTERVAL '36 days'),
+    (6,  1, NULL, 5, '어머니가 오래 다니시던 집인데 직접 가보니 정말 꼼꼼하게 해주시네요. 강력 추천합니다.', NULL, NOW() - INTERVAL '27 days'),
+    (10, 1, NULL, 3, '기다리는 시간이 좀 길었어요. 수선 자체는 평균 이상이지만 예약 시스템이 아쉽습니다.', NULL, NOW() - INTERVAL '15 days')
   ON CONFLICT DO NOTHING;
+END $$;
+
+-- ──────────────────────────────────────────────────────────────────────────────
+-- 6. 리뷰 → 예약 연동 (서비스 제목 표시용)
+--    리뷰에 reservation_id가 없으면 해당 전문가의 서비스 중 하나로 예약을 생성 후 연결
+-- ──────────────────────────────────────────────────────────────────────────────
+DO $$
+DECLARE
+  r RECORD;
+  new_res_id INT;
+  svc_title TEXT;
+  s_name TEXT;
+  e_name TEXT;
+  u_name TEXT;
+BEGIN
+  FOR r IN
+    SELECT rv.id as review_id, rv.user_id, rv.shop_id, rv.expert_id
+    FROM reviews rv
+    WHERE rv.reservation_id IS NULL AND rv.expert_id IS NOT NULL
+    ORDER BY rv.id
+  LOOP
+    SELECT es.title INTO svc_title
+    FROM expert_services es
+    WHERE es.expert_id = r.expert_id AND es.is_active = true
+    ORDER BY random()
+    LIMIT 1;
+
+    IF svc_title IS NULL THEN
+      svc_title := '수선';
+    END IF;
+
+    SELECT name INTO s_name FROM shops WHERE id = r.shop_id;
+    SELECT name INTO e_name FROM experts WHERE id = r.expert_id;
+    SELECT name INTO u_name FROM users WHERE id = r.user_id;
+
+    INSERT INTO reservations (customer_id, customer_name, expert_id, expert_name, shop_id, shop_name, service_title, status, scheduled_at, created_at, updated_at)
+    VALUES (r.user_id, COALESCE(u_name, '고객'), r.expert_id, COALESCE(e_name, '전문가'), r.shop_id, COALESCE(s_name, '업장'), svc_title, 'COMPLETED', NOW() - INTERVAL '60 days' * random(), NOW(), NOW())
+    RETURNING id INTO new_res_id;
+
+    UPDATE reviews SET reservation_id = new_res_id WHERE id = r.review_id;
+  END LOOP;
 END $$;
 
 -- ──────────────────────────────────────────────────────────────────────────────
@@ -234,4 +275,6 @@ SELECT
   (SELECT COUNT(*) FROM experts WHERE approval_status = 'APPROVED') AS approved_experts,
   (SELECT COUNT(*) FROM expert_services)                    AS total_services,
   (SELECT COUNT(*) FROM users)                              AS total_users,
-  (SELECT COUNT(*) FROM reviews)                            AS total_reviews;
+  (SELECT COUNT(*) FROM reviews)                            AS total_reviews,
+  (SELECT COUNT(*) FROM reviews WHERE reservation_id IS NOT NULL) AS reviews_with_reservation,
+  (SELECT COUNT(*) FROM reviews WHERE photos IS NOT NULL)   AS reviews_with_photos;

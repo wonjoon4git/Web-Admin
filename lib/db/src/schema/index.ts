@@ -108,6 +108,7 @@ export const reviewsTable = pgTable("reviews", {
   reservationId: integer("reservation_id"),
   rating: integer("rating").notNull().default(5),
   content: text("content"),
+  photos: text("photos").array(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

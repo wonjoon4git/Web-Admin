@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Star, Calendar, ExternalLink } from "lucide-react";
+import { ArrowLeft, Star, Calendar, ExternalLink, Store, User, Wrench, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const LOGIN_METHOD_CONFIG: Record<string, { label: string; cls: string; icon?: string }> = {
@@ -218,7 +218,46 @@ export default function UserDetail() {
                   </div>
                   <span className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleDateString("ko-KR")}</span>
                 </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mb-2">
+                  {r.category && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                      <Tag size={10} />
+                      {r.category}
+                    </span>
+                  )}
+                  {r.serviceTitle && (
+                    <span className="inline-flex items-center gap-1">
+                      <Wrench size={12} />
+                      <span>{r.serviceTitle}</span>
+                    </span>
+                  )}
+                  {r.shopName && (
+                    <Link href={`/shops/${r.shopId}`} className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+                      <Store size={12} />
+                      <span>{r.shopName}</span>
+                    </Link>
+                  )}
+                  {r.expertName && (
+                    <Link href={`/experts/${r.expertId}`} className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+                      <User size={12} />
+                      <span>{r.expertName}</span>
+                    </Link>
+                  )}
+                </div>
                 {r.content && <p className="text-sm text-foreground">{r.content}</p>}
+                {r.photos && r.photos.length > 0 && (
+                  <div className="flex gap-2 mt-2 overflow-x-auto">
+                    {r.photos.map((url: string, idx: number) => (
+                      <img
+                        key={idx}
+                        src={url}
+                        alt={`리뷰 사진 ${idx + 1}`}
+                        className="w-16 h-16 rounded-md object-cover border border-border flex-shrink-0"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             ))
           )}

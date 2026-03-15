@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation, useParams } from "wouter";
+import { useLocation, useParams, Link } from "wouter";
 import {
   useGetExpert,
   useApproveExpert,
@@ -8,8 +8,8 @@ import {
   useUpdateExpertProfile,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle, XCircle, Loader2, Save, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CheckCircle, XCircle, Loader2, Save, Eye, EyeOff, ChevronDown, ChevronUp, Star, Store, User, Wrench, Tag, MessageSquare } from "lucide-react";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 
 const SPECIALTIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
 type Specialty = typeof SPECIALTIES[number];
@@ -358,6 +358,9 @@ export default function ExpertDetail() {
         {profileDirty && <span className="ml-3 text-sm text-amber-600">저장하지 않은 변경사항이 있습니다</span>}
       </div>
 
+      {/* Reviews Section */}
+      <ExpertReviews expertId={expertId} specialties={expert.specialties ?? []} />
+
       {/* Admin Memo */}
       <div className="bg-card border border-border rounded-lg p-6">
         <h3 className="font-medium mb-3">운영자 메모</h3>
@@ -405,6 +408,144 @@ export default function ExpertDetail() {
               <Button variant="outline" onClick={() => setShowRejectModal(false)}>취소</Button>
             </div>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ExpertReviews({ expertId, specialties }: { expertId: number; specialties: string[] }) {
+  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [serviceFilter, setServiceFilter] = useState<string>("");
+
+  const queryParams = new URLSearchParams();
+  if (categoryFilter) queryParams.set("category", categoryFilter);
+  if (serviceFilter) queryParams.set("service", serviceFilter);
+  const qs = queryParams.toString();
+
+  const { data, isLoading } = useQuery({
+    queryKey: [`/api/experts/${expertId}/reviews`, categoryFilter, serviceFilter],
+    queryFn: async () => {
+      const res = await fetch(`/api/experts/${expertId}/reviews${qs ? `?${qs}` : ""}`);
+      if (!res.ok) return { totalCount: 0, reviews: [] };
+      return res.json();
+    },
+  });
+
+  const totalCount = data?.totalCount ?? 0;
+  const reviews: any[] = data?.reviews ?? [];
+
+  const serviceTitles = [...new Set(reviews.map((r: any) => r.serviceTitle).filter(Boolean))];
+
+  return (
+    <div className="bg-card border border-border rounded-lg p-6 mb-4">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <MessageSquare size={18} className="text-muted-foreground" />
+          <h3 className="font-semibold">리뷰</h3>
+          <span className="text-sm text-muted-foreground">총 {totalCount}건</span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-4">
+        <button
+          onClick={() => { setCategoryFilter(""); setServiceFilter(""); }}
+          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+            !categoryFilter ? "bg-primary text-primary-foreground border-primary" : "bg-background text-foreground border-border hover:border-primary"
+          }`}
+        >
+          전체
+        </button>
+        {specialties.filter(s => SPECIALTIES.includes(s as Specialty)).map(sp => (
+          <button
+            key={sp}
+            onClick={() => { setCategoryFilter(categoryFilter === sp ? "" : sp); setServiceFilter(""); }}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+              categoryFilter === sp ? "bg-primary text-primary-foreground border-primary" : "bg-background text-foreground border-border hover:border-primary"
+            }`}
+          >
+            {sp}
+          </button>
+        ))}
+      </div>
+
+      {serviceTitles.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {serviceTitles.map(svc => (
+            <button
+              key={svc}
+              onClick={() => setServiceFilter(serviceFilter === svc ? "" : svc)}
+              className={`px-2.5 py-1 rounded text-xs border transition-colors ${
+                serviceFilter === svc ? "bg-primary/10 text-primary border-primary/30" : "bg-muted text-muted-foreground border-border hover:text-foreground"
+              }`}
+            >
+              {svc}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="flex justify-center py-8">
+          <Loader2 size={20} className="animate-spin text-muted-foreground" />
+        </div>
+      ) : reviews.length === 0 ? (
+        <div className="text-center py-8 text-muted-foreground text-sm">리뷰가 없습니다.</div>
+      ) : (
+        <div className="space-y-2">
+          {reviews.map((r: any) => (
+            <div key={r.id} className="border border-border rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} size={14} className={i < r.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"} />
+                  ))}
+                  <span className="text-sm font-medium ml-1">{r.rating}점</span>
+                </div>
+                <span className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleDateString("ko-KR")}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mb-2">
+                {r.category && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                    <Tag size={10} />
+                    {r.category}
+                  </span>
+                )}
+                {r.serviceTitle && (
+                  <span className="inline-flex items-center gap-1">
+                    <Wrench size={12} />
+                    <span>{r.serviceTitle}</span>
+                  </span>
+                )}
+                {r.shopName && (
+                  <Link href={`/shops/${r.shopId}`} className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+                    <Store size={12} />
+                    <span>{r.shopName}</span>
+                  </Link>
+                )}
+                {r.userName && (
+                  <Link href={`/users/${r.userId}`} className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+                    <User size={12} />
+                    <span>{r.userName}</span>
+                  </Link>
+                )}
+              </div>
+              {r.content && <p className="text-sm text-foreground">{r.content}</p>}
+              {r.photos && r.photos.length > 0 && (
+                <div className="flex gap-2 mt-2 overflow-x-auto">
+                  {r.photos.map((url: string, idx: number) => (
+                    <img
+                      key={idx}
+                      src={url}
+                      alt={`리뷰 사진 ${idx + 1}`}
+                      className="w-16 h-16 rounded-md object-cover border border-border flex-shrink-0"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { usersTable, reviewsTable, reservationsTable } from "@workspace/db/schema";
+import { usersTable, reviewsTable, reservationsTable, shopsTable, expertsTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, desc, gte, lte } from "drizzle-orm";
 
 const router = Router();
@@ -70,11 +70,31 @@ router.get("/:userId/reservations", async (req, res) => {
 
 router.get("/:userId/reviews", async (req, res) => {
   try {
-    const reviews = await db.select().from(reviewsTable)
+    const reviews = await db.select({
+      id: reviewsTable.id,
+      userId: reviewsTable.userId,
+      shopId: reviewsTable.shopId,
+      expertId: reviewsTable.expertId,
+      reservationId: reviewsTable.reservationId,
+      rating: reviewsTable.rating,
+      content: reviewsTable.content,
+      photos: reviewsTable.photos,
+      createdAt: reviewsTable.createdAt,
+      shopName: shopsTable.name,
+      shopCategories: shopsTable.categories,
+      expertName: expertsTable.name,
+      serviceTitle: reservationsTable.serviceTitle,
+    })
+      .from(reviewsTable)
+      .leftJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id))
+      .leftJoin(expertsTable, eq(reviewsTable.expertId, expertsTable.id))
+      .leftJoin(reservationsTable, eq(reviewsTable.reservationId, reservationsTable.id))
       .where(eq(reviewsTable.userId, Number(req.params.userId)))
       .orderBy(desc(reviewsTable.createdAt)).limit(50);
     res.json(reviews.map(r => ({
       ...r,
+      category: r.shopCategories?.[0] ?? null,
+      shopCategories: undefined,
       createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
     })));
   } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
