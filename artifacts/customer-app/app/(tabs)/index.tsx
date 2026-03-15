@@ -74,12 +74,11 @@ export default function HomeScreen() {
 
   useEffect(() => {
     fetchShops();
-    fetchReviews(reviewCat);
   }, [fetchShops]);
 
   useEffect(() => {
     fetchReviews(reviewCat);
-  }, [reviewCat]);
+  }, [reviewCat, fetchReviews]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
