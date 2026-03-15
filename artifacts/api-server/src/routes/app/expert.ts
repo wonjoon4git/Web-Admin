@@ -194,7 +194,7 @@ router.get("/services", async (req, res) => {
 router.post("/services", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
-    const { category, title, description, priceMin, priceMax, options, estimatedDuration, imageUrl } = req.body;
+    const { category, title, description, priceMin, priceMax, options, estimatedDuration, imageUrl, isActive } = req.body;
 
     if (!category || !title || priceMin === undefined || priceMax === undefined) {
       return res.status(400).json({ error: "카테고리, 서비스명, 최소/최대 가격은 필수입니다." });
@@ -214,6 +214,7 @@ router.post("/services", async (req, res) => {
       options: options ?? null,
       estimatedDuration: estimatedDuration ?? null,
       imageUrl: imageUrl ?? null,
+      ...(typeof isActive === "boolean" ? { isActive } : {}),
     }).returning();
 
     res.status(201).json({
