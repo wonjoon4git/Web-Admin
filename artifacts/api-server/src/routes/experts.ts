@@ -5,6 +5,25 @@ import { eq, ilike, or, and, sql } from "drizzle-orm";
 
 const router = Router();
 
+async function recomputeShopCategories(shopId: number) {
+  const experts = await db
+    .select({ specialties: expertsTable.specialties })
+    .from(expertsTable)
+    .where(eq(expertsTable.shopId, shopId));
+
+  const categorySet = new Set<string>();
+  for (const e of experts) {
+    for (const s of e.specialties ?? []) {
+      categorySet.add(s);
+    }
+  }
+
+  await db
+    .update(shopsTable)
+    .set({ categories: Array.from(categorySet), updatedAt: new Date() })
+    .where(eq(shopsTable.id, shopId));
+}
+
 router.get("/", async (req, res) => {
   try {
     const page = Number(req.query.page) || 1;
@@ -75,6 +94,11 @@ router.patch("/:expertId/profile", async (req, res) => {
 
     const [expert] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
     if (!expert) return res.status(404).json({ error: "Expert not found" });
+
+    if (specialties !== undefined && expert.shopId) {
+      await recomputeShopCategories(expert.shopId);
+    }
+
     res.json(formatExpert(expert));
   } catch (err) {
     console.error(err);
@@ -86,11 +110,24 @@ router.patch("/:expertId/shop", async (req, res) => {
   try {
     const expertId = Number(req.params.expertId);
     const { shopId } = req.body;
-    const updateData: any = { updatedAt: new Date() };
-    updateData.shopId = shopId === null || shopId === undefined ? null : Number(shopId);
 
-    const [expert] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
+    const [before] = await db.select({ shopId: expertsTable.shopId }).from(expertsTable).where(eq(expertsTable.id, expertId));
+    const oldShopId = before?.shopId ?? null;
+    const newShopId = shopId === null || shopId === undefined ? null : Number(shopId);
+
+    const [expert] = await db
+      .update(expertsTable)
+      .set({ shopId: newShopId, updatedAt: new Date() })
+      .where(eq(expertsTable.id, expertId))
+      .returning();
     if (!expert) return res.status(404).json({ error: "Expert not found" });
+
+    if (oldShopId && oldShopId !== newShopId) {
+      await recomputeShopCategories(oldShopId);
+    }
+    if (newShopId) {
+      await recomputeShopCategories(newShopId);
+    }
 
     let shopName: string | null = null;
     if (expert.shopId) {
