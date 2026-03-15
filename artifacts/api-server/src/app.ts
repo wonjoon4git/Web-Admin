@@ -14,7 +14,8 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const SESSION_SECRET = process.env["SESSION_SECRET"] ?? "fallback_dev_secret";
+const SESSION_SECRET = process.env["SESSION_SECRET"]
+  ?? (process.env["NODE_ENV"] === "production" ? (() => { throw new Error("SESSION_SECRET must be set in production"); })() : "fallback_dev_secret");
 
 app.use(session({
   secret: SESSION_SECRET,

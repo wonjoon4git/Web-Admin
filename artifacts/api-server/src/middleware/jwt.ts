@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env["JWT_SECRET"] ?? "suseonzip_jwt_dev_secret_2026";
+const JWT_SECRET = process.env["JWT_SECRET"]
+  ?? (process.env["NODE_ENV"] === "production" ? (() => { throw new Error("JWT_SECRET must be set in production"); })() : "suseonzip_jwt_dev_secret_2026");
 
 export interface JwtPayload {
   id: number;
