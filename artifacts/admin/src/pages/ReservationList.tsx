@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useListReservations, useGetReservation } from "@workspace/api-client-react";
-import { Search, X } from "lucide-react";
+import { Search, X, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type Status = "" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
@@ -12,8 +13,19 @@ const statusLabels: Record<string, { label: string; cls: string }> = {
   CANCELLED: { label: "취소", cls: "bg-red-100 text-red-700 border-red-200" },
 };
 
+function LinkedName({ name, href }: { name: string | null | undefined; href: string }) {
+  if (!name) return <span>-</span>;
+  return (
+    <Link href={href} className="inline-flex items-center gap-1 text-primary hover:underline font-medium">
+      {name}
+      <ExternalLink size={12} className="opacity-60" />
+    </Link>
+  );
+}
+
 function DetailModal({ reservationId, onClose }: { reservationId: number; onClose: () => void }) {
   const { data, isLoading } = useGetReservation(reservationId);
+  const d = data as any;
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -26,44 +38,50 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-5 bg-muted rounded animate-pulse"></div>)}
           </div>
-        ) : data ? (
+        ) : d ? (
           <div className="space-y-3 text-sm">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <p className="text-muted-foreground mb-0.5">고객명</p>
-                <p className="font-medium">{data.customerName}</p>
+                {d.customerId
+                  ? <LinkedName name={d.customerName} href={`/users/${d.customerId}`} />
+                  : <p className="font-medium">{d.customerName}</p>}
               </div>
               <div>
                 <p className="text-muted-foreground mb-0.5">상태</p>
-                <span className={`text-xs font-medium px-2 py-1 rounded-full border ${statusLabels[data.status]?.cls}`}>
-                  {statusLabels[data.status]?.label}
+                <span className={`text-xs font-medium px-2 py-1 rounded-full border ${statusLabels[d.status]?.cls}`}>
+                  {statusLabels[d.status]?.label}
                 </span>
               </div>
               <div>
                 <p className="text-muted-foreground mb-0.5">전문가</p>
-                <p>{data.expertName || "-"}</p>
+                {d.expertId
+                  ? <LinkedName name={d.expertName} href={`/experts/${d.expertId}`} />
+                  : <p>{d.expertName || "-"}</p>}
               </div>
               <div>
                 <p className="text-muted-foreground mb-0.5">업장</p>
-                <p>{data.shopName || "-"}</p>
+                {d.shopId
+                  ? <LinkedName name={d.shopName} href={`/shops/${d.shopId}/edit`} />
+                  : <p>{d.shopName || "-"}</p>}
               </div>
               <div>
                 <p className="text-muted-foreground mb-0.5">서비스</p>
-                <p>{data.serviceTitle}</p>
+                <p>{d.serviceTitle}</p>
               </div>
               <div>
                 <p className="text-muted-foreground mb-0.5">예약 일시</p>
-                <p>{data.scheduledAt ? new Date(data.scheduledAt).toLocaleString("ko-KR") : "-"}</p>
+                <p>{d.scheduledAt ? new Date(d.scheduledAt).toLocaleString("ko-KR") : "-"}</p>
               </div>
               <div>
                 <p className="text-muted-foreground mb-0.5">신청일</p>
-                <p>{new Date(data.createdAt).toLocaleString("ko-KR")}</p>
+                <p>{new Date(d.createdAt).toLocaleString("ko-KR")}</p>
               </div>
             </div>
-            {data.adminMemo && (
+            {d.adminMemo && (
               <div className="pt-2 border-t border-border">
                 <p className="text-muted-foreground mb-0.5">운영자 메모</p>
-                <p>{data.adminMemo}</p>
+                <p>{d.adminMemo}</p>
               </div>
             )}
           </div>
@@ -165,6 +183,7 @@ export default function ReservationList() {
               <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">예약이 없습니다.</td></tr>
             ) : (
               data?.reservations.map(r => {
+                const rv = r as any;
                 const st = statusLabels[r.status];
                 return (
                   <tr
@@ -172,9 +191,21 @@ export default function ReservationList() {
                     className="border-b border-border hover:bg-muted/30 transition-colors cursor-pointer"
                     onClick={() => setSelectedId(r.id)}
                   >
-                    <td className="px-4 py-3 font-medium">{r.customerName}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.expertName || "-"}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.shopName || "-"}</td>
+                    <td className="px-4 py-3 font-medium" onClick={e => rv.customerId && e.stopPropagation()}>
+                      {rv.customerId
+                        ? <Link href={`/users/${rv.customerId}`} className="inline-flex items-center gap-1 text-primary hover:underline">{r.customerName}<ExternalLink size={11} className="opacity-60" /></Link>
+                        : r.customerName}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground" onClick={e => rv.expertId && e.stopPropagation()}>
+                      {rv.expertId
+                        ? <Link href={`/experts/${rv.expertId}`} className="inline-flex items-center gap-1 text-primary hover:underline">{r.expertName}<ExternalLink size={11} className="opacity-60" /></Link>
+                        : (r.expertName || "-")}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground" onClick={e => rv.shopId && e.stopPropagation()}>
+                      {rv.shopId
+                        ? <Link href={`/shops/${rv.shopId}/edit`} className="inline-flex items-center gap-1 text-primary hover:underline">{r.shopName}<ExternalLink size={11} className="opacity-60" /></Link>
+                        : (r.shopName || "-")}
+                    </td>
                     <td className="px-4 py-3">{r.serviceTitle}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs font-medium px-2 py-1 rounded-full border ${st.cls}`}>{st.label}</span>

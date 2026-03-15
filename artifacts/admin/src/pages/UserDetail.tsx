@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Star, Calendar, Store, User } from "lucide-react";
+import { ArrowLeft, Star, Calendar, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 const LOGIN_METHOD_CONFIG: Record<string, { label: string; cls: string; icon?: string }> = {
   카카오: { label: "카카오", cls: "bg-yellow-100 text-yellow-800 border-yellow-200" },
@@ -177,9 +176,13 @@ export default function UserDetail() {
                     </div>
                     <div>
                       <p className="text-sm font-medium">{r.serviceTitle}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {r.shopName && <span className="mr-2">📍 {r.shopName}</span>}
-                        {r.expertName && <span>👤 {r.expertName}</span>}
+                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
+                        {r.shopId
+                          ? <Link href={`/shops/${r.shopId}/edit`} className="inline-flex items-center gap-0.5 text-primary hover:underline">📍 {r.shopName}<ExternalLink size={10} /></Link>
+                          : r.shopName && <span>📍 {r.shopName}</span>}
+                        {r.expertId
+                          ? <Link href={`/experts/${r.expertId}`} className="inline-flex items-center gap-0.5 text-primary hover:underline">👤 {r.expertName}<ExternalLink size={10} /></Link>
+                          : r.expertName && <span>👤 {r.expertName}</span>}
                       </p>
                       {r.scheduledAt && (
                         <p className="text-xs text-muted-foreground">{new Date(r.scheduledAt).toLocaleString("ko-KR")}</p>
