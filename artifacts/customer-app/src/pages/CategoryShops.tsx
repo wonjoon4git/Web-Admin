@@ -27,7 +27,8 @@ export default function CategoryShops() {
 
   useEffect(() => {
     setLoading(true);
-    apiFetch<{ shops: Shop[] }>(`/shops?category=${activeCat}`)
+    const categoryLabel = CATEGORIES.find((c) => c.id === activeCat)?.label || activeCat;
+    apiFetch<{ shops: Shop[] }>(`/shops?category=${encodeURIComponent(categoryLabel)}`)
       .then((data) => setShops(data.shops))
       .catch(() => {})
       .finally(() => setLoading(false));

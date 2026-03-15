@@ -50,7 +50,8 @@ export default function MapPage() {
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
 
   useEffect(() => {
-    const url = selectedCat ? `/shops?category=${selectedCat}&limit=100` : "/shops?limit=100";
+    const categoryLabel = selectedCat ? (CATEGORIES.find((c) => c.id === selectedCat)?.label || selectedCat) : null;
+    const url = categoryLabel ? `/shops?category=${encodeURIComponent(categoryLabel)}&limit=100` : "/shops?limit=100";
     setLoading(true);
     setFetchError("");
     apiFetch<{ shops: Shop[] }>(url)
