@@ -16,6 +16,7 @@ import { apiFetch } from "@/lib/api";
 import { CATEGORIES } from "@/lib/constants";
 import { useCart } from "@/contexts/CartContext";
 import Colors from "@/constants/colors";
+import { LogoMark } from "@/components/LogoMark";
 
 const C = Colors.light;
 
@@ -96,7 +97,7 @@ export default function HomeScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Text style={styles.logo}>수선집</Text>
+        <LogoMark size="sm" />
         <View style={styles.headerRight}>
           <Pressable onPress={() => router.push("/search")} style={styles.iconBtn}>
             <Feather name="search" size={22} color={C.text} />

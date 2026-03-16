@@ -1,13 +1,13 @@
-const PRIMARY = "#00C471";
-const PRIMARY_LIGHT = "#33D08D";
-const PRIMARY_DARK = "#00A35D";
+const PRIMARY = "#2DB25E";
+const PRIMARY_LIGHT = "#4EC97A";
+const PRIMARY_DARK = "#1E8C47";
 
 export default {
   light: {
     text: "#111827",
     textSecondary: "#6B7280",
     textTertiary: "#9CA3AF",
-    background: "#F9FAFB",
+    background: "#F7F8FA",
     surface: "#FFFFFF",
     surfaceSecondary: "#F3F4F6",
     border: "#E5E7EB",
@@ -15,7 +15,7 @@ export default {
     primary: PRIMARY,
     primaryLight: PRIMARY_LIGHT,
     primaryDark: PRIMARY_DARK,
-    primaryBg: "#E8F8EF",
+    primaryBg: "#E8F7EE",
     success: "#10B981",
     successBg: "#ECFDF5",
     warning: "#F59E0B",
@@ -27,5 +27,9 @@ export default {
     tint: PRIMARY,
     tabIconDefault: "#9CA3AF",
     tabIconSelected: PRIMARY,
+    kakao: "#FEE500",
+    kakaoText: "#191919",
+    naver: "#03C75A",
+    naverText: "#FFFFFF",
   },
 };

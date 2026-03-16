@@ -1,14 +1,17 @@
 import "@/polyfills";
 import { Stack, SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { AppSplash } from "@/components/AppSplash";
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const [splashDone, setSplashDone] = useState(false);
+
   useEffect(() => {
     SplashScreen.hideAsync();
   }, []);
@@ -17,7 +20,7 @@ export default function RootLayout() {
     <ErrorBoundary>
       <AuthProvider>
         <CartProvider>
-          <StatusBar style="dark" />
+          <StatusBar style={splashDone ? "dark" : "light"} />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="login" options={{ presentation: "modal" }} />
@@ -27,6 +30,7 @@ export default function RootLayout() {
             <Stack.Screen name="booking" />
             <Stack.Screen name="review" />
           </Stack>
+          {!splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
         </CartProvider>
       </AuthProvider>
     </ErrorBoundary>
