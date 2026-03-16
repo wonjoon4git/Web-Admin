@@ -239,6 +239,11 @@ export default function ExpertDetail() {
               <div>
                 <h2 className="text-xl font-semibold">{expert.name}</h2>
                 <p className="text-muted-foreground">{expert.email}</p>
+                <p className="text-sm text-rose-500 mt-1 flex items-center gap-1">
+                  <span>♥</span>
+                  <span className="font-semibold">{(expert as any).favoriteCount ?? 0}</span>
+                  <span className="text-muted-foreground font-normal">명이 찜했습니다</span>
+                </p>
               </div>
               <span className={`text-sm font-medium px-3 py-1 rounded-full border ${st.cls}`}>{st.label}</span>
             </div>

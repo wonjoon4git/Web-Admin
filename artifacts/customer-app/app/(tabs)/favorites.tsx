@@ -28,6 +28,7 @@ type Category = (typeof CATEGORIES)[number];
 interface FavoriteShop {
   id: number;
   shopId: number | null;
+  expertId: number | null;
   shop: {
     id: number;
     name: string;
@@ -40,6 +41,12 @@ interface FavoriteShop {
     rating: number;
     reviewCount: number;
     serviceTags: string[];
+  } | null;
+  expert: {
+    id: number;
+    name: string;
+    profileImageUrl: string | null;
+    specialties: string[];
   } | null;
 }
 
@@ -89,6 +96,7 @@ export default function FavoritesScreen() {
   };
 
   const shopFavs = favorites.filter((f) => f.shopId && f.shop);
+  const expertFavs = favorites.filter((f) => f.expertId && f.expert);
 
   const filtered = shopFavs.filter((f) => {
     const shop = f.shop!;
@@ -212,16 +220,31 @@ export default function FavoritesScreen() {
       >
         {loading ? (
           <ActivityIndicator color={PRIMARY} style={{ marginTop: 60 }} />
-        ) : filtered.length === 0 ? (
-          <View style={styles.center}>
-            <Feather name="heart" size={44} color="#DDD" />
-            <Text style={styles.emptyTitle}>찜한 수선집이 없습니다</Text>
-            <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
-          </View>
         ) : (
-          filtered.map((fav) => (
-            <ShopCard key={fav.id} fav={fav} />
-          ))
+          <>
+            {/* 수선집 찜 */}
+            {filtered.length === 0 ? (
+              <View style={styles.center}>
+                <Feather name="heart" size={44} color="#DDD" />
+                <Text style={styles.emptyTitle}>찜한 수선집이 없습니다</Text>
+                <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
+              </View>
+            ) : (
+              filtered.map((fav) => <ShopCard key={fav.id} fav={fav} />)
+            )}
+
+            {/* 전문가 찜 */}
+            {expertFavs.length > 0 && (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>찜한 전문가</Text>
+                </View>
+                {expertFavs.map((fav) => (
+                  <ExpertCard key={fav.id} fav={fav} />
+                ))}
+              </>
+            )}
+          </>
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -287,6 +310,33 @@ function ShopCard({ fav }: { fav: FavoriteShop }) {
           </View>
         </View>
       </View>
+    </Pressable>
+  );
+}
+
+function ExpertCard({ fav }: { fav: FavoriteShop }) {
+  const expert = fav.expert!;
+  const imgSrc = expert.profileImageUrl ? { uri: expert.profileImageUrl } : null;
+  return (
+    <Pressable style={styles.expertCard} onPress={() => router.push(`/expert/${expert.id}`)}>
+      {imgSrc ? (
+        <Image source={imgSrc} style={styles.expertAvatar} resizeMode="cover" />
+      ) : (
+        <View style={[styles.expertAvatar, styles.expertAvatarPlaceholder]}>
+          <Feather name="user" size={24} color="#CCC" />
+        </View>
+      )}
+      <View style={styles.expertInfo}>
+        <Text style={styles.expertName}>{expert.name} 전문가</Text>
+        <View style={styles.tagRow}>
+          {(expert.specialties ?? []).slice(0, 3).map((s) => (
+            <View key={s} style={styles.tag}>
+              <Text style={styles.tagTxt}>{s}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <Feather name="chevron-right" size={18} color="#CCC" />
     </Pressable>
   );
 }
@@ -436,4 +486,28 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: 15 },
+
+  sectionHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 10,
+    borderTopWidth: 6,
+    borderTopColor: "#F5F6F8",
+    marginTop: 8,
+  },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+
+  expertCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F2F3F5",
+    gap: 12,
+  },
+  expertAvatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#E4E6EA" },
+  expertAvatarPlaceholder: { alignItems: "center", justifyContent: "center" },
+  expertInfo: { flex: 1, gap: 6 },
+  expertName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
 });

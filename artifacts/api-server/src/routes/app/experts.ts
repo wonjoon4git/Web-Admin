@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { expertsTable, expertServicesTable, reviewsTable, shopsTable, usersTable } from "@workspace/db/schema";
+import { expertsTable, expertServicesTable, reviewsTable, shopsTable, usersTable, favoritesTable } from "@workspace/db/schema";
 import { eq, and, sql, asc, desc, ilike, or, avg, count } from "drizzle-orm";
 
 const router = Router();
@@ -142,7 +142,9 @@ router.get("/:expertId", async (req, res) => {
       .where(and(eq(expertsTable.id, expertId), eq(expertsTable.approvalStatus, "APPROVED")));
     if (!expert) return res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
 
-    const [services, reviews, shop] = await Promise.all([
+    const userId = (req as any).appUser?.id ?? null;
+
+    const [services, reviews, shop, favCountRow, userFavRow] = await Promise.all([
       db.select().from(expertServicesTable)
         .where(and(eq(expertServicesTable.expertId, expertId), eq(expertServicesTable.isActive, true)))
         .orderBy(asc(expertServicesTable.category), asc(expertServicesTable.title)),
@@ -168,6 +170,10 @@ router.get("/:expertId", async (req, res) => {
           })
             .from(shopsTable).where(eq(shopsTable.id, expert.shopId)).then(r => r[0] ?? null)
         : Promise.resolve(null),
+      db.select({ count: sql<number>`count(*)::int` }).from(favoritesTable).where(eq(favoritesTable.expertId, expertId)),
+      userId
+        ? db.select({ id: favoritesTable.id }).from(favoritesTable).where(and(eq(favoritesTable.expertId, expertId), eq(favoritesTable.userId, userId))).limit(1)
+        : Promise.resolve([]),
     ]);
 
     const reviewUserIds = reviews.map(r => r.userId).filter(Boolean) as number[];
@@ -197,6 +203,8 @@ router.get("/:expertId", async (req, res) => {
       careerYears,
       bio: (expert.specialties ?? []).join("\n") || null,
       shop,
+      favoriteCount: Number(favCountRow[0]?.count ?? 0),
+      isFavorited: userFavRow.length > 0,
       services: services.map(s => ({
         ...s,
         createdAt: s.createdAt instanceof Date ? s.createdAt.toISOString() : s.createdAt,
@@ -230,6 +238,34 @@ router.get("/:expertId/services", async (req, res) => {
         updatedAt: s.updatedAt instanceof Date ? s.updatedAt.toISOString() : s.updatedAt,
       })),
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/:expertId/favorite", async (req, res) => {
+  try {
+    const appUser = (req as any).appUser;
+    if (!appUser) return res.status(401).json({ error: "로그인이 필요합니다." });
+    const userId = appUser.id;
+    const expertId = Number(req.params.expertId);
+
+    const [existing] = await db.select({ id: favoritesTable.id })
+      .from(favoritesTable)
+      .where(and(eq(favoritesTable.userId, userId), eq(favoritesTable.expertId, expertId)))
+      .limit(1);
+
+    if (existing) {
+      await db.delete(favoritesTable).where(eq(favoritesTable.id, existing.id));
+    } else {
+      await db.insert(favoritesTable).values({ userId, expertId });
+    }
+
+    const [countRow] = await db.select({ count: sql<number>`count(*)::int` })
+      .from(favoritesTable).where(eq(favoritesTable.expertId, expertId));
+
+    res.json({ isFavorited: !existing, favoriteCount: Number(countRow?.count ?? 0) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });

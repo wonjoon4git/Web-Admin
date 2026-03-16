@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { usersTable, reviewsTable, reservationsTable, shopsTable, expertsTable } from "@workspace/db/schema";
+import { usersTable, reviewsTable, reservationsTable, shopsTable, expertsTable, favoritesTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, asc, desc, gte, lte } from "drizzle-orm";
 
 const router = Router();
@@ -108,6 +108,32 @@ router.get("/:userId/reviews", async (req, res) => {
       ...r,
       category: r.shopCategories?.[0] ?? null,
       shopCategories: undefined,
+      createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+    })));
+  } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/:userId/favorites", async (req, res) => {
+  try {
+    const userId = Number(req.params.userId);
+    const rows = await db
+      .select({
+        id: favoritesTable.id,
+        expertId: favoritesTable.expertId,
+        shopId: favoritesTable.shopId,
+        createdAt: favoritesTable.createdAt,
+        expertName: expertsTable.name,
+        expertProfileImageUrl: expertsTable.profileImageUrl,
+        expertSpecialties: expertsTable.specialties,
+        shopName: shopsTable.name,
+      })
+      .from(favoritesTable)
+      .leftJoin(expertsTable, eq(favoritesTable.expertId, expertsTable.id))
+      .leftJoin(shopsTable, eq(favoritesTable.shopId, shopsTable.id))
+      .where(eq(favoritesTable.userId, userId))
+      .orderBy(desc(favoritesTable.createdAt));
+    res.json(rows.map(r => ({
+      ...r,
       createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
     })));
   } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }

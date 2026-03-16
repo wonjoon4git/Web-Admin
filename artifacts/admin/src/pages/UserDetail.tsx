@@ -30,7 +30,7 @@ const RESERVATION_STATUS: Record<string, { label: string; cls: string }> = {
   CANCELLED: { label: "취소", cls: "bg-red-100 text-red-700" },
 };
 
-type Tab = "reservations" | "reviews";
+type Tab = "reservations" | "reviews" | "favorites";
 
 export default function UserDetail() {
   const [, params] = useRoute("/users/:id");
@@ -65,6 +65,16 @@ export default function UserDetail() {
       return res.json();
     },
     enabled: !!userId && tab === "reviews",
+  });
+
+  const { data: favorites = [] } = useQuery({
+    queryKey: ["/api/users", userId, "favorites"],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}/favorites`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!userId && tab === "favorites",
   });
 
   if (isLoading) {
@@ -167,6 +177,7 @@ export default function UserDetail() {
         {([
           { value: "reservations", label: "예약 내역", count: (reservations as any[]).length },
           { value: "reviews", label: "리뷰 내역", count: (reviews as any[]).length },
+          { value: "favorites", label: "찜 목록", count: (favorites as any[]).length },
         ] as { value: Tab; label: string; count: number }[]).map(t => (
           <button
             key={t.value}
@@ -277,6 +288,40 @@ export default function UserDetail() {
                     ))}
                   </div>
                 )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+      {/* Favorites */}
+      {tab === "favorites" && (
+        <div className="space-y-2">
+          {(favorites as any[]).length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground bg-card border border-border rounded-lg">찜한 항목이 없습니다.</div>
+          ) : (
+            (favorites as any[]).map((f: any) => (
+              <div key={f.id} className="bg-card border border-border rounded-lg p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 bg-rose-50 rounded-lg flex items-center justify-center flex-shrink-0 text-rose-500 text-base">♥</div>
+                  <div>
+                    {f.expertId ? (
+                      <div>
+                        <Link href={`/experts/${f.expertId}`} className="text-sm font-medium text-primary hover:underline inline-flex items-center gap-1">
+                          {f.expertName ?? `전문가 #${f.expertId}`} <ExternalLink size={11} />
+                        </Link>
+                        <p className="text-xs text-muted-foreground mt-0.5">전문가</p>
+                      </div>
+                    ) : f.shopId ? (
+                      <div>
+                        <Link href={`/shops/${f.shopId}`} className="text-sm font-medium text-primary hover:underline inline-flex items-center gap-1">
+                          {f.shopName ?? `수선집 #${f.shopId}`} <ExternalLink size={11} />
+                        </Link>
+                        <p className="text-xs text-muted-foreground mt-0.5">수선집</p>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+                <span className="text-xs text-muted-foreground">{new Date(f.createdAt).toLocaleDateString("ko-KR")}</span>
               </div>
             ))
           )}

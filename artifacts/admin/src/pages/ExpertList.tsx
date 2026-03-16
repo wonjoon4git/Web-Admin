@@ -255,20 +255,22 @@ export default function ExpertList() {
                   <Star size={12} className="mr-1" />리뷰 <SortIcon col="reviewCount" sortKey={sortKey} sortDir={sortDir} />
                 </span>
               </th>
+              <th>찜</th>
               <th>액션</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i}>{Array.from({ length: 9 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
+                <tr key={i}>{Array.from({ length: 10 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
               ))
             ) : data?.experts.length === 0 ? (
-              <tr><td colSpan={9} className="text-center py-12 text-muted-foreground">조건에 맞는 전문가가 없습니다.</td></tr>
+              <tr><td colSpan={10} className="text-center py-12 text-muted-foreground">조건에 맞는 전문가가 없습니다.</td></tr>
             ) : (
               data?.experts.map(expert => {
                 const st = statusStyles[expert.approvalStatus];
                 const reviewCount = (expert as any).reviewCount ?? 0;
+                const favoriteCount = (expert as any).favoriteCount ?? 0;
                 return (
                   <tr key={expert.id}>
                     <td className="font-medium whitespace-nowrap">{expert.name}</td>
@@ -302,6 +304,15 @@ export default function ExpertList() {
                       {reviewCount > 0 ? (
                         <span className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: "hsl(var(--primary))" }}>
                           <Star size={11} className="fill-current" />{reviewCount}
+                        </span>
+                      ) : (
+                        <span className="text-[12px] text-muted-foreground">-</span>
+                      )}
+                    </td>
+                    <td>
+                      {favoriteCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-rose-500">
+                          ♥ {favoriteCount}
                         </span>
                       ) : (
                         <span className="text-[12px] text-muted-foreground">-</span>

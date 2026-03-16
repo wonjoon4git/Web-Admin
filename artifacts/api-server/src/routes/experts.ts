@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { expertsTable, shopsTable, reviewsTable, reservationsTable, usersTable } from "@workspace/db/schema";
+import { expertsTable, shopsTable, reviewsTable, reservationsTable, usersTable, favoritesTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, asc, desc } from "drizzle-orm";
 
 const router = Router();
@@ -76,6 +76,7 @@ router.get("/", async (req, res) => {
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const reviewCountExpr = sql<number>`(SELECT COUNT(*)::int FROM reviews WHERE reviews.expert_id = experts.id)`;
+    const favoriteCountExpr = sql<number>`(SELECT COUNT(*)::int FROM favorites WHERE favorites.expert_id = experts.id)`;
 
     const sortableColumns: Record<string, ReturnType<typeof sql>> = {
       name: sql`experts.name`,
@@ -106,6 +107,7 @@ router.get("/", async (req, res) => {
           createdAt: expertsTable.createdAt,
           updatedAt: expertsTable.updatedAt,
           reviewCount: reviewCountExpr,
+          favoriteCount: favoriteCountExpr,
         })
         .from(expertsTable)
         .leftJoin(shopsTable, eq(expertsTable.shopId, shopsTable.id))
@@ -123,6 +125,7 @@ router.get("/", async (req, res) => {
         createdAt: e.createdAt instanceof Date ? e.createdAt.toISOString() : e.createdAt,
         updatedAt: e.updatedAt instanceof Date ? e.updatedAt.toISOString() : e.updatedAt,
         reviewCount: Number(e.reviewCount ?? 0),
+        favoriteCount: Number(e.favoriteCount ?? 0),
       })),
       total,
       page,
@@ -140,11 +143,41 @@ router.get("/:expertId", async (req, res) => {
     const expertId = Number(req.params.expertId);
     const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.id, expertId));
     if (!expert) return res.status(404).json({ error: "Expert not found" });
-    res.json(formatExpert(expert));
+    const [favRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(favoritesTable)
+      .where(eq(favoritesTable.expertId, expertId));
+    res.json({ ...formatExpert(expert), favoriteCount: Number(favRow?.count ?? 0) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal server error" });
   }
+});
+
+router.get("/:expertId/favorites", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const rows = await db
+      .select({
+        id: favoritesTable.id,
+        userId: favoritesTable.userId,
+        createdAt: favoritesTable.createdAt,
+        userName: usersTable.name,
+        userEmail: usersTable.email,
+        userPhone: usersTable.phone,
+      })
+      .from(favoritesTable)
+      .leftJoin(usersTable, eq(favoritesTable.userId, usersTable.id))
+      .where(eq(favoritesTable.expertId, expertId))
+      .orderBy(desc(favoritesTable.createdAt));
+    res.json({
+      count: rows.length,
+      users: rows.map(r => ({
+        ...r,
+        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+      })),
+    });
+  } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
 });
 
 router.get("/:expertId/reviews", async (req, res) => {

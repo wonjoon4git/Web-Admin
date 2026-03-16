@@ -16,6 +16,7 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const SCREEN_W = Dimensions.get("window").width;
@@ -76,6 +77,8 @@ interface ExpertDetail {
   reviews: Review[];
   reviewCount: number;
   avgRating: number | null;
+  favoriteCount: number;
+  isFavorited: boolean;
 }
 
 function parseHours(raw: string | null): string[] {
@@ -208,19 +211,41 @@ export default function ExpertDetailScreen() {
   const { expertId } = useLocalSearchParams<{ expertId: string }>();
   const { itemCount } = useCart();
 
+  const { token } = useAuth();
   const [expert, setExpert] = useState<ExpertDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("services");
   const [liked, setLiked] = useState(false);
+  const [favoriteCount, setFavoriteCount] = useState(0);
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (!expertId) return;
     apiFetch<ExpertDetail>(`/experts/${expertId}`)
-      .then((data) => setExpert(data))
+      .then((data) => {
+        setExpert(data);
+        setLiked(data.isFavorited ?? false);
+        setFavoriteCount(data.favoriteCount ?? 0);
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [expertId]);
+
+  const handleToggleFavorite = async () => {
+    if (!token) { router.push("/login"); return; }
+    if (favoriteLoading) return;
+    setFavoriteLoading(true);
+    try {
+      const res = await apiFetch<{ isFavorited: boolean; favoriteCount: number }>(
+        `/experts/${expertId}/favorite`,
+        { method: "POST" }
+      );
+      setLiked(res.isFavorited);
+      setFavoriteCount(res.favoriteCount);
+    } catch {}
+    finally { setFavoriteLoading(false); }
+  };
 
   const headerOpacity = scrollY.interpolate({
     inputRange: [HERO_H - 80, HERO_H - 20],
@@ -280,7 +305,7 @@ export default function ExpertDetailScreen() {
           <Pressable style={styles.overlayBtn}>
             <Feather name="search" size={20} color="#fff" />
           </Pressable>
-          <Pressable style={styles.overlayBtn} onPress={() => setLiked(!liked)}>
+          <Pressable style={styles.overlayBtn} onPress={handleToggleFavorite} disabled={favoriteLoading}>
             <Feather name="heart" size={20} color={liked ? "#FF3B5C" : "#fff"} />
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={() => router.push("/cart")}>
@@ -343,7 +368,7 @@ export default function ExpertDetailScreen() {
                 </Text>
                 <Text style={styles.metaDot}>·</Text>
                 <Feather name="heart" size={13} color="#FF3B5C" />
-                <Text style={styles.metaText}>{liked ? 39 : 38}</Text>
+                <Text style={styles.metaText}>{favoriteCount}</Text>
               </View>
             </View>
             <Pressable style={styles.inquiryBtn}>
