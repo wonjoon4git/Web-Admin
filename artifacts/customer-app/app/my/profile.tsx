@@ -1,31 +1,31 @@
 import React, { useState } from "react";
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
   Text,
   TextInput,
-  StyleSheet,
-  Pressable,
-  Alert,
-  ActivityIndicator,
+  View,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import Colors from "@/constants/colors";
 
-const C = Colors.light;
+const PRIMARY = "#2DB25E";
 
 export default function ProfileEditScreen() {
   const insets = useSafeAreaInsets();
   const { user, updateUser } = useAuth();
-  const [name, setName] = useState(user?.name || "");
+  const [name, setName] = useState(user?.name ?? "");
+  const [bio, setBio] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert("알림", "이름을 입력해주세요.");
+      Alert.alert("알림", "닉네임을 입력해주세요.");
       return;
     }
     setLoading(true);
@@ -46,36 +46,58 @@ export default function ProfileEditScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+        <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Feather name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>프로필 수정</Text>
+        <View style={{ width: 22 }} />
       </View>
+
       <View style={styles.content}>
-        <View style={styles.avatarContainer}>
+        <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Feather name="user" size={40} color={C.primary} />
+            <Feather name="user" size={52} color="#C0C2C6" />
           </View>
+          <Pressable style={styles.avatarAddBtn}>
+            <Feather name="plus" size={14} color="#fff" />
+          </Pressable>
         </View>
 
-        <Text style={styles.label}>이름</Text>
+        <Text style={styles.label}>닉네임</Text>
         <TextInput
           style={styles.input}
           value={name}
           onChangeText={setName}
-          placeholder="이름"
-          placeholderTextColor={C.textTertiary}
+          placeholder="닉네임"
+          placeholderTextColor="#C0C2C6"
+          returnKeyType="next"
         />
 
-        <Text style={styles.label}>이메일</Text>
-        <View style={[styles.input, styles.inputDisabled]}>
-          <Text style={styles.disabledText}>{user?.email || ""}</Text>
-        </View>
+        <Text style={styles.label}>자기 소개</Text>
+        <TextInput
+          style={styles.textarea}
+          value={bio}
+          onChangeText={setBio}
+          placeholder="소개글을 작성해주세요"
+          placeholderTextColor="#C0C2C6"
+          multiline
+          textAlignVertical="top"
+        />
+      </View>
 
-        <Pressable style={[styles.saveBtn, loading && { opacity: 0.7 }]} onPress={handleSave} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveBtnText}>저장</Text>}
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+        <Pressable
+          style={[styles.submitBtn, (!name.trim() || loading) && styles.submitBtnDisabled]}
+          onPress={handleSave}
+          disabled={!name.trim() || loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.submitBtnTxt}>수정 완료</Text>
+          )}
         </Pressable>
       </View>
     </View>
@@ -83,50 +105,74 @@ export default function ProfileEditScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+  root: { flex: 1, backgroundColor: "#fff" },
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: C.surface,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
-    gap: 12,
+    borderBottomColor: "#F0F1F3",
   },
-  backBtn: { padding: 4 },
-  headerTitle: { flex: 1, fontSize: 18, fontWeight: "700", color: C.text },
-  content: { padding: 24, gap: 12 },
-  avatarContainer: { alignItems: "center", marginBottom: 12 },
+  headerTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: "#1A1A1A", textAlign: "center" },
+  content: { flex: 1, paddingHorizontal: 24, paddingTop: 8 },
+  avatarWrap: { alignSelf: "center", marginVertical: 28, position: "relative" },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: C.primaryBg,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: "#E8E9EC",
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { fontSize: 14, fontWeight: "600", color: C.textSecondary, marginTop: 8 },
+  avatarAddBtn: {
+    position: "absolute",
+    bottom: 2,
+    right: 2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "#1A1A1A",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  label: { fontSize: 14, fontWeight: "600", color: "#1A1A1A", marginBottom: 8, marginTop: 16 },
   input: {
-    height: 48,
+    height: 52,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: "#D0D2D6",
     borderRadius: 10,
     paddingHorizontal: 16,
     fontSize: 15,
-    color: C.text,
-    backgroundColor: C.surface,
-    justifyContent: "center",
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
   },
-  inputDisabled: { backgroundColor: C.surfaceSecondary },
-  disabledText: { fontSize: 15, color: C.textTertiary },
-  saveBtn: {
-    backgroundColor: C.primary,
-    height: 50,
+  textarea: {
+    height: 120,
+    borderWidth: 1,
+    borderColor: "#D0D2D6",
     borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 16,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    fontSize: 15,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
   },
-  saveBtnText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: "#fff",
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
+  },
+  submitBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  submitBtnDisabled: { backgroundColor: "#C0C2C6" },
+  submitBtnTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
 });

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reservationsTable, favoritesTable, reviewsTable, shopsTable, expertsTable, usersTable, expertServicesTable } from "@workspace/db/schema";
+import { reservationsTable, favoritesTable, reviewsTable, shopsTable, expertsTable, usersTable, expertServicesTable, userAddressesTable } from "@workspace/db/schema";
 import { eq, and, sql, desc, asc } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
@@ -178,6 +178,51 @@ router.get("/reviews", async (req, res) => {
       })),
       total: rows.length,
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/addresses", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const rows = await db.select().from(userAddressesTable)
+      .where(eq(userAddressesTable.userId, userId))
+      .orderBy(asc(userAddressesTable.createdAt));
+    res.json({ addresses: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/addresses", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const { label, address } = req.body;
+    if (!label?.trim() || !address?.trim()) {
+      return res.status(400).json({ error: "주소명과 주소는 필수입니다." });
+    }
+    const [row] = await db.insert(userAddressesTable).values({
+      userId,
+      label: label.trim(),
+      address: address.trim(),
+    }).returning();
+    res.status(201).json({ address: row });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.delete("/addresses/:addressId", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const addressId = Number(req.params.addressId);
+    await db.delete(userAddressesTable)
+      .where(and(eq(userAddressesTable.id, addressId), eq(userAddressesTable.userId, userId)));
+    res.json({ ok: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });

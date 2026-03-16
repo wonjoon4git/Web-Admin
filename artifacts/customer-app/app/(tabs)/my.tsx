@@ -127,7 +127,7 @@ export default function MyScreen() {
           <MenuItem label="주소관리" onPress={() => token ? router.push("/my/addresses") : router.push("/login")} />
           <MenuItem label="찜" onPress={() => router.push("/(tabs)/favorites")} />
           <MenuItem label="최근 본 전문가" onPress={() => token ? router.push("/my/recent-experts") : router.push("/login")} />
-          <MenuItem label="1:1 문의" onPress={() => token ? router.push("/chat/list") : router.push("/login")} />
+          <MenuItem label="1:1 문의" onPress={() => token ? router.push("/my/inquiry") : router.push("/login")} />
           <MenuItem label="공지사항 및 이용약관" onPress={() => router.push("/my/notices")} last />
         </View>
 

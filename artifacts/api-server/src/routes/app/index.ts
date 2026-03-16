@@ -9,6 +9,7 @@ import appReviewsRouter from "./reviews";
 import appMyRouter from "./my";
 import appExpertRouter from "./expert";
 import appChatRouter from "./chat";
+import appNoticesRouter from "./notices";
 import storageRouter from "../storage";
 
 const router = Router();
@@ -23,6 +24,7 @@ router.use("/reviews", appReviewsRouter);
 router.use("/my", appMyRouter);
 router.use("/expert", appExpertRouter);
 router.use("/chat", appChatRouter);
+router.use("/notices", appNoticesRouter);
 router.use(storageRouter);
 
 export default router;
