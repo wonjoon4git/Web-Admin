@@ -39,11 +39,7 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       await register(name.trim(), email.trim(), password);
-      if (router.canGoBack()) {
-        router.back();
-      } else {
-        router.replace("/");
-      }
+      router.replace("/(tabs)");
     } catch (e: any) {
       Alert.alert("회원가입 실패", e.message || "다시 시도해주세요.");
     } finally {

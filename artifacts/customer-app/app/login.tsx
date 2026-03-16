@@ -66,7 +66,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await login(email.trim(), password);
-      router.canGoBack() ? router.back() : router.replace("/");
+      router.replace("/(tabs)");
     } catch (e: any) {
       Alert.alert("로그인 실패", e.message || "다시 시도해주세요.");
     } finally {
@@ -83,10 +83,6 @@ export default function LoginScreen() {
       style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Pressable style={styles.closeBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
-        <Feather name="x" size={22} color={C.text} />
-      </Pressable>
-
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Logo */}
         <View style={styles.logoArea}>
@@ -191,13 +187,6 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
-  closeBtn: {
-    position: "absolute",
-    top: 56,
-    right: 20,
-    zIndex: 10,
-    padding: 8,
-  },
   scroll: {
     flexGrow: 1,
     paddingHorizontal: 28,

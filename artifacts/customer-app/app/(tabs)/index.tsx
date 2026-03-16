@@ -31,12 +31,6 @@ const REPAIR_CATEGORIES = [
   { id: "reform", label: "리폼", emoji: "✂️", bg: "#EAF6EE" },
 ];
 
-const LAUNDRY_CATEGORIES = [
-  { id: "express", label: "내일 보장", sub: "오후 6시 이전 접수 시", emoji: "🚚", bg: "#2DB25E", textColor: "#fff", large: true },
-  { id: "daily", label: "생활세탁", emoji: "👕", bg: "#EAF6EE", textColor: "#1A1A1A", large: false },
-  { id: "special", label: "특수세탁", emoji: "🧥", bg: "#F2F3F5", textColor: "#1A1A1A", large: false },
-];
-
 interface Review {
   id: number;
   rating: number;
@@ -65,9 +59,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { itemCount } = useCart();
   const { width } = useWindowDimensions();
-  const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<"repair" | "laundry">("repair");
   const [reviewCat, setReviewCat] = useState("의류");
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
@@ -109,17 +101,17 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <Pressable style={styles.addressRow}>
           <Text style={styles.addressText}>영등포구 은행로 54</Text>
-          <Feather name="chevron-down" size={16} color={C.text} />
+          <Feather name="chevron-down" size={16} color="#1A1A1A" />
         </Pressable>
         <View style={styles.headerRight}>
           <Pressable style={styles.iconBtn}>
-            <Feather name="mail" size={22} color={C.text} />
+            <Feather name="mail" size={22} color="#1A1A1A" />
           </Pressable>
           <Pressable style={styles.iconBtn}>
-            <Feather name="bell" size={22} color={C.text} />
+            <Feather name="bell" size={22} color="#1A1A1A" />
           </Pressable>
           <Pressable onPress={() => router.push("/cart")} style={styles.iconBtn}>
-            <Feather name="shopping-cart" size={22} color={C.text} />
+            <Feather name="shopping-cart" size={22} color="#1A1A1A" />
             {itemCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{itemCount}</Text>
@@ -136,119 +128,67 @@ export default function HomeScreen() {
         }
       >
         <View style={styles.heroBanner}>
-          <View style={styles.heroCharacter}>
+          <View style={styles.heroLeft}>
+            <Text style={styles.heroTitle}>내 주변{"\n"}수선집 찾기</Text>
+            <Pressable style={styles.heroBtn} onPress={() => router.push("/search")}>
+              <Text style={styles.heroBtnText}>지금 찾아보기</Text>
+            </Pressable>
+          </View>
+          <View style={styles.heroRight}>
             <Text style={styles.heroEmoji}>🧑‍🔧</Text>
           </View>
-          <View style={styles.heroDecor1}>
-            <Text style={{ fontSize: 28 }}>☕</Text>
-          </View>
-          <View style={styles.heroDecor2}>
-            <Text style={{ fontSize: 20 }}>✂️</Text>
-          </View>
+          <View style={styles.heroDecor1}><Text style={{ fontSize: 22 }}>☕</Text></View>
+          <View style={styles.heroDecor2}><Text style={{ fontSize: 18 }}>✂️</Text></View>
         </View>
 
         <View style={styles.searchBarWrapper}>
-          <View style={styles.searchBar}>
-            <Feather name="search" size={17} color={C.textTertiary} />
-            <Pressable style={{ flex: 1 }} onPress={() => router.push("/search")}>
-              <Text style={styles.searchPlaceholder}>어떤 내용을 찾으시나요?</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.tabRow}>
-          <Pressable
-            style={[styles.tabPill, activeTab === "repair" && styles.tabPillActive]}
-            onPress={() => setActiveTab("repair")}
-          >
-            <Text style={[styles.tabPillText, activeTab === "repair" && styles.tabPillTextActive]}>
-              수선/수리
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tabPill, activeTab === "laundry" && styles.tabPillActive]}
-            onPress={() => setActiveTab("laundry")}
-          >
-            <Text style={[styles.tabPillText, activeTab === "laundry" && styles.tabPillTextActive]}>
-              세탁
-            </Text>
+          <Pressable style={styles.searchBar} onPress={() => router.push("/search")}>
+            <Feather name="search" size={17} color="#AAAAAA" />
+            <Text style={styles.searchPlaceholder}>어떤 내용을 찾으시나요?</Text>
           </Pressable>
         </View>
 
         <View style={styles.catSection}>
-          {activeTab === "repair" ? (
-            <>
-              <View style={[styles.catTopRow, { gap }]}>
+          <View style={[styles.catTopRow, { gap }]}>
+            <Pressable
+              style={[
+                styles.catLargeCard,
+                { width: largeW, height: largeH, backgroundColor: REPAIR_CATEGORIES[0].bg },
+              ]}
+              onPress={() => router.push(`/category/${REPAIR_CATEGORIES[0].id}`)}
+            >
+              <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
+              <Text style={styles.catCardEmojiBig}>{REPAIR_CATEGORIES[0].emoji}</Text>
+            </Pressable>
+
+            <View style={{ width: smallW, gap }}>
+              {REPAIR_CATEGORIES.slice(1, 3).map((cat) => (
                 <Pressable
-                  style={[styles.catLargeCard, { width: largeW, height: largeH, backgroundColor: REPAIR_CATEGORIES[0].bg }]}
-                  onPress={() => router.push(`/category/${REPAIR_CATEGORIES[0].id}`)}
+                  key={cat.id}
+                  style={[styles.catSmallCard, { height: smallH, backgroundColor: cat.bg }]}
+                  onPress={() => router.push(`/category/${cat.id}`)}
                 >
-                  <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
-                  <Text style={styles.catCardEmojiBig}>{REPAIR_CATEGORIES[0].emoji}</Text>
+                  <Text style={styles.catCardLabel}>{cat.label}</Text>
+                  <Text style={styles.catCardEmojiSmall}>{cat.emoji}</Text>
                 </Pressable>
-
-                <View style={[styles.catSmallCol, { width: smallW, gap }]}>
-                  {REPAIR_CATEGORIES.slice(1, 3).map((cat) => (
-                    <Pressable
-                      key={cat.id}
-                      style={[styles.catSmallCard, { height: smallH, backgroundColor: cat.bg }]}
-                      onPress={() => router.push(`/category/${cat.id}`)}
-                    >
-                      <Text style={styles.catCardLabel}>{cat.label}</Text>
-                      <Text style={styles.catCardEmojiSmall}>{cat.emoji}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-
-              <View style={[styles.catIconRow, { gap }]}>
-                {REPAIR_CATEGORIES.slice(3).map((cat) => (
-                  <Pressable
-                    key={cat.id}
-                    style={styles.catIconItem}
-                    onPress={() => router.push(`/category/${cat.id}`)}
-                  >
-                    <View style={[styles.catIconBox, { backgroundColor: cat.bg }]}>
-                      <Text style={styles.catIconEmoji}>{cat.emoji}</Text>
-                    </View>
-                    <Text style={styles.catIconLabel}>{cat.label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </>
-          ) : (
-            <View style={styles.laundryGrid}>
-              <View style={[styles.laundryRow, { gap }]}>
-                <Pressable
-                  style={[styles.laundryLargeCard, { backgroundColor: LAUNDRY_CATEGORIES[0].bg }]}
-                  onPress={() => router.push("/category/laundry-express")}
-                >
-                  <Text style={[styles.laundryCardLabel, { color: LAUNDRY_CATEGORIES[0].textColor }]}>
-                    {LAUNDRY_CATEGORIES[0].label}
-                  </Text>
-                  {LAUNDRY_CATEGORIES[0].sub && (
-                    <Text style={[styles.laundryCardSub, { color: LAUNDRY_CATEGORIES[0].textColor, opacity: 0.8 }]}>
-                      {LAUNDRY_CATEGORIES[0].sub}
-                    </Text>
-                  )}
-                  <Text style={styles.laundryLargeEmoji}>{LAUNDRY_CATEGORIES[0].emoji}</Text>
-                </Pressable>
-
-                <View style={[styles.laundrySmallCol, { gap }]}>
-                  {LAUNDRY_CATEGORIES.slice(1).map((cat) => (
-                    <Pressable
-                      key={cat.id}
-                      style={[styles.laundrySmallCard, { backgroundColor: cat.bg }]}
-                      onPress={() => router.push(`/category/laundry-${cat.id}`)}
-                    >
-                      <Text style={[styles.laundryCardLabel, { color: cat.textColor }]}>{cat.label}</Text>
-                      <Text style={styles.laundrySmallEmoji}>{cat.emoji}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
+              ))}
             </View>
-          )}
+          </View>
+
+          <View style={[styles.catIconRow, { gap, marginTop: gap }]}>
+            {REPAIR_CATEGORIES.slice(3).map((cat) => (
+              <Pressable
+                key={cat.id}
+                style={styles.catIconItem}
+                onPress={() => router.push(`/category/${cat.id}`)}
+              >
+                <View style={[styles.catIconBox, { backgroundColor: cat.bg }]}>
+                  <Text style={styles.catIconEmoji}>{cat.emoji}</Text>
+                </View>
+                <Text style={styles.catIconLabel}>{cat.label}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         <View style={styles.reviewSection}>
@@ -357,26 +297,30 @@ const styles = StyleSheet.create({
   heroBanner: {
     backgroundColor: "#D4F0E1",
     height: 140,
-    marginHorizontal: 0,
     overflow: "hidden",
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
+    paddingHorizontal: 20,
   },
-  heroCharacter: {
-    position: "absolute",
-    right: 60,
-    bottom: 8,
+  heroLeft: { flex: 1 },
+  heroTitle: { fontSize: 18, fontWeight: "800", color: "#1A4A2E", lineHeight: 26, marginBottom: 12 },
+  heroBtn: {
+    backgroundColor: C.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    alignSelf: "flex-start",
   },
-  heroEmoji: { fontSize: 80, lineHeight: 100 },
-  heroDecor1: { position: "absolute", left: 30, top: 20 },
-  heroDecor2: { position: "absolute", left: 130, bottom: 20 },
+  heroBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  heroRight: { alignItems: "center", justifyContent: "flex-end" },
+  heroEmoji: { fontSize: 72, lineHeight: 90 },
+  heroDecor1: { position: "absolute", right: 100, top: 12 },
+  heroDecor2: { position: "absolute", right: 20, top: 16 },
 
   searchBarWrapper: {
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 6,
-    backgroundColor: "#fff",
   },
   searchBar: {
     flexDirection: "row",
@@ -385,28 +329,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#F5F6F8",
     borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
   },
   searchPlaceholder: { fontSize: 14, color: "#AAAAAA" },
 
-  tabRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  tabPill: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: "#F2F3F5",
-  },
-  tabPillActive: { backgroundColor: C.primary },
-  tabPillText: { fontSize: 14, fontWeight: "600", color: "#888" },
-  tabPillTextActive: { color: "#fff" },
-
-  catSection: { paddingHorizontal: 16, paddingBottom: 8 },
+  catSection: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   catTopRow: { flexDirection: "row" },
   catLargeCard: {
     borderRadius: 16,
@@ -414,23 +341,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     overflow: "hidden",
   },
-  catSmallCol: {},
   catSmallCard: {
-    flex: 1,
     borderRadius: 16,
     padding: 12,
     justifyContent: "space-between",
     overflow: "hidden",
   },
   catCardLabel: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
-  catCardEmojiBig: { fontSize: 52, textAlign: "right", marginTop: 8 },
+  catCardEmojiBig: { fontSize: 52, textAlign: "right" },
   catCardEmojiSmall: { fontSize: 34, textAlign: "right" },
 
-  catIconRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 8,
-  },
+  catIconRow: { flexDirection: "row", justifyContent: "space-between" },
   catIconItem: { alignItems: "center", gap: 6, flex: 1 },
   catIconBox: {
     width: 56,
@@ -442,37 +363,7 @@ const styles = StyleSheet.create({
   catIconEmoji: { fontSize: 26 },
   catIconLabel: { fontSize: 12, fontWeight: "600", color: "#1A1A1A" },
 
-  laundryGrid: {},
-  laundryRow: { flexDirection: "row" },
-  laundryLargeCard: {
-    flex: 1,
-    borderRadius: 16,
-    padding: 16,
-    minHeight: 140,
-    justifyContent: "flex-start",
-    overflow: "hidden",
-  },
-  laundrySmallCol: { width: 140 },
-  laundrySmallCard: {
-    flex: 1,
-    borderRadius: 16,
-    padding: 12,
-    minHeight: 64,
-    justifyContent: "space-between",
-    flexDirection: "row",
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  laundryCardLabel: { fontSize: 14, fontWeight: "700" },
-  laundryCardSub: { fontSize: 11, marginTop: 2 },
-  laundryLargeEmoji: { fontSize: 40, marginTop: 12 },
-  laundrySmallEmoji: { fontSize: 28 },
-
-  reviewSection: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
+  reviewSection: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
   sectionTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A", marginBottom: 12 },
   chipScroll: { gap: 8, paddingBottom: 12 },
   chip: {
@@ -510,11 +401,6 @@ const styles = StyleSheet.create({
   reviewContent: { fontSize: 13, color: "#444", lineHeight: 19, marginBottom: 8 },
   reviewPhoto: { width: "100%", height: 100, borderRadius: 8, marginBottom: 8, backgroundColor: "#E5E7EB" },
   tagRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  tag: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    backgroundColor: "#EAF6EE",
-  },
+  tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: "#EAF6EE" },
   tagText: { fontSize: 11, color: C.primary, fontWeight: "600" },
 });
