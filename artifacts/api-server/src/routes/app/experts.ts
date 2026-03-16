@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { expertsTable, expertServicesTable, reviewsTable, shopsTable, usersTable } from "@workspace/db/schema";
-import { eq, and, sql, asc, desc, ilike, or } from "drizzle-orm";
+import { eq, and, sql, asc, desc, ilike, or, avg, count } from "drizzle-orm";
 
 const router = Router();
 
 router.get("/", async (req, res) => {
   try {
     const search = req.query.search as string | undefined;
+    const category = req.query.category as string | undefined;
     const limit = Math.min(Number(req.query.limit) || 20, 50);
 
     const conditions = [eq(expertsTable.approvalStatus, "APPROVED")] as ReturnType<typeof eq>[];
@@ -21,11 +22,18 @@ router.get("/", async (req, res) => {
       );
     }
 
+    if (category) {
+      conditions.push(
+        sql`EXISTS (SELECT 1 FROM ${expertServicesTable} es2 WHERE es2.expert_id = ${expertsTable.id} AND es2.category = ${category} AND es2.is_active = true)` as any,
+      );
+    }
+
     const experts = await db
       .select({
         id: expertsTable.id,
         name: expertsTable.name,
         specialties: expertsTable.specialties,
+        serviceCategories: expertsTable.serviceCategories,
         profileImageUrl: expertsTable.profileImageUrl,
         shopId: expertsTable.shopId,
       })
@@ -34,24 +42,80 @@ router.get("/", async (req, res) => {
       .orderBy(asc(expertsTable.name))
       .limit(limit);
 
+    if (experts.length === 0) {
+      return res.json({ experts: [] });
+    }
+
+    const expertIds = experts.map((e) => e.id);
     const shopIds = [...new Set(experts.map((e) => e.shopId).filter(Boolean))] as number[];
-    let shopMap: Record<number, { id: number; name: string }> = {};
-    if (shopIds.length > 0) {
-      const shops = await db
-        .select({ id: shopsTable.id, name: shopsTable.name })
-        .from(shopsTable)
-        .where(sql`${shopsTable.id} IN (${sql.join(shopIds.map((id) => sql`${id}`), sql`, `)})`);
-      shopMap = Object.fromEntries(shops.map((s) => [s.id, s]));
+
+    const [shopResults, reviewStats, serviceTagResults] = await Promise.all([
+      shopIds.length > 0
+        ? db
+            .select({ id: shopsTable.id, name: shopsTable.name, address: shopsTable.address })
+            .from(shopsTable)
+            .where(sql`${shopsTable.id} IN (${sql.join(shopIds.map((id) => sql`${id}`), sql`, `)})`)
+        : Promise.resolve([]),
+      db
+        .select({
+          expertId: reviewsTable.expertId,
+          avgRating: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
+          reviewCount: sql<number>`COUNT(*)`,
+        })
+        .from(reviewsTable)
+        .where(sql`${reviewsTable.expertId} IN (${sql.join(expertIds.map((id) => sql`${id}`), sql`, `)})`)
+        .groupBy(reviewsTable.expertId),
+      db
+        .select({
+          expertId: expertServicesTable.expertId,
+          title: expertServicesTable.title,
+          category: expertServicesTable.category,
+        })
+        .from(expertServicesTable)
+        .where(
+          and(
+            sql`${expertServicesTable.expertId} IN (${sql.join(expertIds.map((id) => sql`${id}`), sql`, `)})`,
+            eq(expertServicesTable.isActive, true),
+            ...(category ? [eq(expertServicesTable.category, category)] : []),
+          )
+        )
+        .orderBy(asc(expertServicesTable.id))
+        .limit(expertIds.length * 5),
+    ]);
+
+    const shopMap: Record<number, { id: number; name: string; address: string | null }> =
+      Object.fromEntries(shopResults.map((s) => [s.id, s]));
+    const reviewMap: Record<number, { avgRating: number; reviewCount: number }> =
+      Object.fromEntries(
+        reviewStats.map((r) => [
+          r.expertId as number,
+          { avgRating: Number(r.avgRating), reviewCount: Number(r.reviewCount) },
+        ])
+      );
+    const serviceTagMap: Record<number, string[]> = {};
+    for (const svc of serviceTagResults) {
+      if (!serviceTagMap[svc.expertId as number]) serviceTagMap[svc.expertId as number] = [];
+      if (serviceTagMap[svc.expertId as number].length < 4) {
+        serviceTagMap[svc.expertId as number].push(svc.title);
+      }
     }
 
     res.json({
-      experts: experts.map((e) => ({
-        id: e.id,
-        name: e.name,
-        specialties: e.specialties,
-        profileImageUrl: e.profileImageUrl,
-        shop: e.shopId && shopMap[e.shopId] ? shopMap[e.shopId] : null,
-      })),
+      experts: experts.map((e) => {
+        const shop = e.shopId ? shopMap[e.shopId] ?? null : null;
+        const stats = reviewMap[e.id] ?? { avgRating: null, reviewCount: 0 };
+        return {
+          id: e.id,
+          name: e.name,
+          specialties: e.specialties,
+          serviceCategories: e.serviceCategories,
+          profileImageUrl: e.profileImageUrl,
+          shop,
+          avgRating: stats.avgRating || null,
+          reviewCount: stats.reviewCount,
+          serviceTags: serviceTagMap[e.id] ?? [],
+        };
+      }),
     });
   } catch (err) {
     console.error(err);
