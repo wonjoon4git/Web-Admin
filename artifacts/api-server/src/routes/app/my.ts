@@ -151,15 +151,32 @@ router.get("/favorites", async (req, res) => {
 router.get("/reviews", async (req, res) => {
   try {
     const userId = req.appUser!.id;
-    const reviews = await db.select().from(reviewsTable)
+    const rows = await db
+      .select({
+        id: reviewsTable.id,
+        rating: reviewsTable.rating,
+        content: reviewsTable.content,
+        photos: reviewsTable.photos,
+        createdAt: reviewsTable.createdAt,
+        shopId: reviewsTable.shopId,
+        expertId: reviewsTable.expertId,
+        reservationId: reviewsTable.reservationId,
+        shopName: shopsTable.name,
+        expertName: expertsTable.name,
+        expertProfileImageUrl: expertsTable.profileImageUrl,
+      })
+      .from(reviewsTable)
+      .leftJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id))
+      .leftJoin(expertsTable, eq(reviewsTable.expertId, expertsTable.id))
       .where(eq(reviewsTable.userId, userId))
       .orderBy(desc(reviewsTable.createdAt));
 
     res.json({
-      reviews: reviews.map(r => ({
+      reviews: rows.map((r) => ({
         ...r,
         createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
       })),
+      total: rows.length,
     });
   } catch (err) {
     console.error(err);

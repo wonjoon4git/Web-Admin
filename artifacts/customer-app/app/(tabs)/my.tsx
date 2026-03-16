@@ -1,168 +1,369 @@
-import React from "react";
-import { View, Text, ScrollView, StyleSheet, Pressable } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { router } from "expo-router";
-import type { Href } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import Colors from "@/constants/colors";
+import { apiFetch } from "@/lib/api";
 
-const C = Colors.light;
+const PRIMARY = "#2DB25E";
 
-interface MenuItem {
-  icon: React.ComponentProps<typeof Feather>["name"];
-  label: string;
-  route: Href;
-  requiresAuth: boolean;
+interface Review {
+  id: number;
+  rating: number;
+  content: string | null;
+  photos: string[] | null;
+  createdAt: string;
+  shopId: number | null;
+  expertId: number | null;
+  shopName: string | null;
+  expertName: string | null;
+  expertProfileImageUrl: string | null;
 }
 
-const MENU_ITEMS: MenuItem[] = [
-  { icon: "user", label: "프로필 수정", route: "/my/profile", requiresAuth: true },
-  { icon: "map-pin", label: "주소 관리", route: "/my/addresses", requiresAuth: true },
-  { icon: "clock", label: "최근 본 전문가", route: "/my/recent-experts", requiresAuth: true },
-  { icon: "star", label: "내 리뷰", route: "/my/reviews", requiresAuth: true },
-  { icon: "message-circle", label: "채팅", route: "/chat/list", requiresAuth: true },
-  { icon: "bell", label: "공지사항", route: "/my/notices", requiresAuth: false },
-];
+function fmtDate(s: string): string {
+  const d = new Date(s);
+  const yy = String(d.getFullYear()).slice(2);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yy}.${mm}.${dd}`;
+}
+
+function photoUrl(path: string): string {
+  if (!path) return "";
+  if (path.startsWith("http")) return path;
+  return `/api/app/storage${path}`;
+}
 
 export default function MyScreen() {
   const insets = useSafeAreaInsets();
   const { token, user, logout } = useAuth();
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewTotal, setReviewTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const handleMenuPress = (item: MenuItem) => {
-    if (item.requiresAuth && !token) {
-      router.push("/login");
-    } else {
-      router.push(item.route);
+  const fetchReviews = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch<{ reviews: Review[]; total: number }>("/my/reviews");
+      setReviews(data.reviews || []);
+      setReviewTotal(data.total ?? data.reviews?.length ?? 0);
+    } catch {
+      setReviews([]);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchReviews().finally(() => setLoading(false));
+  }, [fetchReviews]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchReviews();
+    setRefreshing(false);
+  }, [fetchReviews]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      {/* HEADER */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>MY</Text>
+        <View style={styles.headerIcons}>
+          <Pressable hitSlop={8}>
+            <Feather name="grid" size={20} color="#1A1A1A" />
+          </Pressable>
+          <Pressable hitSlop={8} onPress={() => router.push("/search")}>
+            <Feather name="search" size={20} color="#1A1A1A" />
+          </Pressable>
+          <Pressable hitSlop={8} onPress={() => router.push("/cart")}>
+            <Feather name="shopping-bag" size={20} color="#1A1A1A" />
+          </Pressable>
+        </View>
       </View>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {token && user ? (
-          <View style={styles.profileCard}>
-            <View style={styles.avatar}>
-              <Feather name="user" size={32} color={C.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.userName}>{user.name}</Text>
-              <Text style={styles.userEmail}>{user.email}</Text>
-            </View>
-          </View>
-        ) : (
-          <View style={styles.loginCard}>
-            <Text style={styles.loginPrompt}>로그인하고 수선 서비스를 이용해보세요</Text>
-            <Pressable style={styles.loginBtn} onPress={() => router.push("/login")}>
-              <Text style={styles.loginBtnText}>로그인</Text>
-            </Pressable>
-          </View>
-        )}
 
-        <View style={styles.menuSection}>
-          {MENU_ITEMS.map((item) => (
-            <Pressable
-              key={item.label}
-              style={styles.menuItem}
-              onPress={() => handleMenuPress(item)}
-            >
-              <Feather name={item.icon} size={20} color={C.textSecondary} />
-              <Text style={styles.menuLabel}>{item.label}</Text>
-              <Feather name="chevron-right" size={18} color={C.textTertiary} />
-            </Pressable>
-          ))}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+        contentContainerStyle={{ paddingBottom: 60 }}
+      >
+        {/* USER ROW */}
+        <View style={styles.userSection}>
+          {token && user ? (
+            <View style={styles.userRow}>
+              <View style={styles.userAvatar}>
+                <Feather name="user" size={26} color="#AAA" />
+              </View>
+              <Text style={styles.userName}>{user.name}</Text>
+              <Pressable style={styles.editBtn} onPress={() => router.push("/my/profile")}>
+                <Text style={styles.editBtnTxt}>수정</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.userRow}>
+              <View style={styles.userAvatar}>
+                <Feather name="user" size={26} color="#AAA" />
+              </View>
+              <Text style={styles.userName}>로그인이 필요합니다</Text>
+              <Pressable style={styles.editBtn} onPress={() => router.push("/login")}>
+                <Text style={styles.editBtnTxt}>로그인</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
-        {token && (
-          <Pressable style={styles.logoutBtn} onPress={logout}>
-            <Text style={styles.logoutText}>로그아웃</Text>
-          </Pressable>
+        {/* MENU ITEMS */}
+        <View style={styles.menuSection}>
+          <MenuItem label="주소관리" onPress={() => token ? router.push("/my/addresses") : router.push("/login")} />
+          <MenuItem label="찜" onPress={() => router.push("/(tabs)/favorites")} />
+          <MenuItem label="최근 본 전문가" onPress={() => token ? router.push("/my/recent-experts") : router.push("/login")} />
+          <MenuItem label="1:1 문의" onPress={() => token ? router.push("/chat/list") : router.push("/login")} />
+          <MenuItem label="공지사항 및 이용약관" onPress={() => router.push("/my/notices")} last />
+        </View>
+
+        {/* REVIEWS SECTION */}
+        <View style={styles.reviewsHeaderRow}>
+          <Text style={styles.reviewsTitle}>내가 작성한 리뷰</Text>
+          <Text style={styles.reviewsCount}>{reviewTotal}개</Text>
+        </View>
+
+        {loading ? (
+          <ActivityIndicator color={PRIMARY} style={{ marginTop: 30 }} />
+        ) : reviews.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Feather name="star" size={36} color="#DDD" />
+            <Text style={styles.emptyTxt}>아직 작성한 리뷰가 없습니다</Text>
+          </View>
+        ) : (
+          reviews.map((r) => <ReviewCard key={r.id} review={r} />)
         )}
 
-        <View style={{ height: 40 }} />
+        {/* LOGOUT */}
+        {token && (
+          <Pressable style={styles.logoutBtn} onPress={logout}>
+            <Text style={styles.logoutTxt}>로그아웃</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );
 }
 
+function MenuItem({
+  label,
+  onPress,
+  last = false,
+}: {
+  label: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return (
+    <Pressable
+      style={[styles.menuItem, last && styles.menuItemLast]}
+      onPress={onPress}
+    >
+      <Text style={styles.menuLabel}>{label}</Text>
+      <Feather name="chevron-right" size={18} color="#AAA" />
+    </Pressable>
+  );
+}
+
+function ReviewCard({ review }: { review: Review }) {
+  const photos = (review.photos ?? []).filter(Boolean);
+
+  return (
+    <View style={styles.reviewCard}>
+      {/* Date + rating */}
+      <View style={styles.reviewTopRow}>
+        <Text style={styles.reviewDate}>{fmtDate(review.createdAt)}</Text>
+        <View style={styles.ratingPill}>
+          <Feather name="star" size={13} color={PRIMARY} />
+          <Text style={styles.ratingTxt}>{review.rating.toFixed(1)}</Text>
+        </View>
+      </View>
+
+      {/* Shop badge + expert name */}
+      {(review.shopName || review.expertName) && (
+        <View style={styles.reviewShopRow}>
+          {review.shopName && (
+            <View style={styles.shopBadge}>
+              <Feather name="home" size={10} color="#fff" />
+              <Text style={styles.shopBadgeTxt} numberOfLines={1}>{review.shopName}</Text>
+            </View>
+          )}
+          {review.expertName && (
+            <Text style={styles.expertNameTxt}>{review.expertName} 전문가</Text>
+          )}
+        </View>
+      )}
+
+      {/* Photos */}
+      {photos.length > 0 && (
+        <View style={styles.photoRow}>
+          {photos.slice(0, 4).map((p, i) => (
+            <Image
+              key={i}
+              source={{ uri: photoUrl(p) }}
+              style={styles.photoThumb}
+              resizeMode="cover"
+            />
+          ))}
+        </View>
+      )}
+
+      {/* Content */}
+      {review.content ? (
+        <Text style={styles.reviewContent} numberOfLines={4}>{review.content}</Text>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+  root: { flex: 1, backgroundColor: "#F5F6F8" },
+
   header: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: C.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-  },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: C.text },
-  content: { padding: 20 },
-  profileCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: C.surface,
-    borderRadius: 12,
-    padding: 16,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: C.border,
-    marginBottom: 20,
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
   },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: C.primaryBg,
+  headerTitle: { fontSize: 18, fontWeight: "700", color: "#1A1A1A" },
+  headerIcons: { flexDirection: "row", gap: 18, alignItems: "center" },
+
+  userSection: {
+    backgroundColor: "#fff",
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+  },
+  userRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  userAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#E8E9EC",
     alignItems: "center",
     justifyContent: "center",
   },
-  userName: { fontSize: 17, fontWeight: "700", color: C.text },
-  userEmail: { fontSize: 13, color: C.textSecondary, marginTop: 2 },
-  loginCard: {
-    backgroundColor: C.surface,
-    borderRadius: 12,
-    padding: 24,
+  userName: { flex: 1, fontSize: 17, fontWeight: "700", color: "#1A1A1A" },
+  editBtn: {
     borderWidth: 1,
-    borderColor: C.border,
-    alignItems: "center",
-    gap: 14,
-    marginBottom: 20,
+    borderColor: "#D0D2D6",
+    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 7,
   },
-  loginPrompt: { fontSize: 15, color: C.textSecondary, textAlign: "center" },
-  loginBtn: {
-    backgroundColor: C.primary,
-    paddingHorizontal: 40,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  loginBtnText: { color: "#fff", fontWeight: "600", fontSize: 15 },
+  editBtnTxt: { fontSize: 13, fontWeight: "500", color: "#333" },
+
   menuSection: {
-    backgroundColor: C.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: C.border,
-    overflow: "hidden",
+    backgroundColor: "#fff",
+    marginTop: 8,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#EBEBEB",
   },
   menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 17,
     borderBottomWidth: 1,
-    borderBottomColor: C.borderLight,
+    borderBottomColor: "#F5F6F8",
   },
-  menuLabel: { flex: 1, fontSize: 15, color: C.text },
-  logoutBtn: {
-    marginTop: 20,
+  menuItemLast: { borderBottomWidth: 0 },
+  menuLabel: { fontSize: 15, color: "#1A1A1A" },
+
+  reviewsHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 14,
-    backgroundColor: C.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: C.border,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 4,
   },
-  logoutText: { fontSize: 15, color: C.danger, fontWeight: "500" },
+  reviewsTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  reviewsCount: { fontSize: 14, color: "#888" },
+
+  reviewCard: {
+    backgroundColor: "#fff",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
+    gap: 8,
+  },
+  reviewTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  reviewDate: { fontSize: 13, color: "#888" },
+  ratingPill: { flexDirection: "row", alignItems: "center", gap: 4 },
+  ratingTxt: { fontSize: 14, fontWeight: "700", color: PRIMARY },
+
+  reviewShopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  shopBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: PRIMARY,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  shopBadgeTxt: { fontSize: 11, fontWeight: "600", color: "#fff", maxWidth: 100 },
+  expertNameTxt: { fontSize: 13, color: "#555" },
+
+  photoRow: { flexDirection: "row", gap: 8, marginTop: 2 },
+  photoThumb: {
+    width: 76,
+    height: 76,
+    borderRadius: 8,
+    backgroundColor: "#E4E6EA",
+  },
+  reviewContent: {
+    fontSize: 14,
+    color: "#444",
+    lineHeight: 21,
+  },
+
+  emptyBox: {
+    alignItems: "center",
+    paddingVertical: 48,
+    gap: 10,
+  },
+  emptyTxt: { fontSize: 15, color: "#BBB" },
+
+  logoutBtn: {
+    marginHorizontal: 20,
+    marginTop: 28,
+    paddingVertical: 14,
+    alignItems: "center",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    backgroundColor: "#fff",
+  },
+  logoutTxt: { fontSize: 14, color: "#EF4444", fontWeight: "500" },
 });
