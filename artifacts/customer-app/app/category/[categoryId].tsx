@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -7,15 +7,20 @@ import {
   Pressable,
   ActivityIndicator,
   useWindowDimensions,
+  Modal,
+  Animated,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
+import { CATEGORY_FILTER_OPTIONS } from "@/lib/constants";
 import Colors from "@/constants/colors";
 
 const C = Colors.light;
+const PRIMARY = "#2DB25E";
 
 const ALL_CATEGORIES = [
   { id: "bags", label: "가방" },
@@ -39,6 +44,7 @@ const SORT_OPTIONS = [
 ] as const;
 
 type SortKey = (typeof SORT_OPTIONS)[number]["key"];
+type DeliveryType = "방문" | "배달";
 
 interface Shop {
   id: number;
@@ -48,6 +54,182 @@ interface Shop {
   averageRating: number;
   reviewCount: number;
   serviceTags: string[];
+}
+
+function CheckRow({
+  label,
+  checked,
+  onToggle,
+}: {
+  label: string;
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Pressable style={filterStyles.checkRow} onPress={onToggle}>
+      <View style={[filterStyles.checkbox, checked && filterStyles.checkboxOn]}>
+        {checked && <Feather name="check" size={11} color="#fff" />}
+      </View>
+      <Text style={filterStyles.checkLabel} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function FilterModal({
+  visible,
+  categoryId,
+  selectedServices,
+  selectedDelivery,
+  onApply,
+  onClose,
+}: {
+  visible: boolean;
+  categoryId: string;
+  selectedServices: string[];
+  selectedDelivery: DeliveryType[];
+  onApply: (services: string[], delivery: DeliveryType[]) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const slideAnim = useRef(new Animated.Value(600)).current;
+
+  const [localServices, setLocalServices] = useState<string[]>(selectedServices);
+  const [localDelivery, setLocalDelivery] = useState<DeliveryType[]>(selectedDelivery);
+
+  const serviceOptions = CATEGORY_FILTER_OPTIONS[categoryId] ?? [];
+
+  useEffect(() => {
+    if (visible) {
+      setLocalServices(selectedServices);
+      setLocalDelivery(selectedDelivery);
+      Animated.spring(slideAnim, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 80,
+        friction: 10,
+      }).start();
+    } else {
+      Animated.timing(slideAnim, {
+        toValue: 600,
+        duration: 250,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [visible]);
+
+  const toggleService = (svc: string) => {
+    setLocalServices((prev) =>
+      prev.includes(svc) ? prev.filter((s) => s !== svc) : [...prev, svc]
+    );
+  };
+
+  const toggleDelivery = (d: DeliveryType) => {
+    setLocalDelivery((prev) =>
+      prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+    );
+  };
+
+  const clearAll = () => {
+    setLocalServices([]);
+    setLocalDelivery([]);
+  };
+
+  const apply = () => {
+    onApply(localServices, localDelivery);
+    onClose();
+  };
+
+  const left = serviceOptions.filter((_, i) => i % 2 === 0);
+  const right = serviceOptions.filter((_, i) => i % 2 === 1);
+
+  return (
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={filterStyles.overlay} />
+      </TouchableWithoutFeedback>
+
+      <Animated.View
+        style={[
+          filterStyles.sheet,
+          { paddingBottom: insets.bottom + 16, transform: [{ translateY: slideAnim }] },
+        ]}
+      >
+        <View style={filterStyles.sheetHeader}>
+          <Text style={filterStyles.sheetTitle}>필터</Text>
+          <Pressable onPress={onClose} style={filterStyles.closeBtn}>
+            <Feather name="x" size={22} color="#1A1A1A" />
+          </Pressable>
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={filterStyles.content}>
+          <Text style={filterStyles.headline}>
+            필요한 서비스를{" "}
+            <Text style={{ color: PRIMARY, fontWeight: "700" }}>모두</Text>{" "}
+            선택해주세요
+          </Text>
+
+          {serviceOptions.length > 0 && (
+            <View style={filterStyles.section}>
+              <Text style={filterStyles.sectionTitle}>제공서비스</Text>
+              <View style={filterStyles.grid}>
+                <View style={filterStyles.col}>
+                  {left.map((svc) => (
+                    <CheckRow
+                      key={svc}
+                      label={svc}
+                      checked={localServices.includes(svc)}
+                      onToggle={() => toggleService(svc)}
+                    />
+                  ))}
+                </View>
+                <View style={filterStyles.col}>
+                  {right.map((svc) => (
+                    <CheckRow
+                      key={svc}
+                      label={svc}
+                      checked={localServices.includes(svc)}
+                      onToggle={() => toggleService(svc)}
+                    />
+                  ))}
+                </View>
+              </View>
+            </View>
+          )}
+
+          <View style={filterStyles.divider} />
+
+          <View style={filterStyles.section}>
+            <Text style={filterStyles.sectionTitle}>수령 방식</Text>
+            <View style={filterStyles.grid}>
+              <View style={filterStyles.col}>
+                <CheckRow
+                  label="방문"
+                  checked={localDelivery.includes("방문")}
+                  onToggle={() => toggleDelivery("방문")}
+                />
+              </View>
+              <View style={filterStyles.col}>
+                <CheckRow
+                  label="배달"
+                  checked={localDelivery.includes("배달")}
+                  onToggle={() => toggleDelivery("배달")}
+                />
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+
+        <View style={filterStyles.footer}>
+          <Pressable style={filterStyles.clearBtn} onPress={clearAll}>
+            <Text style={filterStyles.clearBtnText}>전체 선택 해제</Text>
+          </Pressable>
+          <Pressable style={filterStyles.applyBtn} onPress={apply}>
+            <Text style={filterStyles.applyBtnText}>적용하기</Text>
+          </Pressable>
+        </View>
+      </Animated.View>
+    </Modal>
+  );
 }
 
 function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
@@ -61,7 +243,6 @@ function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
           <View key={i} style={[styles.photoBox, { width: photoW, height: photoW * 0.72 }]} />
         ))}
       </View>
-
       <View style={styles.cardBody}>
         <View style={styles.cardMeta}>
           <View style={styles.avatarCircle}>
@@ -92,7 +273,6 @@ function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
             </View>
           </View>
         </View>
-
         {shop.serviceTags.length > 0 && (
           <View style={styles.tagRow}>
             {shop.serviceTags.slice(0, 3).map((tag, i) => (
@@ -117,15 +297,19 @@ export default function CategoryShopsScreen() {
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>("default");
   const [showSort, setShowSort] = useState(false);
+  const [showFilter, setShowFilter] = useState(false);
   const [discountOnly, setDiscountOnly] = useState(false);
+  const [appliedServices, setAppliedServices] = useState<string[]>([]);
+  const [appliedDelivery, setAppliedDelivery] = useState<DeliveryType[]>([]);
 
-  const fetchShops = useCallback(async (cat: string) => {
+  const fetchShops = useCallback(async (cat: string, services: string[]) => {
     setLoading(true);
     try {
-      const catLabel = CAT_LABEL[cat] || cat;
-      const data = await apiFetch<{ shops: Shop[] }>(
-        `/shops?category=${encodeURIComponent(catLabel)}&limit=30`
-      );
+      const params = new URLSearchParams();
+      params.set("category", CAT_LABEL[cat] || cat);
+      params.set("limit", "30");
+      for (const svc of services) params.append("services", svc);
+      const data = await apiFetch<{ shops: Shop[] }>(`/shops?${params.toString()}`);
       setShops(data.shops || []);
     } catch {
       setShops([]);
@@ -135,18 +319,22 @@ export default function CategoryShopsScreen() {
   }, []);
 
   useEffect(() => {
-    fetchShops(activeCat);
-  }, [activeCat, fetchShops]);
+    fetchShops(activeCat, appliedServices);
+  }, [activeCat, appliedServices, fetchShops]);
+
+  const handleApplyFilter = (services: string[], delivery: DeliveryType[]) => {
+    setAppliedServices(services);
+    setAppliedDelivery(delivery);
+  };
+
+  const activeFilterCount = appliedServices.length + appliedDelivery.length;
 
   const sortedShops = useMemo(() => {
     const list = [...shops];
     switch (sortKey) {
-      case "rating":
-        return list.sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0));
-      case "reviews":
-        return list.sort((a, b) => b.reviewCount - a.reviewCount);
-      default:
-        return list;
+      case "rating":  return list.sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0));
+      case "reviews": return list.sort((a, b) => b.reviewCount - a.reviewCount);
+      default:        return list;
     }
   }, [shops, sortKey]);
 
@@ -186,7 +374,7 @@ export default function CategoryShopsScreen() {
             <Pressable
               key={cat.id}
               style={styles.catTabItem}
-              onPress={() => setActiveCat(cat.id)}
+              onPress={() => { setActiveCat(cat.id); setAppliedServices([]); setAppliedDelivery([]); }}
             >
               <Text style={[styles.catTabText, activeCat === cat.id && styles.catTabTextActive]}>
                 {cat.label}
@@ -211,9 +399,14 @@ export default function CategoryShopsScreen() {
         </Pressable>
 
         <View style={styles.filterRight}>
-          <Pressable style={styles.filterBtn}>
-            <Feather name="sliders" size={14} color="#555" />
-            <Text style={styles.filterBtnText}>필터</Text>
+          <Pressable
+            style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
+            onPress={() => setShowFilter(true)}
+          >
+            <Feather name="sliders" size={14} color={activeFilterCount > 0 ? "#fff" : "#555"} />
+            <Text style={[styles.filterBtnText, activeFilterCount > 0 && { color: "#fff" }]}>
+              필터{activeFilterCount > 0 ? ` ${activeFilterCount}` : ""}
+            </Text>
           </Pressable>
           <Pressable style={styles.sortBtn} onPress={() => setShowSort(!showSort)}>
             <Text style={styles.sortBtnText}>
@@ -241,6 +434,25 @@ export default function CategoryShopsScreen() {
         </View>
       )}
 
+      {appliedServices.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.activeFilters}
+        >
+          {appliedServices.map((svc) => (
+            <Pressable
+              key={svc}
+              style={styles.activeFilterChip}
+              onPress={() => setAppliedServices((prev) => prev.filter((s) => s !== svc))}
+            >
+              <Text style={styles.activeFilterText}>{svc}</Text>
+              <Feather name="x" size={12} color={C.primary} />
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}
@@ -254,31 +466,141 @@ export default function CategoryShopsScreen() {
             <Text style={styles.emptyText}>
               {CAT_LABEL[activeCat] ?? activeCat} 카테고리에 등록된 업장이 없습니다
             </Text>
+            {appliedServices.length > 0 && (
+              <Pressable
+                style={styles.resetBtn}
+                onPress={() => { setAppliedServices([]); setAppliedDelivery([]); }}
+              >
+                <Text style={styles.resetBtnText}>필터 초기화</Text>
+              </Pressable>
+            )}
           </View>
         ) : (
           sortedShops.map((shop) => (
-            <ShopCard
-              key={shop.id}
-              shop={shop}
-              onPress={() => router.push(`/shop/${shop.id}`)}
-            />
+            <ShopCard key={shop.id} shop={shop} onPress={() => router.push(`/shop/${shop.id}`)} />
           ))
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      <FilterModal
+        visible={showFilter}
+        categoryId={activeCat}
+        selectedServices={appliedServices}
+        selectedDelivery={appliedDelivery}
+        onApply={handleApplyFilter}
+        onClose={() => setShowFilter(false)}
+      />
     </View>
   );
 }
 
+const filterStyles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  sheet: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: "85%",
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F2F3F5",
+    position: "relative",
+  },
+  sheetTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  closeBtn: { position: "absolute", right: 16, padding: 6 },
+  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16 },
+  headline: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#1A1A1A",
+    marginBottom: 20,
+    lineHeight: 26,
+  },
+  section: { marginBottom: 8 },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#888",
+    marginBottom: 12,
+    textTransform: "uppercase",
+    letterSpacing: 0.3,
+  },
+  grid: { flexDirection: "row", gap: 0 },
+  col: { flex: 1, gap: 0 },
+  checkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 11,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: "#D0D0D0",
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  checkboxOn: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  checkLabel: { fontSize: 14, color: "#1A1A1A", flex: 1 },
+  divider: {
+    height: 1,
+    backgroundColor: "#F2F3F5",
+    marginVertical: 16,
+  },
+  footer: {
+    flexDirection: "row",
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#F2F3F5",
+  },
+  clearBtn: {
+    flex: 1,
+    height: 52,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  clearBtnText: { fontSize: 15, fontWeight: "600", color: "#555" },
+  applyBtn: {
+    flex: 1,
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  applyBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+});
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
-
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 8,
     paddingVertical: 8,
-    backgroundColor: "#fff",
   },
   backBtn: { padding: 8 },
   headerTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: "#1A1A1A", marginLeft: 4 },
@@ -297,7 +619,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   badgeText: { color: "#fff", fontSize: 9, fontWeight: "700" },
-
   locationBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -306,7 +627,6 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   locationText: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
-
   catTabsWrapper: { borderBottomWidth: 1, borderBottomColor: "#EFEFEF" },
   catTabs: { paddingHorizontal: 16 },
   catTabItem: {
@@ -326,7 +646,6 @@ const styles = StyleSheet.create({
     backgroundColor: C.primary,
     borderRadius: 1,
   },
-
   filterBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -345,7 +664,6 @@ const styles = StyleSheet.create({
     borderColor: "#CCC",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff",
   },
   checkboxActive: { backgroundColor: C.primary, borderColor: C.primary },
   discountLabel: { fontSize: 13, fontWeight: "500", color: "#333" },
@@ -360,6 +678,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E0E0E0",
   },
+  filterBtnActive: {
+    backgroundColor: C.primary,
+    borderColor: C.primary,
+  },
   filterBtnText: { fontSize: 12, color: "#555" },
   sortBtn: {
     flexDirection: "row",
@@ -372,7 +694,6 @@ const styles = StyleSheet.create({
     borderColor: "#E0E0E0",
   },
   sortBtnText: { fontSize: 12, color: "#555" },
-
   sortMenu: {
     backgroundColor: "#fff",
     borderBottomWidth: 1,
@@ -392,13 +713,27 @@ const styles = StyleSheet.create({
   },
   sortMenuText: { fontSize: 14, color: "#555" },
   sortMenuTextActive: { color: C.primary, fontWeight: "600" },
-
+  activeFilters: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  activeFilterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: "#EAF6EE",
+    borderWidth: 1,
+    borderColor: "#C3E8D0",
+  },
+  activeFilterText: { fontSize: 12, color: C.primary, fontWeight: "600" },
   list: { paddingHorizontal: 16, paddingTop: 8 },
-
   card: { backgroundColor: "#fff", marginBottom: 20 },
   photoRow: { flexDirection: "row", gap: 4, marginBottom: 12 },
   photoBox: { flex: 1, backgroundColor: "#E8EAED", borderRadius: 8 },
-
   cardBody: { gap: 10 },
   cardMeta: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatarCircle: {
@@ -427,7 +762,14 @@ const styles = StyleSheet.create({
   tagRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: "#EAF6EE" },
   tagText: { fontSize: 12, color: C.primary, fontWeight: "500" },
-
   empty: { alignItems: "center", paddingTop: 80, gap: 12 },
   emptyText: { fontSize: 14, color: "#AAA", textAlign: "center" },
+  resetBtn: {
+    marginTop: 4,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+    backgroundColor: C.primary,
+  },
+  resetBtnText: { color: "#fff", fontSize: 13, fontWeight: "600" },
 });
