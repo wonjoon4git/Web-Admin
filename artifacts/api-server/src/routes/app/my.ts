@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reservationsTable, favoritesTable, reviewsTable, shopsTable, expertsTable, usersTable } from "@workspace/db/schema";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { reservationsTable, favoritesTable, reviewsTable, shopsTable, expertsTable, usersTable, expertServicesTable } from "@workspace/db/schema";
+import { eq, and, sql, desc, asc } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
 const router = Router();
@@ -52,14 +52,56 @@ router.get("/favorites", async (req, res) => {
     const shopIds = favorites.map(f => f.shopId).filter(Boolean) as number[];
     const expertIds = favorites.map(f => f.expertId).filter(Boolean) as number[];
 
-    let shops: Record<number, { id: number; name: string; address: string; imageUrl: string | null; categories: string[] }> = {};
+    type ShopInfo = {
+      id: number; name: string; address: string | null; region: string | null;
+      imageUrl: string | null; categories: string[]; lat: number | null; lng: number | null;
+      rating: number; reviewCount: number; serviceTags: string[];
+    };
+    let shops: Record<number, ShopInfo> = {};
     let experts: Record<number, { id: number; name: string; profileImageUrl: string | null; specialties: string[] }> = {};
 
     if (shopIds.length > 0) {
-      const shopRows = await db.select().from(shopsTable)
-        .where(sql`${shopsTable.id} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`);
-      shops = Object.fromEntries(shopRows.map(s => [s.id, { id: s.id, name: s.name, address: s.address, imageUrl: s.imageUrl, categories: s.categories }]));
+      const inClause = sql`${shopsTable.id} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`;
+      const [shopRows, reviewStats, svcTagRows] = await Promise.all([
+        db.select().from(shopsTable).where(inClause),
+        db.select({
+          shopId: reviewsTable.shopId,
+          avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
+          count: sql<number>`COUNT(*)::int`,
+        }).from(reviewsTable).where(inClause).groupBy(reviewsTable.shopId),
+        db.select({ shopId: expertsTable.shopId, title: expertServicesTable.title })
+          .from(expertServicesTable)
+          .innerJoin(expertsTable, eq(expertServicesTable.expertId, expertsTable.id))
+          .where(and(
+            sql`${expertsTable.shopId} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`,
+            eq(expertServicesTable.isActive, true),
+            eq(expertsTable.approvalStatus, "APPROVED"),
+          ))
+          .orderBy(asc(expertServicesTable.id)),
+      ]);
+
+      const ratingMap: Record<number, { avg: number; count: number }> = {};
+      for (const s of reviewStats) {
+        if (s.shopId != null) ratingMap[s.shopId] = { avg: Number(s.avg), count: Number(s.count) };
+      }
+      const tagMap: Record<number, string[]> = {};
+      for (const row of svcTagRows) {
+        if (!row.shopId) continue;
+        if (!tagMap[row.shopId]) tagMap[row.shopId] = [];
+        const seen = new Set(tagMap[row.shopId]);
+        if (!seen.has(row.title) && tagMap[row.shopId].length < 4) tagMap[row.shopId].push(row.title);
+      }
+
+      shops = Object.fromEntries(shopRows.map(s => [s.id, {
+        id: s.id, name: s.name, address: s.address ?? null, region: s.region ?? null,
+        imageUrl: s.imageUrl ?? null, categories: s.categories ?? [],
+        lat: s.lat ?? null, lng: s.lng ?? null,
+        rating: ratingMap[s.id]?.avg ?? 0,
+        reviewCount: ratingMap[s.id]?.count ?? 0,
+        serviceTags: tagMap[s.id] ?? [],
+      }]));
     }
+
     if (expertIds.length > 0) {
       const expertRows = await db.select().from(expertsTable)
         .where(sql`${expertsTable.id} IN (${sql.join(expertIds.map(id => sql`${id}`), sql`, `)})`);

@@ -1,43 +1,65 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
+  ActivityIndicator,
+  Animated,
+  Image,
   Pressable,
   RefreshControl,
-  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import Colors from "@/constants/colors";
 
-const C = Colors.light;
+const PRIMARY = "#2DB25E";
+
+const SERVICE_TABS = ["수선/수리", "세탁"] as const;
+type ServiceTab = (typeof SERVICE_TABS)[number];
+
+const CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
+type Category = (typeof CATEGORIES)[number];
 
 interface FavoriteShop {
   id: number;
-  shopId: number;
-  shop: { id: number; name: string; description: string; rating: number; reviewCount: number; address: string };
+  shopId: number | null;
+  shop: {
+    id: number;
+    name: string;
+    address: string | null;
+    region: string | null;
+    imageUrl: string | null;
+    categories: string[];
+    lat: number | null;
+    lng: number | null;
+    rating: number;
+    reviewCount: number;
+    serviceTags: string[];
+  } | null;
 }
 
 export default function FavoritesScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+
   const [favorites, setFavorites] = useState<FavoriteShop[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState<ServiceTab>("수선/수리");
+  const [selectedCat, setSelectedCat] = useState<Category | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchAnim = useRef(new Animated.Value(0)).current;
 
   const fetchFavorites = useCallback(async () => {
-    if (!token) {
-      setFavorites([]);
-      setLoading(false);
-      return;
-    }
+    if (!token) { setFavorites([]); setLoading(false); return; }
     try {
-      const data = await apiFetch<{ favorites: FavoriteShop[] }>("/favorites");
+      const data = await apiFetch<{ favorites: FavoriteShop[] }>("/my/favorites");
       setFavorites(data.favorites || []);
     } catch {
       setFavorites([]);
@@ -46,9 +68,7 @@ export default function FavoritesScreen() {
     }
   }, [token]);
 
-  useEffect(() => {
-    fetchFavorites();
-  }, [fetchFavorites]);
+  useEffect(() => { fetchFavorites(); }, [fetchFavorites]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -56,17 +76,53 @@ export default function FavoritesScreen() {
     setRefreshing(false);
   }, [fetchFavorites]);
 
+  const openSearch = () => {
+    setSearching(true);
+    Animated.spring(searchAnim, { toValue: 1, useNativeDriver: false, tension: 80, friction: 10 }).start();
+  };
+
+  const closeSearch = () => {
+    setSearchQuery("");
+    Animated.spring(searchAnim, { toValue: 0, useNativeDriver: false, tension: 80, friction: 10 }).start(() =>
+      setSearching(false),
+    );
+  };
+
+  const shopFavs = favorites.filter((f) => f.shopId && f.shop);
+
+  const filtered = shopFavs.filter((f) => {
+    const shop = f.shop!;
+    const cats = shop.categories ?? [];
+
+    if (activeTab === "세탁") {
+      if (!cats.some((c) => c === "세탁" || c === "빨래")) return false;
+    } else {
+      if (cats.some((c) => c === "세탁" || c === "빨래")) return false;
+    }
+
+    if (selectedCat && !cats.includes(selectedCat)) return false;
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const nameMatch = shop.name.toLowerCase().includes(q);
+      const tagMatch = (shop.serviceTags ?? []).some((t) => t.toLowerCase().includes(q));
+      if (!nameMatch && !tagMatch) return false;
+    }
+
+    return true;
+  });
+
   if (!token) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>찜 목록</Text>
+          <Text style={styles.headerTitle}>찜</Text>
         </View>
-        <View style={styles.emptyContainer}>
-          <Feather name="heart" size={48} color={C.textTertiary} />
+        <View style={styles.center}>
+          <Feather name="heart" size={48} color="#CCC" />
           <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
           <Pressable style={styles.loginBtn} onPress={() => router.push("/login")}>
-            <Text style={styles.loginBtnText}>로그인</Text>
+            <Text style={styles.loginBtnTxt}>로그인</Text>
           </Pressable>
         </View>
       </View>
@@ -74,49 +130,97 @@ export default function FavoritesScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>찜 목록</Text>
+        <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={8}>
+          <Feather name="chevron-left" size={22} color="#1A1A1A" />
+        </Pressable>
+
+        {searching ? (
+          <Animated.View style={[styles.searchBarInline, { opacity: searchAnim }]}>
+            <Feather name="search" size={15} color="#AAA" />
+            <TextInput
+              autoFocus
+              style={styles.searchInput}
+              placeholder="검색"
+              placeholderTextColor="#AAA"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+            <Pressable onPress={closeSearch} hitSlop={8}>
+              <Feather name="x" size={16} color="#AAA" />
+            </Pressable>
+          </Animated.View>
+        ) : (
+          <Text style={styles.headerTitle}>찜</Text>
+        )}
+
+        <Pressable style={styles.searchBtn} onPress={openSearch} hitSlop={8}>
+          <Feather name="search" size={20} color="#1A1A1A" />
+        </Pressable>
       </View>
+
+      {/* SERVICE TABS */}
+      <View style={styles.tabRow}>
+        {SERVICE_TABS.map((tab) => (
+          <Pressable
+            key={tab}
+            style={styles.tabItem}
+            onPress={() => { setActiveTab(tab); setSelectedCat(null); }}
+          >
+            <Text style={[styles.tabLabel, activeTab === tab && styles.tabLabelActive]}>
+              {tab}
+            </Text>
+            {activeTab === tab && <View style={styles.tabUnderline} />}
+          </Pressable>
+        ))}
+      </View>
+
+      {/* CATEGORY CHIPS */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipRow}
+        style={styles.chipScroll}
+      >
+        {CATEGORIES.map((cat) => {
+          const active = selectedCat === cat;
+          return (
+            <Pressable
+              key={cat}
+              style={[styles.chip, active && styles.chipActive]}
+              onPress={() => setSelectedCat((prev) => (prev === cat ? null : cat))}
+            >
+              <Text style={[styles.chipTxt, active && styles.chipTxtActive]}>{cat}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {/* LIST */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={PRIMARY}
+          />
+        }
         contentContainerStyle={styles.listContent}
       >
         {loading ? (
-          <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
-        ) : favorites.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <Feather name="heart" size={48} color={C.textTertiary} />
+          <ActivityIndicator color={PRIMARY} style={{ marginTop: 60 }} />
+        ) : filtered.length === 0 ? (
+          <View style={styles.center}>
+            <Feather name="heart" size={44} color="#DDD" />
             <Text style={styles.emptyTitle}>찜한 수선집이 없습니다</Text>
             <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
           </View>
         ) : (
-          favorites.map((fav) => (
-            <Pressable
-              key={fav.id}
-              style={styles.card}
-              onPress={() => router.push(`/shop/${fav.shopId}`)}
-            >
-              <View style={styles.cardHeader}>
-                <Text style={styles.shopName}>{fav.shop?.name}</Text>
-                <Feather name="heart" size={18} color={C.danger} />
-              </View>
-              {fav.shop?.description ? (
-                <Text style={styles.shopDesc} numberOfLines={2}>{fav.shop.description}</Text>
-              ) : null}
-              <View style={styles.metaRow}>
-                <Feather name="star" size={12} color="#F59E0B" />
-                <Text style={styles.metaText}>
-                  {fav.shop?.rating?.toFixed(1) || "0.0"} ({fav.shop?.reviewCount || 0})
-                </Text>
-                <Text style={styles.metaDot}>·</Text>
-                <Feather name="map-pin" size={12} color={C.textTertiary} />
-                <Text style={styles.metaText} numberOfLines={1}>
-                  {fav.shop?.address || "주소 미등록"}
-                </Text>
-              </View>
-            </Pressable>
+          filtered.map((fav) => (
+            <ShopCard key={fav.id} fav={fav} />
           ))
         )}
         <View style={{ height: 40 }} />
@@ -125,40 +229,211 @@ export default function FavoritesScreen() {
   );
 }
 
+function ShopCard({ fav }: { fav: FavoriteShop }) {
+  const shop = fav.shop!;
+  const imgSrc = shop.imageUrl ? { uri: shop.imageUrl } : null;
+
+  return (
+    <Pressable style={styles.card} onPress={() => router.push(`/shop/${shop.id}`)}>
+      {/* 4 photo thumbnails */}
+      <View style={styles.thumbRow}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={styles.thumb}>
+            {i === 0 && imgSrc ? (
+              <Image source={imgSrc} style={styles.thumbImg} resizeMode="cover" />
+            ) : null}
+          </View>
+        ))}
+      </View>
+
+      {/* Meta row */}
+      <View style={styles.metaRow}>
+        {/* Avatar */}
+        <View style={styles.avatar}>
+          {imgSrc ? (
+            <Image source={imgSrc} style={styles.avatarImg} resizeMode="cover" />
+          ) : (
+            <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
+              <Feather name="home" size={14} color="#CCC" />
+            </View>
+          )}
+        </View>
+
+        {/* Info */}
+        <View style={styles.info}>
+          <View style={styles.infoTop}>
+            <Text style={styles.shopName} numberOfLines={1}>
+              {shop.name}
+            </Text>
+            <View style={styles.ratingBox}>
+              <Feather name="star" size={12} color="#F59E0B" />
+              <Text style={styles.ratingTxt}>
+                {" "}{shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount ?? 0})
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.distRow}>
+            <Feather name="map-pin" size={11} color="#AAA" />
+            <Text style={styles.distTxt}>{shop.region ?? shop.address ?? "—"}</Text>
+          </View>
+
+          <View style={styles.tagRow}>
+            {(shop.serviceTags ?? []).map((t) => (
+              <View key={t} style={styles.tag}>
+                <Text style={styles.tagTxt}>{t}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+  root: { flex: 1, backgroundColor: "#fff" },
+
   header: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: C.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: "#F0F1F3",
   },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: C.text },
-  listContent: { padding: 20 },
+  backBtn: { width: 28, alignItems: "flex-start" },
+  searchBtn: { width: 28, alignItems: "flex-end" },
+  headerTitle: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#1A1A1A",
+  },
+  searchBarInline: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F5F6F8",
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    height: 36,
+    gap: 6,
+    marginHorizontal: 4,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
+  },
+
+  tabRow: {
+    flexDirection: "row",
+    borderBottomWidth: 1,
+    borderBottomColor: "#EBEBEB",
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 13,
+    position: "relative",
+  },
+  tabLabel: { fontSize: 14, fontWeight: "500", color: "#AAA" },
+  tabLabelActive: { color: "#1A1A1A", fontWeight: "700" },
+  tabUnderline: {
+    position: "absolute",
+    bottom: 0,
+    left: "10%",
+    right: "10%",
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: PRIMARY,
+  },
+
+  chipScroll: { maxHeight: 50 },
+  chipRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: "#F0F1F3",
+  },
+  chipActive: { backgroundColor: PRIMARY },
+  chipTxt: { fontSize: 13, fontWeight: "500", color: "#555" },
+  chipTxtActive: { color: "#fff" },
+
+  listContent: { paddingTop: 6, paddingBottom: 20 },
+
   card: {
-    backgroundColor: C.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: C.border,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F2F3F5",
   },
-  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  shopName: { fontSize: 16, fontWeight: "600", color: C.text, flex: 1 },
-  shopDesc: { fontSize: 14, color: C.textSecondary, marginBottom: 8, lineHeight: 20 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaText: { fontSize: 12, color: C.textTertiary },
-  metaDot: { fontSize: 12, color: C.textTertiary, marginHorizontal: 2 },
-  emptyContainer: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40, gap: 12, minHeight: 400 },
-  emptyTitle: { fontSize: 16, fontWeight: "600", color: C.textSecondary },
-  emptySub: { fontSize: 14, color: C.textTertiary },
+  thumbRow: {
+    flexDirection: "row",
+    gap: 5,
+    marginBottom: 12,
+  },
+  thumb: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: 10,
+    backgroundColor: "#E4E6EA",
+    overflow: "hidden",
+  },
+  thumbImg: { width: "100%", height: "100%" },
+
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  avatar: {},
+  avatarImg: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#E4E6EA",
+  },
+  avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
+  info: { flex: 1, gap: 4 },
+  infoTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  shopName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  ratingBox: { flexDirection: "row", alignItems: "center" },
+  ratingTxt: { fontSize: 13, color: "#555" },
+  distRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  distTxt: { fontSize: 13, color: "#999" },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
+  tag: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: "#EBF3FF",
+  },
+  tagTxt: { fontSize: 12, color: "#555" },
+
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 48, gap: 12, minHeight: 300 },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
+  emptySub: { fontSize: 14, color: "#BBB" },
   loginBtn: {
-    backgroundColor: C.primary,
+    backgroundColor: PRIMARY,
     paddingHorizontal: 32,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 10,
     marginTop: 8,
   },
-  loginBtnText: { color: "#fff", fontWeight: "600", fontSize: 15 },
+  loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: 15 },
 });
