@@ -28,7 +28,16 @@ router.get("/", async (req, res) => {
       conditions.push(or(ilike(shopsTable.name, `%${search}%`), ilike(shopsTable.address, `%${search}%`)));
     }
     if (category) {
-      conditions.push(sql`${shopsTable.categories} @> ARRAY[${category}]::text[]`);
+      conditions.push(
+        sql`${shopsTable.id} IN (
+          SELECT DISTINCT e.shop_id
+          FROM experts e
+          JOIN expert_services es ON es.expert_id = e.id
+          WHERE e.approval_status = 'APPROVED'
+            AND es.is_active = true
+            AND es.category = ${category}
+        )`
+      );
     }
     if (region) {
       conditions.push(ilike(shopsTable.region, `%${region}%`));
@@ -70,19 +79,49 @@ router.get("/", async (req, res) => {
 
     const shopIds = shops.map(s => s.id);
     let reviewStats: Record<number, { avg: number; count: number }> = {};
+    let serviceTagMap: Record<number, string[]> = {};
     if (shopIds.length > 0) {
-      const stats = await db
-        .select({
-          shopId: reviewsTable.shopId,
-          avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
-          count: sql<number>`COUNT(*)::int`,
-        })
-        .from(reviewsTable)
-        .where(sql`${reviewsTable.shopId} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`)
-        .groupBy(reviewsTable.shopId);
+      const [stats, svcTags] = await Promise.all([
+        db
+          .select({
+            shopId: reviewsTable.shopId,
+            avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
+            count: sql<number>`COUNT(*)::int`,
+          })
+          .from(reviewsTable)
+          .where(sql`${reviewsTable.shopId} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`)
+          .groupBy(reviewsTable.shopId),
+        category
+          ? db
+              .select({
+                shopId: expertsTable.shopId,
+                title: expertServicesTable.title,
+              })
+              .from(expertServicesTable)
+              .innerJoin(expertsTable, eq(expertServicesTable.expertId, expertsTable.id))
+              .where(
+                and(
+                  sql`${expertsTable.shopId} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`,
+                  eq(expertServicesTable.category, category),
+                  eq(expertServicesTable.isActive, true),
+                  eq(expertsTable.approvalStatus, "APPROVED"),
+                )
+              )
+              .orderBy(asc(expertServicesTable.id))
+          : Promise.resolve([]),
+      ]);
+
       for (const s of stats) {
         if (s.shopId != null) {
           reviewStats[s.shopId] = { avg: Number(s.avg), count: Number(s.count) };
+        }
+      }
+      for (const row of svcTags) {
+        if (row.shopId == null) continue;
+        if (!serviceTagMap[row.shopId]) serviceTagMap[row.shopId] = [];
+        const seen = new Set(serviceTagMap[row.shopId]);
+        if (!seen.has(row.title) && serviceTagMap[row.shopId].length < 4) {
+          serviceTagMap[row.shopId].push(row.title);
         }
       }
     }
@@ -93,6 +132,7 @@ router.get("/", async (req, res) => {
         ...fmt(s),
         averageRating: reviewStats[s.id]?.avg ?? 0,
         reviewCount: reviewStats[s.id]?.count ?? 0,
+        serviceTags: serviceTagMap[s.id] ?? [],
       })),
       total, page, limit, totalPages: Math.ceil(total / limit),
     });

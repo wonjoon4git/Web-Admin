@@ -40,24 +40,17 @@ const SORT_OPTIONS = [
 
 type SortKey = (typeof SORT_OPTIONS)[number]["key"];
 
-interface Expert {
+interface Shop {
   id: number;
   name: string;
-  specialties: string[] | null;
-  serviceCategories: string[] | null;
-  profileImageUrl: string | null;
-  shop: { id: number; name: string; address: string | null } | null;
-  avgRating: number | null;
+  description: string | null;
+  address: string | null;
+  averageRating: number;
   reviewCount: number;
   serviceTags: string[];
 }
 
-function getPhotoUrl(path: string): string {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
-  return `https://${domain}/api/app/storage${path}`;
-}
-
-function ExpertCard({ expert, onPress }: { expert: Expert; onPress: () => void }) {
+function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
   const { width } = useWindowDimensions();
   const photoW = (width - 32 - 8) / 3;
 
@@ -72,43 +65,37 @@ function ExpertCard({ expert, onPress }: { expert: Expert; onPress: () => void }
       <View style={styles.cardBody}>
         <View style={styles.cardMeta}>
           <View style={styles.avatarCircle}>
-            {expert.profileImageUrl ? (
-              <Text style={{ fontSize: 20 }}>👤</Text>
-            ) : (
-              <Feather name="user" size={20} color="#AAA" />
-            )}
+            <Feather name="scissors" size={18} color={C.primary} />
           </View>
           <View style={styles.cardInfo}>
             <View style={styles.nameRow}>
-              <Text style={styles.shopName} numberOfLines={1}>
-                {expert.shop?.name ?? expert.name}
-              </Text>
+              <Text style={styles.shopName} numberOfLines={1}>{shop.name}</Text>
               <View style={styles.ratingBadge}>
                 <Feather name="star" size={12} color={C.primary} />
                 <Text style={styles.ratingText}>
-                  {expert.avgRating != null ? expert.avgRating.toFixed(1) : "0.0"}
-                  {expert.reviewCount > 0 && (
-                    <Text style={styles.reviewCount}>
-                      {" "}({expert.reviewCount > 999 ? "999+" : expert.reviewCount})
-                    </Text>
-                  )}
+                  {(shop.averageRating || 0).toFixed(1)}
                 </Text>
+                {shop.reviewCount > 0 && (
+                  <Text style={styles.reviewCount}>
+                    ({shop.reviewCount > 999 ? "999+" : shop.reviewCount})
+                  </Text>
+                )}
               </View>
             </View>
             <View style={styles.distanceRow}>
               <Feather name="map-pin" size={12} color="#999" />
               <Text style={styles.distanceText} numberOfLines={1}>
-                {expert.shop?.address
-                  ? expert.shop.address.split(" ").slice(0, 2).join(" ")
+                {shop.address
+                  ? shop.address.split(" ").slice(0, 3).join(" ")
                   : "위치 미등록"}
               </Text>
             </View>
           </View>
         </View>
 
-        {expert.serviceTags.length > 0 && (
+        {shop.serviceTags.length > 0 && (
           <View style={styles.tagRow}>
-            {expert.serviceTags.slice(0, 3).map((tag, i) => (
+            {shop.serviceTags.slice(0, 3).map((tag, i) => (
               <View key={i} style={styles.tag}>
                 <Text style={styles.tagText}>{tag}</Text>
               </View>
@@ -120,49 +107,48 @@ function ExpertCard({ expert, onPress }: { expert: Expert; onPress: () => void }
   );
 }
 
-export default function CategoryExpertsScreen() {
+export default function CategoryShopsScreen() {
   const insets = useSafeAreaInsets();
   const { categoryId } = useLocalSearchParams<{ categoryId: string }>();
   const { itemCount } = useCart();
 
   const [activeCat, setActiveCat] = useState(categoryId || "bags");
-  const [experts, setExperts] = useState<Expert[]>([]);
+  const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>("default");
   const [showSort, setShowSort] = useState(false);
   const [discountOnly, setDiscountOnly] = useState(false);
 
-  const categoryLabel = CAT_LABEL[activeCat] || activeCat;
-
-  const fetchExperts = useCallback(async (cat: string) => {
+  const fetchShops = useCallback(async (cat: string) => {
     setLoading(true);
     try {
-      const data = await apiFetch<{ experts: Expert[] }>(
-        `/experts?category=${encodeURIComponent(CAT_LABEL[cat] || cat)}&limit=30`
+      const catLabel = CAT_LABEL[cat] || cat;
+      const data = await apiFetch<{ shops: Shop[] }>(
+        `/shops?category=${encodeURIComponent(catLabel)}&limit=30`
       );
-      setExperts(data.experts || []);
+      setShops(data.shops || []);
     } catch {
-      setExperts([]);
+      setShops([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchExperts(activeCat);
-  }, [activeCat, fetchExperts]);
+    fetchShops(activeCat);
+  }, [activeCat, fetchShops]);
 
-  const sortedExperts = useMemo(() => {
-    const list = [...experts];
+  const sortedShops = useMemo(() => {
+    const list = [...shops];
     switch (sortKey) {
       case "rating":
-        return list.sort((a, b) => (b.avgRating ?? 0) - (a.avgRating ?? 0));
+        return list.sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0));
       case "reviews":
         return list.sort((a, b) => b.reviewCount - a.reviewCount);
       default:
         return list;
     }
-  }, [experts, sortKey]);
+  }, [shops, sortKey]);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -229,7 +215,6 @@ export default function CategoryExpertsScreen() {
             <Feather name="sliders" size={14} color="#555" />
             <Text style={styles.filterBtnText}>필터</Text>
           </Pressable>
-
           <Pressable style={styles.sortBtn} onPress={() => setShowSort(!showSort)}>
             <Text style={styles.sortBtnText}>
               {SORT_OPTIONS.find((o) => o.key === sortKey)?.label ?? "기본순"}
@@ -263,17 +248,19 @@ export default function CategoryExpertsScreen() {
       >
         {loading ? (
           <ActivityIndicator color={C.primary} style={{ marginTop: 60 }} />
-        ) : sortedExperts.length === 0 ? (
+        ) : sortedShops.length === 0 ? (
           <View style={styles.empty}>
             <Feather name="search" size={44} color="#CCC" />
-            <Text style={styles.emptyText}>{categoryLabel} 카테고리에 등록된 전문가가 없습니다</Text>
+            <Text style={styles.emptyText}>
+              {CAT_LABEL[activeCat] ?? activeCat} 카테고리에 등록된 업장이 없습니다
+            </Text>
           </View>
         ) : (
-          sortedExperts.map((expert) => (
-            <ExpertCard
-              key={expert.id}
-              expert={expert}
-              onPress={() => router.push(`/expert/${expert.id}`)}
+          sortedShops.map((shop) => (
+            <ShopCard
+              key={shop.id}
+              shop={shop}
+              onPress={() => router.push(`/shop/${shop.id}`)}
             />
           ))
         )}
@@ -320,14 +307,8 @@ const styles = StyleSheet.create({
   },
   locationText: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
 
-  catTabsWrapper: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#EFEFEF",
-  },
-  catTabs: {
-    paddingHorizontal: 16,
-    gap: 0,
-  },
+  catTabsWrapper: { borderBottomWidth: 1, borderBottomColor: "#EFEFEF" },
+  catTabs: { paddingHorizontal: 16 },
   catTabItem: {
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -414,31 +395,21 @@ const styles = StyleSheet.create({
 
   list: { paddingHorizontal: 16, paddingTop: 8 },
 
-  card: {
-    backgroundColor: "#fff",
-    marginBottom: 20,
-  },
-  photoRow: {
-    flexDirection: "row",
-    gap: 4,
-    marginBottom: 12,
-  },
-  photoBox: {
-    flex: 1,
-    backgroundColor: "#E8EAED",
-    borderRadius: 8,
-  },
+  card: { backgroundColor: "#fff", marginBottom: 20 },
+  photoRow: { flexDirection: "row", gap: 4, marginBottom: 12 },
+  photoBox: { flex: 1, backgroundColor: "#E8EAED", borderRadius: 8 },
+
   cardBody: { gap: 10 },
   cardMeta: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatarCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#F0F0F0",
+    backgroundColor: "#EAF6EE",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E8E8E8",
+    borderColor: "#D4EFE0",
   },
   cardInfo: { flex: 1, gap: 3 },
   nameRow: {
@@ -450,17 +421,13 @@ const styles = StyleSheet.create({
   shopName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
   ratingBadge: { flexDirection: "row", alignItems: "center", gap: 3 },
   ratingText: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
-  reviewCount: { fontSize: 12, fontWeight: "400", color: "#888" },
+  reviewCount: { fontSize: 12, color: "#888" },
   distanceRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   distanceText: { fontSize: 12, color: "#888", flex: 1 },
   tagRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  tag: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: "#EAF6EE",
-  },
+  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: "#EAF6EE" },
   tagText: { fontSize: 12, color: C.primary, fontWeight: "500" },
+
   empty: { alignItems: "center", paddingTop: 80, gap: 12 },
   emptyText: { fontSize: 14, color: "#AAA", textAlign: "center" },
 });
