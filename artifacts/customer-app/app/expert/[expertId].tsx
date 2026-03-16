@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Dimensions,
   Animated,
+  Platform,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -21,6 +22,27 @@ const SCREEN_W = Dimensions.get("window").width;
 const HERO_H = 260;
 
 type TabKey = "info" | "services" | "reviews";
+
+const DAYS = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"];
+const DEFAULT_HOURS = [
+  "오전 10:00 - 오후 5:30",
+  "오전 10:00 - 오후 5:30",
+  "오전 10:00 - 오후 5:30",
+  "오전 10:00 - 오후 5:30",
+  "오전 10:00 - 오후 5:30",
+  "오전 10:00 - 오후 12:30",
+  "휴무",
+];
+
+interface Shop {
+  id: number;
+  name: string;
+  address: string | null;
+  businessHours: string | null;
+  lat: number | null;
+  lng: number | null;
+  imageUrl: string | null;
+}
 
 interface Service {
   id: number;
@@ -47,24 +69,101 @@ interface ExpertDetail {
   profileImageUrl: string | null;
   specialties: string[];
   serviceCategories: string[];
-  shop: { id: number; name: string; address: string | null } | null;
+  careerYears: number | null;
+  bio: string | null;
+  shop: Shop | null;
   services: Service[];
   reviews: Review[];
   reviewCount: number;
   avgRating: number | null;
 }
 
-function StarRow({ rating, size = 13 }: { rating: number; size?: number }) {
-  return (
-    <View style={{ flexDirection: "row", gap: 2 }}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Feather
-          key={i}
-          name="star"
-          size={size}
-          color={i <= Math.round(rating) ? PRIMARY : "#DDD"}
+function parseHours(raw: string | null): string[] {
+  if (!raw) return DEFAULT_HOURS;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+    if (typeof parsed === "object") {
+      return DAYS.map((_, i) => parsed[i] ?? parsed[i + 1] ?? DEFAULT_HOURS[i]);
+    }
+  } catch {}
+  return DEFAULT_HOURS;
+}
+
+function MapPlaceholder({
+  lat,
+  lng,
+  shopName,
+}: {
+  lat: number | null;
+  lng: number | null;
+  shopName: string;
+}) {
+  if (Platform.OS === "web" && lat && lng) {
+    const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.005}%2C${lat - 0.003}%2C${lng + 0.005}%2C${lat + 0.003}&layer=mapnik&marker=${lat}%2C${lng}`;
+    return (
+      <View style={mapStyles.container}>
+        <iframe
+          src={src}
+          style={{ width: "100%", height: "100%", border: "none", borderRadius: 10 }}
+          title={shopName}
         />
-      ))}
+      </View>
+    );
+  }
+  return (
+    <View style={[mapStyles.container, mapStyles.placeholder]}>
+      <Feather name="map" size={32} color="#CCC" />
+      <Text style={mapStyles.placeholderText}>지도 보기</Text>
+    </View>
+  );
+}
+
+const mapStyles = StyleSheet.create({
+  container: { height: 160, borderRadius: 10, overflow: "hidden", marginBottom: 12 },
+  placeholder: {
+    backgroundColor: "#F2F3F5",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  placeholderText: { fontSize: 12, color: "#AAA" },
+});
+
+function ReviewCard({
+  review,
+  serviceTags,
+}: {
+  review: Review;
+  serviceTags: string[];
+}) {
+  const date = new Date(review.createdAt);
+  const dateStr = `${String(date.getFullYear()).slice(2)}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
+
+  return (
+    <View style={revStyles.card}>
+      <View style={revStyles.header}>
+        <View>
+          <Text style={revStyles.userName}>{review.userName} 님</Text>
+          <Text style={revStyles.date}>{dateStr}</Text>
+        </View>
+        <View style={revStyles.ratingRight}>
+          <Feather name="star" size={13} color={PRIMARY} />
+          <Text style={revStyles.ratingText}>{review.rating.toFixed(1)}</Text>
+        </View>
+      </View>
+      {review.content ? (
+        <Text style={revStyles.content}>{review.content}</Text>
+      ) : null}
+      {serviceTags.length > 0 && (
+        <View style={revStyles.tagRow}>
+          {serviceTags.slice(0, 3).map((tag, i) => (
+            <View key={i} style={revStyles.tag}>
+              <Text style={revStyles.tagText}>{tag}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -104,33 +203,6 @@ function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
   );
 }
 
-function ReviewCard({ review }: { review: Review }) {
-  const date = new Date(review.createdAt).toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  return (
-    <View style={revStyles.card}>
-      <View style={revStyles.top}>
-        <View style={revStyles.avatarCircle}>
-          <Feather name="user" size={14} color="#AAA" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={revStyles.userName}>{review.userName}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>
-            <StarRow rating={review.rating} size={11} />
-            <Text style={revStyles.date}>{date}</Text>
-          </View>
-        </View>
-      </View>
-      {review.content ? (
-        <Text style={revStyles.content}>{review.content}</Text>
-      ) : null}
-    </View>
-  );
-}
-
 export default function ExpertDetailScreen() {
   const insets = useSafeAreaInsets();
   const { expertId } = useLocalSearchParams<{ expertId: string }>();
@@ -156,8 +228,6 @@ export default function ExpertDetailScreen() {
     extrapolate: "clamp",
   });
 
-  const CAREER_YEARS = 16;
-
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -177,6 +247,9 @@ export default function ExpertDetailScreen() {
     );
   }
 
+  const careerYears = expert.careerYears ?? 1;
+  const businessHours = parseHours(expert.shop?.businessHours ?? null);
+
   const tabs: { key: TabKey; label: string }[] = [
     { key: "info", label: "전문가 정보" },
     { key: "services", label: "제공 서비스" },
@@ -186,13 +259,12 @@ export default function ExpertDetailScreen() {
     },
   ];
 
+  const reviewServiceTags = expert.services.slice(0, 2).map((s) => s.title);
+
   return (
     <View style={styles.container}>
       <Animated.View
-        style={[
-          styles.stickyHeader,
-          { paddingTop: insets.top, opacity: headerOpacity },
-        ]}
+        style={[styles.stickyHeader, { paddingTop: insets.top, opacity: headerOpacity }]}
         pointerEvents="none"
       >
         <Text style={styles.stickyTitle} numberOfLines={1}>
@@ -232,11 +304,7 @@ export default function ExpertDetailScreen() {
       >
         <View style={styles.hero}>
           {expert.profileImageUrl ? (
-            <Image
-              source={{ uri: expert.profileImageUrl }}
-              style={styles.heroImg}
-              resizeMode="cover"
-            />
+            <Image source={{ uri: expert.profileImageUrl }} style={styles.heroImg} resizeMode="cover" />
           ) : (
             <View style={[styles.heroImg, styles.heroPlaceholder]}>
               <Feather name="user" size={64} color="#CCC" />
@@ -262,7 +330,7 @@ export default function ExpertDetailScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.expertName}>{expert.name} 전문가</Text>
               <View style={styles.metaRow}>
-                <Text style={styles.metaText}>총 경력 {CAREER_YEARS}년</Text>
+                <Text style={styles.metaText}>총 경력 {careerYears}년</Text>
                 <Text style={styles.metaDot}>·</Text>
                 <Feather name="star" size={13} color={PRIMARY} />
                 <Text style={styles.metaText}>
@@ -275,7 +343,7 @@ export default function ExpertDetailScreen() {
                 </Text>
                 <Text style={styles.metaDot}>·</Text>
                 <Feather name="heart" size={13} color="#FF3B5C" />
-                <Text style={styles.metaText}>{liked ? 1 : 38}</Text>
+                <Text style={styles.metaText}>{liked ? 39 : 38}</Text>
               </View>
             </View>
             <Pressable style={styles.inquiryBtn}>
@@ -286,17 +354,8 @@ export default function ExpertDetailScreen() {
 
           <View style={styles.tabBar}>
             {tabs.map((tab) => (
-              <Pressable
-                key={tab.key}
-                style={styles.tabItem}
-                onPress={() => setActiveTab(tab.key)}
-              >
-                <Text
-                  style={[
-                    styles.tabLabel,
-                    activeTab === tab.key && styles.tabLabelActive,
-                  ]}
-                >
+              <Pressable key={tab.key} style={styles.tabItem} onPress={() => setActiveTab(tab.key)}>
+                <Text style={[styles.tabLabel, activeTab === tab.key && styles.tabLabelActive]}>
                   {tab.label}
                 </Text>
                 {activeTab === tab.key && <View style={styles.tabUnderline} />}
@@ -306,11 +365,17 @@ export default function ExpertDetailScreen() {
         </View>
 
         <View style={styles.tabContent}>
+
           {activeTab === "info" && (
-            <View style={styles.infoSection}>
-              {expert.specialties.length > 0 ? (
-                <>
-                  <Text style={styles.infoLabel}>전문 분야</Text>
+            <View style={styles.infoContainer}>
+              <View style={styles.infoSection}>
+                <Text style={styles.infoSectionTitle}>전문가 소개</Text>
+                {expert.bio ? (
+                  <Text style={styles.bioText}>{expert.bio}</Text>
+                ) : (
+                  <Text style={styles.emptyText}>소개가 없습니다</Text>
+                )}
+                {expert.specialties.length > 1 && (
                   <View style={styles.tagRow}>
                     {expert.specialties.map((s, i) => (
                       <View key={i} style={styles.tag}>
@@ -318,31 +383,51 @@ export default function ExpertDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </>
-              ) : null}
-              {expert.serviceCategories.length > 0 ? (
-                <>
-                  <Text style={[styles.infoLabel, { marginTop: 16 }]}>서비스 카테고리</Text>
-                  <View style={styles.tagRow}>
-                    {expert.serviceCategories.map((c, i) => (
-                      <View key={i} style={[styles.tag, { backgroundColor: "#F2F3F5" }]}>
-                        <Text style={[styles.tagText, { color: "#555" }]}>{c}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </>
-              ) : null}
-              {expert.shop?.address ? (
-                <>
-                  <Text style={[styles.infoLabel, { marginTop: 16 }]}>위치</Text>
-                  <Text style={styles.infoValue}>{expert.shop.address}</Text>
-                </>
-              ) : null}
-              {expert.specialties.length === 0 &&
-                expert.serviceCategories.length === 0 &&
-                !expert.shop?.address && (
-                  <Text style={styles.emptyText}>전문가 정보가 없습니다</Text>
                 )}
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.infoSection}>
+                <Text style={styles.infoSectionTitle}>위치</Text>
+                <MapPlaceholder
+                  lat={expert.shop?.lat ?? null}
+                  lng={expert.shop?.lng ?? null}
+                  shopName={expert.shop?.name ?? ""}
+                />
+                {expert.shop && (
+                  <>
+                    <View style={styles.locationNameRow}>
+                      <Feather name="shopping-bag" size={14} color={PRIMARY} />
+                      <Text style={styles.locationName}>{expert.shop.name}</Text>
+                    </View>
+                    {expert.shop.address ? (
+                      <Text style={styles.locationAddress}>{expert.shop.address}</Text>
+                    ) : null}
+                  </>
+                )}
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.infoSection}>
+                <Text style={styles.infoSectionTitle}>영업시간</Text>
+                <View style={styles.hoursTable}>
+                  {DAYS.map((day, i) => (
+                    <View key={day} style={styles.hoursRow}>
+                      <Text style={styles.hoursDay}>{day}</Text>
+                      <Text
+                        style={[
+                          styles.hoursTime,
+                          businessHours[i] === "휴무" && styles.hoursOff,
+                        ]}
+                      >
+                        {businessHours[i]}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
             </View>
           )}
 
@@ -358,9 +443,7 @@ export default function ExpertDetailScreen() {
                   <ServiceCard
                     key={svc.id}
                     svc={svc}
-                    onPress={() =>
-                      router.push(`/service/${svc.id}?expertId=${expert.id}`)
-                    }
+                    onPress={() => router.push(`/service/${svc.id}?expertId=${expert.id}`)}
                   />
                 ))
               )}
@@ -375,24 +458,9 @@ export default function ExpertDetailScreen() {
                   <Text style={styles.emptyText}>아직 리뷰가 없습니다</Text>
                 </View>
               ) : (
-                <>
-                  <View style={styles.ratingOverview}>
-                    <Text style={styles.ratingBig}>
-                      {expert.avgRating != null ? expert.avgRating.toFixed(1) : "-"}
-                    </Text>
-                    <View style={{ gap: 4 }}>
-                      {expert.avgRating != null && (
-                        <StarRow rating={expert.avgRating} size={15} />
-                      )}
-                      <Text style={styles.ratingCount}>
-                        리뷰 {expert.reviewCount}개
-                      </Text>
-                    </View>
-                  </View>
-                  {expert.reviews.map((r) => (
-                    <ReviewCard key={r.id} review={r} />
-                  ))}
-                </>
+                expert.reviews.map((r) => (
+                  <ReviewCard key={r.id} review={r} serviceTags={reviewServiceTags} />
+                ))
               )}
             </View>
           )}
@@ -429,20 +497,26 @@ const revStyles = StyleSheet.create({
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: "#F2F3F5",
-    gap: 10,
+    gap: 8,
   },
-  top: { flexDirection: "row", gap: 10 },
-  avatarCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#F2F3F5",
-    alignItems: "center",
-    justifyContent: "center",
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
   },
   userName: { fontSize: 14, fontWeight: "600", color: "#1A1A1A" },
-  date: { fontSize: 12, color: "#AAA" },
+  date: { fontSize: 12, color: "#AAA", marginTop: 2 },
+  ratingRight: { flexDirection: "row", alignItems: "center", gap: 3 },
+  ratingText: { fontSize: 13, fontWeight: "700", color: "#1A1A1A" },
   content: { fontSize: 14, color: "#555", lineHeight: 20 },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
+  tag: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    backgroundColor: "#EAF6EE",
+  },
+  tagText: { fontSize: 12, color: PRIMARY, fontWeight: "500" },
 });
 
 const styles = StyleSheet.create({
@@ -453,7 +527,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#fff",
   },
-
   stickyHeader: {
     position: "absolute",
     top: 0,
@@ -467,7 +540,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#F2F3F5",
   },
   stickyTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
-
   overlayButtons: {
     position: "absolute",
     left: 0,
@@ -501,11 +573,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   badgeText: { color: "#fff", fontSize: 8, fontWeight: "700" },
-
   hero: { width: SCREEN_W, height: HERO_H, backgroundColor: "#E8EAED" },
   heroImg: { width: "100%", height: "100%" },
   heroPlaceholder: { alignItems: "center", justifyContent: "center" },
-
   contentCard: {
     backgroundColor: "#fff",
     marginTop: -16,
@@ -514,7 +584,6 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingHorizontal: 20,
   },
-
   shopRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -525,7 +594,6 @@ const styles = StyleSheet.create({
   shopName: { fontSize: 13, fontWeight: "600", color: PRIMARY },
   distanceRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   distanceText: { fontSize: 12, color: "#888" },
-
   expertRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -543,7 +611,6 @@ const styles = StyleSheet.create({
   metaText: { fontSize: 13, fontWeight: "500", color: "#1A1A1A" },
   metaGray: { fontSize: 13, color: "#888" },
   metaDot: { fontSize: 13, color: "#CCC" },
-
   inquiryBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -555,7 +622,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   inquiryText: { color: "#fff", fontSize: 14, fontWeight: "600" },
-
   tabBar: {
     flexDirection: "row",
     borderBottomWidth: 1,
@@ -581,27 +647,43 @@ const styles = StyleSheet.create({
     backgroundColor: PRIMARY,
     borderRadius: 1,
   },
-
   tabContent: { paddingHorizontal: 20 },
   serviceList: {},
   reviewList: {},
 
-  ratingOverview: {
+  infoContainer: { paddingTop: 8 },
+  infoSection: { paddingVertical: 16, gap: 10 },
+  infoSectionTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginBottom: 4,
+  },
+  bioText: {
+    fontSize: 14,
+    color: "#555",
+    lineHeight: 22,
+  },
+  divider: { height: 1, backgroundColor: "#F2F3F5" },
+  locationNameRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
-    paddingVertical: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2F3F5",
-    marginBottom: 8,
+    gap: 6,
+    marginBottom: 4,
   },
-  ratingBig: { fontSize: 44, fontWeight: "800", color: "#1A1A1A" },
-  ratingCount: { fontSize: 13, color: "#888" },
+  locationName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  locationAddress: { fontSize: 13, color: "#777", lineHeight: 18 },
+  hoursTable: { gap: 8 },
+  hoursRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  hoursDay: { fontSize: 14, color: "#1A1A1A", width: 70 },
+  hoursTime: { fontSize: 14, color: "#555", flex: 1, textAlign: "right" },
+  hoursOff: { color: "#AAA", fontStyle: "italic" },
 
-  infoSection: { paddingVertical: 20, gap: 8 },
-  infoLabel: { fontSize: 13, fontWeight: "600", color: "#888" },
-  infoValue: { fontSize: 14, color: "#333", lineHeight: 20 },
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   tag: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -609,7 +691,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#EAF6EE",
   },
   tagText: { fontSize: 13, color: PRIMARY, fontWeight: "500" },
-
   emptyBox: { alignItems: "center", paddingVertical: 60, gap: 12 },
   emptyText: { fontSize: 14, color: "#AAA", textAlign: "center" },
 });

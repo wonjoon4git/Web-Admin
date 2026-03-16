@@ -157,7 +157,15 @@ router.get("/:expertId", async (req, res) => {
         .orderBy(desc(reviewsTable.createdAt))
         .limit(50),
       expert.shopId
-        ? db.select({ id: shopsTable.id, name: shopsTable.name, address: shopsTable.address })
+        ? db.select({
+            id: shopsTable.id,
+            name: shopsTable.name,
+            address: shopsTable.address,
+            businessHours: shopsTable.businessHours,
+            lat: shopsTable.lat,
+            lng: shopsTable.lng,
+            imageUrl: shopsTable.imageUrl,
+          })
             .from(shopsTable).where(eq(shopsTable.id, expert.shopId)).then(r => r[0] ?? null)
         : Promise.resolve(null),
     ]);
@@ -175,6 +183,10 @@ router.get("/:expertId", async (req, res) => {
       ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
       : null;
 
+    const careerYears = expert.createdAt
+      ? Math.max(1, new Date().getFullYear() - new Date(expert.createdAt).getFullYear())
+      : null;
+
     res.json({
       id: expert.id,
       name: expert.name,
@@ -182,6 +194,8 @@ router.get("/:expertId", async (req, res) => {
       profileImageUrl: expert.profileImageUrl,
       specialties: expert.specialties,
       serviceCategories: expert.serviceCategories,
+      careerYears,
+      bio: (expert.specialties ?? []).join("\n") || null,
       shop,
       services: services.map(s => ({
         ...s,
