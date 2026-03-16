@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart, CartItem } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import ScheduleSheet from "@/components/ScheduleSheet";
+import BookingConfirmSheet from "@/components/BookingConfirmSheet";
 
 const PRIMARY = "#2DB25E";
 
@@ -28,6 +29,7 @@ export default function CartScreen() {
   const [activeTab, setActiveTab] = useState<Tab>("방문예약");
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
   const [scheduleSheetVisible, setScheduleSheetVisible] = useState(false);
+  const [bookingSheetVisible, setBookingSheetVisible] = useState(false);
 
   const total = useMemo(
     () => items.reduce((sum, i) => sum + i.price, 0),
@@ -61,7 +63,7 @@ export default function CartScreen() {
       Alert.alert("알림", "장바구니가 비어있습니다.");
       return;
     }
-    router.push("/booking");
+    setBookingSheetVisible(true);
   };
 
   const handleRemove = (serviceId: number, title: string) => {
@@ -254,6 +256,13 @@ export default function CartScreen() {
         visible={scheduleSheetVisible}
         onClose={() => setScheduleSheetVisible(false)}
         onConfirm={(label) => setScheduledAt(label)}
+      />
+
+      <BookingConfirmSheet
+        visible={bookingSheetVisible}
+        scheduledAt={scheduledAt}
+        onClose={() => setBookingSheetVisible(false)}
+        onEdit={() => setBookingSheetVisible(false)}
       />
     </View>
   );

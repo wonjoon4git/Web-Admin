@@ -1,0 +1,513 @@
+import React, { useState, useMemo } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+  Modal,
+  Alert,
+  ActivityIndicator,
+  Image,
+  Dimensions,
+} from "react-native";
+import { Feather } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useCart, CartItem } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { apiFetch } from "@/lib/api";
+
+const PRIMARY = "#2DB25E";
+const SCREEN_H = Dimensions.get("window").height;
+
+interface Props {
+  visible: boolean;
+  scheduledAt: string | null;
+  onClose: () => void;
+  onEdit: () => void;
+}
+
+interface ExpertGroup {
+  expertId: number;
+  expertName: string;
+  expertProfileImageUrl?: string | null;
+  items: CartItem[];
+  subtotal: number;
+}
+
+export default function BookingConfirmSheet({
+  visible,
+  scheduledAt,
+  onClose,
+  onEdit,
+}: Props) {
+  const insets = useSafeAreaInsets();
+  const { items, clearCart } = useCart();
+  const { user, token } = useAuth();
+
+  const [expanded, setExpanded] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const expertGroups: ExpertGroup[] = useMemo(() => {
+    const map = new Map<number, CartItem[]>();
+    for (const item of items) {
+      const arr = map.get(item.expertId) ?? [];
+      arr.push(item);
+      map.set(item.expertId, arr);
+    }
+    return Array.from(map.entries()).map(([expertId, groupItems]) => ({
+      expertId,
+      expertName: groupItems[0].expertName,
+      expertProfileImageUrl: groupItems[0].expertProfileImageUrl,
+      items: groupItems,
+      subtotal: groupItems.reduce((s, i) => s + i.price, 0),
+    }));
+  }, [items]);
+
+  const total = useMemo(
+    () => items.reduce((s, i) => s + i.price, 0),
+    [items],
+  );
+
+  const firstGroup = expertGroups[0];
+  const totalItemCount = items.length;
+  const extraCount = totalItemCount - 1;
+  const summaryLabel =
+    firstGroup
+      ? extraCount > 0
+        ? `${firstGroup.expertName} 전문가 외 ${extraCount}건`
+        : `${firstGroup.expertName} 전문가 1건`
+      : "서비스 없음";
+
+  const handleConfirm = async () => {
+    if (!token) {
+      Alert.alert("알림", "로그인이 필요합니다.");
+      return;
+    }
+    setLoading(true);
+    try {
+      for (const item of items) {
+        await apiFetch("/reservations", {
+          method: "POST",
+          body: JSON.stringify({
+            expertId: item.expertId,
+            shopId: item.shopId,
+            serviceTitle: item.serviceTitle,
+            scheduledAt: scheduledAt ?? new Date().toISOString(),
+            note: item.options.length > 0
+              ? item.options.map((o) => o.title).join(", ")
+              : null,
+          }),
+        });
+      }
+      clearCart();
+      onClose();
+      Alert.alert(
+        "예약 신청 완료",
+        "예약이 신청되었습니다!\n전문가가 확인 후 연락드립니다.",
+        [{ text: "확인", onPress: () => router.push("/(tabs)") }],
+      );
+    } catch (err: any) {
+      Alert.alert(
+        "예약 오류",
+        err?.message ?? "예약 중 오류가 발생했습니다. 다시 시도해주세요.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <View
+        style={[
+          styles.sheet,
+          { paddingBottom: insets.bottom + 16, maxHeight: SCREEN_H * 0.92 },
+        ]}
+      >
+        <View style={styles.header}>
+          <View style={{ width: 32 }} />
+          <Text style={styles.headerTitle}>예약하기</Text>
+          <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
+            <Feather name="x" size={20} color="#1A1A1A" />
+          </Pressable>
+        </View>
+
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <Text style={styles.heading}>아래 내용이 맞는지 확인해주세요</Text>
+
+          <View style={styles.scheduleCard}>
+            <View style={styles.scheduleAvatar}>
+              <Feather name="user" size={20} color="#AAA" />
+            </View>
+            <View style={styles.scheduleInfo}>
+              <Text style={styles.scheduleName}>{user?.name ?? "상호명"}</Text>
+              <Text style={styles.scheduleTime}>
+                {scheduledAt ?? "일정 미선택"}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.expertCard}>
+            <Pressable
+              style={styles.expertCollapsedRow}
+              onPress={() => setExpanded((v) => !v)}
+            >
+              <View style={styles.expertAvatarSmall}>
+                {firstGroup?.expertProfileImageUrl ? (
+                  <Image
+                    source={{ uri: firstGroup.expertProfileImageUrl }}
+                    style={styles.expertAvatarImg}
+                  />
+                ) : (
+                  <Feather name="user" size={14} color="#AAA" />
+                )}
+              </View>
+              <Text style={styles.expertSummaryText}>{summaryLabel}</Text>
+              <Feather
+                name={expanded ? "chevron-up" : "chevron-down"}
+                size={16}
+                color="#888"
+              />
+            </Pressable>
+
+            {!expanded && (
+              <View style={styles.collapsedPrice}>
+                <Text style={styles.collapsedPriceLabel}>가격</Text>
+                <Text style={styles.collapsedPriceValue}>
+                  {total.toLocaleString()}원
+                </Text>
+              </View>
+            )}
+
+            {expanded && (
+              <View style={styles.expandedBody}>
+                {expertGroups.map((group, gi) => (
+                  <View
+                    key={group.expertId}
+                    style={[gi > 0 && styles.expertGroupDivider]}
+                  >
+                    <View style={styles.expertGroupHeader}>
+                      <View style={styles.expertAvatarMed}>
+                        {group.expertProfileImageUrl ? (
+                          <Image
+                            source={{ uri: group.expertProfileImageUrl }}
+                            style={styles.expertAvatarImg}
+                          />
+                        ) : (
+                          <Feather name="user" size={14} color="#AAA" />
+                        )}
+                      </View>
+                      <Text style={styles.expertGroupName}>
+                        {group.expertName} 전문가
+                      </Text>
+                    </View>
+
+                    {group.items.map((item, ii) => (
+                      <View
+                        key={item.serviceId}
+                        style={[styles.itemBlock, ii > 0 && styles.itemBlockGap]}
+                      >
+                        <View style={styles.itemRow}>
+                          <Text style={styles.itemName}>{item.serviceTitle}</Text>
+                          <Text style={styles.itemBasePrice}>
+                            {item.basePrice.toLocaleString()}원
+                          </Text>
+                        </View>
+                        {item.options.map((opt, oi) => (
+                          <View key={oi} style={styles.itemRow}>
+                            <Text style={styles.optionName}>{opt.title}</Text>
+                            <Text style={styles.optionPrice}>
+                              +{opt.price.toLocaleString()}원
+                            </Text>
+                          </View>
+                        ))}
+                        <View style={styles.itemPriceRow}>
+                          <Text style={styles.itemPriceLabel}>가격</Text>
+                          <Text style={styles.itemPriceValue}>
+                            {item.price.toLocaleString()}원
+                          </Text>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                ))}
+
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>가격</Text>
+                  <Text style={styles.totalValue}>
+                    {total.toLocaleString()}원
+                  </Text>
+                </View>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.bookerCard}>
+            <View style={styles.bookerHeader}>
+              <Text style={styles.bookerTitle}>예약자 정보</Text>
+              <Pressable style={styles.editSmallBtn}>
+                <Text style={styles.editSmallText}>수정하기</Text>
+              </Pressable>
+            </View>
+            <View style={styles.bookerRow}>
+              <Text style={styles.bookerLabel}>예약자</Text>
+              <Text style={styles.bookerValue}>{user?.name ?? "—"}</Text>
+            </View>
+            <View style={styles.bookerRow}>
+              <Text style={styles.bookerLabel}>연락처</Text>
+              <Text style={styles.bookerValue}>
+                {user?.email ?? "010-0000-0000"}
+              </Text>
+            </View>
+          </View>
+        </ScrollView>
+
+        <View style={styles.bottomButtons}>
+          <Pressable style={styles.editBtn} onPress={onEdit}>
+            <Text style={styles.editBtnText}>수정하기</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.confirmBtn, loading && { opacity: 0.7 }]}
+            onPress={handleConfirm}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <Text style={styles.confirmBtnText}>예약 신청하기</Text>
+            )}
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.45)",
+  },
+  sheet: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
+  },
+  headerTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  closeBtn: { padding: 4 },
+
+  scrollContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+
+  heading: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginBottom: 16,
+  },
+
+  scheduleCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#F8F9FA",
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  scheduleAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#E0E0E0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scheduleInfo: { flex: 1 },
+  scheduleName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  scheduleTime: { fontSize: 13, color: "#555", marginTop: 3 },
+
+  expertCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E8EAED",
+    overflow: "hidden",
+    marginBottom: 12,
+  },
+  expertCollapsedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  expertAvatarSmall: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#E0E0E0",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  expertAvatarImg: { width: "100%", height: "100%" },
+  expertSummaryText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#1A1A1A",
+  },
+  collapsedPrice: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+  },
+  collapsedPriceLabel: { fontSize: 14, color: "#555" },
+  collapsedPriceValue: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: PRIMARY,
+  },
+
+  expandedBody: { paddingHorizontal: 14, paddingBottom: 14 },
+
+  expertGroupDivider: {
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
+    marginTop: 14,
+    paddingTop: 14,
+  },
+  expertGroupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 12,
+  },
+  expertAvatarMed: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#E0E0E0",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  expertGroupName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+
+  itemBlock: {},
+  itemBlockGap: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: "#F5F5F5",
+  },
+  itemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  itemName: { fontSize: 14, fontWeight: "600", color: "#1A1A1A", flex: 1 },
+  itemBasePrice: { fontSize: 14, color: "#555" },
+  optionName: { fontSize: 13, color: "#888", flex: 1 },
+  optionPrice: { fontSize: 13, color: "#777" },
+  itemPriceRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 6,
+  },
+  itemPriceLabel: { fontSize: 13, color: "#555" },
+  itemPriceValue: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1.5,
+    borderTopColor: "#E8EAED",
+  },
+  totalLabel: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
+  totalValue: { fontSize: 17, fontWeight: "800", color: PRIMARY },
+
+  bookerCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E8EAED",
+    padding: 16,
+    gap: 10,
+  },
+  bookerHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  bookerTitle: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  editSmallBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#DDD",
+  },
+  editSmallText: { fontSize: 12, fontWeight: "600", color: "#555" },
+  bookerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  bookerLabel: { fontSize: 14, color: "#888" },
+  bookerValue: { fontSize: 14, fontWeight: "500", color: "#1A1A1A" },
+
+  bottomButtons: {
+    flexDirection: "row",
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+  },
+  editBtn: {
+    flex: 1,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: "#DDD",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editBtnText: { fontSize: 15, fontWeight: "600", color: "#555" },
+  confirmBtn: {
+    flex: 2,
+    height: 52,
+    backgroundColor: PRIMARY,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" },
+});
