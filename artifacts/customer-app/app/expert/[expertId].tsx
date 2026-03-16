@@ -367,8 +367,14 @@ export default function ExpertDetailScreen() {
                   )}
                 </Text>
                 <Text style={styles.metaDot}>·</Text>
-                <Feather name="heart" size={13} color="#FF3B5C" />
-                <Text style={styles.metaText}>{favoriteCount}</Text>
+                <Pressable
+                  style={styles.heartRow}
+                  onPress={handleToggleFavorite}
+                  disabled={favoriteLoading}
+                >
+                  <Feather name="heart" size={13} color={liked ? "#FF3B5C" : "#CCC"} />
+                  <Text style={[styles.metaText, liked && { color: "#FF3B5C" }]}>{favoriteCount}</Text>
+                </Pressable>
               </View>
             </View>
             <Pressable style={styles.inquiryBtn}>
@@ -636,6 +642,7 @@ const styles = StyleSheet.create({
   metaText: { fontSize: 13, fontWeight: "500", color: "#1A1A1A" },
   metaGray: { fontSize: 13, color: "#888" },
   metaDot: { fontSize: 13, color: "#CCC" },
+  heartRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   inquiryBtn: {
     flexDirection: "row",
     alignItems: "center",
