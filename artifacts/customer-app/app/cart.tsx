@@ -13,6 +13,7 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart, CartItem } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
+import ScheduleSheet from "@/components/ScheduleSheet";
 
 const PRIMARY = "#2DB25E";
 
@@ -26,6 +27,7 @@ export default function CartScreen() {
 
   const [activeTab, setActiveTab] = useState<Tab>("방문예약");
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
+  const [scheduleSheetVisible, setScheduleSheetVisible] = useState(false);
 
   const total = useMemo(
     () => items.reduce((sum, i) => sum + i.price, 0),
@@ -133,9 +135,7 @@ export default function CartScreen() {
               </View>
               <Pressable
                 style={styles.scheduleBtn}
-                onPress={() => {
-                  setScheduledAt("26.01.26(월) 오후 12:12");
-                }}
+                onPress={() => setScheduleSheetVisible(true)}
               >
                 <Text style={styles.scheduleBtnText}>일정 선택</Text>
               </Pressable>
@@ -249,6 +249,12 @@ export default function CartScreen() {
           </View>
         </>
       )}
+
+      <ScheduleSheet
+        visible={scheduleSheetVisible}
+        onClose={() => setScheduleSheetVisible(false)}
+        onConfirm={(label) => setScheduledAt(label)}
+      />
     </View>
   );
 }
