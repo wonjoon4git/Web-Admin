@@ -1,14 +1,14 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  TextInput,
-  Alert,
   ActivityIndicator,
-  ScrollView,
+  Alert,
   Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
   Platform,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -16,9 +16,9 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { apiFetch } from "@/lib/api";
-import Colors from "@/constants/colors";
 
-const C = Colors.light;
+const PRIMARY = "#2DB25E";
+const MIN_CHARS = 20;
 const MAX_PHOTOS = 5;
 
 async function uploadPhoto(uri: string, type: string, name: string): Promise<string> {
@@ -27,247 +27,349 @@ async function uploadPhoto(uri: string, type: string, name: string): Promise<str
     {
       method: "POST",
       body: JSON.stringify({ name, size: 0, contentType: type }),
-    }
+    },
   );
-
   if (Platform.OS === "web") {
     const res = await fetch(uri);
     const blob = await res.blob();
-    await fetch(uploadURL, {
-      method: "PUT",
-      headers: { "Content-Type": type },
-      body: blob,
-    });
+    await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": type }, body: blob });
   } else {
     const formData = new FormData();
     formData.append("file", { uri, name, type } as unknown as Blob);
-    await fetch(uploadURL, {
-      method: "PUT",
-      headers: { "Content-Type": type },
-      body: formData,
-    });
+    await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": type }, body: formData });
   }
-
   return objectPath;
 }
 
+interface RatingCategory {
+  key: string;
+  label: string;
+}
+
+const RATING_CATS: RatingCategory[] = [
+  { key: "repair", label: "수선" },
+  { key: "price", label: "가격" },
+  { key: "service", label: "서비스" },
+];
+
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
-  const { reservationId } = useLocalSearchParams<{ reservationId: string }>();
-  const [rating, setRating] = useState(5);
+  const {
+    reservationId,
+    expertId,
+    expertName,
+    expertProfileImageUrl,
+    shopName,
+  } = useLocalSearchParams<{
+    reservationId?: string;
+    expertId?: string;
+    expertName?: string;
+    expertProfileImageUrl?: string;
+    shopName?: string;
+  }>();
+
+  const [ratings, setRatings] = useState<Record<string, number>>({
+    repair: 0,
+    price: 0,
+    service: 0,
+  });
   const [comment, setComment] = useState("");
   const [photos, setPhotos] = useState<{ uri: string; objectPath?: string }[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const setRating = (key: string, val: number) =>
+    setRatings((prev) => ({ ...prev, [key]: val }));
+
+  const avgRating = Math.round(
+    Object.values(ratings).reduce((a, b) => a + b, 0) / RATING_CATS.length,
+  );
+
+  const allRated = Object.values(ratings).every((v) => v > 0);
+  const isValid = allRated && comment.trim().length >= MIN_CHARS;
 
   const pickPhoto = async () => {
-    if (photos.length >= MAX_PHOTOS) {
-      Alert.alert("알림", `사진은 최대 ${MAX_PHOTOS}장까지 첨부할 수 있습니다.`);
-      return;
-    }
-
+    if (photos.length >= MAX_PHOTOS) return;
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: "images",
       quality: 0.8,
-      allowsMultipleSelection: false,
     });
-
-    if (result.canceled || !result.assets || result.assets.length === 0) return;
-
-    const asset = result.assets[0];
-    const uri = asset.uri;
-    const mimeType = asset.mimeType || "image/jpeg";
-    const fileName = asset.fileName || `photo_${Date.now()}.jpg`;
-
-    setUploading(true);
-    try {
-      const objectPath = await uploadPhoto(uri, mimeType, fileName);
-      setPhotos((prev) => [...prev, { uri, objectPath }]);
-    } catch {
-      Alert.alert("오류", "사진 업로드에 실패했습니다. 다시 시도해주세요.");
-    } finally {
-      setUploading(false);
+    if (!result.canceled && result.assets?.[0]) {
+      setPhotos((prev) => [...prev, { uri: result.assets[0].uri }]);
     }
   };
 
-  const removePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
+  const removePhoto = (idx: number) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleSubmit = async () => {
-    setLoading(true);
+    if (!isValid || submitting) return;
+    setSubmitting(true);
     try {
-      const photoPaths = photos.map((p) => p.objectPath).filter(Boolean) as string[];
+      const uploadedPaths: string[] = [];
+      for (const photo of photos) {
+        if (photo.objectPath) {
+          uploadedPaths.push(photo.objectPath);
+        } else {
+          const ext = photo.uri.split(".").pop() ?? "jpg";
+          const type = `image/${ext === "jpg" ? "jpeg" : ext}`;
+          const path = await uploadPhoto(photo.uri, type, `review-${Date.now()}.${ext}`);
+          uploadedPaths.push(path);
+        }
+      }
+
       await apiFetch("/reviews", {
         method: "POST",
         body: JSON.stringify({
-          reservationId: Number(reservationId),
-          rating,
-          content: comment.trim() || null,
-          photos: photoPaths,
+          reservationId: reservationId ? Number(reservationId) : undefined,
+          expertId: expertId ? Number(expertId) : undefined,
+          rating: avgRating || 5,
+          content: comment.trim(),
+          photos: uploadedPaths,
+          ratingRepair: ratings.repair,
+          ratingPrice: ratings.price,
+          ratingService: ratings.service,
         }),
       });
-      Alert.alert("완료", "리뷰가 등록되었습니다.", [
+
+      Alert.alert("완료", "리뷰가 등록되었습니다!", [
         { text: "확인", onPress: () => router.back() },
       ]);
     } catch (e: any) {
       Alert.alert("오류", e.message || "리뷰 등록에 실패했습니다.");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      {/* HEADER */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
-        </Pressable>
         <Text style={styles.headerTitle}>리뷰 작성</Text>
+        <Pressable style={styles.closeBtn} onPress={() => router.back()} hitSlop={8}>
+          <Feather name="x" size={22} color="#1A1A1A" />
+        </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.label}>별점</Text>
-        <View style={styles.starsRow}>
-          {[1, 2, 3, 4, 5].map((s) => (
-            <Pressable key={s} onPress={() => setRating(s)} style={styles.starBtn}>
-              <Feather name="star" size={32} color={s <= rating ? "#F59E0B" : C.border} />
-            </Pressable>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        {/* EXPERT CARD */}
+        <View style={styles.expertCard}>
+          <View style={styles.expertAvatar}>
+            {expertProfileImageUrl ? (
+              <Image source={{ uri: expertProfileImageUrl }} style={styles.expertAvatarImg} />
+            ) : (
+              <View style={[styles.expertAvatarImg, styles.avatarPlaceholder]}>
+                <Feather name="user" size={22} color="#CCC" />
+              </View>
+            )}
+          </View>
+          <View style={styles.expertInfo}>
+            <Text style={styles.shopName}>{shopName ?? "수선집"}</Text>
+            <Text style={styles.expertName}>{expertName ?? "전문가"} 전문가</Text>
+          </View>
+        </View>
+
+        {/* RATINGS */}
+        <View style={styles.section}>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>전문가님의 서비스는 어떠셨나요?</Text>
+            <Text style={styles.required}>(필수)</Text>
+          </View>
+          {RATING_CATS.map(({ key, label }) => (
+            <View key={key} style={styles.ratingRow}>
+              <Text style={styles.ratingLabel}>{label}</Text>
+              <View style={styles.starRow}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Pressable key={star} onPress={() => setRating(key, star)} hitSlop={6}>
+                    <Feather
+                      name="star"
+                      size={28}
+                      color={ratings[key] >= star ? PRIMARY : "#E0E2E6"}
+                      style={styles.starIcon}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+            </View>
           ))}
         </View>
 
-        <Text style={styles.label}>리뷰</Text>
-        <TextInput
-          style={styles.textArea}
-          placeholder="수선 서비스는 어떠셨나요? 솔직한 리뷰를 남겨주세요. (선택사항)"
-          placeholderTextColor={C.textTertiary}
-          value={comment}
-          onChangeText={setComment}
-          multiline
-          numberOfLines={5}
-          textAlignVertical="top"
-        />
-
-        <View style={styles.photoSection}>
-          <View style={styles.photoLabelRow}>
-            <Text style={styles.label}>사진 첨부</Text>
-            <Text style={styles.photoCount}>{photos.length}/{MAX_PHOTOS}</Text>
+        {/* COMMENT */}
+        <View style={styles.section}>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>자세한 후기를 작성해주세요</Text>
+            <Text style={styles.required}>(필수)</Text>
           </View>
-          <Text style={styles.photoHint}>수선 전/후 사진을 첨부하면 다른 이용자에게 도움이 됩니다.</Text>
+          <TextInput
+            style={styles.commentInput}
+            placeholder="최소 20자 이상 작성해주세요"
+            placeholderTextColor="#C0C2C6"
+            value={comment}
+            onChangeText={setComment}
+            multiline
+            maxLength={500}
+          />
+          <Text style={styles.charCount}>
+            <Text style={{ color: comment.length >= MIN_CHARS ? PRIMARY : "#AAA" }}>
+              {comment.length}
+            </Text>
+            /500
+          </Text>
+        </View>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
-            {photos.map((photo, index) => (
-              <View key={index} style={styles.photoItem}>
-                <Image source={{ uri: photo.uri }} style={styles.photoThumb} />
-                <Pressable style={styles.photoRemoveBtn} onPress={() => removePhoto(index)}>
-                  <Feather name="x" size={14} color="#fff" />
+        {/* PHOTOS */}
+        <View style={styles.section}>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>사진을 첨부해주세요</Text>
+            <Text style={styles.optional}>(선택)</Text>
+          </View>
+          <View style={styles.photoRow}>
+            {photos.map((p, idx) => (
+              <View key={idx} style={styles.photoThumb}>
+                <Image source={{ uri: p.uri }} style={styles.photoThumbImg} resizeMode="cover" />
+                <Pressable style={styles.photoRemove} onPress={() => removePhoto(idx)}>
+                  <Feather name="x" size={12} color="#fff" />
                 </Pressable>
               </View>
             ))}
             {photos.length < MAX_PHOTOS && (
-              <Pressable
-                style={[styles.photoAddBtn, uploading && { opacity: 0.5 }]}
-                onPress={pickPhoto}
-                disabled={uploading}
-              >
-                {uploading ? (
-                  <ActivityIndicator color={C.primary} size="small" />
-                ) : (
-                  <>
-                    <Feather name="camera" size={24} color={C.textTertiary} />
-                    <Text style={styles.photoAddText}>사진 추가</Text>
-                  </>
-                )}
+              <Pressable style={styles.addPhotoBtn} onPress={pickPhoto}>
+                <Feather name="plus" size={22} color="#999" />
+                <Text style={styles.addPhotoTxt}>사진 업로드</Text>
               </Pressable>
             )}
-          </ScrollView>
+          </View>
         </View>
 
+        <View style={{ height: 24 }} />
+      </ScrollView>
+
+      {/* SUBMIT BUTTON */}
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <Pressable
-          style={[styles.submitBtn, (loading || uploading) && { opacity: 0.7 }]}
+          style={[styles.submitBtn, isValid && !submitting && styles.submitBtnActive]}
           onPress={handleSubmit}
-          disabled={loading || uploading}
+          disabled={!isValid || submitting}
         >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
+          {submitting ? (
+            <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text style={styles.submitText}>리뷰 등록</Text>
+            <Text style={[styles.submitBtnTxt, isValid && styles.submitBtnTxtActive]}>
+              작성완료
+            </Text>
           )}
         </Pressable>
-
-        <View style={{ height: 40 }} />
-      </ScrollView>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+  root: { flex: 1, backgroundColor: "#fff" },
   header: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: C.surface,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
-    gap: 12,
+    borderBottomColor: "#F0F1F3",
   },
-  backBtn: { padding: 4 },
-  headerTitle: { flex: 1, fontSize: 18, fontWeight: "700", color: C.text },
-  content: { padding: 24, gap: 16 },
-  label: { fontSize: 16, fontWeight: "600", color: C.text },
-  starsRow: { flexDirection: "row", gap: 8 },
-  starBtn: { padding: 4 },
-  textArea: {
+  headerTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  closeBtn: { position: "absolute", right: 16 },
+
+  content: { padding: 20, gap: 6 },
+
+  expertCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
+    marginBottom: 10,
+  },
+  expertAvatar: {},
+  expertAvatarImg: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#E4E6EA" },
+  avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
+  expertInfo: { flex: 1, gap: 3 },
+  shopName: { fontSize: 12, color: "#999" },
+  expertName: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+
+  section: { marginBottom: 24 },
+  sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 14 },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+  required: { fontSize: 13, color: "#F59E0B" },
+  optional: { fontSize: 13, color: "#AAA" },
+
+  ratingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 6,
+  },
+  ratingLabel: { fontSize: 14, fontWeight: "500", color: "#1A1A1A", width: 48 },
+  starRow: { flexDirection: "row", gap: 4 },
+  starIcon: {},
+
+  commentInput: {
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: "#E0E2E6",
     borderRadius: 12,
-    padding: 16,
-    fontSize: 15,
-    color: C.text,
-    backgroundColor: C.surface,
-    height: 140,
+    padding: 14,
+    minHeight: 110,
+    fontSize: 14,
+    color: "#1A1A1A",
     lineHeight: 22,
+    textAlignVertical: "top",
+    outlineStyle: "none" as any,
   },
-  photoSection: { gap: 8 },
-  photoLabelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  photoCount: { fontSize: 13, color: C.textTertiary },
-  photoHint: { fontSize: 13, color: C.textTertiary, lineHeight: 18 },
-  photoRow: { gap: 10, paddingVertical: 4 },
-  photoItem: { position: "relative" },
-  photoThumb: { width: 90, height: 90, borderRadius: 10, backgroundColor: C.border },
-  photoRemoveBtn: {
+  charCount: { fontSize: 12, color: "#AAA", textAlign: "right", marginTop: 6 },
+
+  photoRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  photoThumb: { width: 80, height: 80, borderRadius: 10, overflow: "visible" },
+  photoThumbImg: { width: 80, height: 80, borderRadius: 10 },
+  photoRemove: {
     position: "absolute",
-    top: 4,
-    right: 4,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    borderRadius: 10,
+    top: -6,
+    right: -6,
     width: 20,
     height: 20,
+    borderRadius: 10,
+    backgroundColor: "#333",
     alignItems: "center",
     justifyContent: "center",
+    zIndex: 1,
   },
-  photoAddBtn: {
-    width: 90,
-    height: 90,
+  addPhotoBtn: {
+    width: 80,
+    height: 80,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: C.border,
+    borderColor: "#D0D2D6",
     borderStyle: "dashed",
-    backgroundColor: C.surface,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
+    backgroundColor: "#F8F9FA",
   },
-  photoAddText: { fontSize: 11, color: C.textTertiary },
+  addPhotoTxt: { fontSize: 11, color: "#999" },
+
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: "#fff",
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
+  },
   submitBtn: {
-    backgroundColor: C.primary,
-    height: 52,
-    borderRadius: 12,
+    backgroundColor: "#E0E2E6",
+    borderRadius: 14,
+    paddingVertical: 16,
     alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
   },
-  submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  submitBtnActive: { backgroundColor: PRIMARY },
+  submitBtnTxt: { fontSize: 16, fontWeight: "700", color: "#999" },
+  submitBtnTxtActive: { color: "#fff" },
 });

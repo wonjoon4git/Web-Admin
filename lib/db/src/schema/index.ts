@@ -167,3 +167,38 @@ export type Reservation = typeof reservationsTable.$inferSelect;
 export const insertInquirySchema = createInsertSchema(inquiriesTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertInquiry = z.infer<typeof insertInquirySchema>;
 export type Inquiry = typeof inquiriesTable.$inferSelect;
+
+export const chatRoomsTable = pgTable("chat_rooms", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => usersTable.id),
+  expertId: integer("expert_id").notNull().references(() => expertsTable.id),
+  expertName: text("expert_name"),
+  shopId: integer("shop_id"),
+  shopName: text("shop_name"),
+  lastMessage: text("last_message"),
+  lastMessageAt: timestamp("last_message_at").defaultNow(),
+  userUnreadCount: integer("user_unread_count").notNull().default(0),
+  expertUnreadCount: integer("expert_unread_count").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertChatRoomSchema = createInsertSchema(chatRoomsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertChatRoom = z.infer<typeof insertChatRoomSchema>;
+export type ChatRoom = typeof chatRoomsTable.$inferSelect;
+
+export const messagesTable = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  roomId: integer("room_id").notNull().references(() => chatRoomsTable.id),
+  senderId: integer("sender_id"),
+  senderType: text("sender_type").notNull().default("USER"),
+  content: text("content").notNull(),
+  msgType: text("msg_type").notNull().default("TEXT"),
+  metadata: jsonb("metadata"),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertMessageSchema = createInsertSchema(messagesTable).omit({ id: true, createdAt: true });
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type Message = typeof messagesTable.$inferSelect;

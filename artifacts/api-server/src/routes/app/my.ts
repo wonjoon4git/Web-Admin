@@ -13,7 +13,7 @@ router.get("/reservations", async (req, res) => {
     const userId = req.appUser!.id;
     const status = req.query.status as string | undefined;
     const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 20;
+    const limit = Number(req.query.limit) || 50;
     const offset = (page - 1) * limit;
 
     const conditions = [eq(reservationsTable.customerId, userId)] as ReturnType<typeof eq>[];
@@ -28,9 +28,33 @@ router.get("/reservations", async (req, res) => {
       db.select({ count: sql`count(*)` }).from(reservationsTable).where(whereClause),
     ]);
 
+    const expertIds = reservations.map(r => r.expertId).filter(Boolean) as number[];
+    const shopIds = reservations.map(r => r.shopId).filter(Boolean) as number[];
+    let expertMap: Record<number, { profileImageUrl: string | null; phone: string | null }> = {};
+    let shopMap: Record<number, { phone: string | null; address: string }> = {};
+
+    if (expertIds.length > 0) {
+      const experts = await db.select({ id: expertsTable.id, profileImageUrl: expertsTable.profileImageUrl, phone: expertsTable.phone })
+        .from(expertsTable)
+        .where(sql`${expertsTable.id} IN (${sql.join(expertIds.map(id => sql`${id}`), sql`, `)})`);
+      for (const e of experts) expertMap[e.id] = { profileImageUrl: e.profileImageUrl ?? null, phone: e.phone ?? null };
+    }
+    if (shopIds.length > 0) {
+      const shops = await db.select({ id: shopsTable.id, phone: shopsTable.phone, address: shopsTable.address })
+        .from(shopsTable)
+        .where(sql`${shopsTable.id} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`);
+      for (const s of shops) shopMap[s.id] = { phone: s.phone ?? null, address: s.address };
+    }
+
     const total = Number(countResult[0]?.count || 0);
     res.json({
-      reservations: reservations.map(fmtRes),
+      reservations: reservations.map(r => ({
+        ...fmtRes(r),
+        expertProfileImageUrl: r.expertId ? expertMap[r.expertId]?.profileImageUrl ?? null : null,
+        expertPhone: r.expertId ? expertMap[r.expertId]?.phone ?? null : null,
+        shopAddress: r.shopId ? shopMap[r.shopId]?.address ?? null : null,
+        shopPhone: r.shopId ? shopMap[r.shopId]?.phone ?? null : null,
+      })),
       total,
       page,
       limit,

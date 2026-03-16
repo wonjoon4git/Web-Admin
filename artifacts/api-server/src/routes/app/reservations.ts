@@ -59,6 +59,52 @@ router.post("/", requireUserAuth, async (req, res) => {
   }
 });
 
+router.get("/:reservationId", requireUserAuth, async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
+    if (!reservation) return res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+
+    let expertProfileImageUrl: string | null = null;
+    let expertPhone: string | null = null;
+    let shopAddress: string | null = null;
+    let shopPhone: string | null = null;
+
+    if (reservation.expertId) {
+      const [expert] = await db.select({ profileImageUrl: expertsTable.profileImageUrl, phone: expertsTable.phone })
+        .from(expertsTable).where(eq(expertsTable.id, reservation.expertId));
+      expertProfileImageUrl = expert?.profileImageUrl ?? null;
+      expertPhone = expert?.phone ?? null;
+    }
+    if (reservation.shopId) {
+      const [shop] = await db.select({ address: shopsTable.address, phone: shopsTable.phone })
+        .from(shopsTable).where(eq(shopsTable.id, reservation.shopId));
+      shopAddress = shop?.address ?? null;
+      shopPhone = shop?.phone ?? null;
+    }
+
+    const [customer] = await db.select({ name: usersTable.name, phone: usersTable.phone })
+      .from(usersTable).where(eq(usersTable.id, userId));
+
+    res.json({
+      reservation: {
+        ...fmtRes(reservation),
+        expertProfileImageUrl,
+        expertPhone,
+        shopAddress,
+        shopPhone,
+        customerPhone: customer?.phone ?? null,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
   try {
     const userId = req.appUser!.id;

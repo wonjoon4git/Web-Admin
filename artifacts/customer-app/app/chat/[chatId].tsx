@@ -1,219 +1,471 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  TextInput,
-  ScrollView,
+  ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
-import Colors from "@/constants/colors";
+import { useAuth } from "@/contexts/AuthContext";
 
-const C = Colors.light;
+const PRIMARY = "#2DB25E";
+const POLL_INTERVAL = 5000;
 
-interface ChatMessage {
+interface ChatRoom {
   id: number;
+  expertId: number;
+  expertName: string | null;
+  shopId: number | null;
+  shopName: string | null;
+  expertProfileImageUrl?: string | null;
+}
+
+interface Message {
+  id: number;
+  roomId: number;
+  senderId: number | null;
+  senderType: string;
   content: string;
-  senderType: "user" | "expert";
+  msgType: string;
+  metadata: { reservationId?: number; actionLabel?: string } | null;
   createdAt: string;
 }
 
-interface ChatRoomDetail {
-  id: number;
-  expertName: string;
-  shopName: string;
-  messages: ChatMessage[];
+function fmtDate(s: string): string {
+  const d = new Date(s);
+  const now = new Date();
+  const sameYear = d.getFullYear() === now.getFullYear();
+  const options: Intl.DateTimeFormatOptions = { month: "long", day: "numeric" };
+  if (!sameYear) options.year = "numeric";
+  return d.toLocaleDateString("ko-KR", options);
 }
 
-export default function ChatScreen() {
+function fmtTime(s: string): string {
+  const d = new Date(s);
+  const hours = d.getHours();
+  const mins = String(d.getMinutes()).padStart(2, "0");
+  const ampm = hours < 12 ? "오전" : "오후";
+  return `${ampm} ${hours % 12 || 12}:${mins}`;
+}
+
+function isSameDay(a: string, b: string): boolean {
+  return new Date(a).toDateString() === new Date(b).toDateString();
+}
+
+export default function ChatRoomScreen() {
   const insets = useSafeAreaInsets();
   const { chatId } = useLocalSearchParams<{ chatId: string }>();
-  const [room, setRoom] = useState<ChatRoomDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
-  const [sending, setSending] = useState(false);
+  const { token, user } = useAuth();
 
-  const fetchRoom = useCallback(async () => {
+  const [room, setRoom] = useState<ChatRoom | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const fetchMessages = useCallback(async (silent = false) => {
+    if (!token) return;
     try {
-      const data = await apiFetch<{ chatRoom: ChatRoomDetail }>(`/chat/rooms/${chatId}`);
-      setRoom(data.chatRoom);
+      const data = await apiFetch<{ room: ChatRoom; messages: Message[] }>(
+        `/chat/rooms/${chatId}/messages`,
+      );
+      setRoom(data.room);
+      setMessages(data.messages || []);
+      if (!silent) setLoading(false);
     } catch {
-      setRoom(null);
-    } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }, [chatId]);
+  }, [chatId, token]);
 
   useEffect(() => {
-    fetchRoom();
-  }, [fetchRoom]);
+    fetchMessages();
+    pollRef.current = setInterval(() => fetchMessages(true), POLL_INTERVAL);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [fetchMessages]);
 
-  const handleSend = async () => {
-    if (!message.trim() || sending) return;
+  useEffect(() => {
+    if (messages.length > 0) {
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 100);
+    }
+  }, [messages.length]);
+
+  const sendMessage = async () => {
+    const text = input.trim();
+    if (!text || sending) return;
     setSending(true);
+    setInput("");
     try {
       await apiFetch(`/chat/rooms/${chatId}/messages`, {
         method: "POST",
-        body: JSON.stringify({ content: message.trim() }),
+        body: JSON.stringify({ content: text }),
       });
-      setMessage("");
-      fetchRoom();
-    } catch {}
-    setSending(false);
+      await fetchMessages(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    } catch {
+      setInput(text);
+    } finally {
+      setSending(false);
+    }
   };
 
-  if (loading) {
+  if (!token) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <ActivityIndicator color={C.primary} style={{ marginTop: 100 }} />
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} hitSlop={8}>
+            <Feather name="chevron-left" size={22} color="#1A1A1A" />
+          </Pressable>
+          <Text style={styles.headerTitle}>채팅</Text>
+          <View style={{ width: 28 }} />
+        </View>
+        <View style={styles.center}>
+          <Text style={styles.centerTxt}>로그인이 필요합니다</Text>
+        </View>
       </View>
     );
   }
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={[styles.root, { paddingTop: insets.top }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={0}
     >
+      {/* HEADER */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+        <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Feather name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {room?.expertName || "채팅"}
-          </Text>
-          {room?.shopName ? (
-            <Text style={styles.headerSub} numberOfLines={1}>{room.shopName}</Text>
-          ) : null}
-        </View>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {room?.expertName ?? "전문가"}
+        </Text>
+        {room?.shopName ? (
+          <Pressable
+            style={styles.shopPill}
+            onPress={() => room.shopId && router.push(`/shop/${room.shopId}`)}
+          >
+            <Feather name="home" size={12} color="#555" />
+            <Text style={styles.shopPillTxt}>{room.shopName}</Text>
+          </Pressable>
+        ) : (
+          <View style={{ width: 28 }} />
+        )}
       </View>
 
-      <ScrollView
-        style={styles.messagesContainer}
-        contentContainerStyle={styles.messagesContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {(!room?.messages || room.messages.length === 0) ? (
-          <View style={styles.emptyMessages}>
-            <Text style={styles.emptyMessagesText}>
-              전문가에게 수선에 대해 문의해보세요
-            </Text>
-          </View>
-        ) : (
-          room.messages.map((msg) => {
-            const isMe = msg.senderType === "user";
+      {/* MESSAGES */}
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={PRIMARY} />
+        </View>
+      ) : (
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.msgContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {messages.map((msg, idx) => {
+            const prev = messages[idx - 1];
+            const showDate = !prev || !isSameDay(prev.createdAt, msg.createdAt);
+            const isSystem = msg.senderType === "SYSTEM" || msg.msgType === "SYSTEM" || msg.msgType === "NOTIFICATION";
+            const isMine = msg.senderType === "USER";
+
             return (
-              <View
-                key={msg.id}
-                style={[styles.msgRow, isMe ? styles.msgRowRight : styles.msgRowLeft]}
-              >
-                <View style={[styles.msgBubble, isMe ? styles.msgBubbleMine : styles.msgBubbleTheirs]}>
-                  <Text style={[styles.msgText, isMe ? styles.msgTextMine : styles.msgTextTheirs]}>
-                    {msg.content}
-                  </Text>
-                </View>
-                <Text style={styles.msgTime}>
-                  {new Date(msg.createdAt).toLocaleTimeString("ko-KR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </Text>
+              <View key={msg.id}>
+                {showDate && (
+                  <View style={styles.dateSep}>
+                    <Text style={styles.dateSepTxt}>{fmtDate(msg.createdAt)}</Text>
+                  </View>
+                )}
+
+                {isSystem ? (
+                  <SystemMessage msg={msg} />
+                ) : isMine ? (
+                  <View style={styles.rowRight}>
+                    <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
+                    <View style={styles.bubbleMine}>
+                      <Text style={styles.bubbleMineTxt}>{msg.content}</Text>
+                    </View>
+                  </View>
+                ) : (
+                  <View style={styles.rowLeft}>
+                    <View style={styles.msgAvatar}>
+                      {room?.expertProfileImageUrl ? (
+                        <Image source={{ uri: room.expertProfileImageUrl }} style={styles.msgAvatarImg} />
+                      ) : (
+                        <View style={[styles.msgAvatarImg, styles.msgAvatarPlaceholder]}>
+                          <Feather name="user" size={14} color="#AAA" />
+                        </View>
+                      )}
+                    </View>
+                    <View style={styles.bubbleTheirs}>
+                      <Text style={styles.bubbleTheirsTxt}>{msg.content}</Text>
+                    </View>
+                    <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
+                  </View>
+                )}
               </View>
             );
-          })
-        )}
-      </ScrollView>
+          })}
+          <View style={{ height: 8 }} />
+        </ScrollView>
+      )}
 
+      {/* REVIEW PROMPT BAR */}
+      <View style={styles.reviewBar}>
+        <Text style={styles.reviewBarTxt}>
+          이용하신 서비스는 어떠셨나요?{"\n"}이용 후기를 남겨주세요
+        </Text>
+        <Pressable
+          style={styles.reviewBarBtn}
+          onPress={() =>
+            router.push({
+              pathname: "/review",
+              params: {
+                expertName: room?.expertName ?? "",
+                shopName: room?.shopName ?? "",
+              },
+            })
+          }
+        >
+          <Text style={styles.reviewBarBtnTxt}>리뷰 작성하기</Text>
+        </Pressable>
+      </View>
+
+      {/* INPUT BAR */}
       <View style={[styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
           style={styles.textInput}
-          placeholder="메시지를 입력하세요"
-          placeholderTextColor={C.textTertiary}
-          value={message}
-          onChangeText={setMessage}
+          placeholder="내용을 입력하세요"
+          placeholderTextColor="#AAA"
+          value={input}
+          onChangeText={setInput}
           multiline
           maxLength={500}
+          onSubmitEditing={sendMessage}
         />
+        <Pressable style={styles.imageBtn} hitSlop={8}>
+          <Feather name="image" size={20} color="#AAA" />
+        </Pressable>
         <Pressable
-          style={[styles.sendBtn, !message.trim() && styles.sendBtnDisabled]}
-          onPress={handleSend}
-          disabled={!message.trim() || sending}
+          style={[styles.sendBtn, (!input.trim() || sending) && styles.sendBtnDisabled]}
+          onPress={sendMessage}
+          disabled={!input.trim() || sending}
         >
-          <Feather name="send" size={18} color={message.trim() ? "#fff" : C.textTertiary} />
+          <Feather name="send" size={18} color={input.trim() && !sending ? "#fff" : "#AAA"} />
         </Pressable>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
+function SystemMessage({ msg }: { msg: Message }) {
+  const reservationId = msg.metadata?.reservationId;
+  const actionLabel = msg.metadata?.actionLabel ?? "예약 상세보기";
+
+  return (
+    <View style={styles.systemMsg}>
+      <View style={styles.systemIcon}>
+        <Feather name="volume-2" size={16} color="#fff" />
+      </View>
+      <View style={styles.systemBody}>
+        <Text style={styles.systemTxt}>{msg.content}</Text>
+        {reservationId && (
+          <Pressable
+            style={styles.systemBtn}
+            onPress={() => router.push(`/reservation/${reservationId}`)}
+          >
+            <Text style={styles.systemBtnTxt}>{actionLabel}</Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+  root: { flex: 1, backgroundColor: "#F5F6F8" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  centerTxt: { fontSize: 15, color: "#AAA" },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: C.surface,
+    backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: "#F0F1F3",
+    gap: 10,
+  },
+  headerTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  shopPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#F0F1F3",
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  shopPillTxt: { fontSize: 12, fontWeight: "500", color: "#555" },
+
+  msgContent: { padding: 16, gap: 4 },
+
+  dateSep: { alignItems: "center", marginVertical: 14 },
+  dateSepTxt: {
+    fontSize: 12,
+    color: "#AAA",
+    backgroundColor: "#F5F6F8",
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+
+  systemMsg: {
+    flexDirection: "row",
+    gap: 10,
+    marginVertical: 6,
+    maxWidth: "88%",
+  },
+  systemIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 2,
+  },
+  systemBody: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 12,
+    gap: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  systemTxt: { fontSize: 14, color: "#1A1A1A", lineHeight: 20 },
+  systemBtn: {
+    borderWidth: 1.5,
+    borderColor: PRIMARY,
+    borderRadius: 8,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  systemBtnTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+
+  rowRight: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "flex-end",
+    gap: 6,
+    marginVertical: 3,
+  },
+  rowLeft: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 6,
+    marginVertical: 3,
+  },
+  bubbleMine: {
+    backgroundColor: PRIMARY,
+    borderRadius: 16,
+    borderBottomRightRadius: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    maxWidth: "72%",
+  },
+  bubbleMineTxt: { fontSize: 14, color: "#fff", lineHeight: 20 },
+  bubbleTheirs: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderBottomLeftRadius: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    maxWidth: "72%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  bubbleTheirsTxt: { fontSize: 14, color: "#1A1A1A", lineHeight: 20 },
+  msgTime: { fontSize: 10, color: "#AAA", marginBottom: 4 },
+  msgAvatar: {},
+  msgAvatarImg: { width: 32, height: 32, borderRadius: 16 },
+  msgAvatarPlaceholder: {
+    backgroundColor: "#E4E6EA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  reviewBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#1A1A1A",
     gap: 12,
   },
-  backBtn: { padding: 4 },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: C.text },
-  headerSub: { fontSize: 12, color: C.textTertiary, marginTop: 1 },
-  messagesContainer: { flex: 1 },
-  messagesContent: { padding: 16, gap: 8 },
-  emptyMessages: { alignItems: "center", justifyContent: "center", padding: 40 },
-  emptyMessagesText: { fontSize: 14, color: C.textTertiary, textAlign: "center" },
-  msgRow: { marginBottom: 4 },
-  msgRowRight: { alignItems: "flex-end" },
-  msgRowLeft: { alignItems: "flex-start" },
-  msgBubble: { maxWidth: "75%", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16 },
-  msgBubbleMine: { backgroundColor: C.primary, borderBottomRightRadius: 4 },
-  msgBubbleTheirs: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderBottomLeftRadius: 4 },
-  msgText: { fontSize: 14, lineHeight: 20 },
-  msgTextMine: { color: "#fff" },
-  msgTextTheirs: { color: C.text },
-  msgTime: { fontSize: 10, color: C.textTertiary, marginTop: 2, marginHorizontal: 4 },
+  reviewBarTxt: { fontSize: 13, color: "#fff", lineHeight: 18, flex: 1 },
+  reviewBarBtn: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  reviewBarBtnTxt: { fontSize: 13, fontWeight: "700", color: "#1A1A1A" },
+
   inputBar: {
     flexDirection: "row",
     alignItems: "flex-end",
     paddingHorizontal: 12,
-    paddingTop: 8,
-    backgroundColor: C.surface,
+    paddingTop: 10,
+    backgroundColor: "#fff",
     borderTopWidth: 1,
-    borderTopColor: C.border,
+    borderTopColor: "#EBEBEB",
     gap: 8,
   },
   textInput: {
     flex: 1,
     minHeight: 40,
     maxHeight: 100,
-    borderWidth: 1,
-    borderColor: C.border,
     borderRadius: 20,
+    backgroundColor: "#F5F6F8",
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
     fontSize: 14,
-    color: C.text,
-    backgroundColor: C.background,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
   },
+  imageBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: C.primary,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: PRIMARY,
     alignItems: "center",
     justifyContent: "center",
   },
-  sendBtnDisabled: { backgroundColor: C.surfaceSecondary },
+  sendBtnDisabled: { backgroundColor: "#E4E6EA" },
 });
