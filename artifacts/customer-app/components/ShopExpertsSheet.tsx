@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
-const SHEET_HEIGHT = Dimensions.get("window").height * 0.82;
+const SHEET_HEIGHT = Dimensions.get("window").height * 0.55;
 
 interface Expert {
   id: number;
@@ -106,18 +106,17 @@ export default function ShopExpertsSheet({
 
   useEffect(() => {
     if (visible && shopId != null) {
-      Animated.spring(slideAnim, {
+      Animated.timing(slideAnim, {
         toValue: 0,
-        useNativeDriver: true,
-        tension: 75,
-        friction: 11,
+        duration: 280,
+        useNativeDriver: false,
       }).start();
       fetchExperts(shopId);
     } else {
       Animated.timing(slideAnim, {
         toValue: SHEET_HEIGHT,
-        duration: 240,
-        useNativeDriver: true,
+        duration: 220,
+        useNativeDriver: false,
       }).start();
     }
   }, [visible, shopId]);
