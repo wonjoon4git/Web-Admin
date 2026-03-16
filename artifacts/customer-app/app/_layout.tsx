@@ -46,6 +46,7 @@ function AppGate() {
         <Stack.Screen name="search" />
         <Stack.Screen name="cart" />
         <Stack.Screen name="booking" />
+        <Stack.Screen name="booking-success" />
         <Stack.Screen name="review" />
       </Stack>
       {token && !splashDone && <AppSplash onDone={() => setSplashDone(true)} />}

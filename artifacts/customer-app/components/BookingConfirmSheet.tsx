@@ -103,11 +103,7 @@ export default function BookingConfirmSheet({
       }
       clearCart();
       onClose();
-      Alert.alert(
-        "예약 신청 완료",
-        "예약이 신청되었습니다!\n전문가가 확인 후 연락드립니다.",
-        [{ text: "확인", onPress: () => router.push("/(tabs)") }],
-      );
+      router.replace("/booking-success");
     } catch (err: any) {
       Alert.alert(
         "예약 오류",
