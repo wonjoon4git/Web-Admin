@@ -1,14 +1,23 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+export interface CartItemOption {
+  title: string;
+  price: number;
+}
+
 export interface CartItem {
   serviceId: number;
   serviceTitle: string;
+  basePrice: number;
   price: number;
   expertId: number;
   expertName: string;
+  expertProfileImageUrl?: string | null;
   shopId: number | null;
   shopName: string | null;
+  imageUrl?: string | null;
+  options: CartItemOption[];
 }
 
 interface CartContextType {
@@ -20,7 +29,7 @@ interface CartContextType {
   itemCount: number;
 }
 
-const STORAGE_KEY = "customer_cart";
+const STORAGE_KEY = "customer_cart_v2";
 
 const CartContext = createContext<CartContextType | null>(null);
 
@@ -42,22 +51,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, []);
 
-  const addItem = useCallback((item: CartItem) => {
-    setItems((prev) => {
-      if (prev.some((i) => i.serviceId === item.serviceId)) return prev;
-      const next = [...prev, item];
-      persist(next);
-      return next;
-    });
-  }, [persist]);
+  const addItem = useCallback(
+    (item: CartItem) => {
+      setItems((prev) => {
+        if (prev.some((i) => i.serviceId === item.serviceId)) return prev;
+        const next = [...prev, item];
+        persist(next);
+        return next;
+      });
+    },
+    [persist],
+  );
 
-  const removeItem = useCallback((serviceId: number) => {
-    setItems((prev) => {
-      const next = prev.filter((i) => i.serviceId !== serviceId);
-      persist(next);
-      return next;
-    });
-  }, [persist]);
+  const removeItem = useCallback(
+    (serviceId: number) => {
+      setItems((prev) => {
+        const next = prev.filter((i) => i.serviceId !== serviceId);
+        persist(next);
+        return next;
+      });
+    },
+    [persist],
+  );
 
   const clearCart = useCallback(() => {
     setItems([]);
@@ -71,7 +86,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, clearCart, hasItem, itemCount: items.length }}
+      value={{
+        items,
+        addItem,
+        removeItem,
+        clearCart,
+        hasItem,
+        itemCount: items.length,
+      }}
     >
       {children}
     </CartContext.Provider>

@@ -86,11 +86,18 @@ export default function ServiceDetailScreen() {
     addItem({
       serviceId: service.id,
       serviceTitle: service.title,
+      basePrice: service.priceMin,
       price: totalPrice,
       expertId: service.expertId,
       expertName: service.expert?.name ?? "전문가",
+      expertProfileImageUrl: service.expert?.profileImageUrl ?? null,
       shopId: service.shop?.id ?? null,
       shopName: service.shop?.name ?? null,
+      imageUrl: service.imageUrl ?? null,
+      options: selectedOptions.map((idx) => ({
+        title: service.options[idx].title,
+        price: service.options[idx].price,
+      })),
     });
     setTimeout(() => {
       setAdding(false);
