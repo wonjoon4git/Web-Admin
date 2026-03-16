@@ -17,6 +17,30 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const RECENT_KEY = "recently_viewed_experts";
+
+async function saveRecentExpert(data: ExpertDetail) {
+  try {
+    const stored = await AsyncStorage.getItem(RECENT_KEY);
+    const list: any[] = stored ? JSON.parse(stored) : [];
+    const filtered = list.filter((e) => e.id !== data.id);
+    const entry = {
+      id: data.id,
+      name: data.name,
+      shopName: data.shop?.name ?? null,
+      profileImageUrl: data.profileImageUrl,
+      rating: data.avgRating ?? 0,
+      reviewCount: data.reviewCount,
+      careerYears: data.careerYears,
+      serviceTags: data.specialties ?? [],
+      viewedAt: new Date().toISOString(),
+    };
+    filtered.unshift(entry);
+    await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(filtered.slice(0, 20)));
+  } catch {}
+}
 
 const PRIMARY = "#2DB25E";
 const SCREEN_W = Dimensions.get("window").width;
@@ -227,6 +251,7 @@ export default function ExpertDetailScreen() {
         setExpert(data);
         setLiked(data.isFavorited ?? false);
         setFavoriteCount(data.favoriteCount ?? 0);
+        saveRecentExpert(data);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
