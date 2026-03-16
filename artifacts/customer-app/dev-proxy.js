@@ -5,7 +5,13 @@ const PORT = parseInt(process.env.PORT || "23710", 10);
 const EXPO_PORT = PORT + 100;
 const BASE_PATH = "/customer-app";
 
-const expoEnv = { ...process.env, CI: "1", PORT: String(EXPO_PORT) };
+const expoEnv = {
+  ...process.env,
+  CI: "1",
+  PORT: String(EXPO_PORT),
+  EXPO_SKIP_MANIFEST_VALIDATION_CHECK: "1",
+  EXPO_NO_DOCTOR: "1",
+};
 delete expoEnv.npm_lifecycle_event;
 
 const expo = spawn(
