@@ -22,6 +22,20 @@ export function signToken(payload: JwtPayload): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: "30d" });
 }
 
+export function optionalAppAuth(req: Request, res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  if (header?.startsWith("Bearer ")) {
+    try {
+      const token = header.slice(7);
+      const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
+      req.appUser = decoded;
+    } catch {
+      // invalid token — continue without setting appUser
+    }
+  }
+  next();
+}
+
 export function requireAppAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) {

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { expertsTable, expertServicesTable, reviewsTable, shopsTable, usersTable, favoritesTable } from "@workspace/db/schema";
 import { eq, and, sql, asc, desc, ilike, or, avg, count } from "drizzle-orm";
+import { optionalAppAuth, requireUserAuth } from "../../middleware/jwt";
 
 const router = Router();
 
@@ -135,7 +136,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.get("/:expertId", async (req, res) => {
+router.get("/:expertId", optionalAppAuth, async (req, res) => {
   try {
     const expertId = Number(req.params.expertId);
     const [expert] = await db.select().from(expertsTable)
@@ -244,7 +245,7 @@ router.get("/:expertId/services", async (req, res) => {
   }
 });
 
-router.post("/:expertId/favorite", async (req, res) => {
+router.post("/:expertId/favorite", requireUserAuth, async (req, res) => {
   try {
     const appUser = (req as any).appUser;
     if (!appUser) return res.status(401).json({ error: "로그인이 필요합니다." });
