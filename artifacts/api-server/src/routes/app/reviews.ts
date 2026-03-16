@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reviewsTable, reservationsTable, shopsTable, usersTable } from "@workspace/db/schema";
+import { reviewsTable, reservationsTable, expertServicesTable, shopsTable, usersTable } from "@workspace/db/schema";
 import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
@@ -13,10 +13,18 @@ router.get("/recent", async (req, res) => {
 
     const conditions: SQL[] = [eq(shopsTable.isPublic, true)];
     if (category) {
-      conditions.push(sql`${shopsTable.categories} @> ARRAY[${category}]::text[]`);
+      conditions.push(
+        sql`EXISTS (
+          SELECT 1 FROM ${reservationsTable} res
+          JOIN ${expertServicesTable} es
+            ON es.expert_id = res.expert_id AND es.title = res.service_title
+          WHERE res.id = ${reviewsTable.reservationId}
+            AND es.category = ${category}
+        )`
+      );
     }
 
-    const baseQuery = db
+    const reviews = await db
       .select({
         id: reviewsTable.id,
         rating: reviewsTable.rating,
@@ -29,10 +37,10 @@ router.get("/recent", async (req, res) => {
         shopCategories: shopsTable.categories,
       })
       .from(reviewsTable)
-      .innerJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id));
-
-    const whereClause = and(...conditions);
-    const reviews = await baseQuery.where(whereClause).orderBy(desc(reviewsTable.createdAt)).limit(limit);
+      .innerJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id))
+      .where(and(...conditions))
+      .orderBy(desc(reviewsTable.createdAt))
+      .limit(limit);
 
     const userIds = reviews.map(r => r.userId).filter(Boolean) as number[];
     let userNames: Record<number, string> = {};
