@@ -1,214 +1,576 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useMemo,
+} from "react";
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
-  RefreshControl,
-  ActivityIndicator,
+  ScrollView,
+  Image,
+  Animated,
+  PanResponder,
+  Dimensions,
   TextInput,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
-import Colors from "@/constants/colors";
+import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
 
-const C = Colors.light;
+const PRIMARY = "#2DB25E";
+const { height: SCREEN_H } = Dimensions.get("window");
+
+const SHEET_PEEK = 88;
+const SHEET_LIST = SCREEN_H * 0.56;
+const SHEET_PIN = 230;
+const TABS_H = 84;
+
+const CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
+type Category = (typeof CATEGORIES)[number];
+
+const CAT_EMOJI: Record<string, string> = {
+  의류: "👕",
+  가방: "👜",
+  신발: "👟",
+  안경: "🥽",
+  시계: "⌚",
+  주얼리: "💎",
+  리폼: "✂️",
+};
 
 interface Shop {
   id: number;
   name: string;
-  description: string;
-  rating: number;
+  lat: number | null;
+  lng: number | null;
+  categories: string[];
+  region: string | null;
+  address: string | null;
+  rating: number | null;
   reviewCount: number;
-  address: string;
+  imageUrl: string | null;
+  serviceTags: string[];
 }
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
-  const [shops, setShops] = useState<Shop[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [search, setSearch] = useState("");
+  const mapRef = useRef<LeafletMapHandle>(null);
 
-  const fetchShops = useCallback(async () => {
-    try {
-      const query = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
-      const data = await apiFetch<{ shops: Shop[] }>(`/shops${query}`);
-      setShops(data.shops || []);
-    } catch {
-      setShops([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [search]);
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [selectedCat, setSelectedCat] = useState<Category | null>(null);
+  const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
+  const [search, setSearch] = useState("");
+  const [regionLabel, setRegionLabel] = useState("서울 성수동");
+  const [sheetMode, setSheetMode] = useState<"peek" | "list" | "pin">("peek");
+
+  const sheetAnim = useRef(new Animated.Value(SHEET_PEEK)).current;
+
+  const fetchShops = useCallback(
+    async (cat?: Category | null, q?: string) => {
+      try {
+        const params = new URLSearchParams({ limit: "100" });
+        if (cat) params.set("category", cat);
+        if (q?.trim()) params.set("search", q.trim());
+        const data = await apiFetch<{ shops: Shop[]; total: number }>(
+          `/shops?${params}`,
+        );
+        setShops(data.shops || []);
+      } catch {
+        setShops([]);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    fetchShops();
-  }, [fetchShops]);
+    fetchShops(selectedCat, search);
+  }, [selectedCat]);
 
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await fetchShops();
-    setRefreshing(false);
-  }, [fetchShops]);
+  const mapShops: MapShop[] = useMemo(
+    () =>
+      shops
+        .filter((s) => s.lat && s.lng)
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          lat: s.lat,
+          lng: s.lng,
+          categories: s.categories,
+        })),
+    [shops],
+  );
+
+  const animateSheet = useCallback(
+    (toValue: number, mode: "peek" | "list" | "pin") => {
+      setSheetMode(mode);
+      Animated.spring(sheetAnim, {
+        toValue,
+        useNativeDriver: false,
+        tension: 68,
+        friction: 12,
+      }).start();
+    },
+    [sheetAnim],
+  );
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
+      onPanResponderGrant: () => {},
+      onPanResponderMove: (_, g) => {
+        const cur = (sheetAnim as any)._value;
+        const next = Math.max(SHEET_PEEK, Math.min(SHEET_LIST, cur - g.dy));
+        sheetAnim.setValue(next);
+      },
+      onPanResponderRelease: (_, g) => {
+        const cur = (sheetAnim as any)._value;
+        const mid = (SHEET_PEEK + SHEET_LIST) / 2;
+        if (g.vy < -0.5 || cur > mid) {
+          Animated.spring(sheetAnim, {
+            toValue: SHEET_LIST,
+            useNativeDriver: false,
+            tension: 68,
+            friction: 12,
+          }).start(() => setSheetMode("list"));
+        } else {
+          Animated.spring(sheetAnim, {
+            toValue: SHEET_PEEK,
+            useNativeDriver: false,
+            tension: 68,
+            friction: 12,
+          }).start(() => setSheetMode("peek"));
+        }
+      },
+    }),
+  ).current;
+
+  const handleShopPin = (shop: MapShop) => {
+    const full = shops.find((s) => s.id === shop.id) ?? null;
+    setSelectedShop(full);
+    animateSheet(SHEET_PIN, "pin");
+  };
+
+  const handleReSearch = () => {
+    const center = mapRef.current?.getBoundsCenter();
+    if (center) {
+      setRegionLabel(
+        `위도 ${center.lat.toFixed(3)}, 경도 ${center.lng.toFixed(3)}`,
+      );
+    }
+    fetchShops(selectedCat, search);
+  };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>내 주변 수선집</Text>
-      </View>
-
-      <View style={styles.mapPlaceholder}>
-        <Feather name="map" size={32} color={C.textTertiary} />
-        <Text style={styles.mapPlaceholderText}>지도 기능 준비 중</Text>
-      </View>
-
-      <View style={styles.searchBar}>
-        <Feather name="search" size={16} color={C.textTertiary} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="수선집 검색"
-          placeholderTextColor={C.textTertiary}
-          value={search}
-          onChangeText={setSearch}
-          onSubmitEditing={fetchShops}
-          returnKeyType="search"
+    <View style={styles.root}>
+      {/* MAP */}
+      <View style={styles.mapLayer}>
+        <LeafletMap
+          ref={mapRef}
+          shops={mapShops}
+          selectedShopId={selectedShop?.id ?? null}
+          onShopSelect={handleShopPin}
         />
-        {search.length > 0 && (
-          <Pressable onPress={() => { setSearch(""); }}>
-            <Feather name="x-circle" size={16} color={C.textTertiary} />
+      </View>
+
+      {/* TOP OVERLAY */}
+      <View
+        style={[styles.topOverlay, { top: insets.top + 8 }]}
+        pointerEvents="box-none"
+      >
+        <View style={styles.searchBar} pointerEvents="auto">
+          <Feather name="search" size={16} color="#AAA" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="어떤 내용을 찾으시나요?"
+            placeholderTextColor="#AAA"
+            value={search}
+            onChangeText={setSearch}
+            onSubmitEditing={() => fetchShops(selectedCat, search)}
+            returnKeyType="search"
+          />
+          {search.length > 0 && (
+            <Pressable
+              onPress={() => {
+                setSearch("");
+                fetchShops(selectedCat, "");
+              }}
+              hitSlop={8}
+            >
+              <Feather name="x" size={15} color="#AAA" />
+            </Pressable>
+          )}
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.catRow}
+          pointerEvents="auto"
+        >
+          {CATEGORIES.map((cat) => {
+            const active = selectedCat === cat;
+            return (
+              <Pressable
+                key={cat}
+                style={[styles.catChip, active && styles.catChipActive]}
+                onPress={() =>
+                  setSelectedCat((prev) => (prev === cat ? null : cat))
+                }
+              >
+                <Text style={styles.catEmoji}>{CAT_EMOJI[cat]}</Text>
+                <Text style={[styles.catLabel, active && styles.catLabelActive]}>
+                  {cat}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* MAP ACTION BUTTONS */}
+      <View
+        style={[styles.mapActions, { bottom: SHEET_PEEK + TABS_H + 14 }]}
+        pointerEvents="box-none"
+      >
+        <Pressable
+          style={styles.reSearchBtn}
+          onPress={handleReSearch}
+          pointerEvents="auto"
+        >
+          <Feather name="refresh-cw" size={13} color="#555" />
+          <Text style={styles.reSearchText}>이 지역 재검색</Text>
+        </Pressable>
+        <Pressable
+          style={styles.gpsBtn}
+          onPress={() => mapRef.current?.flyToCurrentLocation()}
+          pointerEvents="auto"
+        >
+          <Feather name="crosshair" size={18} color="#555" />
+        </Pressable>
+      </View>
+
+      {/* BOTTOM SHEET */}
+      <Animated.View
+        style={[styles.sheet, { height: sheetAnim, bottom: TABS_H }]}
+      >
+        {/* Drag handle */}
+        <View style={styles.dragHandle} {...panResponder.panHandlers}>
+          <View style={styles.handleBar} />
+        </View>
+
+        {/* Region / count row */}
+        <View style={styles.regionRow}>
+          <Text style={styles.regionLabel}>{regionLabel}</Text>
+          <Text style={styles.regionCount}>
+            <Text style={{ color: PRIMARY }}>{shops.length}</Text>건
+          </Text>
+        </View>
+
+        {/* PIN MODE: single shop card */}
+        {sheetMode === "pin" && selectedShop && (
+          <Pressable
+            style={styles.pinCard}
+            onPress={() => router.push(`/shop/${selectedShop.id}`)}
+          >
+            <ImageStrip shop={selectedShop} />
+            <ShopMeta shop={selectedShop} />
           </Pressable>
         )}
-      </View>
 
-      <View style={styles.listHeader}>
-        <Text style={styles.listTitle}>수선집 목록</Text>
-        <Text style={styles.listCount}>{shops.length}개</Text>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} />}
-      >
-        {loading ? (
-          <ActivityIndicator color={C.primary} style={{ marginTop: 20 }} />
-        ) : shops.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <Feather name="map-pin" size={36} color={C.textTertiary} />
-            <Text style={styles.emptyText}>검색 결과가 없습니다</Text>
-          </View>
-        ) : (
-          shops.map((shop) => (
-            <Pressable
-              key={shop.id}
-              style={styles.shopCard}
-              onPress={() => router.push(`/shop/${shop.id}`)}
-            >
-              <View style={styles.shopCardLeft}>
-                <View style={styles.shopIcon}>
-                  <Feather name="home" size={16} color={C.primary} />
-                </View>
-              </View>
-              <View style={styles.shopCardRight}>
-                <Text style={styles.shopName}>{shop.name}</Text>
-                <View style={styles.ratingRow}>
-                  <Feather name="star" size={12} color="#F59E0B" />
-                  <Text style={styles.ratingText}>
-                    {shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0})
-                  </Text>
-                </View>
-                <View style={styles.addressRow}>
-                  <Feather name="map-pin" size={11} color={C.textTertiary} />
-                  <Text style={styles.addressText} numberOfLines={1}>
-                    {shop.address || "주소 미등록"}
-                  </Text>
-                </View>
-              </View>
-              <Feather name="chevron-right" size={16} color={C.textTertiary} />
-            </Pressable>
-          ))
+        {/* LIST / PEEK MODE */}
+        {sheetMode !== "pin" && (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            scrollEnabled={sheetMode === "list"}
+            nestedScrollEnabled
+          >
+            {shops.map((shop) => (
+              <Pressable
+                key={shop.id}
+                style={styles.listItem}
+                onPress={() => router.push(`/shop/${shop.id}`)}
+              >
+                <ImageStrip shop={shop} />
+                <ShopMeta shop={shop} />
+              </Pressable>
+            ))}
+          </ScrollView>
         )}
-        <View style={{ height: 100 }} />
-      </ScrollView>
+      </Animated.View>
+    </View>
+  );
+}
+
+function ImageStrip({ shop }: { shop: Shop }) {
+  return (
+    <View style={styles.imageRow}>
+      {[0, 1, 2, 3].map((i) => (
+        <View key={i} style={styles.imgThumb}>
+          {shop.imageUrl && i === 0 ? (
+            <Image
+              source={{ uri: shop.imageUrl }}
+              style={styles.imgThumbImg}
+              resizeMode="cover"
+            />
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ShopMeta({ shop }: { shop: Shop }) {
+  return (
+    <View style={styles.metaRow}>
+      <View style={styles.metaAvatar}>
+        {shop.imageUrl ? (
+          <Image source={{ uri: shop.imageUrl }} style={styles.avatarImg} />
+        ) : (
+          <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
+            <Feather name="home" size={14} color="#AAA" />
+          </View>
+        )}
+      </View>
+      <View style={styles.metaInfo}>
+        <View style={styles.metaTopRow}>
+          <Text style={styles.shopName} numberOfLines={1}>
+            {shop.name}
+          </Text>
+          <View style={styles.distBox}>
+            <Feather name="map-pin" size={10} color="#AAA" />
+            <Text style={styles.distText}>{shop.region ?? "—"}</Text>
+          </View>
+        </View>
+        <View style={styles.starRow}>
+          <Feather name="star" size={12} color="#F59E0B" />
+          <Text style={styles.starText}>
+            {shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount})
+          </Text>
+        </View>
+        <View style={styles.tagRow}>
+          {(shop.serviceTags ?? []).slice(0, 3).map((t) => (
+            <View key={t} style={styles.tag}>
+              <Text style={styles.tagTxt}>{t}</Text>
+            </View>
+          ))}
+          {(shop.categories ?? []).slice(0, 2).map((c) => (
+            <View key={c} style={[styles.tag, { backgroundColor: "#EBF3FF" }]}>
+              <Text style={styles.tagTxt}>{c}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
-  header: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: C.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-  },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: C.text },
-  mapPlaceholder: {
-    height: 160,
-    backgroundColor: C.surfaceSecondary,
+  root: { flex: 1, backgroundColor: "#E8EAED" },
+  mapLayer: { ...StyleSheet.absoluteFillObject },
+  mapFallback: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
   },
-  mapPlaceholderText: { fontSize: 13, color: C.textTertiary },
+  mapFallbackText: { color: "#AAA", marginTop: 8, fontSize: 14 },
+
+  topOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    paddingHorizontal: 12,
+    gap: 8,
+    zIndex: 20,
+  },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: C.surface,
-    marginHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 40,
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 44,
     gap: 8,
-    borderWidth: 1,
-    borderColor: C.border,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 4,
   },
-  searchInput: { flex: 1, fontSize: 14, color: C.text },
-  listHeader: {
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
+  },
+
+  catRow: { paddingHorizontal: 0, gap: 8, paddingVertical: 2 },
+  catChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  catChipActive: { backgroundColor: PRIMARY },
+  catEmoji: { fontSize: 14 },
+  catLabel: { fontSize: 13, fontWeight: "600", color: "#333" },
+  catLabelActive: { color: "#fff" },
+
+  mapActions: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 10,
+    zIndex: 20,
+  },
+  reSearchBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  reSearchText: { fontSize: 13, fontWeight: "500", color: "#444" },
+  gpsBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+
+  sheet: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 12,
+    zIndex: 30,
+    overflow: "hidden",
+  },
+  dragHandle: {
+    alignItems: "center",
+    paddingVertical: 10,
+    cursor: "grab" as any,
+  },
+  handleBar: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#D0D2D6",
+  },
+
+  regionRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 8,
+    paddingBottom: 10,
   },
-  listTitle: { fontSize: 16, fontWeight: "700", color: C.text },
-  listCount: { fontSize: 13, color: C.textTertiary },
-  listContent: { paddingHorizontal: 16 },
-  shopCard: {
+  regionLabel: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+  regionCount: { fontSize: 14, color: "#555" },
+
+  pinCard: {
+    marginHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: "#F8F9FA",
+    overflow: "hidden",
+    paddingBottom: 12,
+  },
+
+  listContent: { paddingHorizontal: 0, paddingBottom: 16 },
+  listItem: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F2F3F5",
+  },
+
+  imageRow: {
+    flexDirection: "row",
+    gap: 4,
+    paddingHorizontal: 0,
+    marginBottom: 2,
+  },
+  imgThumb: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: 8,
+    backgroundColor: "#E2E4E8",
+    overflow: "hidden",
+  },
+  imgThumbImg: { width: "100%", height: "100%" },
+
+  metaRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 10,
+    paddingHorizontal: 4,
+    alignItems: "flex-start",
+  },
+  metaAvatar: {},
+  avatarImg: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#E0E0E0",
+  },
+  avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
+  metaInfo: { flex: 1, gap: 3 },
+  metaTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: C.surface,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: C.border,
-    gap: 12,
+    justifyContent: "space-between",
+    gap: 6,
   },
-  shopCardLeft: {},
-  shopIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: C.primaryBg,
-    alignItems: "center",
-    justifyContent: "center",
+  shopName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  distBox: { flexDirection: "row", alignItems: "center", gap: 3 },
+  distText: { fontSize: 12, color: "#AAA" },
+  starRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+  starText: { fontSize: 12, color: "#777" },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 2 },
+  tag: {
+    backgroundColor: "#EEF9F3",
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  shopCardRight: { flex: 1, gap: 2 },
-  shopName: { fontSize: 15, fontWeight: "600", color: C.text },
-  ratingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  ratingText: { fontSize: 12, color: C.textSecondary },
-  addressRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  addressText: { fontSize: 12, color: C.textTertiary, flex: 1 },
-  emptyContainer: { alignItems: "center", justifyContent: "center", padding: 40, gap: 10 },
-  emptyText: { fontSize: 14, color: C.textTertiary },
+  tagTxt: { fontSize: 11, color: "#555" },
 });
