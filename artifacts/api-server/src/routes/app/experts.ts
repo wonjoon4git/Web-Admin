@@ -9,6 +9,7 @@ router.get("/", async (req, res) => {
   try {
     const search = req.query.search as string | undefined;
     const category = req.query.category as string | undefined;
+    const shopId = req.query.shopId ? Number(req.query.shopId) : undefined;
     const limit = Math.min(Number(req.query.limit) || 20, 50);
 
     const conditions = [eq(expertsTable.approvalStatus, "APPROVED")] as ReturnType<typeof eq>[];
@@ -28,6 +29,10 @@ router.get("/", async (req, res) => {
       );
     }
 
+    if (shopId) {
+      conditions.push(eq(expertsTable.shopId, shopId) as any);
+    }
+
     const experts = await db
       .select({
         id: expertsTable.id,
@@ -36,6 +41,7 @@ router.get("/", async (req, res) => {
         serviceCategories: expertsTable.serviceCategories,
         profileImageUrl: expertsTable.profileImageUrl,
         shopId: expertsTable.shopId,
+        createdAt: expertsTable.createdAt,
       })
       .from(expertsTable)
       .where(and(...conditions))
@@ -100,10 +106,14 @@ router.get("/", async (req, res) => {
       }
     }
 
+    const now = new Date();
     res.json({
       experts: experts.map((e) => {
         const shop = e.shopId ? shopMap[e.shopId] ?? null : null;
         const stats = reviewMap[e.id] ?? { avgRating: null, reviewCount: 0 };
+        const careerYears = e.createdAt
+          ? Math.max(1, now.getFullYear() - new Date(e.createdAt).getFullYear())
+          : null;
         return {
           id: e.id,
           name: e.name,
@@ -114,6 +124,8 @@ router.get("/", async (req, res) => {
           avgRating: stats.avgRating || null,
           reviewCount: stats.reviewCount,
           serviceTags: serviceTagMap[e.id] ?? [],
+          careerYears,
+          bio: (e.specialties ?? []).join(", ") || null,
         };
       }),
     });

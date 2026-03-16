@@ -18,6 +18,7 @@ import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 import { CATEGORY_FILTER_OPTIONS } from "@/lib/constants";
 import Colors from "@/constants/colors";
+import ShopExpertsSheet from "@/components/ShopExpertsSheet";
 
 const C = Colors.light;
 const PRIMARY = "#2DB25E";
@@ -301,6 +302,8 @@ export default function CategoryShopsScreen() {
   const [discountOnly, setDiscountOnly] = useState(false);
   const [appliedServices, setAppliedServices] = useState<string[]>([]);
   const [appliedDelivery, setAppliedDelivery] = useState<DeliveryType[]>([]);
+  const [selectedShopId, setSelectedShopId] = useState<number | null>(null);
+  const [showExpertsSheet, setShowExpertsSheet] = useState(false);
 
   const fetchShops = useCallback(async (cat: string, services: string[]) => {
     setLoading(true);
@@ -477,7 +480,14 @@ export default function CategoryShopsScreen() {
           </View>
         ) : (
           sortedShops.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} onPress={() => router.push(`/shop/${shop.id}`)} />
+            <ShopCard
+              key={shop.id}
+              shop={shop}
+              onPress={() => {
+                setSelectedShopId(shop.id);
+                setShowExpertsSheet(true);
+              }}
+            />
           ))
         )}
         <View style={{ height: 40 }} />
@@ -490,6 +500,13 @@ export default function CategoryShopsScreen() {
         selectedDelivery={appliedDelivery}
         onApply={handleApplyFilter}
         onClose={() => setShowFilter(false)}
+      />
+
+      <ShopExpertsSheet
+        visible={showExpertsSheet}
+        shopId={selectedShopId}
+        onClose={() => setShowExpertsSheet(false)}
+        onSelectExpert={(expertId) => router.push(`/expert/${expertId}`)}
       />
     </View>
   );
