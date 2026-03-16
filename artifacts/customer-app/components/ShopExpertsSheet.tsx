@@ -8,7 +8,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TouchableWithoutFeedback,
   View,
   ActivityIndicator,
 } from "react-native";
@@ -139,9 +138,7 @@ export default function ShopExpertsSheet({
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay} />
-      </TouchableWithoutFeedback>
+      <Pressable style={styles.overlay} onPress={onClose} />
 
       <Animated.View
         style={[

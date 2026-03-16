@@ -9,7 +9,6 @@ import {
   useWindowDimensions,
   Modal,
   Animated,
-  TouchableWithoutFeedback,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -145,9 +144,7 @@ function FilterModal({
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={filterStyles.overlay} />
-      </TouchableWithoutFeedback>
+      <Pressable style={filterStyles.overlay} onPress={onClose} />
 
       <Animated.View
         style={[
