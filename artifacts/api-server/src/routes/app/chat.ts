@@ -136,8 +136,13 @@ router.post("/rooms/:roomId/messages", async (req, res) => {
   try {
     const userId = req.appUser!.id;
     const roomId = Number(req.params.roomId);
-    const { content } = req.body;
-    if (!content?.trim()) return res.status(400).json({ error: "내용을 입력해주세요." });
+    const { content, msgType = "TEXT" } = req.body;
+
+    if (msgType === "IMAGE") {
+      if (!content) return res.status(400).json({ error: "이미지 경로가 필요합니다." });
+    } else {
+      if (!content?.trim()) return res.status(400).json({ error: "내용을 입력해주세요." });
+    }
 
     const [room] = await db.select().from(chatRoomsTable)
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
@@ -147,12 +152,12 @@ router.post("/rooms/:roomId/messages", async (req, res) => {
       roomId,
       senderId: userId,
       senderType: "USER",
-      content: content.trim(),
-      msgType: "TEXT",
+      content: msgType === "IMAGE" ? content : content.trim(),
+      msgType,
     }).returning();
 
     await db.update(chatRoomsTable).set({
-      lastMessage: content.trim(),
+      lastMessage: msgType === "IMAGE" ? "[사진]" : content.trim(),
       lastMessageAt: new Date(),
       expertUnreadCount: (room.expertUnreadCount ?? 0) + 1,
       updatedAt: new Date(),

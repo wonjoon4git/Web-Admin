@@ -20,6 +20,25 @@ import { useAuth } from "@/contexts/AuthContext";
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 5000;
 
+function getPhotoUrl(objectPath: string): string {
+  if (objectPath.startsWith("http")) return objectPath;
+  const domain = process.env.EXPO_PUBLIC_REPLIT_DEV_DOMAIN ?? "";
+  if (domain) return `https://${domain}/api/app/storage${objectPath}`;
+  return `/api/app/storage${objectPath}`;
+}
+
+async function uploadPhoto(file: File): Promise<string> {
+  const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
+    "/storage/uploads/request-url",
+    {
+      method: "POST",
+      body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+    },
+  );
+  await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+  return objectPath;
+}
+
 interface ChatRoom {
   id: number;
   expertId: number;
@@ -72,8 +91,10 @@ export default function ChatRoomScreen() {
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const fetchMessages = useCallback(async (silent = false) => {
     if (!token) return;
@@ -112,7 +133,7 @@ export default function ChatRoomScreen() {
     try {
       await apiFetch(`/chat/rooms/${chatId}/messages`, {
         method: "POST",
-        body: JSON.stringify({ content: text }),
+        body: JSON.stringify({ content: text, msgType: "TEXT" }),
       });
       await fetchMessages(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
@@ -120,6 +141,31 @@ export default function ChatRoomScreen() {
       setInput(text);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleImageFile = async (file: File) => {
+    if (uploading || sending) return;
+    setUploading(true);
+    try {
+      const objectPath = await uploadPhoto(file);
+      await apiFetch(`/chat/rooms/${chatId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ content: objectPath, msgType: "IMAGE" }),
+      });
+      await fetchMessages(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    } catch (e) {
+      console.error("이미지 전송 실패", e);
+    } finally {
+      setUploading(false);
+      if (imageInputRef.current) imageInputRef.current.value = "";
+    }
+  };
+
+  const openImagePicker = () => {
+    if (Platform.OS === "web") {
+      imageInputRef.current?.click();
     }
   };
 
@@ -198,9 +244,17 @@ export default function ChatRoomScreen() {
                 ) : isMine ? (
                   <View style={styles.rowRight}>
                     <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
-                    <View style={styles.bubbleMine}>
-                      <Text style={styles.bubbleMineTxt}>{msg.content}</Text>
-                    </View>
+                    {msg.msgType === "IMAGE" ? (
+                      <Image
+                        source={{ uri: getPhotoUrl(msg.content) }}
+                        style={styles.chatImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={styles.bubbleMine}>
+                        <Text style={styles.bubbleMineTxt}>{msg.content}</Text>
+                      </View>
+                    )}
                   </View>
                 ) : (
                   <View style={styles.rowLeft}>
@@ -213,9 +267,17 @@ export default function ChatRoomScreen() {
                         </View>
                       )}
                     </View>
-                    <View style={styles.bubbleTheirs}>
-                      <Text style={styles.bubbleTheirsTxt}>{msg.content}</Text>
-                    </View>
+                    {msg.msgType === "IMAGE" ? (
+                      <Image
+                        source={{ uri: getPhotoUrl(msg.content) }}
+                        style={styles.chatImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={styles.bubbleTheirs}>
+                        <Text style={styles.bubbleTheirsTxt}>{msg.content}</Text>
+                      </View>
+                    )}
                     <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
                   </View>
                 )}
@@ -251,6 +313,18 @@ export default function ChatRoomScreen() {
       )}
 
       {/* INPUT BAR */}
+      {Platform.OS === "web" && (
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: "none" }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleImageFile(file);
+          }}
+        />
+      )}
       <View style={[styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
           style={styles.textInput}
@@ -262,15 +336,19 @@ export default function ChatRoomScreen() {
           maxLength={500}
           onSubmitEditing={sendMessage}
         />
-        <Pressable style={styles.imageBtn} hitSlop={8}>
-          <Feather name="image" size={20} color="#AAA" />
+        <Pressable style={styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
+          {uploading ? (
+            <ActivityIndicator size="small" color={PRIMARY} />
+          ) : (
+            <Feather name="image" size={20} color="#2DB25E" />
+          )}
         </Pressable>
         <Pressable
-          style={[styles.sendBtn, (!input.trim() || sending) && styles.sendBtnDisabled]}
+          style={[styles.sendBtn, (!input.trim() || sending || uploading) && styles.sendBtnDisabled]}
           onPress={sendMessage}
-          disabled={!input.trim() || sending}
+          disabled={!input.trim() || sending || uploading}
         >
-          <Feather name="send" size={18} color={input.trim() && !sending ? "#fff" : "#AAA"} />
+          <Feather name="send" size={18} color={input.trim() && !sending && !uploading ? "#fff" : "#AAA"} />
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -421,6 +499,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#E4E6EA",
     alignItems: "center",
     justifyContent: "center",
+  },
+  chatImage: {
+    width: 200,
+    height: 200,
+    borderRadius: 12,
+    backgroundColor: "#E4E6EA",
   },
 
   reviewBar: {
