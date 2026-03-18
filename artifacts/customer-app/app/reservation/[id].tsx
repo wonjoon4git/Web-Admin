@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -79,26 +80,30 @@ export default function ReservationDetailScreen() {
 
   useEffect(() => { fetchDetail(); }, [fetchDetail]);
 
+  const doCancel = async () => {
+    setCancelling(true);
+    try {
+      await apiFetch(`/reservations/${id}/cancel`, { method: "PATCH" });
+      await fetchDetail();
+      Alert.alert("알림", "예약이 취소되었습니다.");
+    } catch (e: any) {
+      Alert.alert("오류", e.message || "취소에 실패했습니다.");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const handleCancel = () => {
-    Alert.alert("예약 취소", "정말 예약을 취소하시겠습니까?", [
-      { text: "아니오", style: "cancel" },
-      {
-        text: "취소하기",
-        style: "destructive",
-        onPress: async () => {
-          setCancelling(true);
-          try {
-            await apiFetch(`/reservations/${id}/cancel`, { method: "PATCH" });
-            await fetchDetail();
-            Alert.alert("알림", "예약이 취소되었습니다.");
-          } catch (e: any) {
-            Alert.alert("오류", e.message || "취소에 실패했습니다.");
-          } finally {
-            setCancelling(false);
-          }
-        },
-      },
-    ]);
+    if (Platform.OS === "web") {
+      if (window.confirm("정말 예약을 취소하시겠습니까?")) {
+        doCancel();
+      }
+    } else {
+      Alert.alert("예약 취소", "정말 예약을 취소하시겠습니까?", [
+        { text: "아니오", style: "cancel" },
+        { text: "취소하기", style: "destructive", onPress: doCancel },
+      ]);
+    }
   };
 
   const canCancel = reservation?.status === "PENDING" || reservation?.status === "CONFIRMED";
