@@ -255,13 +255,15 @@ function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
 
 export default function ExpertDetailScreen() {
   const insets = useSafeAreaInsets();
-  const { expertId } = useLocalSearchParams<{ expertId: string }>();
+  const { expertId, tab } = useLocalSearchParams<{ expertId: string; tab?: string }>();
   const { itemCount } = useCart();
 
   const { token } = useAuth();
   const [expert, setExpert] = useState<ExpertDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabKey>("services");
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    tab === "reviews" ? "reviews" : tab === "info" ? "info" : "services"
+  );
   const [liked, setLiked] = useState(false);
   const [favoriteCount, setFavoriteCount] = useState(0);
   const [favoriteLoading, setFavoriteLoading] = useState(false);

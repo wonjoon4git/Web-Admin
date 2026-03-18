@@ -41,6 +41,7 @@ interface Review {
   shopName: string;
   createdAt: string;
   serviceTags?: string[];
+  expertId?: number | null;
 }
 
 function getPhotoUrl(objectPath: string): string {
@@ -253,7 +254,11 @@ export default function HomeScreen() {
               contentContainerStyle={styles.reviewScroll}
             >
               {reviews.map((review) => (
-                <View key={review.id} style={styles.reviewCard}>
+                <Pressable
+                  key={review.id}
+                  style={styles.reviewCard}
+                  onPress={() => review.expertId && router.push(`/expert/${review.expertId}?tab=reviews` as any)}
+                >
                   <View style={styles.reviewTopRow}>
                     <Text style={styles.reviewUser}>{review.userName}</Text>
                     <View style={styles.reviewRatingRow}>
@@ -283,7 +288,7 @@ export default function HomeScreen() {
                       ))}
                     </View>
                   )}
-                </View>
+                </Pressable>
               ))}
             </ScrollView>
           )}

@@ -35,6 +35,7 @@ router.get("/recent", async (req, res) => {
         shopId: reviewsTable.shopId,
         shopName: shopsTable.name,
         shopCategories: shopsTable.categories,
+        expertId: reviewsTable.expertId,
       })
       .from(reviewsTable)
       .innerJoin(shopsTable, eq(reviewsTable.shopId, shopsTable.id))
@@ -61,6 +62,7 @@ router.get("/recent", async (req, res) => {
         shopName: r.shopName,
         shopCategories: r.shopCategories,
         createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+        expertId: r.expertId,
       })),
     });
   } catch (err) {
