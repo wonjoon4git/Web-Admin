@@ -272,6 +272,21 @@ export default function ExpertDetailScreen() {
     finally { setFavoriteLoading(false); }
   };
 
+  const [chatLoading, setChatLoading] = useState(false);
+  const handleStartChat = async () => {
+    if (!token) { router.push("/login"); return; }
+    if (!expert || chatLoading) return;
+    setChatLoading(true);
+    try {
+      const room = await apiFetch<{ id: number }>(
+        "/chat/rooms",
+        { method: "POST", body: JSON.stringify({ expertId: expert.id }) }
+      );
+      router.push(`/chat/${room.id}`);
+    } catch {}
+    finally { setChatLoading(false); }
+  };
+
   const headerOpacity = scrollY.interpolate({
     inputRange: [HERO_H - 80, HERO_H - 20],
     outputRange: [0, 1],
@@ -402,9 +417,13 @@ export default function ExpertDetailScreen() {
                 </Pressable>
               </View>
             </View>
-            <Pressable style={styles.inquiryBtn}>
+            <Pressable
+              style={[styles.inquiryBtn, chatLoading && { opacity: 0.6 }]}
+              onPress={handleStartChat}
+              disabled={chatLoading}
+            >
               <Feather name="message-circle" size={14} color="#fff" />
-              <Text style={styles.inquiryText}>문의</Text>
+              <Text style={styles.inquiryText}>{chatLoading ? "연결 중..." : "문의"}</Text>
             </Pressable>
           </View>
 
