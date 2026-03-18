@@ -34,7 +34,15 @@ export default function AddressRegisterScreen() {
   const isValid = label.trim().length > 0;
 
   const handleSave = async () => {
-    if (!isValid || saving) return;
+    if (saving) return;
+    if (!isValid) {
+      if (Platform.OS === "web") {
+        alert("주소명을 입력해주세요.");
+      } else {
+        Alert.alert("알림", "주소명을 입력해주세요.");
+      }
+      return;
+    }
     setSaving(true);
     try {
       if (isEditMode) {
@@ -141,9 +149,9 @@ export default function AddressRegisterScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Pressable
-          style={[styles.saveBtn, !isValid && styles.saveBtnDisabled]}
+          style={styles.saveBtn}
           onPress={handleSave}
-          disabled={!isValid || saving}
+          disabled={saving}
         >
           {saving ? (
             <ActivityIndicator color="#fff" size="small" />
@@ -242,6 +250,5 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: "center",
   },
-  saveBtnDisabled: { backgroundColor: "#C0C2C6" },
   saveBtnTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
 });
