@@ -13,63 +13,49 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const PRIMARY = "#2DB25E";
 
-declare global {
-  interface Window {
-    daum?: {
-      Postcode: new (cfg: {
-        oncomplete: (d: { address: string; jibunAddress: string; zonecode: string }) => void;
-        width?: string | number;
-        height?: string | number;
-      }) => { open(): void; embed(el: HTMLElement): void };
-    };
-  }
-}
-
-function loadDaumScript(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (window.daum?.Postcode) { resolve(); return; }
-    const prev = document.getElementById("daum-pc-script");
-    if (prev) { prev.addEventListener("load", () => resolve()); return; }
-    const s = document.createElement("script");
-    s.id = "daum-pc-script";
-    s.src = "//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
-    s.onload = () => resolve();
-    s.onerror = () => reject();
-    document.head.appendChild(s);
-  });
-}
-
 export default function AddressSearchScreen() {
   const insets = useSafeAreaInsets();
-  const containerRef = useRef<View>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  const handleComplete = (data: { address: string }) => {
-    router.push({
-      pathname: "/my/address-register",
-      params: { address: data.address },
-    });
-  };
 
   useEffect(() => {
-    if (Platform.OS !== "web") { setLoading(false); return; }
+    if (Platform.OS !== "web") return;
 
-    loadDaumScript()
-      .then(() => {
-        setLoading(false);
-        const el = (containerRef.current as any)?._nativeTag ?? (containerRef.current as any);
-        const domNode = el instanceof HTMLElement ? el : document.getElementById("daum-embed-container");
-        if (domNode && window.daum?.Postcode) {
-          new window.daum.Postcode({
-            oncomplete: handleComplete,
-            width: "100%",
-            height: "100%",
-          }).embed(domNode);
-        }
-      })
-      .catch(() => { setLoading(false); setError(true); });
+    const handler = (e: MessageEvent) => {
+      if (e.data?.type === "DAUM_POSTCODE_RESULT" && e.data.address) {
+        router.push({
+          pathname: "/my/address-register",
+          params: { address: e.data.address },
+        });
+      }
+    };
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
   }, []);
+
+  if (Platform.OS !== "web") {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} hitSlop={8}>
+            <Feather name="chevron-left" size={22} color="#1A1A1A" />
+          </Pressable>
+          <Text style={styles.headerTitle}>주소 검색</Text>
+          <View style={{ width: 22 }} />
+        </View>
+        <View style={styles.center}>
+          <Feather name="map-pin" size={36} color="#DDD" />
+          <Text style={styles.errorTxt}>앱에서는 주소 검색을 지원하지 않습니다.</Text>
+        </View>
+      </View>
+    );
+  }
+
+  const basePath =
+    typeof window !== "undefined"
+      ? window.location.pathname.split("/").slice(0, 2).join("/")
+      : "/customer-app";
+  const iframeSrc = `${basePath}/daum-postcode.html`;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -83,33 +69,24 @@ export default function AddressSearchScreen() {
 
       <View style={styles.body}>
         {loading && (
-          <View style={styles.center}>
+          <View style={styles.loadingOverlay}>
             <ActivityIndicator color={PRIMARY} />
             <Text style={styles.loadingTxt}>주소 검색을 불러오는 중...</Text>
           </View>
         )}
-
-        {error && (
-          <View style={styles.center}>
-            <Feather name="alert-circle" size={36} color="#DDD" />
-            <Text style={styles.errorTxt}>주소 검색을 불러올 수 없습니다.</Text>
-          </View>
-        )}
-
-        {!loading && !error && Platform.OS === "web" && (
-          <View
-            ref={containerRef}
-            style={styles.embedContainer}
-            nativeID="daum-embed-container"
-          />
-        )}
-
-        {Platform.OS !== "web" && !loading && (
-          <View style={styles.center}>
-            <Feather name="map-pin" size={36} color="#DDD" />
-            <Text style={styles.errorTxt}>앱에서는 주소 검색을 지원하지 않습니다.</Text>
-          </View>
-        )}
+        {/* @ts-ignore – web-only iframe */}
+        <iframe
+          ref={iframeRef}
+          src={iframeSrc}
+          style={{
+            flex: 1,
+            width: "100%",
+            height: "100%",
+            border: "none",
+            display: loading ? "none" : "block",
+          }}
+          onLoad={() => setLoading(false)}
+        />
       </View>
     </View>
   );
@@ -126,9 +103,17 @@ const styles = StyleSheet.create({
     borderBottomColor: "#F0F1F3",
   },
   headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
-  body: { flex: 1 },
-  embedContainer: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
+  body: { flex: 1, position: "relative" },
+  loadingOverlay: {
+    position: "absolute",
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    backgroundColor: "#fff",
+    zIndex: 10,
+  },
   loadingTxt: { fontSize: 14, color: "#AAA" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   errorTxt: { fontSize: 14, color: "#AAA", textAlign: "center" },
 });
