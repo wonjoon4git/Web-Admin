@@ -45,6 +45,7 @@ interface Reservation {
   expertProfileImageUrl: string | null;
   customerName: string;
   customerPhone: string | null;
+  hasReview: boolean;
 }
 
 interface ChatRoom {
@@ -299,23 +300,30 @@ function ReservationCard({ r }: { r: Reservation }) {
 
       {/* 방문완료: review button */}
       {isCompleted && (
-        <Pressable
-          style={styles.reviewBtn}
-          onPress={(e) => {
-            e.stopPropagation?.();
-            router.push({
-              pathname: "/review",
-              params: {
-                reservationId: String(r.id),
-                expertName: r.expertName ?? "",
-                shopName: r.shopName ?? "",
-              },
-            });
-          }}
-        >
-          <Feather name="edit-2" size={13} color="#555" />
-          <Text style={styles.reviewBtnTxt}>리뷰 작성하기</Text>
-        </Pressable>
+        r.hasReview ? (
+          <View style={[styles.reviewBtn, styles.reviewBtnDone]}>
+            <Feather name="check-circle" size={13} color="#AAA" />
+            <Text style={[styles.reviewBtnTxt, styles.reviewBtnDoneTxt]}>리뷰 완료</Text>
+          </View>
+        ) : (
+          <Pressable
+            style={styles.reviewBtn}
+            onPress={(e) => {
+              e.stopPropagation?.();
+              router.push({
+                pathname: "/review",
+                params: {
+                  reservationId: String(r.id),
+                  expertName: r.expertName ?? "",
+                  shopName: r.shopName ?? "",
+                },
+              });
+            }}
+          >
+            <Feather name="edit-2" size={13} color="#555" />
+            <Text style={styles.reviewBtnTxt}>리뷰 작성하기</Text>
+          </Pressable>
+        )
       )}
     </Pressable>
   );
@@ -438,6 +446,8 @@ const styles = StyleSheet.create({
     borderTopColor: "#F0F1F3",
   },
   reviewBtnTxt: { fontSize: 14, fontWeight: "500", color: "#444" },
+  reviewBtnDone: { backgroundColor: "#F8F9FA" },
+  reviewBtnDoneTxt: { color: "#AAA", fontWeight: "400" },
 
   chatRow: {
     flexDirection: "row",

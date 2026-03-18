@@ -30,21 +30,39 @@ router.get("/reservations", async (req, res) => {
 
     const expertIds = reservations.map(r => r.expertId).filter(Boolean) as number[];
     const shopIds = reservations.map(r => r.shopId).filter(Boolean) as number[];
+    const reservationIds = reservations.map(r => r.id);
     let expertMap: Record<number, { profileImageUrl: string | null; phone: string | null }> = {};
     let shopMap: Record<number, { phone: string | null; address: string }> = {};
+    let reviewedReservationIds = new Set<number>();
+
+    const fetchPromises: Promise<void>[] = [];
 
     if (expertIds.length > 0) {
-      const experts = await db.select({ id: expertsTable.id, profileImageUrl: expertsTable.profileImageUrl, phone: expertsTable.phone })
-        .from(expertsTable)
-        .where(sql`${expertsTable.id} IN (${sql.join(expertIds.map(id => sql`${id}`), sql`, `)})`);
-      for (const e of experts) expertMap[e.id] = { profileImageUrl: e.profileImageUrl ?? null, phone: e.phone ?? null };
+      fetchPromises.push(
+        db.select({ id: expertsTable.id, profileImageUrl: expertsTable.profileImageUrl, phone: expertsTable.phone })
+          .from(expertsTable)
+          .where(sql`${expertsTable.id} IN (${sql.join(expertIds.map(id => sql`${id}`), sql`, `)})`)
+          .then(experts => { for (const e of experts) expertMap[e.id] = { profileImageUrl: e.profileImageUrl ?? null, phone: e.phone ?? null }; })
+      );
     }
     if (shopIds.length > 0) {
-      const shops = await db.select({ id: shopsTable.id, phone: shopsTable.phone, address: shopsTable.address })
-        .from(shopsTable)
-        .where(sql`${shopsTable.id} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`);
-      for (const s of shops) shopMap[s.id] = { phone: s.phone ?? null, address: s.address };
+      fetchPromises.push(
+        db.select({ id: shopsTable.id, phone: shopsTable.phone, address: shopsTable.address })
+          .from(shopsTable)
+          .where(sql`${shopsTable.id} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`)
+          .then(shops => { for (const s of shops) shopMap[s.id] = { phone: s.phone ?? null, address: s.address }; })
+      );
     }
+    if (reservationIds.length > 0) {
+      fetchPromises.push(
+        db.select({ reservationId: reviewsTable.reservationId })
+          .from(reviewsTable)
+          .where(sql`${reviewsTable.reservationId} IN (${sql.join(reservationIds.map(id => sql`${id}`), sql`, `)})`)
+          .then(rows => { for (const row of rows) if (row.reservationId != null) reviewedReservationIds.add(row.reservationId); })
+      );
+    }
+
+    await Promise.all(fetchPromises);
 
     const total = Number(countResult[0]?.count || 0);
     res.json({
@@ -54,6 +72,7 @@ router.get("/reservations", async (req, res) => {
         expertPhone: r.expertId ? expertMap[r.expertId]?.phone ?? null : null,
         shopAddress: r.shopId ? shopMap[r.shopId]?.address ?? null : null,
         shopPhone: r.shopId ? shopMap[r.shopId]?.phone ?? null : null,
+        hasReview: reviewedReservationIds.has(r.id),
       })),
       total,
       page,
