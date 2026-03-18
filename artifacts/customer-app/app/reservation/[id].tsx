@@ -84,8 +84,15 @@ export default function ReservationDetailScreen() {
     setCancelling(true);
     try {
       await apiFetch(`/reservations/${id}/cancel`, { method: "PATCH" });
-      await fetchDetail();
-      Alert.alert("알림", "예약이 취소되었습니다.");
+      Alert.alert("알림", "예약이 취소되었습니다.", [
+        {
+          text: "확인",
+          onPress: () => router.replace("/(tabs)/reservations?subtab=cancelled" as any),
+        },
+      ]);
+      if (Platform.OS === "web") {
+        router.replace("/(tabs)/reservations?subtab=cancelled" as any);
+      }
     } catch (e: any) {
       Alert.alert("오류", e.message || "취소에 실패했습니다.");
     } finally {

@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
@@ -87,6 +87,7 @@ function fmtChatTime(s: string | null | undefined): string {
 export default function ReservationsScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const params = useLocalSearchParams<{ subtab?: string }>();
 
   const [topTab, setTopTab] = useState<TopTab>("예약");
   const [subTab, setSubTab] = useState<SubTab>("방문예정");
@@ -112,7 +113,18 @@ export default function ReservationsScreen() {
     } catch { setChatRooms([]); } finally { setChatLoading(false); }
   }, [token]);
 
-  useEffect(() => { fetchReservations(); fetchChatRooms(); }, [fetchReservations, fetchChatRooms]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchReservations();
+      fetchChatRooms();
+    }, [fetchReservations, fetchChatRooms])
+  );
+
+  useEffect(() => {
+    if (params.subtab === "cancelled") {
+      setSubTab("예약취소");
+    }
+  }, [params.subtab]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
