@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import {
   expertsTable, shopsTable, reservationsTable, inquiriesTable,
-  expertServicesTable, membershipsTable
+  expertServicesTable, membershipsTable, chatRoomsTable, messagesTable
 } from "@workspace/db/schema";
 import { eq, and, sql, asc, desc, gte, lte } from "drizzle-orm";
 import { requireExpertAuth } from "../../middleware/jwt";
@@ -163,6 +163,36 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
       .set(updateData)
       .where(eq(reservationsTable.id, reservationId))
       .returning();
+
+    // 예약 확정 시 채팅 알림 메시지 전송
+    if (status === "CONFIRMED" && reservation.customerId) {
+      try {
+        const [chatRoom] = await db.select().from(chatRoomsTable)
+          .where(and(
+            eq(chatRoomsTable.userId, reservation.customerId),
+            eq(chatRoomsTable.expertId, expertId)
+          ));
+        if (chatRoom) {
+          const content = "[알림] 예약이 확정되었습니다.";
+          await db.insert(messagesTable).values({
+            roomId: chatRoom.id,
+            senderId: null,
+            senderType: "SYSTEM",
+            content,
+            msgType: "NOTIFICATION",
+            metadata: { reservationId: reservation.id },
+          });
+          await db.update(chatRoomsTable).set({
+            lastMessage: content,
+            lastMessageAt: new Date(),
+            userUnreadCount: (chatRoom.userUnreadCount ?? 0) + 1,
+            updatedAt: new Date(),
+          }).where(eq(chatRoomsTable.id, chatRoom.id));
+        }
+      } catch (chatErr) {
+        console.error("채팅 확정 알림 실패:", chatErr);
+      }
+    }
 
     res.json(fmtRes(updated));
   } catch (err) {

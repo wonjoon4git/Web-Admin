@@ -68,6 +68,7 @@ export default function ChatRoomScreen() {
 
   const [room, setRoom] = useState<ChatRoom | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [pendingReview, setPendingReview] = useState<{ reservationId: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -77,11 +78,12 @@ export default function ChatRoomScreen() {
   const fetchMessages = useCallback(async (silent = false) => {
     if (!token) return;
     try {
-      const data = await apiFetch<{ room: ChatRoom; messages: Message[] }>(
+      const data = await apiFetch<{ room: ChatRoom; messages: Message[]; pendingReview: { reservationId: number } | null }>(
         `/chat/rooms/${chatId}/messages`,
       );
       setRoom(data.room);
       setMessages(data.messages || []);
+      setPendingReview(data.pendingReview ?? null);
       if (!silent) setLoading(false);
     } catch {
       if (!silent) setLoading(false);
@@ -224,26 +226,29 @@ export default function ChatRoomScreen() {
         </ScrollView>
       )}
 
-      {/* REVIEW PROMPT BAR */}
-      <View style={styles.reviewBar}>
-        <Text style={styles.reviewBarTxt}>
-          이용하신 서비스는 어떠셨나요?{"\n"}이용 후기를 남겨주세요
-        </Text>
-        <Pressable
-          style={styles.reviewBarBtn}
-          onPress={() =>
-            router.push({
-              pathname: "/review",
-              params: {
-                expertName: room?.expertName ?? "",
-                shopName: room?.shopName ?? "",
-              },
-            })
-          }
-        >
-          <Text style={styles.reviewBarBtnTxt}>리뷰 작성하기</Text>
-        </Pressable>
-      </View>
+      {/* REVIEW PROMPT BAR — COMPLETED 예약 후 미리뷰 상태일 때만 표시 */}
+      {pendingReview && (
+        <View style={styles.reviewBar}>
+          <Text style={styles.reviewBarTxt}>
+            이용하신 서비스는 어떠셨나요?{"\n"}이용 후기를 남겨주세요
+          </Text>
+          <Pressable
+            style={styles.reviewBarBtn}
+            onPress={() =>
+              router.push({
+                pathname: "/review",
+                params: {
+                  reservationId: String(pendingReview.reservationId),
+                  expertName: room?.expertName ?? "",
+                  shopName: room?.shopName ?? "",
+                },
+              })
+            }
+          >
+            <Text style={styles.reviewBarBtnTxt}>리뷰 작성하기</Text>
+          </Pressable>
+        </View>
+      )}
 
       {/* INPUT BAR */}
       <View style={[styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>

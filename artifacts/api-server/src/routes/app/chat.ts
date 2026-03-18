@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { chatRoomsTable, messagesTable, expertsTable, shopsTable } from "@workspace/db/schema";
-import { eq, and, desc, asc } from "drizzle-orm";
+import { chatRoomsTable, messagesTable, expertsTable, shopsTable, reservationsTable, reviewsTable } from "@workspace/db/schema";
+import { eq, and, desc, asc, notExists } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
 const router = Router();
@@ -106,9 +106,25 @@ router.get("/rooms/:roomId/messages", async (req, res) => {
       .set({ userUnreadCount: 0 })
       .where(eq(chatRoomsTable.id, roomId));
 
+    // 리뷰 미작성 COMPLETED 예약 확인
+    const [pendingReviewRes] = await db
+      .select({ id: reservationsTable.id })
+      .from(reservationsTable)
+      .where(and(
+        eq(reservationsTable.customerId, userId),
+        eq(reservationsTable.expertId, room.expertId),
+        eq(reservationsTable.status, "COMPLETED"),
+        notExists(
+          db.select({ r: reviewsTable.id }).from(reviewsTable)
+            .where(eq(reviewsTable.reservationId, reservationsTable.id))
+        )
+      ))
+      .limit(1);
+
     res.json({
       room: fmtRoom(room as Record<string, unknown>),
       messages: messages.map(m => fmtMsg(m as Record<string, unknown>)),
+      pendingReview: pendingReviewRes ? { reservationId: pendingReviewRes.id } : null,
     });
   } catch (err) {
     console.error(err);

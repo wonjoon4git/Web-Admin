@@ -1,8 +1,19 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reservationsTable, usersTable, expertsTable, shopsTable } from "@workspace/db/schema";
+import { reservationsTable, usersTable, expertsTable, shopsTable, chatRoomsTable, messagesTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
+
+function fmtScheduledAt(d: Date): string {
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const month = d.getMonth() + 1;
+  const day = d.getDate();
+  const dayName = days[d.getDay()];
+  const hours = d.getHours();
+  const ampm = hours < 12 ? "오전" : "오후";
+  const h = hours % 12 || 12;
+  return `${month}월 ${day}일(${dayName}) ${ampm} ${h}시`;
+}
 
 const router = Router();
 
@@ -51,6 +62,46 @@ router.post("/", requireUserAuth, async (req, res) => {
       scheduledAt: scheduledDate,
       adminMemo: note ?? null,
     }).returning();
+
+    // 채팅방 자동 생성 + 예약 신청 알림 메시지
+    try {
+      const [existingRoom] = await db.select().from(chatRoomsTable)
+        .where(and(eq(chatRoomsTable.userId, userId), eq(chatRoomsTable.expertId, expertId)));
+
+      let chatRoom = existingRoom;
+      const notifContent = `[알림] 방문 예약 신청이 완료되었습니다.\n일정 : ${fmtScheduledAt(scheduledDate)}`;
+
+      if (!chatRoom) {
+        const [newRoom] = await db.insert(chatRoomsTable).values({
+          userId,
+          expertId,
+          expertName: expert.name ?? null,
+          shopId: resolvedShopId,
+          shopName,
+          lastMessage: notifContent,
+          lastMessageAt: new Date(),
+        }).returning();
+        chatRoom = newRoom;
+      }
+
+      await db.insert(messagesTable).values({
+        roomId: chatRoom.id,
+        senderId: null,
+        senderType: "SYSTEM",
+        content: notifContent,
+        msgType: "NOTIFICATION",
+        metadata: { reservationId: reservation.id, actionLabel: "예약 상세보기" },
+      });
+
+      await db.update(chatRoomsTable).set({
+        lastMessage: notifContent,
+        lastMessageAt: new Date(),
+        userUnreadCount: (chatRoom.userUnreadCount ?? 0) + 1,
+        updatedAt: new Date(),
+      }).where(eq(chatRoomsTable.id, chatRoom.id));
+    } catch (chatErr) {
+      console.error("채팅 알림 생성 실패:", chatErr);
+    }
 
     res.status(201).json(fmtRes(reservation));
   } catch (err) {
