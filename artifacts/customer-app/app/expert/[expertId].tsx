@@ -86,6 +86,7 @@ interface Review {
   content: string | null;
   userName: string;
   createdAt: string;
+  photos: string[] | null;
 }
 
 interface ExpertDetail {
@@ -157,6 +158,11 @@ const mapStyles = StyleSheet.create({
   placeholderText: { fontSize: 12, color: "#AAA" },
 });
 
+function getPhotoUrl(objectPath: string): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
+  return `https://${domain}/api/app/storage${objectPath}`;
+}
+
 function ReviewCard({
   review,
   serviceTags,
@@ -166,6 +172,7 @@ function ReviewCard({
 }) {
   const date = new Date(review.createdAt);
   const dateStr = `${String(date.getFullYear()).slice(2)}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
+  const photos = review.photos ?? [];
 
   return (
     <View style={revStyles.card}>
@@ -182,6 +189,22 @@ function ReviewCard({
       {review.content ? (
         <Text style={revStyles.content}>{review.content}</Text>
       ) : null}
+      {photos.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={revStyles.photoRow}
+        >
+          {photos.map((photo, i) => (
+            <Image
+              key={i}
+              source={{ uri: getPhotoUrl(photo) }}
+              style={revStyles.photo}
+              resizeMode="cover"
+            />
+          ))}
+        </ScrollView>
+      )}
       {serviceTags.length > 0 && (
         <View style={revStyles.tagRow}>
           {serviceTags.slice(0, 3).map((tag, i) => (
@@ -592,6 +615,8 @@ const revStyles = StyleSheet.create({
     backgroundColor: "#EAF6EE",
   },
   tagText: { fontSize: 12, color: PRIMARY, fontWeight: "500" },
+  photoRow: { gap: 8 },
+  photo: { width: 90, height: 90, borderRadius: 8, backgroundColor: "#E4E6EA" },
 });
 
 const styles = StyleSheet.create({

@@ -155,6 +155,7 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
         content: reviewsTable.content,
         userId: reviewsTable.userId,
         createdAt: reviewsTable.createdAt,
+        photos: reviewsTable.photos,
       }).from(reviewsTable)
         .where(eq(reviewsTable.expertId, expertId))
         .orderBy(desc(reviewsTable.createdAt))
