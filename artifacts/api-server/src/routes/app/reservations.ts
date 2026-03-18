@@ -180,6 +180,32 @@ router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
       .where(eq(reservationsTable.id, reservationId))
       .returning();
 
+    // 채팅 취소 알림
+    try {
+      const [chatRoom] = await db.select().from(chatRoomsTable)
+        .where(and(eq(chatRoomsTable.userId, userId), eq(chatRoomsTable.expertId, reservation.expertId)));
+
+      if (chatRoom) {
+        const cancelMsg = "[알림] 방문 예약 취소가 완료되었습니다.";
+        await db.insert(messagesTable).values({
+          roomId: chatRoom.id,
+          senderId: null,
+          senderType: "SYSTEM",
+          content: cancelMsg,
+          msgType: "NOTIFICATION",
+          metadata: { reservationId, actionLabel: "예약 상세보기" },
+        });
+        await db.update(chatRoomsTable).set({
+          lastMessage: cancelMsg,
+          lastMessageAt: new Date(),
+          expertUnreadCount: (chatRoom.expertUnreadCount ?? 0) + 1,
+          updatedAt: new Date(),
+        }).where(eq(chatRoomsTable.id, chatRoom.id));
+      }
+    } catch (chatErr) {
+      console.error("취소 알림 생성 실패:", chatErr);
+    }
+
     res.json(fmtRes(updated));
   } catch (err) {
     console.error(err);
