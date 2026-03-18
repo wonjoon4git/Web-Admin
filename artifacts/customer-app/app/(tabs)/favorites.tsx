@@ -83,6 +83,15 @@ export default function FavoritesScreen() {
     setRefreshing(false);
   }, [fetchFavorites]);
 
+  const handleUnfavorite = useCallback(async (favoriteId: number) => {
+    setFavorites((prev) => prev.filter((f) => f.id !== favoriteId));
+    try {
+      await apiFetch(`/favorites/${favoriteId}`, { method: "DELETE" });
+    } catch {
+      fetchFavorites();
+    }
+  }, [fetchFavorites]);
+
   const openSearch = () => {
     setSearching(true);
     Animated.spring(searchAnim, { toValue: 1, useNativeDriver: false, tension: 80, friction: 10 }).start();
@@ -230,7 +239,7 @@ export default function FavoritesScreen() {
                 <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
               </View>
             ) : (
-              filtered.map((fav) => <ShopCard key={fav.id} fav={fav} />)
+              filtered.map((fav) => <ShopCard key={fav.id} fav={fav} onDelete={() => handleUnfavorite(fav.id)} />)
             )}
 
             {/* 전문가 찜 */}
@@ -240,7 +249,7 @@ export default function FavoritesScreen() {
                   <Text style={styles.sectionTitle}>찜한 전문가</Text>
                 </View>
                 {expertFavs.map((fav) => (
-                  <ExpertCard key={fav.id} fav={fav} />
+                  <ExpertCard key={fav.id} fav={fav} onDelete={() => handleUnfavorite(fav.id)} />
                 ))}
               </>
             )}
@@ -252,7 +261,7 @@ export default function FavoritesScreen() {
   );
 }
 
-function ShopCard({ fav }: { fav: FavoriteShop }) {
+function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }) {
   const shop = fav.shop!;
   const imgSrc = shop.imageUrl ? { uri: shop.imageUrl } : null;
 
@@ -267,6 +276,14 @@ function ShopCard({ fav }: { fav: FavoriteShop }) {
             ) : null}
           </View>
         ))}
+        {/* 찜 삭제 버튼 */}
+        <Pressable
+          style={styles.deleteBtn}
+          onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
+          hitSlop={8}
+        >
+          <Feather name="heart" size={16} color="#fff" />
+        </Pressable>
       </View>
 
       {/* Meta row */}
@@ -314,7 +331,7 @@ function ShopCard({ fav }: { fav: FavoriteShop }) {
   );
 }
 
-function ExpertCard({ fav }: { fav: FavoriteShop }) {
+function ExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }) {
   const expert = fav.expert!;
   const imgSrc = expert.profileImageUrl ? { uri: expert.profileImageUrl } : null;
   return (
@@ -336,7 +353,13 @@ function ExpertCard({ fav }: { fav: FavoriteShop }) {
           ))}
         </View>
       </View>
-      <Feather name="chevron-right" size={18} color="#CCC" />
+      <Pressable
+        style={styles.expertDeleteBtn}
+        onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
+        hitSlop={8}
+      >
+        <Feather name="heart" size={18} color={PRIMARY} />
+      </Pressable>
     </Pressable>
   );
 }
@@ -431,6 +454,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 5,
     marginBottom: 12,
+    position: "relative",
   },
   thumb: {
     flex: 1,
@@ -440,6 +464,23 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   thumbImg: { width: "100%", height: "100%" },
+  deleteBtn: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  expertDeleteBtn: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
   metaRow: {
     flexDirection: "row",
