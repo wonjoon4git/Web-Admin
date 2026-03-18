@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import {
   ActivityIndicator,
   Animated,
@@ -75,7 +76,7 @@ export default function FavoritesScreen() {
     }
   }, [token]);
 
-  useEffect(() => { fetchFavorites(); }, [fetchFavorites]);
+  useFocusEffect(useCallback(() => { fetchFavorites(); }, [fetchFavorites]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
