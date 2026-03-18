@@ -223,12 +223,31 @@ router.post("/addresses", async (req, res) => {
     if (!label?.trim() || !address?.trim()) {
       return res.status(400).json({ error: "주소명과 주소는 필수입니다." });
     }
+    const existing = await db.select().from(userAddressesTable).where(eq(userAddressesTable.userId, userId));
+    const shouldBePrimary = existing.length === 0;
     const [row] = await db.insert(userAddressesTable).values({
       userId,
       label: label.trim(),
       address: address.trim(),
+      isPrimary: shouldBePrimary,
     }).returning();
     res.status(201).json({ address: row });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/addresses/:addressId/primary", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const addressId = Number(req.params.addressId);
+    const [target] = await db.select().from(userAddressesTable)
+      .where(and(eq(userAddressesTable.id, addressId), eq(userAddressesTable.userId, userId)));
+    if (!target) return res.status(404).json({ error: "주소를 찾을 수 없습니다." });
+    await db.update(userAddressesTable).set({ isPrimary: false }).where(eq(userAddressesTable.userId, userId));
+    await db.update(userAddressesTable).set({ isPrimary: true }).where(eq(userAddressesTable.id, addressId));
+    res.json({ ok: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });

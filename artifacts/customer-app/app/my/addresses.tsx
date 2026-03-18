@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +21,7 @@ interface Address {
   id: number;
   label: string;
   address: string;
+  isPrimary: boolean;
 }
 
 export default function AddressManagementScreen() {
@@ -27,6 +29,7 @@ export default function AddressManagementScreen() {
   const { token } = useAuth();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
+  const [settingPrimary, setSettingPrimary] = useState<number | null>(null);
 
   const fetchAddresses = useCallback(async () => {
     if (!token) { setLoading(false); return; }
@@ -38,25 +41,55 @@ export default function AddressManagementScreen() {
 
   useEffect(() => { fetchAddresses(); }, [fetchAddresses]);
 
-  const handleDelete = (addr: Address) => {
-    Alert.alert("삭제", `"${addr.label}" 주소를 삭제하시겠습니까?`, [
-      { text: "취소", style: "cancel" },
-      {
-        text: "삭제",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await apiFetch(`/my/addresses/${addr.id}`, { method: "DELETE" });
-            setAddresses((prev) => prev.filter((a) => a.id !== addr.id));
-          } catch {
-            Alert.alert("오류", "삭제에 실패했습니다.");
-          }
-        },
-      },
-    ]);
+  const handleSetPrimary = async (addr: Address) => {
+    if (addr.isPrimary) return;
+    setSettingPrimary(addr.id);
+    try {
+      await apiFetch(`/my/addresses/${addr.id}/primary`, { method: "PATCH" });
+      setAddresses((prev) =>
+        prev.map((a) => ({ ...a, isPrimary: a.id === addr.id }))
+      );
+    } catch {
+      if (Platform.OS === "web") {
+        alert("기본 주소 설정에 실패했습니다.");
+      } else {
+        Alert.alert("오류", "기본 주소 설정에 실패했습니다.");
+      }
+    } finally {
+      setSettingPrimary(null);
+    }
   };
 
-  const handleComplete = () => router.back();
+  const handleDelete = (addr: Address) => {
+    const doDelete = async () => {
+      try {
+        await apiFetch(`/my/addresses/${addr.id}`, { method: "DELETE" });
+        setAddresses((prev) => {
+          const remaining = prev.filter((a) => a.id !== addr.id);
+          if (addr.isPrimary && remaining.length > 0) {
+            apiFetch(`/my/addresses/${remaining[0].id}/primary`, { method: "PATCH" }).catch(() => {});
+            return remaining.map((a, i) => ({ ...a, isPrimary: i === 0 }));
+          }
+          return remaining;
+        });
+      } catch {
+        if (Platform.OS === "web") {
+          alert("삭제에 실패했습니다.");
+        } else {
+          Alert.alert("오류", "삭제에 실패했습니다.");
+        }
+      }
+    };
+
+    if (Platform.OS === "web") {
+      if (window.confirm(`"${addr.label}" 주소를 삭제하시겠습니까?`)) doDelete();
+    } else {
+      Alert.alert("삭제", `"${addr.label}" 주소를 삭제하시겠습니까?`, [
+        { text: "취소", style: "cancel" },
+        { text: "삭제", style: "destructive", onPress: doDelete },
+      ]);
+    }
+  };
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -91,30 +124,61 @@ export default function AddressManagementScreen() {
           <View style={styles.empty}>
             <Feather name="map-pin" size={40} color="#DDD" />
             <Text style={styles.emptyTxt}>등록된 주소가 없습니다</Text>
+            <Text style={styles.emptySubtxt}>주소를 추가하면 홈 화면에 표시됩니다</Text>
           </View>
         ) : (
-          addresses.map((addr, idx) => (
-            <View key={addr.id} style={[styles.addrRow, idx < addresses.length - 1 && styles.addrRowDivider]}>
-              <View style={styles.addrPin}>
-                <Feather name="map-pin" size={18} color={PRIMARY} />
+          <View style={styles.addrList}>
+            {addresses.map((addr, idx) => (
+              <View key={addr.id} style={[styles.addrCard, addr.isPrimary && styles.addrCardPrimary]}>
+                <View style={styles.addrCardTop}>
+                  <View style={styles.addrPin}>
+                    <Feather name="map-pin" size={18} color={addr.isPrimary ? PRIMARY : "#AAA"} />
+                  </View>
+                  <View style={styles.addrInfo}>
+                    <View style={styles.addrLabelRow}>
+                      <Text style={[styles.addrLabel, addr.isPrimary && styles.addrLabelPrimary]}>
+                        {addr.label}
+                      </Text>
+                      {addr.isPrimary && (
+                        <View style={styles.primaryBadge}>
+                          <Text style={styles.primaryBadgeTxt}>기본</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={styles.addrText}>{addr.address}</Text>
+                  </View>
+                  <Pressable onPress={() => handleDelete(addr)} hitSlop={8} style={styles.deleteBtn}>
+                    <Feather name="x" size={18} color="#AAA" />
+                  </Pressable>
+                </View>
+
+                {!addr.isPrimary && (
+                  <Pressable
+                    style={styles.setPrimaryBtn}
+                    onPress={() => handleSetPrimary(addr)}
+                    disabled={settingPrimary === addr.id}
+                  >
+                    {settingPrimary === addr.id ? (
+                      <ActivityIndicator size="small" color={PRIMARY} />
+                    ) : (
+                      <>
+                        <Feather name="check-circle" size={14} color={PRIMARY} />
+                        <Text style={styles.setPrimaryTxt}>기본 주소로 설정</Text>
+                      </>
+                    )}
+                  </Pressable>
+                )}
               </View>
-              <View style={styles.addrInfo}>
-                <Text style={styles.addrLabel}>{addr.label}</Text>
-                <Text style={styles.addrText}>{addr.address}</Text>
-              </View>
-              <Pressable onPress={() => handleDelete(addr)} hitSlop={8}>
-                <Feather name="x" size={18} color="#AAA" />
-              </Pressable>
-            </View>
-          ))
+            ))}
+          </View>
         )}
 
         <View style={{ height: 40 }} />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable style={styles.completeBtn} onPress={handleComplete}>
-          <Text style={styles.completeBtnTxt}>수정 완료</Text>
+        <Pressable style={styles.completeBtn} onPress={() => router.back()}>
+          <Text style={styles.completeBtnTxt}>완료</Text>
         </Pressable>
       </View>
     </View>
@@ -155,24 +219,59 @@ const styles = StyleSheet.create({
     borderColor: "#D0D2D6",
     borderRadius: 10,
     paddingVertical: 13,
-    marginBottom: 20,
+    marginBottom: 24,
   },
   gpsBtnTxt: { fontSize: 14, color: "#1A1A1A" },
 
-  addrRow: {
+  addrList: { gap: 10 },
+
+  addrCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    padding: 16,
+    backgroundColor: "#FAFAFA",
+  },
+  addrCardPrimary: {
+    borderColor: PRIMARY,
+    backgroundColor: "#F2FBF6",
+  },
+  addrCardTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  addrPin: { width: 24, alignItems: "center", paddingTop: 1 },
+  addrInfo: { flex: 1, gap: 4 },
+  addrLabelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  addrLabel: { fontSize: 15, fontWeight: "600", color: "#555" },
+  addrLabelPrimary: { color: "#1A1A1A" },
+  addrText: { fontSize: 13, color: "#888", lineHeight: 19 },
+  deleteBtn: { padding: 2 },
+
+  primaryBadge: {
+    backgroundColor: PRIMARY,
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  primaryBadgeTxt: { fontSize: 11, fontWeight: "700", color: "#fff" },
+
+  setPrimaryBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    paddingVertical: 16,
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#EBEBEB",
   },
-  addrRowDivider: { borderBottomWidth: 1, borderBottomColor: "#F0F1F3" },
-  addrPin: { width: 28, alignItems: "center" },
-  addrInfo: { flex: 1, gap: 3 },
-  addrLabel: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
-  addrText: { fontSize: 13, color: "#888" },
+  setPrimaryTxt: { fontSize: 13, color: PRIMARY, fontWeight: "600" },
 
-  empty: { alignItems: "center", paddingVertical: 48, gap: 10 },
-  emptyTxt: { fontSize: 15, color: "#BBB" },
+  empty: { alignItems: "center", paddingVertical: 48, gap: 8 },
+  emptyTxt: { fontSize: 15, color: "#BBB", fontWeight: "600" },
+  emptySubtxt: { fontSize: 13, color: "#CCC" },
 
   footer: {
     paddingHorizontal: 20,

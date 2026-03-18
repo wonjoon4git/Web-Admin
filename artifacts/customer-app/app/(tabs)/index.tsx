@@ -10,11 +10,12 @@ import {
   Image,
   useWindowDimensions,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
 
 const C = Colors.light;
@@ -55,14 +56,40 @@ function formatDate(iso: string): string {
   return `${yy}.${mm}.${dd}`;
 }
 
+interface PrimaryAddress {
+  id: number;
+  label: string;
+  address: string;
+  isPrimary: boolean;
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { itemCount } = useCart();
+  const { token } = useAuth();
   const { width } = useWindowDimensions();
   const [refreshing, setRefreshing] = useState(false);
   const [reviewCat, setReviewCat] = useState("의류");
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [primaryAddress, setPrimaryAddress] = useState<PrimaryAddress | null>(null);
+
+  const fetchPrimaryAddress = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch<{ addresses: PrimaryAddress[] }>("/my/addresses");
+      const primary = data.addresses.find((a) => a.isPrimary) || data.addresses[0] || null;
+      setPrimaryAddress(primary);
+    } catch {
+      setPrimaryAddress(null);
+    }
+  }, [token]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchPrimaryAddress();
+    }, [fetchPrimaryAddress])
+  );
 
   const fetchReviews = useCallback(async (category: string) => {
     setReviewsLoading(true);
@@ -84,9 +111,9 @@ export default function HomeScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await fetchReviews(reviewCat);
+    await Promise.all([fetchReviews(reviewCat), fetchPrimaryAddress()]);
     setRefreshing(false);
-  }, [fetchReviews, reviewCat]);
+  }, [fetchReviews, fetchPrimaryAddress, reviewCat]);
 
   const pad = 16;
   const gap = 8;
@@ -99,8 +126,11 @@ export default function HomeScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable style={styles.addressRow}>
-          <Text style={styles.addressText}>영등포구 은행로 54</Text>
+        <Pressable style={styles.addressRow} onPress={() => router.push("/my/addresses")}>
+          <Feather name="map-pin" size={14} color="#2DB25E" />
+          <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]}>
+            {primaryAddress ? primaryAddress.address : "주소를 설정해주세요"}
+          </Text>
           <Feather name="chevron-down" size={16} color="#1A1A1A" />
         </Pressable>
         <View style={styles.headerRight}>
@@ -276,8 +306,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: "#fff",
   },
-  addressRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  addressText: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+  addressRow: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: 220 },
+  addressText: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  addressTextPlaceholder: { color: "#AAA", fontWeight: "400" },
   headerRight: { flexDirection: "row", gap: 8 },
   iconBtn: { padding: 6, position: "relative" },
   badge: {
