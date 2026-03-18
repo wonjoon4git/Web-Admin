@@ -11,6 +11,7 @@ const expoEnv = {
   PORT: String(EXPO_PORT),
   EXPO_SKIP_MANIFEST_VALIDATION_CHECK: "1",
   EXPO_NO_DOCTOR: "1",
+  EXPO_OFFLINE: "1",
 };
 delete expoEnv.npm_lifecycle_event;
 
