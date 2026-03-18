@@ -3,8 +3,18 @@ import { useLocation, useParams } from "wouter";
 import { useGetShop, useCreateShop, useUpdateShop } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, MapPin, Loader2, X } from "lucide-react";
+import { ArrowLeft, MapPin, Loader2, Search, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+
+declare global {
+  interface Window {
+    daum?: {
+      Postcode: new (cfg: {
+        oncomplete: (d: { address: string; jibunAddress: string; zonecode: string }) => void;
+      }) => { open(): void };
+    };
+  }
+}
 
 export default function ShopForm() {
   const params = useParams<{ id?: string }>();
@@ -49,26 +59,44 @@ export default function ShopForm() {
     }
   });
 
-  const handleGeocode = async () => {
-    if (!form.address) return;
+  const handleAddressSearch = () => {
+    if (!window.daum?.Postcode) {
+      alert("주소 검색 서비스를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
+      return;
+    }
+    new window.daum.Postcode({
+      oncomplete: (data) => {
+        setForm(f => ({ ...f, address: data.address }));
+        setGeocodeError("");
+        handleGeocodeAddress(data.address);
+      },
+    }).open();
+  };
+
+  const handleGeocodeAddress = async (addr: string) => {
+    if (!addr) return;
     setGeocoding(true);
     setGeocodeError("");
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(form.address)}&format=json&limit=1`,
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(addr)}&format=json&limit=1`,
         { headers: { "Accept-Language": "ko" } }
       );
       const data = await res.json();
       if (data && data.length > 0) {
         setForm(f => ({ ...f, lat: data[0].lat, lng: data[0].lon }));
       } else {
-        setGeocodeError("주소를 찾을 수 없습니다. 주소를 확인해 주세요.");
+        setGeocodeError("좌표를 자동으로 가져오지 못했습니다. 직접 입력해주세요.");
       }
     } catch {
-      setGeocodeError("지오코딩 중 오류가 발생했습니다.");
+      setGeocodeError("좌표 조회 중 오류가 발생했습니다.");
     } finally {
       setGeocoding(false);
     }
+  };
+
+  const handleGeocode = async () => {
+    handleGeocodeAddress(form.address);
   };
 
   const addChip = (list: string[], val: string, setter: (v: string[]) => void, inputSetter: (v: string) => void) => {
@@ -83,6 +111,10 @@ export default function ShopForm() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.address) {
+      alert("주소를 검색하여 입력해주세요.");
+      return;
+    }
     const body = {
       name: form.name, address: form.address,
       phone: form.phone || undefined, businessHours: form.businessHours || undefined,
@@ -122,12 +154,29 @@ export default function ShopForm() {
           <div className="col-span-2">
             <label className={labelCls}>주소 <span className="text-destructive">*</span></label>
             <div className="flex gap-2">
-              <input required className={`${inputCls} flex-1`} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} placeholder="도로명 주소를 입력하세요" />
-              <Button type="button" variant="secondary" size="sm" onClick={handleGeocode} disabled={geocoding || !form.address} className="gap-1 whitespace-nowrap">
-                {geocoding ? <Loader2 size={14} className="animate-spin" /> : <MapPin size={14} />}
-                좌표 가져오기
+              <div
+                className={`${inputCls} flex-1 cursor-pointer flex items-center gap-2 text-muted-foreground`}
+                onClick={handleAddressSearch}
+              >
+                <Search size={14} className="shrink-0" />
+                <span className={form.address ? "text-foreground" : ""}>
+                  {form.address || "주소 검색을 클릭해 한국 주소를 검색하세요"}
+                </span>
+              </div>
+              <Button type="button" variant="secondary" size="sm" onClick={handleAddressSearch} className="gap-1 whitespace-nowrap">
+                <Search size={14} />
+                주소 검색
               </Button>
             </div>
+            {form.address && (
+              <div className="flex items-center gap-2 mt-1">
+                <p className="text-xs text-muted-foreground flex-1">{form.address}</p>
+                <Button type="button" variant="ghost" size="sm" onClick={handleGeocode} disabled={geocoding} className="gap-1 h-6 px-2 text-xs whitespace-nowrap">
+                  {geocoding ? <Loader2 size={12} className="animate-spin" /> : <MapPin size={12} />}
+                  좌표 재조회
+                </Button>
+              </div>
+            )}
             {geocodeError && <p className="text-xs text-destructive mt-1">{geocodeError}</p>}
           </div>
 

@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { router } from "expo-router";
@@ -13,40 +13,63 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const PRIMARY = "#2DB25E";
 
-interface AddressResult {
-  roadAddr: string;
-  jibunAddr: string;
+declare global {
+  interface Window {
+    daum?: {
+      Postcode: new (cfg: {
+        oncomplete: (d: { address: string; jibunAddress: string; zonecode: string }) => void;
+        width?: string | number;
+        height?: string | number;
+      }) => { open(): void; embed(el: HTMLElement): void };
+    };
+  }
 }
 
-function mockSearch(query: string): AddressResult[] {
-  if (!query.trim()) return [];
-  return [
-    { roadAddr: `서울 성동구 ${query} 221-5`, jibunAddr: `서울 성동구 ${query} 221-5` },
-    { roadAddr: `서울 성동구 ${query} 221-8`, jibunAddr: `서울 성동구 ${query} 221-8` },
-    { roadAddr: `서울 마포구 ${query} 14`, jibunAddr: `서울 마포구 ${query} 14` },
-  ];
+function loadDaumScript(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (window.daum?.Postcode) { resolve(); return; }
+    const prev = document.getElementById("daum-pc-script");
+    if (prev) { prev.addEventListener("load", () => resolve()); return; }
+    const s = document.createElement("script");
+    s.id = "daum-pc-script";
+    s.src = "//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+    s.onload = () => resolve();
+    s.onerror = () => reject();
+    document.head.appendChild(s);
+  });
 }
 
 export default function AddressSearchScreen() {
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<AddressResult[]>([]);
+  const containerRef = useRef<View>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  const handleSearch = (text: string) => {
-    setQuery(text);
-    if (text.trim().length >= 2) {
-      setResults(mockSearch(text.trim()));
-    } else {
-      setResults([]);
-    }
-  };
-
-  const selectAddress = (addr: AddressResult) => {
+  const handleComplete = (data: { address: string }) => {
     router.push({
       pathname: "/my/address-register",
-      params: { address: addr.roadAddr },
+      params: { address: data.address },
     });
   };
+
+  useEffect(() => {
+    if (Platform.OS !== "web") { setLoading(false); return; }
+
+    loadDaumScript()
+      .then(() => {
+        setLoading(false);
+        const el = (containerRef.current as any)?._nativeTag ?? (containerRef.current as any);
+        const domNode = el instanceof HTMLElement ? el : document.getElementById("daum-embed-container");
+        if (domNode && window.daum?.Postcode) {
+          new window.daum.Postcode({
+            oncomplete: handleComplete,
+            width: "100%",
+            height: "100%",
+          }).embed(domNode);
+        }
+      })
+      .catch(() => { setLoading(false); setError(true); });
+  }, []);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -58,44 +81,35 @@ export default function AddressSearchScreen() {
         <View style={{ width: 22 }} />
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.pageTitle}>찾고 싶은 주소를 검색해주세요</Text>
+      <View style={styles.body}>
+        {loading && (
+          <View style={styles.center}>
+            <ActivityIndicator color={PRIMARY} />
+            <Text style={styles.loadingTxt}>주소 검색을 불러오는 중...</Text>
+          </View>
+        )}
 
-        <View style={styles.searchRow}>
-          <Feather name="search" size={16} color="#AAA" />
-          <TextInput
-            style={styles.searchInput}
-            value={query}
-            onChangeText={handleSearch}
-            placeholder="지번, 도로명, 건물명으로 검색"
-            placeholderTextColor="#AAA"
-            autoFocus
-            returnKeyType="search"
+        {error && (
+          <View style={styles.center}>
+            <Feather name="alert-circle" size={36} color="#DDD" />
+            <Text style={styles.errorTxt}>주소 검색을 불러올 수 없습니다.</Text>
+          </View>
+        )}
+
+        {!loading && !error && Platform.OS === "web" && (
+          <View
+            ref={containerRef}
+            style={styles.embedContainer}
+            nativeID="daum-embed-container"
           />
-          {query.length > 0 && (
-            <Pressable onPress={() => { setQuery(""); setResults([]); }} hitSlop={8}>
-              <Feather name="x" size={16} color="#AAA" />
-            </Pressable>
-          )}
-        </View>
+        )}
 
-        <Pressable style={styles.gpsBtn}>
-          <Feather name="crosshair" size={16} color="#1A1A1A" />
-          <Text style={styles.gpsBtnTxt}>현재 위치로 찾기</Text>
-        </Pressable>
-
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {results.map((r, idx) => (
-            <Pressable
-              key={idx}
-              style={[styles.resultRow, idx < results.length - 1 && styles.resultDivider]}
-              onPress={() => selectAddress(r)}
-            >
-              <Text style={styles.resultMain}>{r.roadAddr}</Text>
-              <Text style={styles.resultSub}>{r.jibunAddr}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        {Platform.OS !== "web" && !loading && (
+          <View style={styles.center}>
+            <Feather name="map-pin" size={36} color="#DDD" />
+            <Text style={styles.errorTxt}>앱에서는 주소 검색을 지원하지 않습니다.</Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -112,42 +126,9 @@ const styles = StyleSheet.create({
     borderBottomColor: "#F0F1F3",
   },
   headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
-
-  content: { flex: 1, padding: 20 },
-  pageTitle: { fontSize: 17, fontWeight: "700", color: "#1A1A1A", marginBottom: 20 },
-
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: "#F5F6F8",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: "#1A1A1A",
-    outlineStyle: "none" as any,
-  },
-
-  gpsBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: "#D0D2D6",
-    borderRadius: 10,
-    paddingVertical: 12,
-    marginBottom: 20,
-  },
-  gpsBtnTxt: { fontSize: 14, color: "#1A1A1A" },
-
-  resultRow: { paddingVertical: 16 },
-  resultDivider: { borderBottomWidth: 1, borderBottomColor: "#F0F1F3" },
-  resultMain: { fontSize: 15, fontWeight: "600", color: "#1A1A1A", marginBottom: 3 },
-  resultSub: { fontSize: 13, color: "#888" },
+  body: { flex: 1 },
+  embedContainer: { flex: 1 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
+  loadingTxt: { fontSize: 14, color: "#AAA" },
+  errorTxt: { fontSize: 14, color: "#AAA", textAlign: "center" },
 });
