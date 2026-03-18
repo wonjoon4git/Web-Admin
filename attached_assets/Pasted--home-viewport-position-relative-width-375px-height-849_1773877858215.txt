@@ -1,0 +1,3774 @@
+/* home(viewport) */
+
+position: relative;
+width: 375px;
+height: 849px;
+overflow-y: scroll;
+
+background: linear-gradient(180deg, #DBFFEF 0%, #F3F3F4 21.61%), #F3F3F4;
+
+
+/* Product Image */
+
+position: absolute;
+width: 61px;
+height: 59px;
+left: 278px;
+top: 290px;
+
+
+
+/* Main Content */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+
+position: absolute;
+width: 376px;
+height: 1043px;
+left: 0px;
+top: 0px;
+
+
+
+/* StatusBar / iPhone 13 */
+
+width: 376px;
+height: 44px;
+
+background: #E1FFF2;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Notch */
+
+position: absolute;
+width: nanpx;
+height: nanpx;
+left: calc(50% - nanpx/2 + nanpx);
+top: -2px;
+
+
+
+/* Notch */
+
+position: absolute;
+visibility: hidden;
+width: 164px;
+height: 32px;
+left: calc(50% - 164px/2);
+top: -2px;
+
+background: #000000;
+
+
+/* Left Side */
+
+position: absolute;
+width: 54px;
+height: 21px;
+left: 25px;
+top: 14px;
+
+
+
+/* _StatusBar-time */
+
+position: absolute;
+width: 54px;
+height: 21px;
+left: calc(50% - 54px/2 - 136px);
+top: 14px;
+
+border-radius: 24px;
+
+
+/* 9:41 */
+
+position: absolute;
+width: 54px;
+height: 20px;
+left: 0px;
+top: 1px;
+
+/* Default/Bold/Body */
+font-family: 'SF Pro Text';
+font-style: normal;
+font-weight: 600;
+font-size: 17px;
+line-height: 22px;
+/* or 129% */
+text-align: center;
+letter-spacing: -0.408px;
+
+color: #000000;
+
+
+
+/* Right Side */
+
+position: absolute;
+width: 77.4px;
+height: 13px;
+left: 274px;
+top: 19px;
+
+
+
+/* Battery */
+
+position: absolute;
+left: 86.17%;
+right: 6.54%;
+top: 43.18%;
+bottom: 27.27%;
+
+
+
+/* Outline */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 25px;
+height: 13px;
+left: calc(50% - 25px/2 + 148.5px);
+top: 19px;
+
+mix-blend-mode: normal;
+opacity: 0.35;
+border: 1.05509px solid #000000;
+border-radius: 4px;
+
+
+/* Battery End */
+
+position: absolute;
+width: 1.4px;
+height: 4.22px;
+left: calc(50% - 1.4px/2 + 162.7px);
+top: 24px;
+
+background: #000000;
+mix-blend-mode: normal;
+opacity: 0.4;
+
+
+/* Fill */
+
+position: absolute;
+width: 21px;
+height: 9px;
+left: calc(50% - 21px/2 + 148.5px);
+top: 21px;
+
+background: #000000;
+border-radius: 2px;
+
+
+/* Wifi */
+
+position: absolute;
+left: 79.79%;
+right: 15.69%;
+top: 45.45%;
+bottom: 27.27%;
+
+background: #000000;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 17px;
+height: 5.39px;
+left: calc(50% - 17px/2 + 120.5px);
+top: 20px;
+
+background: #DADADA;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 11.07px;
+height: 4.13px;
+left: calc(50% - 11.07px/2 + 120.54px);
+top: 24.08px;
+
+background: #DADADA;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 5.15px;
+height: 3.83px;
+left: calc(50% - 5.15px/2 + 120.57px);
+top: 28.17px;
+
+background: #DADADA;
+
+
+/* Icon / Mobile Signal */
+
+position: absolute;
+width: 18px;
+height: 12px;
+left: calc(50% - 18px/2 + 95px);
+top: 20px;
+
+background: #000000;
+
+
+/* Header */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 16px 24px;
+gap: 86px;
+
+width: 376px;
+height: 56px;
+
+background: #E1FFF2;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Location Info */
+
+width: 145px;
+height: 22px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Search Placeholder */
+
+position: absolute;
+width: 123px;
+height: 22px;
+left: 24px;
+top: 17px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+
+/* Frame */
+
+position: absolute;
+width: 20px;
+height: 20px;
+left: 149px;
+top: 18px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 29.17%;
+right: 29.17%;
+top: 41.66%;
+bottom: 37.51%;
+
+/* Greyscale/900 */
+background: #131415;
+border-radius: 0.5px;
+
+
+/* Discount Icons */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 12px;
+
+width: 96px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* blob-discount */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Subtract */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 20px;
+height: 18px;
+left: 2px;
+top: 3px;
+
+/* Greyscale/700 */
+border: 1.6px solid #3D3E41;
+border-radius: 1px;
+
+
+/* Rectangle 2352 */
+
+position: absolute;
+width: 20px;
+height: 18px;
+left: 2px;
+top: 3px;
+
+background: #000000;
+opacity: 0.6;
+
+
+/* Ellipse 787 */
+
+position: absolute;
+width: 6px;
+height: 6px;
+left: 19px;
+top: 9px;
+
+background: #D9D9D9;
+
+
+/* Ellipse 788 */
+
+position: absolute;
+width: 6px;
+height: 6px;
+left: -1px;
+top: 9px;
+
+background: #D9D9D9;
+
+
+/* Ellipse 124 */
+
+position: absolute;
+left: 37.5%;
+right: 58.33%;
+top: 37.5%;
+bottom: 58.33%;
+
+/* Greyscale/700 */
+background: #3D3E41;
+/* Greyscale/700 */
+border: 1.4px solid #3D3E41;
+
+
+/* Ellipse 125 */
+
+position: absolute;
+left: 58.33%;
+right: 37.5%;
+top: 58.33%;
+bottom: 37.5%;
+
+/* Greyscale/700 */
+background: #3D3E41;
+/* Greyscale/700 */
+border: 1.4px solid #3D3E41;
+
+
+/* Vector 359 */
+
+position: absolute;
+left: 39.58%;
+right: 39.58%;
+top: 39.58%;
+bottom: 39.58%;
+
+/* Greyscale/700 */
+border: 1.4px solid #3D3E41;
+
+
+/* blob-discount */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Discount Icon 1 */
+
+position: absolute;
+width: 18px;
+height: 21px;
+left: 3px;
+top: 1.5px;
+
+
+
+/* Rectangle 2353 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 18px;
+height: 18px;
+left: 3px;
+top: 1.5px;
+
+/* Greyscale/700 */
+border: 1.6px solid #3D3E41;
+
+
+/* Ellipse 784 */
+
+position: absolute;
+width: 5px;
+height: 2px;
+left: calc(50% - 5px/2);
+top: 20.5px;
+
+/* Greyscale/700 */
+background: #3D3E41;
+
+
+/* blob-discount */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Discount Icon 2 */
+
+position: absolute;
+width: 19.5px;
+height: 20px;
+left: 2px;
+top: 2.5px;
+
+
+
+/* Vector 9253 */
+
+position: absolute;
+width: 19.5px;
+height: 13px;
+left: 2px;
+top: 2.5px;
+
+/* Greyscale/700 */
+border: 1.6px solid #3D3E41;
+
+
+/* Ellipse 783 */
+
+position: absolute;
+width: 4px;
+height: 4px;
+left: 4px;
+top: 18.5px;
+
+/* Greyscale/700 */
+background: #3D3E41;
+
+
+/* Ellipse 784 */
+
+position: absolute;
+width: 4px;
+height: 4px;
+left: 16px;
+top: 18.5px;
+
+/* Greyscale/700 */
+background: #3D3E41;
+
+
+/* Main Search */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 0px 24px;
+
+width: 376px;
+height: 122px;
+
+background: linear-gradient(180deg, #E1FFF2 0%, #F3F3F4 100%);
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* img-main-search */
+
+width: 335px;
+height: 76px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* 건물(오른쪽) */
+
+position: absolute;
+width: 107.24px;
+height: 54px;
+left: 209.76px;
+top: 22px;
+
+
+
+/* Right Building Details */
+
+position: absolute;
+width: 88px;
+height: 54px;
+left: 229px;
+top: 22px;
+
+opacity: 0.6;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Right Building Base 2 */
+
+position: absolute;
+width: 23px;
+height: 51px;
+left: 294px;
+top: 25px;
+
+/* Mint/50 */
+background: #EBFAF3;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Right Building Base 1 */
+
+position: absolute;
+width: 34px;
+height: 33px;
+left: 275px;
+top: 43px;
+
+/* Mint/100 */
+background: #A8E3C8;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Right Building Windows */
+
+position: absolute;
+width: 57px;
+height: 54px;
+left: 229px;
+top: 22px;
+
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Right Building Main Window */
+
+position: absolute;
+width: 57px;
+height: 47px;
+left: 229px;
+top: 29px;
+
+background: #D7F1E5;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Right Building Window 4 */
+
+position: absolute;
+width: 11px;
+height: 24px;
+left: 271px;
+top: 38px;
+
+background: #F2FDFD;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Right Building Window 3 */
+
+position: absolute;
+width: 11px;
+height: 24px;
+left: 257px;
+top: 38px;
+
+background: #F2FDFD;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Right Building Window 2 */
+
+position: absolute;
+width: 10px;
+height: 34px;
+left: 244px;
+top: 22px;
+
+background: #C0D5CD;
+transform: matrix(0, 1, 1, 0, 0, 0);
+
+
+/* Right Building Window 1 */
+
+position: absolute;
+width: 11px;
+height: 24px;
+left: 243px;
+top: 38px;
+
+background: #F2FDFD;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Right Building Icon */
+
+position: absolute;
+width: 46.48px;
+height: 43.01px;
+left: 209.76px;
+top: 22.49px;
+
+
+
+/* Right Building Image */
+
+position: absolute;
+width: 42px;
+height: 38px;
+left: 209.76px;
+top: 22.49px;
+
+transform: matrix(-0.99, -0.13, -0.13, 0.99, 0, 0);
+
+
+/* Vector 9255 */
+
+position: absolute;
+width: 7px;
+height: 8px;
+left: 232.58px;
+top: 55.16px;
+
+background: #C0EBD8;
+transform: matrix(-0.99, -0.13, -0.13, 0.99, 0, 0);
+
+
+/* Right Building Background */
+
+position: absolute;
+width: 42px;
+height: 32px;
+left: 210.52px;
+top: 22.49px;
+
+background: #C0EBD8;
+border-radius: 50px;
+transform: matrix(-0.99, -0.13, -0.13, 0.99, 0, 0);
+
+
+/* ic */
+
+position: absolute;
+width: 20.9px;
+height: 20.9px;
+left: 219px;
+top: 27px;
+
+transform: rotate(110.86deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 58.7%;
+right: 29.29%;
+top: 51.25%;
+bottom: 21.41%;
+
+/* Mint/800 */
+background: #046E3F;
+transform: rotate(73.47deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 57.54%;
+right: 17.05%;
+top: 60.07%;
+bottom: 27.92%;
+
+/* Mint/800 */
+background: #046E3F;
+transform: rotate(58.26deg);
+
+
+/* Group */
+
+position: absolute;
+left: 61.7%;
+right: -38.89%;
+top: 32.62%;
+bottom: 35.03%;
+
+transform: rotate(110.86deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 77.6%;
+right: -10.13%;
+top: 32.62%;
+bottom: 35.03%;
+
+/* Mint/800 */
+background: #046E3F;
+transform: rotate(110.86deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 61.7%;
+right: 5.78%;
+top: 74.36%;
+bottom: -6.71%;
+
+/* Mint/800 */
+background: #046E3F;
+transform: rotate(110.86deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 10.8%;
+right: 49.12%;
+top: 40.47%;
+bottom: 6.22%;
+
+background: #AFB7C0;
+transform: rotate(110.86deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 19.16%;
+right: 40.77%;
+top: 18.55%;
+bottom: 28.14%;
+
+background: #D0D5DA;
+transform: rotate(110.86deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+transform: rotate(-69.14deg);
+
+
+/* 건물(왼쪽) */
+
+position: absolute;
+width: 108.04px;
+height: 76px;
+left: 30px;
+top: 0px;
+
+
+
+/* Left Building Details */
+
+position: absolute;
+width: 81.88px;
+height: 58px;
+left: 30px;
+top: 18px;
+
+
+
+/* Left Building Details Container */
+
+position: absolute;
+width: 81.88px;
+height: 58px;
+left: 30px;
+top: 18px;
+
+opacity: 0.6;
+
+
+/* Left Building Base */
+
+position: absolute;
+width: 34.12px;
+height: 58px;
+left: 30px;
+top: 18px;
+
+/* Mint/100 */
+background: #A8E3C8;
+opacity: 0.4;
+
+
+/* Left Building Windows */
+
+position: absolute;
+width: 59.71px;
+height: 51.18px;
+left: 52.18px;
+top: 24.82px;
+
+
+
+/* Left Building Main Window */
+
+position: absolute;
+width: 57.15px;
+height: 40.09px;
+left: 53.03px;
+top: 35.91px;
+
+background: #F0FDF7;
+
+
+/* Left Building Window 8 */
+
+position: absolute;
+width: 12.79px;
+height: 18.76px;
+left: 59px;
+top: 43.59px;
+
+background: #C6EEDC;
+opacity: 0.5;
+
+
+/* Left Building Window 7 */
+
+position: absolute;
+width: 12.79px;
+height: 18.76px;
+left: 75.21px;
+top: 43.59px;
+
+background: #C6EEDC;
+opacity: 0.5;
+
+
+/* Left Building Window 6 */
+
+position: absolute;
+width: 12.79px;
+height: 18.76px;
+left: 91.41px;
+top: 43.59px;
+
+background: #C6EEDC;
+opacity: 0.5;
+
+
+/* Left Building Window 5 */
+
+position: absolute;
+width: 11.94px;
+height: 16.21px;
+left: 52.18px;
+top: 24.82px;
+
+background: #13A664;
+border-radius: 0px 0px 12px 12px;
+
+
+/* Left Building Window 4 */
+
+position: absolute;
+width: 11.94px;
+height: 16.21px;
+left: 76.06px;
+top: 24.82px;
+
+background: #13A664;
+border-radius: 0px 0px 12px 12px;
+
+
+/* Left Building Window 3 */
+
+position: absolute;
+width: 11.94px;
+height: 16.21px;
+left: 64.12px;
+top: 24.82px;
+
+background: #A8E3C8;
+border-radius: 0px 0px 12px 12px;
+
+
+/* Left Building Window 2 */
+
+position: absolute;
+width: 11.94px;
+height: 16.21px;
+left: 88px;
+top: 24.82px;
+
+background: #A8E3C8;
+border-radius: 0px 0px 12px 12px;
+
+
+/* Left Building Window 1 */
+
+position: absolute;
+width: 11.94px;
+height: 16.21px;
+left: 99.94px;
+top: 24.82px;
+
+background: #13A664;
+border-radius: 0px 0px 12px 12px;
+
+
+/* Left Building Icon */
+
+position: absolute;
+width: 52.04px;
+height: 52.32px;
+left: 86px;
+top: 0px;
+
+
+
+/* Left Building Image */
+
+position: absolute;
+width: 47.33px;
+height: 47.65px;
+left: 86px;
+top: 0px;
+
+transform: rotate(-5.98deg);
+
+
+/* Vector 9255 */
+
+position: absolute;
+width: 8.2px;
+height: 9.37px;
+left: 104.14px;
+top: 40.67px;
+
+background: #B2EAD1;
+transform: rotate(-5.98deg);
+
+
+/* Left Building Background */
+
+position: absolute;
+width: 47.33px;
+height: 42.15px;
+left: 86px;
+top: 0px;
+
+background: #B2EAD1;
+border-radius: 50px;
+transform: rotate(-5.98deg);
+
+
+/* ic */
+
+position: absolute;
+width: 24px;
+height: 24px;
+left: 98px;
+top: 8px;
+
+transform: rotate(-16.85deg);
+
+
+/* Group */
+
+position: absolute;
+left: 14.08%;
+right: 10.04%;
+top: 11.87%;
+bottom: 5.64%;
+
+transform: rotate(-16.85deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 63.73%;
+right: 6.16%;
+top: 31.19%;
+bottom: 43.8%;
+
+background: #ABB7C7;
+transform: rotate(-16.85deg);
+
+
+/* Group */
+
+position: absolute;
+left: 14.08%;
+right: 22.68%;
+top: 15.53%;
+bottom: 1.97%;
+
+transform: rotate(-16.85deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 14.08%;
+right: 22.69%;
+top: 15.53%;
+bottom: 68.76%;
+
+background: #C3846C;
+transform: rotate(-16.85deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 33.45%;
+right: 3.32%;
+top: 79.46%;
+bottom: 4.84%;
+
+background: #C3846C;
+transform: rotate(-16.85deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 26.88%;
+right: 8.95%;
+top: 27.78%;
+bottom: 21.04%;
+
+background: #FCFADD;
+transform: rotate(-16.85deg);
+
+
+/* Vector */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+transform: rotate(-16.85deg);
+
+
+/* Grad */
+
+position: absolute;
+width: 388px;
+height: 59px;
+left: calc(50% - 388px/2 + 0.5px);
+top: 26px;
+
+background: linear-gradient(180deg, rgba(243, 243, 244, 0) 0%, #F3F3F4 100%);
+opacity: 0.8;
+
+
+/* 아바타 */
+
+position: absolute;
+width: 142px;
+height: 80px;
+left: calc(50% - 142px/2 + 0.5px);
+top: -4px;
+
+background: url(bg_removal [Background removed].png);
+
+
+/* Search */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px 16px;
+gap: 26px;
+
+width: 328px;
+height: 46px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Search Bar */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 16px;
+
+width: 296px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* Icon Frame */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Base */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* Vector */
+
+position: absolute;
+width: 18px;
+height: 18px;
+left: 3px;
+top: 3px;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* Search Placeholder */
+
+width: 256px;
+height: 22px;
+
+/* Body Base 400 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 400;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/500 */
+color: #6F7277;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* Search Section */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+
+width: 376px;
+height: 821px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Section */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 20px;
+
+width: 376px;
+height: 378px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Tabs */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 14px;
+
+width: 143px;
+height: 35px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Category Tab 1 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 20px;
+gap: 10px;
+
+width: 101px;
+height: 35px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 100px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Text */
+
+width: 61px;
+height: 22px;
+
+/* Body Base 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Text */
+
+width: 28px;
+height: 22px;
+
+/* Body Base 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/800 */
+color: #262729;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Category Items */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 20px 0px 0px;
+gap: 16px;
+
+width: 327px;
+height: 303px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Category Row 1 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 11px;
+
+width: 327px;
+height: 161px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Item 1 */
+
+width: 158px;
+height: 161px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Category Item 1 Background */
+
+position: absolute;
+width: 158px;
+height: 161px;
+left: 0px;
+top: 0px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+
+/* Search Placeholder */
+
+position: absolute;
+width: 28px;
+height: 22px;
+left: 20px;
+top: 20px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+
+/* Category Item 1 Image */
+
+position: absolute;
+width: 89px;
+height: 92px;
+left: 53px;
+top: 53px;
+
+background: url(bg_removal [Background removed].png);
+
+
+/* Category Item 2 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 11px;
+
+width: 158px;
+height: 161px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Category Item 2 Top */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 7px 16px;
+gap: 34px;
+
+width: 158px;
+height: 75px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Search Placeholder */
+
+margin: 0 auto;
+width: 28px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Category Item 2 Image */
+
+margin: 0 auto;
+width: 60px;
+height: 60px;
+
+background: #FFFFFF;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Category Item 2 Image 1 */
+
+position: absolute;
+height: 60px;
+left: 1.67%;
+right: 0%;
+top: calc(50% - 60px/2);
+
+background: url(bg_removal [Background removed].png);
+
+
+/* Category Item 2 Bottom */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 7px 16px;
+gap: 34px;
+
+width: 158px;
+height: 75px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Search Placeholder */
+
+margin: 0 auto;
+width: 28px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Category Item 2 Image 2 */
+
+margin: 0 auto;
+width: 60px;
+height: 60px;
+
+background: #FFFFFF;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Category Item 2 Image 3 */
+
+position: absolute;
+height: 37.32px;
+left: -2%;
+right: 0%;
+top: calc(50% - 37.32px/2 + 0.5px);
+
+background: url(bg_removal [Background removed].png);
+
+
+/* Category Row 2 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 10px;
+
+width: 327px;
+height: 106px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Item 3 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 10px;
+
+width: 74px;
+height: 106px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Category Item 3 Top */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 12px;
+gap: 10px;
+
+width: 74px;
+height: 74px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Item 3 Image */
+
+width: 50px;
+height: 50px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Category Item 3 Image 1 */
+
+position: absolute;
+height: 46px;
+left: 2%;
+right: 2%;
+top: calc(50% - 46px/2);
+
+background: url(bg_removal [Background removed].png);
+
+
+/* Search Placeholder */
+
+width: 74px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Item 4 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 10px;
+
+width: 74px;
+height: 106px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Category Item 4 Top */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 12px;
+gap: 10px;
+
+width: 74px;
+height: 74px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Item 4 Image */
+
+width: 50px;
+height: 50px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Category Item 4 Image 1 */
+
+position: absolute;
+height: 45px;
+left: 14%;
+right: 14%;
+top: calc(50% - 45px/2 + 0.5px);
+
+background: url(bg_removal [Background removed].png);
+
+
+/* Search Placeholder */
+
+width: 74px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Item 5 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 10px;
+
+width: 74px;
+height: 106px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Category Item 5 Top */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 12px;
+gap: 10px;
+
+width: 74px;
+height: 74px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Item 5 Image */
+
+width: 50px;
+height: 50px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Category Item 5 Image 1 */
+
+position: absolute;
+height: 55px;
+left: -4%;
+right: -2%;
+top: calc(50% - 55px/2 - 1.5px);
+
+background: url(bg_removal [Background removed].png);
+
+
+/* Search Placeholder */
+
+width: 74px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Item 6 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 10px;
+isolation: isolate;
+
+width: 74px;
+height: 106px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Category Item 6 Background */
+
+width: 74px;
+height: 74px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+z-index: 0;
+
+
+/* Search Placeholder */
+
+width: 74px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+z-index: 1;
+
+
+/* Category Item 6 Image */
+
+position: absolute;
+width: 50px;
+height: 50px;
+left: 12px;
+top: 12px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+z-index: 2;
+
+
+/* Category Item 6 Image 1 */
+
+position: absolute;
+height: 49px;
+left: 2%;
+right: -4%;
+top: calc(50% - 49px/2 - 0.5px);
+
+background: url(bg_removal [Background removed].png);
+
+
+/* Reviews Section */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px 0px 120px;
+gap: 16px;
+
+width: 375px;
+height: 443px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Reviews Header */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 10px 24px 0px;
+gap: 10px;
+
+width: 375px;
+height: 43px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Search Placeholder */
+
+width: 327px;
+height: 24px;
+
+/* Body Large 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 24px;
+/* identical to box height, or 133% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* Component 14 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px 0px 0px 24px;
+gap: 8px;
+
+width: 375px;
+height: 34px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* tag */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 7px 14px;
+gap: 10px;
+
+width: 53px;
+height: 31px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review Tag 1 */
+
+width: 25px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* tag */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 7px 14px;
+gap: 10px;
+
+width: 53px;
+height: 34px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review Tag 2 */
+
+width: 25px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* tag */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 7px 14px;
+gap: 10px;
+
+width: 53px;
+height: 34px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Review Tag 3 */
+
+width: 25px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* tag */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 7px 14px;
+gap: 10px;
+
+width: 53px;
+height: 34px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Review Tag 4 */
+
+width: 25px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* tag */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 7px 14px;
+gap: 10px;
+
+width: 53px;
+height: 34px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+
+
+/* Review Tag 5 */
+
+width: 25px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* tag */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 7px 14px;
+gap: 10px;
+
+width: 65px;
+height: 34px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 0;
+
+
+/* Review Tag 6 */
+
+width: 37px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* tag */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 7px 14px;
+gap: 10px;
+
+width: 53px;
+height: 34px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 0;
+
+
+/* Review Tag 7 */
+
+width: 25px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* tag */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 7px 12px;
+gap: 10px;
+
+display: none;
+width: 60px;
+height: 31px;
+
+/* gray 050 */
+background: #F8F9FA;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 7;
+flex-grow: 0;
+
+
+/* 임팩트 훅 */
+
+width: 75px;
+height: 17px;
+
+/* text-14_14R */
+font-family: 'Apple SD Gothic Neo';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+letter-spacing: -0.3px;
+
+/* gray 700 */
+color: #4A5056;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Reviews Content */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px 0px 0px 20px;
+gap: 12px;
+
+width: 375px;
+height: 214px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 1 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+align-items: flex-start;
+padding: 24px 20px;
+gap: 12px;
+
+width: 297px;
+height: 214px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 1 Content */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 16px;
+
+margin: 0 auto;
+width: 257px;
+height: 102px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 1 Header */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: flex-start;
+padding: 0px;
+gap: 63px;
+
+width: 257px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 1 User Info */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 2px;
+
+margin: 0 auto;
+width: 85px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 1 User Name */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 2px;
+
+width: 85px;
+height: 22px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 1 User Greeting */
+
+width: 69px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 1 User Suffix */
+
+width: 14px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 1 Date */
+
+width: 85px;
+height: 18px;
+
+/* Caption 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 13px;
+line-height: 18px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/400 */
+color: #A1A3A6;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 1 Rating */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 3px;
+
+margin: 0 auto;
+width: 40px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 1 Rating Icon */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 5.56%;
+top: 8.35%;
+bottom: 8.32%;
+
+/* Mint/600 */
+background: #13A664;
+
+
+/* Review 1 Rating Text */
+
+width: 21px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 1 Text */
+
+width: 257px;
+height: 44px;
+
+/* Body Base 400 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 400;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 1 Tags */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+margin: 0 auto;
+width: 257px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 1 Tag 1 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: flex-start;
+padding: 6px 10px;
+gap: 10px;
+
+width: 68px;
+height: 30px;
+
+background: #EBFAF3;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 1 Tag 1 Text */
+
+width: 48px;
+height: 18px;
+
+/* Caption 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 13px;
+line-height: 18px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Mint/600 */
+color: #13A664;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 1 Tag 2 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: flex-start;
+padding: 6px 10px;
+gap: 10px;
+
+width: 68px;
+height: 30px;
+
+background: #EBFAF3;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 1 Tag 2 Text */
+
+width: 48px;
+height: 18px;
+
+/* Caption 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 13px;
+line-height: 18px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Mint/600 */
+color: #13A664;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 2 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 24px 20px;
+gap: 12px;
+
+width: 297px;
+height: 214px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 2 Content */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 16px;
+
+width: 257px;
+height: 124px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 2 Header */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: flex-start;
+padding: 0px;
+gap: 63px;
+
+width: 257px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 2 User Info */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 2px;
+
+margin: 0 auto;
+width: 85px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 2 User Name */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 2px;
+
+width: 85px;
+height: 22px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 2 User Greeting */
+
+width: 42px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 2 User Suffix */
+
+width: 14px;
+height: 22px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 2 Date */
+
+width: 85px;
+height: 18px;
+
+/* Caption 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 13px;
+line-height: 18px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/400 */
+color: #A1A3A6;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 2 Rating */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 3px;
+
+margin: 0 auto;
+width: 40px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 2 Rating Icon */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 5.56%;
+top: 8.35%;
+bottom: 8.32%;
+
+/* Mint/600 */
+background: #13A664;
+
+
+/* Review 2 Rating Text */
+
+width: 21px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 2 Text */
+
+width: 257px;
+height: 66px;
+
+/* Body Base 400 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 400;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 2 Tags */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 257px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Review 2 Tag 1 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: flex-start;
+padding: 6px 10px;
+gap: 10px;
+
+width: 68px;
+height: 30px;
+
+background: #EBFAF3;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 2 Tag 1 Text */
+
+width: 48px;
+height: 18px;
+
+/* Caption 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 13px;
+line-height: 18px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Mint/600 */
+color: #13A664;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Review 2 Tag 2 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: flex-start;
+padding: 6px 10px;
+gap: 10px;
+
+width: 68px;
+height: 30px;
+
+background: #EBFAF3;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Review 2 Tag 2 Text */
+
+width: 48px;
+height: 18px;
+
+/* Caption 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 13px;
+line-height: 18px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Mint/600 */
+color: #13A664;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Bottom */
+
+position: absolute;
+width: 375px;
+height: 94px;
+left: 0px;
+bottom: 0px;
+
+
+
+/* Home Indicator */
+
+position: absolute;
+width: 375px;
+height: 34px;
+left: calc(50% - 375px/2);
+bottom: 0px;
+
+background: #FFFFFF;
+
+
+/* Home Indicator */
+
+position: absolute;
+width: 139px;
+height: 5px;
+left: calc(50% - 139px/2);
+bottom: 8px;
+
+/* Grays/Black */
+background: #000000;
+border-radius: 100px;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Bottom Menu */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px 16px;
+
+position: absolute;
+width: 375px;
+height: 60px;
+left: 0px;
+top: 755px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+/* Greyscale/200 */
+border-top: 1px solid #D3D4D6;
+
+
+/* Menu-home */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 68.6px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* ic-home-filled */
+
+width: 30px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 10%;
+right: 10%;
+top: 13.33%;
+bottom: 13.33%;
+
+/* Mint/600 */
+background: #13A664;
+/* Mint/600 */
+border: 2px solid #13A664;
+
+
+/* Home Text */
+
+width: 44px;
+height: 10px;
+
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 10px;
+line-height: 100%;
+/* identical to box height, or 10px */
+text-align: center;
+
+/* Mint/500 */
+color: #22BB76;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Menu-home */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 68.6px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* ic-map-line */
+
+width: 30px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Map Icon */
+
+position: absolute;
+width: 24px;
+height: 25px;
+left: 3px;
+top: 3px;
+
+
+
+/* Union */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 10%;
+right: 10%;
+top: 10%;
+bottom: 6.67%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* Line 2 */
+
+position: absolute;
+left: 36.67%;
+right: 30%;
+top: 30%;
+bottom: 70%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+transform: rotate(90deg);
+
+
+/* Line 3 */
+
+position: absolute;
+left: 60%;
+right: 6.67%;
+top: 36.67%;
+bottom: 63.33%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+transform: rotate(90deg);
+
+
+/* Map Text */
+
+width: 44px;
+height: 10px;
+
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 10px;
+line-height: 100%;
+/* identical to box height, or 10px */
+text-align: center;
+
+/* Greyscale/500 */
+color: #6F7277;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Menu-home */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 68.6px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 1;
+
+
+/* ic-heart-line */
+
+width: 30px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* shape */
+
+position: absolute;
+left: 13.33%;
+right: 13.33%;
+top: 16.67%;
+bottom: 20%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* Favorites Text */
+
+width: 44px;
+height: 10px;
+
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 10px;
+line-height: 100%;
+/* identical to box height, or 10px */
+text-align: center;
+
+/* Greyscale/500 */
+color: #6F7277;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Menu04 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 68.6px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 1;
+
+
+/* ic-mylist */
+
+width: 30px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 20%;
+right: 20%;
+top: 13.33%;
+bottom: 13.33%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* Vector 57 */
+
+position: absolute;
+left: 40%;
+right: 36.67%;
+top: 30%;
+bottom: 70%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* Vector 60 */
+
+position: absolute;
+left: 40%;
+right: 36.67%;
+top: 46.67%;
+bottom: 53.33%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* Vector 61 */
+
+position: absolute;
+left: 46.67%;
+right: 36.67%;
+top: 63.33%;
+bottom: 36.67%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* My Repairs Text */
+
+width: 44px;
+height: 10px;
+
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 10px;
+line-height: 100%;
+/* identical to box height, or 10px */
+text-align: center;
+
+/* Greyscale/500 */
+color: #6F7277;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Menu-home */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 68.6px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 1;
+
+
+/* ic-my-line */
+
+width: 30px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Group */
+
+position: absolute;
+left: 18.31%;
+right: 18.31%;
+top: 16.67%;
+bottom: 16.67%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 33.33%;
+right: 33.33%;
+top: 16.67%;
+bottom: 50%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* Vector */
+
+position: absolute;
+left: 18.31%;
+right: 18.31%;
+top: 60.21%;
+bottom: 16.67%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* My Text */
+
+width: 44px;
+height: 10px;
+
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 10px;
+line-height: 100%;
+/* identical to box height, or 10px */
+text-align: center;
+
+/* Greyscale/500 */
+color: #6F7277;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
