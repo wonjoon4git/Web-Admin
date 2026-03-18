@@ -241,10 +241,10 @@ export default function CartScreen() {
             <Pressable
               style={[
                 styles.bookingBtn,
-                items.length === 0 && styles.bookingBtnDisabled,
+                (items.length === 0 || !scheduledAt) && styles.bookingBtnDisabled,
               ]}
               onPress={handleBooking}
-              disabled={items.length === 0}
+              disabled={items.length === 0 || !scheduledAt}
             >
               <Text style={styles.bookingBtnText}>예약하기</Text>
             </Pressable>
