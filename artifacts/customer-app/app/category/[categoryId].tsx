@@ -10,11 +10,12 @@ import {
   Modal,
   Animated,
 } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { CATEGORY_FILTER_OPTIONS } from "@/lib/constants";
 import Colors from "@/constants/colors";
 import ShopExpertsSheet from "@/components/ShopExpertsSheet";
@@ -289,6 +290,21 @@ export default function CategoryShopsScreen() {
   const insets = useSafeAreaInsets();
   const { categoryId } = useLocalSearchParams<{ categoryId: string }>();
   const { itemCount } = useCart();
+  const { token } = useAuth();
+  const [primaryAddress, setPrimaryAddress] = useState<string | null>(null);
+
+  const fetchPrimaryAddress = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch<{ addresses: Array<{ address: string; isPrimary: boolean }> }>("/my/addresses");
+      const primary = data.addresses.find((a) => a.isPrimary) || data.addresses[0];
+      setPrimaryAddress(primary?.address ?? null);
+    } catch {
+      setPrimaryAddress(null);
+    }
+  }, [token]);
+
+  useFocusEffect(useCallback(() => { fetchPrimaryAddress(); }, [fetchPrimaryAddress]));
 
   const [activeCat, setActiveCat] = useState(categoryId || "bags");
   const [shops, setShops] = useState<Shop[]>([]);
@@ -363,10 +379,13 @@ export default function CategoryShopsScreen() {
         </View>
       </View>
 
-      <View style={styles.locationBar}>
-        <Text style={styles.locationText}>영등포구 은행로 54</Text>
+      <Pressable style={styles.locationBar} onPress={() => router.push("/my/addresses")}>
+        <Feather name="map-pin" size={13} color="#2DB25E" />
+        <Text style={styles.locationText} numberOfLines={1}>
+          {primaryAddress ?? "주소를 설정해주세요"}
+        </Text>
         <Feather name="chevron-down" size={14} color="#1A1A1A" />
-      </View>
+      </Pressable>
 
       <View style={styles.catTabsWrapper}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catTabs}>
@@ -640,7 +659,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
-  locationText: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
+  locationText: { fontSize: 13, fontWeight: "600", color: "#1A1A1A", flex: 1 },
   catTabsWrapper: { borderBottomWidth: 1, borderBottomColor: "#EFEFEF" },
   catTabs: { paddingHorizontal: 16 },
   catTabItem: {
