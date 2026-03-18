@@ -177,7 +177,7 @@ export default function AddressManagementScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable style={styles.completeBtn} onPress={() => router.back()}>
+        <Pressable style={styles.completeBtn} onPress={() => router.replace("/(tabs)")}>
           <Text style={styles.completeBtnTxt}>완료</Text>
         </Pressable>
       </View>

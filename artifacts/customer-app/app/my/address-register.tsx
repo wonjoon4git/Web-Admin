@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -31,9 +32,13 @@ export default function AddressRegisterScreen() {
         method: "POST",
         body: JSON.stringify({ label: label.trim(), address: address ?? "" }),
       });
-      router.dismiss(2);
+      router.replace("/my/addresses");
     } catch (e: any) {
-      Alert.alert("오류", e.message || "주소 등록에 실패했습니다.");
+      if (Platform.OS === "web") {
+        alert(e.message || "주소 등록에 실패했습니다.");
+      } else {
+        Alert.alert("오류", e.message || "주소 등록에 실패했습니다.");
+      }
     } finally {
       setSaving(false);
     }
