@@ -4,6 +4,7 @@ import {
   Alert,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,26 +19,48 @@ const PRIMARY = "#2DB25E";
 
 export default function AddressRegisterScreen() {
   const insets = useSafeAreaInsets();
-  const { address } = useLocalSearchParams<{ address: string }>();
-  const [label, setLabel] = useState("");
+  const { address, id, currentLabel, currentDetailAddress } = useLocalSearchParams<{
+    address: string;
+    id?: string;
+    currentLabel?: string;
+    currentDetailAddress?: string;
+  }>();
+
+  const isEditMode = !!id;
+  const [label, setLabel] = useState(currentLabel ?? "");
+  const [detailAddress, setDetailAddress] = useState(currentDetailAddress ?? "");
   const [saving, setSaving] = useState(false);
 
   const isValid = label.trim().length > 0;
 
-  const handleRegister = async () => {
+  const handleSave = async () => {
     if (!isValid || saving) return;
     setSaving(true);
     try {
-      await apiFetch("/my/addresses", {
-        method: "POST",
-        body: JSON.stringify({ label: label.trim(), address: address ?? "" }),
-      });
+      if (isEditMode) {
+        await apiFetch(`/my/addresses/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            label: label.trim(),
+            detailAddress: detailAddress.trim() || null,
+          }),
+        });
+      } else {
+        await apiFetch("/my/addresses", {
+          method: "POST",
+          body: JSON.stringify({
+            label: label.trim(),
+            address: address ?? "",
+            detailAddress: detailAddress.trim() || null,
+          }),
+        });
+      }
       router.replace("/my/addresses");
     } catch (e: any) {
       if (Platform.OS === "web") {
-        alert(e.message || "주소 등록에 실패했습니다.");
+        alert(e.message || "주소 저장에 실패했습니다.");
       } else {
-        Alert.alert("오류", e.message || "주소 등록에 실패했습니다.");
+        Alert.alert("오류", e.message || "주소 저장에 실패했습니다.");
       }
     } finally {
       setSaving(false);
@@ -50,46 +73,83 @@ export default function AddressRegisterScreen() {
         <Pressable onPress={() => router.back()} hitSlop={8}>
           <Feather name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
-        <Text style={styles.headerTitle}>주소 등록</Text>
+        <Text style={styles.headerTitle}>
+          {isEditMode ? "주소 수정" : "주소 등록"}
+        </Text>
         <View style={{ width: 22 }} />
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.pageTitle}>선택한 주소의 이름을 설정해주세요</Text>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.pageTitle}>
+          {isEditMode ? "주소 정보를 수정해주세요" : "선택한 주소의 정보를 입력해주세요"}
+        </Text>
 
+        {/* 도로명 주소 */}
         <View style={styles.fieldRow}>
-          <Text style={styles.label}>주소</Text>
-          <Pressable style={styles.resetBtn} onPress={() => router.back()}>
-            <Text style={styles.resetBtnTxt}>주소 재설정</Text>
-          </Pressable>
+          <Text style={styles.label}>도로명 주소</Text>
+          {!isEditMode && (
+            <Pressable style={styles.resetBtn} onPress={() => router.back()}>
+              <Text style={styles.resetBtnTxt}>주소 재설정</Text>
+            </Pressable>
+          )}
         </View>
         <View style={styles.addrDisplay}>
+          <Feather name="map-pin" size={14} color={PRIMARY} />
           <Text style={styles.addrTxt}>{address ?? "주소가 없습니다"}</Text>
         </View>
 
+        {/* 상세 주소 */}
+        <Text style={[styles.label, { marginTop: 20 }]}>상세 주소</Text>
+        <TextInput
+          style={styles.input}
+          value={detailAddress}
+          onChangeText={setDetailAddress}
+          placeholder="동, 호수, 층 등 상세 주소 입력 (선택)"
+          placeholderTextColor="#C0C2C6"
+          returnKeyType="next"
+        />
+
+        {/* 주소명 */}
         <Text style={[styles.label, { marginTop: 20 }]}>주소명</Text>
+        <View style={styles.presetRow}>
+          {["집", "회사", "학교", "기타"].map((preset) => (
+            <Pressable
+              key={preset}
+              style={[styles.presetBtn, label === preset && styles.presetBtnActive]}
+              onPress={() => setLabel(preset)}
+            >
+              <Text style={[styles.presetBtnTxt, label === preset && styles.presetBtnTxtActive]}>
+                {preset}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
         <TextInput
           style={styles.input}
           value={label}
           onChangeText={setLabel}
-          placeholder="주소명 입력"
+          placeholder="직접 입력 (예: 본가, 친구 집)"
           placeholderTextColor="#C0C2C6"
           returnKeyType="done"
-          onSubmitEditing={handleRegister}
+          onSubmitEditing={handleSave}
         />
-      </View>
+      </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Pressable
-          style={[styles.registerBtn, !isValid && styles.registerBtnDisabled]}
-          onPress={handleRegister}
+          style={[styles.saveBtn, !isValid && styles.saveBtnDisabled]}
+          onPress={handleSave}
           disabled={!isValid || saving}
         >
           {saving ? (
             <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text style={[styles.registerBtnTxt, !isValid && styles.registerBtnTxtDisabled]}>
-              주소 등록
+            <Text style={styles.saveBtnTxt}>
+              {isEditMode ? "수정 완료" : "주소 등록"}
             </Text>
           )}
         </Pressable>
@@ -110,7 +170,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
 
-  content: { flex: 1, paddingHorizontal: 24, paddingTop: 24 },
+  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24 },
   pageTitle: { fontSize: 17, fontWeight: "700", color: "#1A1A1A", marginBottom: 24 },
 
   fieldRow: {
@@ -130,13 +190,33 @@ const styles = StyleSheet.create({
   resetBtnTxt: { fontSize: 12, color: "#555" },
 
   addrDisplay: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     backgroundColor: "#F5F6F8",
     borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    marginBottom: 4,
   },
-  addrTxt: { fontSize: 14, color: "#1A1A1A" },
+  addrTxt: { fontSize: 14, color: "#1A1A1A", flex: 1 },
+
+  presetRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 10,
+    flexWrap: "wrap",
+  },
+  presetBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#D0D2D6",
+    backgroundColor: "#F5F6F8",
+  },
+  presetBtnActive: { borderColor: PRIMARY, backgroundColor: "#F2FBF6" },
+  presetBtnTxt: { fontSize: 13, color: "#555" },
+  presetBtnTxtActive: { color: PRIMARY, fontWeight: "600" },
 
   input: {
     height: 52,
@@ -156,13 +236,12 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#F0F1F3",
   },
-  registerBtn: {
-    backgroundColor: "#C0C2C6",
+  saveBtn: {
+    backgroundColor: PRIMARY,
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: "center",
   },
-  registerBtnDisabled: { backgroundColor: "#C0C2C6" },
-  registerBtnTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
-  registerBtnTxtDisabled: { color: "#888" },
+  saveBtnDisabled: { backgroundColor: "#C0C2C6" },
+  saveBtnTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
 });

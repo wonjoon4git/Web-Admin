@@ -225,13 +225,33 @@ router.post("/addresses", async (req, res) => {
     }
     const existing = await db.select().from(userAddressesTable).where(eq(userAddressesTable.userId, userId));
     const shouldBePrimary = existing.length === 0;
+    const { detailAddress } = req.body;
     const [row] = await db.insert(userAddressesTable).values({
       userId,
       label: label.trim(),
       address: address.trim(),
+      detailAddress: detailAddress?.trim() || null,
       isPrimary: shouldBePrimary,
     }).returning();
     res.status(201).json({ address: row });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/addresses/:addressId", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const addressId = Number(req.params.addressId);
+    const { label, detailAddress } = req.body;
+    if (!label?.trim()) return res.status(400).json({ error: "주소명은 필수입니다." });
+    const [row] = await db.update(userAddressesTable)
+      .set({ label: label.trim(), detailAddress: detailAddress?.trim() || null })
+      .where(and(eq(userAddressesTable.id, addressId), eq(userAddressesTable.userId, userId)))
+      .returning();
+    if (!row) return res.status(404).json({ error: "주소를 찾을 수 없습니다." });
+    res.json({ address: row });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });

@@ -208,6 +208,7 @@ export const userAddressesTable = pgTable("user_addresses", {
   userId: integer("user_id").notNull().references(() => usersTable.id),
   label: text("label").notNull(),
   address: text("address").notNull(),
+  detailAddress: text("detail_address"),
   isPrimary: boolean("is_primary").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

@@ -21,6 +21,7 @@ interface Address {
   id: number;
   label: string;
   address: string;
+  detailAddress: string | null;
   isPrimary: boolean;
 }
 
@@ -146,10 +147,32 @@ export default function AddressManagementScreen() {
                       )}
                     </View>
                     <Text style={styles.addrText}>{addr.address}</Text>
+                    {addr.detailAddress ? (
+                      <Text style={styles.addrDetailText}>{addr.detailAddress}</Text>
+                    ) : null}
                   </View>
-                  <Pressable onPress={() => handleDelete(addr)} hitSlop={8} style={styles.deleteBtn}>
-                    <Feather name="x" size={18} color="#AAA" />
-                  </Pressable>
+                  <View style={styles.cardActions}>
+                    <Pressable
+                      onPress={() =>
+                        router.push({
+                          pathname: "/my/address-register",
+                          params: {
+                            id: addr.id.toString(),
+                            address: addr.address,
+                            currentLabel: addr.label,
+                            currentDetailAddress: addr.detailAddress ?? "",
+                          },
+                        })
+                      }
+                      hitSlop={8}
+                      style={styles.actionBtn}
+                    >
+                      <Feather name="edit-2" size={16} color="#888" />
+                    </Pressable>
+                    <Pressable onPress={() => handleDelete(addr)} hitSlop={8} style={styles.actionBtn}>
+                      <Feather name="x" size={18} color="#AAA" />
+                    </Pressable>
+                  </View>
                 </View>
 
                 {!addr.isPrimary && (
@@ -247,7 +270,9 @@ const styles = StyleSheet.create({
   addrLabel: { fontSize: 15, fontWeight: "600", color: "#555" },
   addrLabelPrimary: { color: "#1A1A1A" },
   addrText: { fontSize: 13, color: "#888", lineHeight: 19 },
-  deleteBtn: { padding: 2 },
+  addrDetailText: { fontSize: 12, color: "#AAA", lineHeight: 18 },
+  cardActions: { flexDirection: "row", alignItems: "center", gap: 4 },
+  actionBtn: { padding: 4 },
 
   primaryBadge: {
     backgroundColor: PRIMARY,
