@@ -6,13 +6,16 @@ import { requireUserAuth } from "../../middleware/jwt";
 
 function fmtScheduledAt(d: Date): string {
   const days = ["일", "월", "화", "수", "목", "금", "토"];
-  const month = d.getMonth() + 1;
-  const day = d.getDate();
-  const dayName = days[d.getDay()];
-  const hours = d.getHours();
+  const kst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+  const month = kst.getUTCMonth() + 1;
+  const day = kst.getUTCDate();
+  const dayName = days[kst.getUTCDay()];
+  const hours = kst.getUTCHours();
+  const minutes = kst.getUTCMinutes();
   const ampm = hours < 12 ? "오전" : "오후";
   const h = hours % 12 || 12;
-  return `${month}월 ${day}일(${dayName}) ${ampm} ${h}시`;
+  const minStr = minutes > 0 ? ` ${minutes}분` : "";
+  return `${month}월 ${day}일(${dayName}) ${ampm} ${h}시${minStr}`;
 }
 
 const router = Router();
