@@ -50,7 +50,7 @@ function buildCalendarGrid(year: number, month: number) {
 interface Props {
   visible: boolean;
   onClose: () => void;
-  onConfirm: (dateLabel: string) => void;
+  onConfirm: (dateLabel: string, isoDate: string) => void;
 }
 
 export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
@@ -105,9 +105,17 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
     const isPM =
       PM_SLOTS.includes(selectedTime) && selectedTime !== "12:00";
     const hour = parseInt(selectedTime.split(":")[0], 10);
+    const minute = parseInt(selectedTime.split(":")[1] ?? "0", 10);
     const realHour = isPM ? hour + 12 : hour;
     const label = `${dateStr} ${realHour >= 12 ? "오후" : "오전"} ${selectedTime}`;
-    onConfirm(label);
+    const isoDate = new Date(
+      selectedDate.getFullYear(),
+      selectedDate.getMonth(),
+      selectedDate.getDate(),
+      realHour,
+      minute,
+    ).toISOString();
+    onConfirm(label, isoDate);
     onClose();
   };
 

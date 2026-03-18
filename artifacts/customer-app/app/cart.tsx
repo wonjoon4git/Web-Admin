@@ -28,6 +28,7 @@ export default function CartScreen() {
 
   const [activeTab, setActiveTab] = useState<Tab>("방문예약");
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
+  const [scheduledAtISO, setScheduledAtISO] = useState<string | null>(null);
   const [scheduleSheetVisible, setScheduleSheetVisible] = useState(false);
   const [bookingSheetVisible, setBookingSheetVisible] = useState(false);
 
@@ -255,12 +256,16 @@ export default function CartScreen() {
       <ScheduleSheet
         visible={scheduleSheetVisible}
         onClose={() => setScheduleSheetVisible(false)}
-        onConfirm={(label) => setScheduledAt(label)}
+        onConfirm={(label, isoDate) => {
+          setScheduledAt(label);
+          setScheduledAtISO(isoDate);
+        }}
       />
 
       <BookingConfirmSheet
         visible={bookingSheetVisible}
         scheduledAt={scheduledAt}
+        scheduledAtISO={scheduledAtISO}
         onClose={() => setBookingSheetVisible(false)}
         onEdit={() => setBookingSheetVisible(false)}
       />

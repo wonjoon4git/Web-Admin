@@ -24,6 +24,7 @@ const SCREEN_H = Dimensions.get("window").height;
 interface Props {
   visible: boolean;
   scheduledAt: string | null;
+  scheduledAtISO: string | null;
   onClose: () => void;
   onEdit: () => void;
 }
@@ -39,6 +40,7 @@ interface ExpertGroup {
 export default function BookingConfirmSheet({
   visible,
   scheduledAt,
+  scheduledAtISO,
   onClose,
   onEdit,
 }: Props) {
@@ -94,7 +96,7 @@ export default function BookingConfirmSheet({
             expertId: item.expertId,
             shopId: item.shopId,
             serviceTitle: item.serviceTitle,
-            scheduledAt: scheduledAt ?? new Date().toISOString(),
+            scheduledAt: scheduledAtISO ?? new Date().toISOString(),
             note: item.options.length > 0
               ? item.options.map((o) => o.title).join(", ")
               : null,
