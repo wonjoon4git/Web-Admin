@@ -186,14 +186,6 @@ export default function HomeScreen() {
         <View style={styles.headerRight}>
           <Pressable style={styles.iconBtn}>
             <Image
-              source={require("../../assets/images/icon-coupon.png")}
-              tintColor={TEXT_DARK}
-              style={{ width: 22, height: 22 }}
-              resizeMode="contain"
-            />
-          </Pressable>
-          <Pressable style={styles.iconBtn}>
-            <Image
               source={require("../../assets/images/icon-bell.png")}
               tintColor={TEXT_DARK}
               style={{ width: 22, height: 22 }}
