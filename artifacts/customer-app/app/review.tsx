@@ -149,7 +149,7 @@ export default function ReviewScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>리뷰 작성</Text>
         <Pressable style={styles.closeBtn} onPress={() => router.back()} hitSlop={8}>
-          <Feather name="x" size={22} color="#1A1A1A" />
+          <PngIcon name="x" size={22} color="#1A1A1A" />
         </Pressable>
       </View>
 
@@ -230,7 +230,7 @@ export default function ReviewScreen() {
               <View key={idx} style={styles.photoThumb}>
                 <Image source={{ uri: p.uri }} style={styles.photoThumbImg} resizeMode="cover" />
                 <Pressable style={styles.photoRemove} onPress={() => removePhoto(idx)}>
-                  <Feather name="x" size={12} color="#fff" />
+                  <PngIcon name="x" size={12} color="#fff" />
                 </Pressable>
               </View>
             ))}

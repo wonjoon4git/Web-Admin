@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
@@ -54,7 +55,7 @@ export default function RegisterScreen() {
     >
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="x" size={24} color={C.text} />
+          <PngIcon name="x" size={24} color={C.text} />
         </Pressable>
       </View>
       <View style={styles.content}>

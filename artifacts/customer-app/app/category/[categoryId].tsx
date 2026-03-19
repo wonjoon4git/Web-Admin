@@ -157,7 +157,7 @@ function FilterModal({
         <View style={filterStyles.sheetHeader}>
           <Text style={filterStyles.sheetTitle}>필터</Text>
           <Pressable onPress={onClose} style={filterStyles.closeBtn}>
-            <Feather name="x" size={22} color="#1A1A1A" />
+            <PngIcon name="x" size={22} color="#1A1A1A" />
           </Pressable>
         </View>
 
@@ -264,7 +264,7 @@ function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
               </View>
             </View>
             <View style={styles.distanceRow}>
-              <Feather name="map-pin" size={12} color="#999" />
+              <PngIcon name="map-pin" size={12} color="#999" />
               <Text style={styles.distanceText} numberOfLines={1}>
                 {shop.address
                   ? shop.address.split(" ").slice(0, 3).join(" ")
@@ -367,7 +367,7 @@ export default function CategoryShopsScreen() {
             <Feather name="mail" size={22} color="#1A1A1A" />
           </Pressable>
           <Pressable style={styles.iconBtn} onPress={() => router.push("/search")}>
-            <Feather name="search" size={22} color="#1A1A1A" />
+            <PngIcon name="search-gray" size={22} color="#1A1A1A" />
           </Pressable>
           <Pressable style={styles.iconBtn} onPress={() => router.push("/cart")}>
             <PngIcon name="cart" size={22} color="#1A1A1A" />
@@ -381,7 +381,7 @@ export default function CategoryShopsScreen() {
       </View>
 
       <Pressable style={styles.locationBar} onPress={() => router.push("/my/addresses")}>
-        <Feather name="map-pin" size={13} color="#2DB25E" />
+        <PngIcon name="map-pin" size={13} color="#2DB25E" />
         <Text style={styles.locationText} numberOfLines={1}>
           {primaryAddress ?? "주소를 설정해주세요"}
         </Text>
@@ -467,7 +467,7 @@ export default function CategoryShopsScreen() {
               onPress={() => setAppliedServices((prev) => prev.filter((s) => s !== svc))}
             >
               <Text style={styles.activeFilterText}>{svc}</Text>
-              <Feather name="x" size={12} color={C.primary} />
+              <PngIcon name="x" size={12} color={C.primary} />
             </Pressable>
           ))}
         </ScrollView>
@@ -482,7 +482,7 @@ export default function CategoryShopsScreen() {
           <ActivityIndicator color={C.primary} style={{ marginTop: 60 }} />
         ) : sortedShops.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="search" size={44} color="#CCC" />
+            <PngIcon name="search-gray" size={44} color="#CCC" />
             <Text style={styles.emptyText}>
               {CAT_LABEL[activeCat] ?? activeCat} 카테고리에 등록된 업장이 없습니다
             </Text>

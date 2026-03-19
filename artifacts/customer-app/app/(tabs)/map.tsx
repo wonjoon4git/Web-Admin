@@ -186,7 +186,7 @@ export default function MapScreen() {
         pointerEvents="box-none"
       >
         <View style={styles.searchBar} pointerEvents="auto">
-          <Feather name="search" size={16} color="#AAA" />
+          <PngIcon name="search-gray" size={16} color="#AAA" />
           <TextInput
             style={styles.searchInput}
             placeholder="어떤 내용을 찾으시나요?"
@@ -204,7 +204,7 @@ export default function MapScreen() {
               }}
               hitSlop={8}
             >
-              <Feather name="x" size={15} color="#AAA" />
+              <PngIcon name="x" size={15} color="#AAA" />
             </Pressable>
           )}
         </View>
@@ -346,7 +346,7 @@ function ShopMeta({ shop }: { shop: Shop }) {
             {shop.name}
           </Text>
           <View style={styles.distBox}>
-            <Feather name="map-pin" size={10} color="#AAA" />
+            <PngIcon name="map-pin" size={10} color="#AAA" />
             <Text style={styles.distText}>{shop.region ?? "—"}</Text>
           </View>
         </View>

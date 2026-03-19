@@ -369,10 +369,10 @@ export default function ExpertDetailScreen() {
         </Pressable>
         <View style={styles.overlayRight}>
           <Pressable style={styles.overlayBtn}>
-            <Feather name="search" size={20} color="#fff" />
+            <PngIcon name="search" size={20} color="#fff" />
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={handleToggleFavorite} disabled={favoriteLoading}>
-            <Feather name="heart" size={20} color={liked ? "#FF3B5C" : "#fff"} />
+            <PngIcon name={liked ? "heart" : "heart-outline"} size={20} color={liked ? "#FF3B5C" : "#fff"} />
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={() => router.push("/cart")}>
             <PngIcon name="cart" size={20} color="#fff" />
@@ -412,7 +412,7 @@ export default function ExpertDetailScreen() {
               </Text>
             </View>
             <View style={styles.distanceRow}>
-              <Feather name="map-pin" size={12} color="#888" />
+              <PngIcon name="map-pin" size={12} color="#888" />
               <Text style={styles.distanceText}>1.3km</Text>
             </View>
           </View>
@@ -438,7 +438,7 @@ export default function ExpertDetailScreen() {
                   onPress={handleToggleFavorite}
                   disabled={favoriteLoading}
                 >
-                  <Feather name="heart" size={13} color={liked ? "#FF3B5C" : "#CCC"} />
+                  <PngIcon name={liked ? "heart" : "heart-outline"} size={13} color={liked ? "#FF3B5C" : "#CCC"} />
                   <Text style={[styles.metaText, liked && { color: "#FF3B5C" }]}>{favoriteCount}</Text>
                 </Pressable>
               </View>

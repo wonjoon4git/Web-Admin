@@ -138,7 +138,7 @@ export default function FavoritesScreen() {
           <Text style={styles.headerTitle}>찜</Text>
         </View>
         <View style={styles.center}>
-          <Feather name="heart" size={48} color="#CCC" />
+          <PngIcon name="heart-outline" size={48} color="#CCC" />
           <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
           <Pressable style={styles.loginBtn} onPress={() => router.push("/login")}>
             <Text style={styles.loginBtnTxt}>로그인</Text>
@@ -158,7 +158,7 @@ export default function FavoritesScreen() {
 
         {searching ? (
           <Animated.View style={[styles.searchBarInline, { opacity: searchAnim }]}>
-            <Feather name="search" size={15} color="#AAA" />
+            <PngIcon name="search-gray" size={15} color="#AAA" />
             <TextInput
               autoFocus
               style={styles.searchInput}
@@ -168,7 +168,7 @@ export default function FavoritesScreen() {
               onChangeText={setSearchQuery}
             />
             <Pressable onPress={closeSearch} hitSlop={8}>
-              <Feather name="x" size={16} color="#AAA" />
+              <PngIcon name="x" size={16} color="#AAA" />
             </Pressable>
           </Animated.View>
         ) : (
@@ -176,7 +176,7 @@ export default function FavoritesScreen() {
         )}
 
         <Pressable style={styles.searchBtn} onPress={openSearch} hitSlop={8}>
-          <Feather name="search" size={20} color="#1A1A1A" />
+          <PngIcon name="search-gray" size={20} color="#1A1A1A" />
         </Pressable>
       </View>
 
@@ -236,7 +236,7 @@ export default function FavoritesScreen() {
             {/* 수선집 찜 */}
             {filtered.length === 0 ? (
               <View style={styles.center}>
-                <Feather name="heart" size={44} color="#DDD" />
+                <PngIcon name="heart-outline" size={44} color="#DDD" />
                 <Text style={styles.emptyTitle}>찜한 수선집이 없습니다</Text>
                 <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
               </View>
@@ -284,7 +284,7 @@ function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }
           onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
           hitSlop={8}
         >
-          <Feather name="heart" size={16} color="#fff" />
+          <PngIcon name="heart-outline" size={16} color="#fff" />
         </Pressable>
       </View>
 
@@ -316,7 +316,7 @@ function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }
           </View>
 
           <View style={styles.distRow}>
-            <Feather name="map-pin" size={11} color="#AAA" />
+            <PngIcon name="map-pin" size={11} color="#AAA" />
             <Text style={styles.distTxt}>{shop.region ?? shop.address ?? "—"}</Text>
           </View>
 
@@ -360,7 +360,7 @@ function ExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void
         onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
         hitSlop={8}
       >
-        <Feather name="heart" size={18} color={PRIMARY} />
+        <PngIcon name="heart" size={18} color={PRIMARY} />
       </Pressable>
     </Pressable>
   );

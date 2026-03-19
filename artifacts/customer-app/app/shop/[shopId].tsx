@@ -143,7 +143,7 @@ export default function ShopDetailScreen() {
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>{shop.name}</Text>
         <Pressable onPress={toggleFavorite} style={styles.favBtn}>
-          <Feather name="heart" size={22} color={isFavorite ? C.danger : C.textTertiary} />
+          <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={22} color={isFavorite ? C.danger : C.textTertiary} />
         </Pressable>
       </View>
 
@@ -159,7 +159,7 @@ export default function ShopDetailScreen() {
 
         <View style={styles.detailCard}>
           <View style={styles.detailRow}>
-            <Feather name="map-pin" size={16} color={C.textSecondary} />
+            <PngIcon name="map-pin" size={16} color={C.textSecondary} />
             <Text style={styles.detailText}>{shop.address || "주소 미등록"}</Text>
           </View>
           {shop.phone ? (

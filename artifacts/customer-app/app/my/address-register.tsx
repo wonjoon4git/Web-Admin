@@ -107,7 +107,7 @@ export default function AddressRegisterScreen() {
           )}
         </View>
         <View style={styles.addrDisplay}>
-          <Feather name="map-pin" size={14} color={PRIMARY} />
+          <PngIcon name="map-pin" size={14} color={PRIMARY} />
           <Text style={styles.addrTxt}>{address ?? "주소가 없습니다"}</Text>
         </View>
 

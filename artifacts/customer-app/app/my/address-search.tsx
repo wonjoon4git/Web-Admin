@@ -45,7 +45,7 @@ export default function AddressSearchScreen() {
           <View style={{ width: 22 }} />
         </View>
         <View style={styles.center}>
-          <Feather name="map-pin" size={36} color="#DDD" />
+          <PngIcon name="map-pin" size={36} color="#DDD" />
           <Text style={styles.errorTxt}>앱에서는 주소 검색을 지원하지 않습니다.</Text>
         </View>
       </View>

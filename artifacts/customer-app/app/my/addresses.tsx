@@ -109,7 +109,7 @@ export default function AddressManagementScreen() {
           style={styles.searchBar}
           onPress={() => router.push("/my/address-search")}
         >
-          <Feather name="search" size={16} color="#AAA" />
+          <PngIcon name="search-gray" size={16} color="#AAA" />
           <Text style={styles.searchPlaceholder}>지번, 도로명, 건물명으로 검색</Text>
         </Pressable>
 
@@ -124,7 +124,7 @@ export default function AddressManagementScreen() {
           <ActivityIndicator color={PRIMARY} style={{ marginTop: 30 }} />
         ) : addresses.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="map-pin" size={40} color="#DDD" />
+            <PngIcon name="map-pin" size={40} color="#DDD" />
             <Text style={styles.emptyTxt}>등록된 주소가 없습니다</Text>
             <Text style={styles.emptySubtxt}>주소를 추가하면 홈 화면에 표시됩니다</Text>
           </View>
@@ -134,7 +134,7 @@ export default function AddressManagementScreen() {
               <View key={addr.id} style={[styles.addrCard, addr.isPrimary && styles.addrCardPrimary]}>
                 <View style={styles.addrCardTop}>
                   <View style={styles.addrPin}>
-                    <Feather name="map-pin" size={18} color={addr.isPrimary ? PRIMARY : "#AAA"} />
+                    <PngIcon name="map-pin" size={18} color={addr.isPrimary ? PRIMARY : "#AAA"} />
                   </View>
                   <View style={styles.addrInfo}>
                     <View style={styles.addrLabelRow}>
@@ -171,7 +171,7 @@ export default function AddressManagementScreen() {
                       <Feather name="edit-2" size={16} color="#888" />
                     </Pressable>
                     <Pressable onPress={() => handleDelete(addr)} hitSlop={8} style={styles.actionBtn}>
-                      <Feather name="x" size={18} color="#AAA" />
+                      <PngIcon name="x" size={18} color="#AAA" />
                     </Pressable>
                   </View>
                 </View>

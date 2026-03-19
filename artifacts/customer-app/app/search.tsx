@@ -54,7 +54,7 @@ export default function SearchScreen() {
           <PngIcon name="arrow-left" size={22} color={C.text} />
         </Pressable>
         <View style={styles.searchBar}>
-          <Feather name="search" size={18} color={C.textTertiary} />
+          <PngIcon name="search-gray" size={18} color={C.textTertiary} />
           <TextInput
             style={styles.searchInput}
             placeholder="수선집, 서비스 검색"
@@ -78,7 +78,7 @@ export default function SearchScreen() {
           <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
         ) : searched && results.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Feather name="search" size={48} color={C.textTertiary} />
+            <PngIcon name="search-gray" size={48} color={C.textTertiary} />
             <Text style={styles.emptyText}>검색 결과가 없습니다</Text>
           </View>
         ) : (
@@ -94,7 +94,7 @@ export default function SearchScreen() {
                 <PngIcon name="star" size={12} color="#F59E0B" />
                 <Text style={styles.metaText}>{shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0})</Text>
                 <Text style={styles.metaDot}>·</Text>
-                <Feather name="map-pin" size={12} color={C.textTertiary} />
+                <PngIcon name="map-pin" size={12} color={C.textTertiary} />
                 <Text style={styles.metaText}>{shop.address || "주소 미등록"}</Text>
               </View>
             </Pressable>

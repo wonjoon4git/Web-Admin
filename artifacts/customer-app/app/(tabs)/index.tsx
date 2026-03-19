@@ -13,6 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
@@ -172,7 +173,7 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Pressable style={styles.addressRow} onPress={() => router.push("/my/addresses")}>
-          <Feather name="map-pin" size={14} color={PRIMARY} />
+          <PngIcon name="map-pin" size={14} color={PRIMARY} />
           <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]}>
             {primaryAddress ? primaryAddress.address : "주소를 설정해주세요"}
           </Text>
@@ -247,7 +248,7 @@ export default function HomeScreen() {
         {/* Search Bar */}
         <View style={styles.searchBarWrapper}>
           <Pressable style={styles.searchBar} onPress={() => router.push("/search")}>
-            <Feather name="search" size={17} color="#AAAAAA" />
+            <PngIcon name="search-gray" size={17} color="#AAAAAA" />
             <Text style={styles.searchPlaceholder}>어떤 내용을 찾으시나요?</Text>
           </Pressable>
         </View>

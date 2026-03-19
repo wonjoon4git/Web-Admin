@@ -138,7 +138,7 @@ export default function ServiceDetailScreen() {
         </Pressable>
         <View style={styles.overlayRight}>
           <Pressable style={styles.overlayBtn}>
-            <Feather name="search" size={20} color="#fff" />
+            <PngIcon name="search" size={20} color="#fff" />
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={() => setLiked(!liked)}>
             <Feather

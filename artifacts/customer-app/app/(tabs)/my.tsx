@@ -85,7 +85,7 @@ export default function MyScreen() {
             <Feather name="grid" size={20} color="#1A1A1A" />
           </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/search")}>
-            <Feather name="search" size={20} color="#1A1A1A" />
+            <PngIcon name="search-gray" size={20} color="#1A1A1A" />
           </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/cart")}>
             <PngIcon name="cart" size={20} color="#1A1A1A" />

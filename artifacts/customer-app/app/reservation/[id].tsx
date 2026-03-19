@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
@@ -121,7 +122,7 @@ export default function ReservationDetailScreen() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>예약 상세</Text>
           <Pressable style={styles.closeBtn} onPress={() => router.back()} hitSlop={8}>
-            <Feather name="x" size={22} color="#1A1A1A" />
+            <PngIcon name="x" size={22} color="#1A1A1A" />
           </Pressable>
         </View>
         <ActivityIndicator color={PRIMARY} style={{ marginTop: 80 }} />
@@ -137,7 +138,7 @@ export default function ReservationDetailScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>예약 상세</Text>
         <Pressable style={styles.closeBtn} onPress={() => router.back()} hitSlop={8}>
-          <Feather name="x" size={22} color="#1A1A1A" />
+          <PngIcon name="x" size={22} color="#1A1A1A" />
         </Pressable>
       </View>
 

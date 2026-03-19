@@ -187,7 +187,7 @@ export default function CartScreen() {
                               style={styles.removeBtn}
                               hitSlop={8}
                             >
-                              <Feather name="x" size={18} color="#999" />
+                              <PngIcon name="x" size={18} color="#999" />
                             </Pressable>
                           </View>
                           <Text style={styles.basePrice}>
