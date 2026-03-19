@@ -12,6 +12,7 @@ import {
   Dimensions,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "./PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useCart, CartItem } from "@/contexts/CartContext";
@@ -134,7 +135,7 @@ export default function BookingConfirmSheet({
           <View style={{ width: 32 }} />
           <Text style={styles.headerTitle}>예약하기</Text>
           <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
-            <Feather name="x" size={20} color="#1A1A1A" />
+            <PngIcon name="x" size={20} color="#1A1A1A" />
           </Pressable>
         </View>
 
@@ -172,7 +173,7 @@ export default function BookingConfirmSheet({
                 )}
               </View>
               <Text style={styles.expertSummaryText}>{summaryLabel}</Text>
-              <Feather
+              <PngIcon
                 name={expanded ? "chevron-up" : "chevron-down"}
                 size={16}
                 color="#888"
