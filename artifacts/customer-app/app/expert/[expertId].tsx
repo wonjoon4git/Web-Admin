@@ -406,7 +406,7 @@ export default function ExpertDetailScreen() {
         <View style={styles.contentCard}>
           <View style={styles.shopRow}>
             <View style={styles.shopLeft}>
-              <PngIcon name="cart" size={13} color={PRIMARY} />
+              <PngIcon name="shop" size={13} color={PRIMARY} />
               <Text style={styles.shopName} numberOfLines={1}>
                 {expert.shop?.name ?? "독립 전문가"}
               </Text>
@@ -448,7 +448,7 @@ export default function ExpertDetailScreen() {
               onPress={handleStartChat}
               disabled={chatLoading}
             >
-              <Feather name="message-circle" size={14} color="#fff" />
+              <PngIcon name="inquiry" size={14} color="#fff" />
               <Text style={styles.inquiryText}>{chatLoading ? "연결 중..." : "문의"}</Text>
             </Pressable>
           </View>
