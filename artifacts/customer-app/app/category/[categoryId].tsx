@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   Modal,
   Animated,
+  Image,
 } from "react-native";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -23,6 +24,12 @@ import ShopExpertsSheet from "@/components/ShopExpertsSheet";
 
 const C = Colors.light;
 const PRIMARY = "#2DB25E";
+const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+function getImageUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.startsWith("http")) return path;
+  return `${BASE_URL}/api/app/storage${path}`;
+}
 
 const ALL_CATEGORIES = [
   { id: "bags", label: "가방" },
@@ -57,6 +64,8 @@ interface Shop {
   reviewCount: number;
   favoriteCount: number;
   serviceTags: string[];
+  imageUrl: string | null;
+  galleryImages: string[];
 }
 
 function CheckRow({
@@ -236,18 +245,29 @@ function FilterModal({
 function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
   const { width } = useWindowDimensions();
   const photoW = (width - 32 - 8) / 3;
+  const profileSrc = getImageUrl(shop.imageUrl);
+  const gallery = (shop.galleryImages ?? []).map(getImageUrl);
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
       <View style={styles.photoRow}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={[styles.photoBox, { width: photoW, height: photoW * 0.72 }]} />
-        ))}
+        {[0, 1, 2].map((i) => {
+          const src = gallery[i];
+          return src ? (
+            <Image key={i} source={{ uri: src }} style={[styles.photoBox, { width: photoW, height: photoW * 0.72 }]} />
+          ) : (
+            <View key={i} style={[styles.photoBox, { width: photoW, height: photoW * 0.72 }]} />
+          );
+        })}
       </View>
       <View style={styles.cardBody}>
         <View style={styles.cardMeta}>
           <View style={styles.avatarCircle}>
-            <Feather name="scissors" size={18} color={C.primary} />
+            {profileSrc ? (
+              <Image source={{ uri: profileSrc }} style={styles.avatarCircleImg} />
+            ) : (
+              <Feather name="scissors" size={18} color={C.primary} />
+            )}
           </View>
           <View style={styles.cardInfo}>
             <View style={styles.nameRow}>
@@ -790,6 +810,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "#D4EFE0",
+    overflow: "hidden",
+  },
+  avatarCircleImg: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
   },
   cardInfo: { flex: 1, gap: 3 },
   nameRow: {

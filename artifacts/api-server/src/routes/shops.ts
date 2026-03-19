@@ -155,6 +155,22 @@ router.delete("/:shopId", async (req, res) => {
   }
 });
 
+router.patch("/:shopId/images", async (req, res) => {
+  try {
+    const shopId = Number(req.params.shopId);
+    const { imageUrl, galleryImages } = req.body;
+    const updateData: any = { updatedAt: new Date() };
+    if (imageUrl !== undefined) updateData.imageUrl = imageUrl;
+    if (galleryImages !== undefined) updateData.galleryImages = galleryImages;
+    const [shop] = await db.update(shopsTable).set(updateData).where(eq(shopsTable.id, shopId)).returning();
+    if (!shop) return res.status(404).json({ error: "Shop not found" });
+    res.json(fmt(shop));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.patch("/:shopId/toggle-public", async (req, res) => {
   try {
     const shopId = Number(req.params.shopId);

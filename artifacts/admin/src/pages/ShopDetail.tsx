@@ -1,12 +1,13 @@
 import { useParams } from "wouter";
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, Store, Phone, MapPin, Clock, ExternalLink,
-  User, CheckCircle, XCircle, AlertCircle, Tag
+  User, CheckCircle, XCircle, AlertCircle, Tag, Camera, X, ImagePlus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useRef, useState } from "react";
 
 const statusStyles: Record<string, { label: string; bg: string; color: string; icon: React.ReactNode }> = {
   PENDING:  { label: "승인대기", bg: "hsl(32 95% 48% / 0.12)",  color: "hsl(32 80% 35%)",  icon: <AlertCircle size={12} /> },
@@ -43,6 +44,8 @@ interface ShopData {
   businessHours: string | null;
   categories: string[];
   isPublic: boolean;
+  imageUrl: string | null;
+  galleryImages: string[];
 }
 
 function parseServices(serviceCategories: string[]): Record<string, string[]> {
@@ -56,6 +59,227 @@ function parseServices(serviceCategories: string[]): Record<string, string[]> {
     grouped[specialty].push(service);
   }
   return grouped;
+}
+
+async function requestUploadUrl(file: File): Promise<{ uploadURL: string; objectPath: string }> {
+  const res = await fetch("/api/storage/uploads/request-url", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error("업로드 URL 생성 실패");
+  return res.json();
+}
+
+async function uploadFileToStorage(file: File): Promise<string> {
+  const { uploadURL, objectPath } = await requestUploadUrl(file);
+  const uploadRes = await fetch(uploadURL, {
+    method: "PUT",
+    body: file,
+    headers: { "Content-Type": file.type },
+  });
+  if (!uploadRes.ok) throw new Error("파일 업로드 실패");
+  return objectPath;
+}
+
+async function patchShopImages(shopId: number, payload: { imageUrl?: string | null; galleryImages?: string[] }) {
+  const res = await fetch(`/api/shops/${shopId}/images`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error("이미지 저장 실패");
+  return res.json();
+}
+
+function getImgSrc(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.startsWith("http")) return path;
+  return `/api/storage/public-objects/${path}`;
+}
+
+function ShopImageSection({ shop, onUpdated }: { shop: ShopData; onUpdated: () => void }) {
+  const profileInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRefs = [
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+  ];
+  const [loadingIdx, setLoadingIdx] = useState<number | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+
+  const handleProfileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLoadingProfile(true);
+    try {
+      const objectPath = await uploadFileToStorage(file);
+      await patchShopImages(shop.id, { imageUrl: objectPath });
+      onUpdated();
+    } catch (err) {
+      alert("프로필 이미지 업로드 실패: " + (err as Error).message);
+    } finally {
+      setLoadingProfile(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleProfileDelete = async () => {
+    if (!confirm("프로필 이미지를 삭제하시겠습니까?")) return;
+    setLoadingProfile(true);
+    try {
+      await patchShopImages(shop.id, { imageUrl: null });
+      onUpdated();
+    } finally {
+      setLoadingProfile(false);
+    }
+  };
+
+  const handleGalleryUpload = async (idx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLoadingIdx(idx);
+    try {
+      const objectPath = await uploadFileToStorage(file);
+      const newGallery = [...(shop.galleryImages ?? [])];
+      newGallery[idx] = objectPath;
+      await patchShopImages(shop.id, { galleryImages: newGallery });
+      onUpdated();
+    } catch (err) {
+      alert("갤러리 이미지 업로드 실패: " + (err as Error).message);
+    } finally {
+      setLoadingIdx(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleGalleryDelete = async (idx: number) => {
+    if (!confirm("이 이미지를 삭제하시겠습니까?")) return;
+    setLoadingIdx(idx);
+    try {
+      const newGallery = [...(shop.galleryImages ?? [])];
+      newGallery.splice(idx, 1);
+      await patchShopImages(shop.id, { galleryImages: newGallery });
+      onUpdated();
+    } finally {
+      setLoadingIdx(null);
+    }
+  };
+
+  const profileSrc = getImgSrc(shop.imageUrl);
+  const gallery = shop.galleryImages ?? [];
+
+  return (
+    <div className="bg-card rounded-2xl p-5 mb-6" style={{ border: "1px solid hsl(var(--border))" }}>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-4">업장 이미지</p>
+
+      <div className="flex flex-wrap items-end gap-5">
+        {/* Circle profile image */}
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-[11px] text-muted-foreground">프로필 (원형)</p>
+          <div className="relative">
+            <div
+              className="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center cursor-pointer"
+              style={{ background: "hsl(var(--muted))", border: "2px dashed hsl(var(--border))" }}
+              onClick={() => !loadingProfile && profileInputRef.current?.click()}
+            >
+              {profileSrc ? (
+                <img src={profileSrc} alt="프로필" className="w-full h-full object-cover" />
+              ) : loadingProfile ? (
+                <div className="w-5 h-5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+              ) : (
+                <Camera size={22} className="text-muted-foreground/40" />
+              )}
+              {!profileSrc && !loadingProfile && (
+                <div className="absolute inset-0 rounded-full flex items-center justify-center bg-black/0 hover:bg-black/10 transition-colors" />
+              )}
+            </div>
+            {profileSrc && !loadingProfile && (
+              <>
+                <button
+                  onClick={() => profileInputRef.current?.click()}
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-primary flex items-center justify-center shadow-sm hover:opacity-90"
+                >
+                  <Camera size={12} color="white" />
+                </button>
+                <button
+                  onClick={handleProfileDelete}
+                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive flex items-center justify-center shadow-sm hover:opacity-90"
+                >
+                  <X size={10} color="white" />
+                </button>
+              </>
+            )}
+            {loadingProfile && profileSrc && (
+              <div className="absolute inset-0 rounded-full bg-black/30 flex items-center justify-center">
+                <div className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+              </div>
+            )}
+          </div>
+          <input ref={profileInputRef} type="file" accept="image/*" className="hidden" onChange={handleProfileUpload} />
+        </div>
+
+        {/* 4 square gallery images */}
+        <div className="flex flex-col gap-2 flex-1">
+          <p className="text-[11px] text-muted-foreground">갤러리 (정사각형 최대 4장)</p>
+          <div className="flex flex-wrap gap-3">
+            {[0, 1, 2, 3].map((idx) => {
+              const src = getImgSrc(gallery[idx]);
+              const isLoading = loadingIdx === idx;
+              return (
+                <div key={idx} className="relative">
+                  <div
+                    className="w-20 h-20 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer"
+                    style={{ background: "hsl(var(--muted))", border: "2px dashed hsl(var(--border))" }}
+                    onClick={() => !isLoading && galleryInputRefs[idx].current?.click()}
+                  >
+                    {src ? (
+                      <img src={src} alt={`갤러리 ${idx + 1}`} className="w-full h-full object-cover" />
+                    ) : isLoading ? (
+                      <div className="w-5 h-5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                    ) : (
+                      <ImagePlus size={20} className="text-muted-foreground/40" />
+                    )}
+                  </div>
+                  {src && !isLoading && (
+                    <>
+                      <button
+                        onClick={() => galleryInputRefs[idx].current?.click()}
+                        className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary flex items-center justify-center shadow-sm hover:opacity-90"
+                      >
+                        <Camera size={10} color="white" />
+                      </button>
+                      <button
+                        onClick={() => handleGalleryDelete(idx)}
+                        className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive flex items-center justify-center shadow-sm hover:opacity-90"
+                      >
+                        <X size={10} color="white" />
+                      </button>
+                    </>
+                  )}
+                  {isLoading && src && (
+                    <div className="absolute inset-0 rounded-xl bg-black/30 flex items-center justify-center">
+                      <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                    </div>
+                  )}
+                  <input
+                    ref={galleryInputRefs[idx]}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleGalleryUpload(idx, e)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function ExpertCard({ expert }: { expert: ExpertData }) {
@@ -143,6 +367,7 @@ function ExpertCard({ expert }: { expert: ExpertData }) {
 export default function ShopDetail() {
   const params = useParams<{ id: string }>();
   const shopId = Number(params.id);
+  const queryClient = useQueryClient();
 
   const { data, isLoading, error } = useQuery<{ shop: ShopData; experts: ExpertData[] }>({
     queryKey: ["/api/shops", shopId, "experts"],
@@ -153,6 +378,10 @@ export default function ShopDetail() {
     },
     enabled: !isNaN(shopId),
   });
+
+  const handleImagesUpdated = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/shops", shopId, "experts"] });
+  };
 
   if (isLoading) {
     return (
@@ -226,6 +455,9 @@ export default function ShopDetail() {
           <Button variant="outline" size="sm" className="rounded-xl gap-2">업장 수정</Button>
         </Link>
       </div>
+
+      {/* Image upload section */}
+      <ShopImageSection shop={shop} onUpdated={handleImagesUpdated} />
 
       {/* Shop meta */}
       <div className="bg-card rounded-2xl p-5 mb-7 flex flex-wrap gap-x-8 gap-y-3" style={{ border: "1px solid hsl(var(--border))" }}>

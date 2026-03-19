@@ -186,6 +186,7 @@ router.get("/:shopId", async (req, res) => {
         phone: shop.phone ?? "",
         operatingHours: shop.businessHours ?? "",
         imageUrl: shop.imageUrl,
+        galleryImages: shop.galleryImages ?? [],
         categories: shop.categories,
         tags: shop.tags,
         lat: shop.lat,

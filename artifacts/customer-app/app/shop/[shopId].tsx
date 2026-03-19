@@ -47,6 +47,8 @@ interface Shop {
   favoriteCount: number;
   operatingHours: string;
   experts: Expert[];
+  imageUrl: string | null;
+  galleryImages: string[];
 }
 
 function getPhotoUrl(objectPath: string, baseUrl: string): string {
@@ -157,8 +159,22 @@ export default function ShopDetailScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        {/* Gallery images */}
+        {(shop.galleryImages ?? []).length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.galleryStrip} contentContainerStyle={styles.galleryStripContent}>
+            {shop.galleryImages.map((img, i) => (
+              <Image key={i} source={{ uri: getPhotoUrl(img, baseUrl) }} style={styles.galleryImg} />
+            ))}
+          </ScrollView>
+        )}
+
         <View style={styles.infoCard}>
-          <Text style={styles.shopName}>{shop.name}</Text>
+          <View style={styles.shopNameRow}>
+            {shop.imageUrl ? (
+              <Image source={{ uri: getPhotoUrl(shop.imageUrl, baseUrl) }} style={styles.shopProfileImg} />
+            ) : null}
+            <Text style={styles.shopName}>{shop.name}</Text>
+          </View>
           <View style={styles.ratingRow}>
             <PngIcon name="star" size={16} color="#2DB25E" />
             <Text style={styles.ratingText}>{shop.rating > 0 ? shop.rating.toFixed(1) : "-"} ({shop.reviewCount || 0}개 리뷰)</Text>
@@ -280,6 +296,9 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, fontSize: 17, fontWeight: "600", color: C.text },
   favBtn: { padding: 4 },
   content: { padding: 20 },
+  galleryStrip: { marginBottom: 12 },
+  galleryStripContent: { gap: 6, paddingHorizontal: 0 },
+  galleryImg: { width: 180, height: 130, borderRadius: 12, backgroundColor: "#E8EAED" },
   infoCard: {
     backgroundColor: C.surface,
     borderRadius: 12,
@@ -289,7 +308,9 @@ const styles = StyleSheet.create({
     borderColor: C.border,
     gap: 8,
   },
-  shopName: { fontSize: 22, fontWeight: "700", color: C.text },
+  shopNameRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  shopProfileImg: { width: 44, height: 44, borderRadius: 22 },
+  shopName: { fontSize: 22, fontWeight: "700", color: C.text, flex: 1 },
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   ratingDivider: { width: 1, height: 12, backgroundColor: C.border },
   ratingText: { fontSize: 14, color: C.textSecondary },

@@ -15,6 +15,7 @@ export const shopsTable = pgTable("shops", {
   isPublic: boolean("is_public").notNull().default(false),
   region: text("region"),
   imageUrl: text("image_url"),
+  galleryImages: text("gallery_images").array().notNull().default([]),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
