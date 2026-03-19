@@ -47,7 +47,7 @@ declare global {
 }
 
 async function requestUploadUrl(file: File): Promise<{ uploadURL: string; objectPath: string }> {
-  const res = await fetch("/api/storage/uploads/request-url", {
+  const res = await fetch("/api/app/storage/uploads/request-url", {
     method: "POST", credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
@@ -76,7 +76,7 @@ async function patchShopImages(shopId: number, payload: { imageUrl?: string | nu
 function getImgSrc(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
-  return `/api/storage/public-objects/${path}`;
+  return `/api/app/storage/public-objects/${path}`;
 }
 
 function parseServices(serviceCategories: string[]): Record<string, string[]> {
