@@ -1,0 +1,906 @@
+/* login */
+
+position: relative;
+width: 375px;
+height: 849px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+
+
+/* Frame 13834098 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 80px;
+
+position: absolute;
+width: 335px;
+height: 475.7px;
+left: 20px;
+top: calc(50% - 475.7px/2 + 0.35px);
+
+
+
+/* Frame 13834096 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 0px;
+gap: 6px;
+
+width: 335px;
+height: 83.7px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Label */
+
+width: 335px;
+height: 22px;
+
+/* Body Base 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Mint/600 */
+color: #13A664;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Frame 13834101 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 187.36px;
+height: 55.7px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Group 1000014784 */
+
+width: 56.36px;
+height: 55.7px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Frame 6 */
+
+position: absolute;
+left: 0%;
+right: 69.93%;
+top: 0%;
+bottom: 0.03%;
+
+transform: matrix(1, 0, 0, 1, 0, 0);
+
+
+/* Group 3 */
+
+position: absolute;
+width: 48.69px;
+height: 48.13px;
+left: 3.83px;
+top: 3.79px;
+
+transform: matrix(1, 0, 0, 1, 0, 0);
+
+
+/* elements */
+
+position: absolute;
+width: 48.69px;
+height: 48.13px;
+left: 3.83px;
+top: 3.79px;
+
+transform: matrix(1, 0, 0, 1, 0, 0);
+
+
+/* Rectangle 1147 */
+
+position: absolute;
+left: 6.8%;
+right: 6.78%;
+top: 6.8%;
+bottom: 6.76%;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+transform: matrix(1, 0, 0, 1, 0, 0);
+
+
+/* Union */
+
+position: absolute;
+left: 20.1%;
+right: 34.46%;
+top: 26.75%;
+bottom: 31.72%;
+
+background: #FFFFFF;
+transform: matrix(0.92, -0.38, 0.39, 0.92, 0, 0);
+
+
+/* Frame 13834100 */
+
+width: 123px;
+height: 53px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Group 1000014785 */
+
+position: absolute;
+width: 109.82px;
+height: 47.51px;
+left: 4px;
+top: 3px;
+
+
+
+/* Group */
+
+position: absolute;
+left: 3.25%;
+right: 7.46%;
+top: 5.66%;
+bottom: 4.7%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 7.6%;
+right: 72.43%;
+top: 10.77%;
+bottom: 57.1%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 44.18%;
+right: 39.68%;
+top: 62.69%;
+bottom: 9.21%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 3.25%;
+right: 48.42%;
+top: 20.38%;
+bottom: 21.78%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 85.49%;
+right: 7.46%;
+top: 5.67%;
+bottom: 42.08%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 48.14%;
+right: 16.99%;
+top: 5.66%;
+bottom: 42.08%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 73.84%;
+right: 10.08%;
+top: 62.85%;
+bottom: 4.7%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Frame 13834097 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 0px;
+gap: 20px;
+
+width: 295px;
+height: 312px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Frame 13834099 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 16px;
+
+width: 295px;
+height: 272px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Button */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 19px 0px;
+gap: 16px;
+
+width: 295px;
+height: 56px;
+
+background: #FEE500;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Kakao Button Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 12px;
+
+width: 137px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* ic-kakao */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 12.5%;
+right: 16.67%;
+top: 16.67%;
+bottom: 15%;
+
+background: #381F1F;
+
+
+/* Kakao Button Text */
+
+width: 101px;
+height: 24px;
+
+/* Body Large-600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #381F1F;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Button */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 19px 0px;
+gap: 16px;
+
+width: 295px;
+height: 56px;
+
+background: #5AC467;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Naver Button Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 12px;
+
+width: 137px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* ic-naver */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* ic-naver */
+
+position: absolute;
+width: 15px;
+height: 14px;
+left: 4px;
+top: 5px;
+
+background: #FFFFFF;
+
+
+/* Naver Button Text */
+
+width: 101px;
+height: 24px;
+
+/* Body Large-600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Button */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 19px 0px;
+gap: 16px;
+
+width: 295px;
+height: 56px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+/* Greyscale/100 */
+border: 1px solid #E9E9EA;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Group 1301 */
+
+width: 134.82px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Apple로 계속하기 */
+
+position: absolute;
+width: 117px;
+height: 20px;
+left: 97.91px;
+top: 18px;
+
+font-family: 'SF Pro Text';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 20px;
+/* identical to box height, or 125% */
+text-align: center;
+letter-spacing: -0.02em;
+
+/* Greyscale/800 */
+color: #262729;
+
+
+
+/*  */
+
+position: absolute;
+left: 27.15%;
+right: 68.84%;
+top: 35.06%;
+bottom: 38.99%;
+
+/* Greyscale/800 */
+background: #262729;
+
+
+/* Button */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 19px 0px;
+gap: 16px;
+
+width: 295px;
+height: 56px;
+
+background: #FFFFFF;
+/* Greyscale/100 */
+border: 1px solid #E9E9EA;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Kakao Button Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 157px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Frame 13834090 */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 16.67%;
+top: 16.67%;
+bottom: 16.67%;
+
+/* .Icons */
+background: #09121F;
+
+
+/* Kakao Button Text */
+
+width: 129px;
+height: 24px;
+
+/* Body Large-600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #3C3F3D;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Frame 13834095 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 178px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* 이메일 또는 아이디로 로그인 */
+
+width: 154px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Greyscale/500 */
+color: #6F7277;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Frame */
+
+width: 20px;
+height: 20px;
+
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+/* Greyscale/500 */
+border: 1.5px solid #6F7277;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* StatusBar / iPhone 13 */
+
+position: absolute;
+width: 375px;
+height: 44px;
+left: 0px;
+top: 0px;
+
+
+
+/* Notch */
+
+position: absolute;
+width: nanpx;
+height: nanpx;
+left: calc(50% - nanpx/2 + nanpx);
+top: -2px;
+
+
+
+/* Notch */
+
+position: absolute;
+visibility: hidden;
+width: 164px;
+height: 32px;
+left: calc(50% - 164px/2 + 0.5px);
+top: -2px;
+
+background: #000000;
+
+
+/* Left Side */
+
+position: absolute;
+width: 54px;
+height: 21px;
+left: 25px;
+top: 14px;
+
+
+
+/* _StatusBar-time */
+
+position: absolute;
+width: 54px;
+height: 21px;
+left: calc(50% - 54px/2 - 135.5px);
+top: 14px;
+
+border-radius: 24px;
+
+
+/* 9:41 */
+
+position: absolute;
+width: 54px;
+height: 20px;
+left: 0px;
+top: 1px;
+
+/* Default/Bold/Body */
+font-family: 'SF Pro Text';
+font-style: normal;
+font-weight: 600;
+font-size: 17px;
+line-height: 22px;
+/* or 129% */
+text-align: center;
+letter-spacing: -0.408px;
+
+color: #000000;
+
+
+
+/* Right Side */
+
+position: absolute;
+width: 77.4px;
+height: 13px;
+left: 274px;
+top: 19px;
+
+
+
+/* Battery */
+
+position: absolute;
+left: 86.4%;
+right: 6.29%;
+top: 43.18%;
+bottom: 27.27%;
+
+
+
+/* Outline */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 25px;
+height: 13px;
+left: calc(50% - 25px/2 + 149px);
+top: 19px;
+
+mix-blend-mode: normal;
+opacity: 0.35;
+border: 1.05509px solid #000000;
+border-radius: 4px;
+
+
+/* Battery End */
+
+position: absolute;
+width: 1.4px;
+height: 4.22px;
+left: calc(50% - 1.4px/2 + 163.2px);
+top: 24px;
+
+background: #000000;
+mix-blend-mode: normal;
+opacity: 0.4;
+
+
+/* Fill */
+
+position: absolute;
+width: 21px;
+height: 9px;
+left: calc(50% - 21px/2 + 149px);
+top: 21px;
+
+background: #000000;
+border-radius: 2px;
+
+
+/* Wifi */
+
+position: absolute;
+left: 80%;
+right: 15.47%;
+top: 45.45%;
+bottom: 27.27%;
+
+background: #000000;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 17px;
+height: 5.39px;
+left: calc(50% - 17px/2 + 121px);
+top: 20px;
+
+background: #DADADA;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 11.07px;
+height: 4.13px;
+left: calc(50% - 11.07px/2 + 121.04px);
+top: 24.08px;
+
+background: #DADADA;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 5.15px;
+height: 3.83px;
+left: calc(50% - 5.15px/2 + 121.07px);
+top: 28.17px;
+
+background: #DADADA;
+
+
+/* Icon / Mobile Signal */
+
+position: absolute;
+width: 18px;
+height: 12px;
+left: calc(50% - 18px/2 + 95.5px);
+top: 20px;
+
+background: #000000;
