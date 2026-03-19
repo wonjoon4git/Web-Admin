@@ -208,13 +208,13 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
             <View style={styles.calendarContainer}>
               <View style={styles.calendarNav}>
                 <Pressable onPress={prevMonth} style={styles.navBtn} hitSlop={8}>
-                  <Feather name="chevron-left" size={18} color="#555" />
+                  <PngIcon name="chevron-left" size={18} color="#555" />
                 </Pressable>
                 <Text style={styles.calendarTitle}>
                   {viewYear}년 {viewMonth + 1}월
                 </Text>
                 <Pressable onPress={nextMonth} style={styles.navBtn} hitSlop={8}>
-                  <Feather name="chevron-right" size={18} color="#555" />
+                  <PngIcon name="chevron-right" size={18} color="#555" />
                 </Pressable>
               </View>
 
