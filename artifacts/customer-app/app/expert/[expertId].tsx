@@ -499,7 +499,7 @@ export default function ExpertDetailScreen() {
                 {expert.shop && (
                   <>
                     <View style={styles.locationNameRow}>
-                      <PngIcon name="cart" size={14} color={PRIMARY} />
+                      <PngIcon name="shop" size={14} color={PRIMARY} />
                       <Text style={styles.locationName}>{expert.shop.name}</Text>
                     </View>
                     {expert.shop.address ? (
