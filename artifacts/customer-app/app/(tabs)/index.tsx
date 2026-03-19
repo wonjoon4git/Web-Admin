@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
+import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
@@ -183,6 +184,9 @@ export default function HomeScreen() {
           />
         </Pressable>
         <View style={styles.headerRight}>
+          <Pressable hitSlop={8}>
+            <Feather name="grid" size={20} color={TEXT_DARK} />
+          </Pressable>
           <Pressable hitSlop={8}>
             <PngIcon name="bell" size={20} color={TEXT_DARK} />
           </Pressable>
@@ -415,10 +419,10 @@ const styles = StyleSheet.create({
 
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 10,
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    height: 52,
     backgroundColor: HERO_BG,
   },
   addressRow: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: 220 },
