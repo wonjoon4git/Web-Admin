@@ -366,9 +366,6 @@ export default function CategoryShopsScreen() {
         </View>
         <View style={styles.headerIcons}>
           <Pressable hitSlop={8}>
-            <Feather name="grid" size={20} color="#1A1A1A" />
-          </Pressable>
-          <Pressable hitSlop={8}>
             <PngIcon name="bell" size={20} color="#1A1A1A" />
           </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
@@ -665,7 +662,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingTop: 14,
+    paddingBottom: 10,
   },
   locationText: { fontSize: 13, fontWeight: "600", color: "#1A1A1A", flex: 1 },
   catTabsWrapper: { borderBottomWidth: 1, borderBottomColor: "#EFEFEF" },
