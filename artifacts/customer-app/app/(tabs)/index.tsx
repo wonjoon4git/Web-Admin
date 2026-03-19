@@ -204,6 +204,19 @@ export default function HomeScreen() {
       >
         {/* Hero Section */}
         <View style={styles.heroSection}>
+          {/* Building decorations — absolutely positioned behind character */}
+          <View style={styles.heroBuildingLeft}>
+            <View style={[styles.heroBuildingBlock, { width: 14, height: 32, opacity: 0.45 }]} />
+            <View style={[styles.heroBuildingBlock, { width: 20, height: 52, marginLeft: 4 }]} />
+            <View style={[styles.heroBuildingBlock, { width: 12, height: 30, marginLeft: 4, opacity: 0.65 }]} />
+          </View>
+          <View style={styles.heroBuildingRight}>
+            <View style={[styles.heroBuildingBlock, { width: 12, height: 30, opacity: 0.65 }]} />
+            <View style={[styles.heroBuildingBlock, { width: 20, height: 52, marginLeft: 4 }]} />
+            <View style={[styles.heroBuildingBlock, { width: 14, height: 32, marginLeft: 4, opacity: 0.45 }]} />
+          </View>
+
+          {/* Character illustration */}
           <Image
             source={require("../../assets/images/hero-character.png")}
             style={styles.heroImage}
@@ -230,10 +243,10 @@ export default function HomeScreen() {
             </Text>
           </Pressable>
           <Pressable
-            style={[styles.serviceTab, serviceTab === "laundry" && styles.serviceTabActive]}
+            style={[styles.serviceTab, serviceTab === "laundry" && styles.serviceTabLaundryActive]}
             onPress={() => setServiceTab("laundry")}
           >
-            <Text style={[styles.serviceTabText, serviceTab === "laundry" && styles.serviceTabTextActive]}>
+            <Text style={[styles.serviceTabText, serviceTab === "laundry" && styles.serviceTabLaundryTextActive]}>
               세탁
             </Text>
           </Pressable>
@@ -413,12 +426,33 @@ const styles = StyleSheet.create({
     backgroundColor: HERO_BG,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 4,
+    overflow: "hidden",
+  },
+  heroBuildingLeft: {
+    position: "absolute",
+    left: 0,
+    bottom: 4,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingLeft: 8,
+  },
+  heroBuildingRight: {
+    position: "absolute",
+    right: 0,
+    bottom: 4,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingRight: 8,
+  },
+  heroBuildingBlock: {
+    backgroundColor: "#A8E3C8",
+    borderRadius: 3,
   },
   heroImage: {
     width: 335,
-    height: 90,
+    height: 76,
   },
 
   searchBarWrapper: {
@@ -434,7 +468,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 13,
-    boxShadow: "0px 2px 6px rgba(0, 0, 0, 0.07)" as any,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
     elevation: 3,
   },
   searchPlaceholder: { fontSize: 14, color: "#AAAAAA" },
@@ -458,6 +495,10 @@ const styles = StyleSheet.create({
     backgroundColor: PRIMARY,
     borderColor: PRIMARY,
   },
+  serviceTabLaundryActive: {
+    backgroundColor: "#EBEBEB",
+    borderColor: "#C0C0C0",
+  },
   serviceTabText: {
     fontSize: 15,
     fontWeight: "600",
@@ -465,6 +506,10 @@ const styles = StyleSheet.create({
   },
   serviceTabTextActive: {
     color: "#FFFFFF",
+  },
+  serviceTabLaundryTextActive: {
+    color: TEXT_DARK,
+    fontWeight: "700",
   },
 
   laundryEmpty: {
@@ -482,7 +527,10 @@ const styles = StyleSheet.create({
     padding: 14,
     justifyContent: "space-between",
     overflow: "hidden",
-    boxShadow: "0px 1px 4px rgba(0, 0, 0, 0.05)" as any,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
     elevation: 2,
   },
   catSmallCard: {
@@ -491,7 +539,10 @@ const styles = StyleSheet.create({
     padding: 12,
     justifyContent: "space-between",
     overflow: "hidden",
-    boxShadow: "0px 1px 4px rgba(0, 0, 0, 0.05)" as any,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
     elevation: 2,
   },
   catCardLabel: { fontSize: 14, fontWeight: "700", color: TEXT_DARK },
@@ -515,7 +566,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "0px 1px 4px rgba(0, 0, 0, 0.05)" as any,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
     elevation: 2,
   },
   catIconImage: { width: 38, height: 38 },
