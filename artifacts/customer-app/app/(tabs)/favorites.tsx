@@ -308,7 +308,7 @@ function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }
               {shop.name}
             </Text>
             <View style={styles.ratingBox}>
-              <PngIcon name="star" size={12} color="#F59E0B" />
+              <PngIcon name="star" size={12} color="#2DB25E" />
               <Text style={styles.ratingTxt}>
                 {" "}{shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount ?? 0})
               </Text>

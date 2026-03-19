@@ -148,15 +148,33 @@ router.get("/:shopId", async (req, res) => {
     const [shop] = await db.select().from(shopsTable).where(and(eq(shopsTable.id, shopId), eq(shopsTable.isPublic, true)));
     if (!shop) return res.status(404).json({ error: "업장을 찾을 수 없습니다." });
 
-    const experts = await db
-      .select()
-      .from(expertsTable)
-      .where(and(eq(expertsTable.shopId, shopId), eq(expertsTable.approvalStatus, "APPROVED")))
-      .orderBy(asc(expertsTable.name));
+    const [experts, reviewStat] = await Promise.all([
+      db.select().from(expertsTable)
+        .where(and(eq(expertsTable.shopId, shopId), eq(expertsTable.approvalStatus, "APPROVED")))
+        .orderBy(asc(expertsTable.name)),
+      db.select({
+        avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
+        count: sql<number>`count(*)`,
+      }).from(reviewsTable).where(eq(reviewsTable.shopId, shopId)),
+    ]);
+
+    const avgRating = Number(reviewStat[0]?.avg ?? 0);
+    const reviewCount = Number(reviewStat[0]?.count ?? 0);
 
     res.json({
       shop: {
-        ...fmt(shop),
+        id: shop.id,
+        name: shop.name,
+        address: shop.address,
+        phone: shop.phone ?? "",
+        operatingHours: shop.businessHours ?? "",
+        imageUrl: shop.imageUrl,
+        categories: shop.categories,
+        tags: shop.tags,
+        lat: shop.lat,
+        lng: shop.lng,
+        rating: avgRating,
+        reviewCount,
         experts: experts.map(e => ({
           id: e.id,
           name: e.name,

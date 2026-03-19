@@ -151,8 +151,8 @@ export default function ShopDetailScreen() {
         <View style={styles.infoCard}>
           <Text style={styles.shopName}>{shop.name}</Text>
           <View style={styles.ratingRow}>
-            <PngIcon name="star" size={16} color="#F59E0B" />
-            <Text style={styles.ratingText}>{shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0}개 리뷰)</Text>
+            <PngIcon name="star" size={16} color="#2DB25E" />
+            <Text style={styles.ratingText}>{shop.rating > 0 ? shop.rating.toFixed(1) : "-"} ({shop.reviewCount || 0}개 리뷰)</Text>
           </View>
           {shop.description ? <Text style={styles.description}>{shop.description}</Text> : null}
         </View>
@@ -192,11 +192,7 @@ export default function ShopDetailScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.expertName}>{expert.name}</Text>
-                  <Text style={styles.expertSpecialty}>{expert.specialty || "수선 전문가"}</Text>
-                  <View style={styles.expertRating}>
-                    <PngIcon name="star" size={12} color="#F59E0B" />
-                    <Text style={styles.expertRatingText}>{expert.rating?.toFixed(1) || "0.0"} ({expert.reviewCount || 0})</Text>
-                  </View>
+                  <Text style={styles.expertSpecialty}>{(expert.specialties as string[] | undefined)?.join(", ") || "수선 전문가"}</Text>
                 </View>
                 <PngIcon name="chevron-right" size={18} color={C.textTertiary} />
               </Pressable>
@@ -217,7 +213,7 @@ export default function ShopDetailScreen() {
                   <Text style={styles.reviewUser}>{review.userName}</Text>
                   <View style={styles.reviewStars}>
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <Feather key={i} name="star" size={12} color={i < review.rating ? "#F59E0B" : C.border} />
+                      <PngIcon key={i} name="star" size={12} color={i < review.rating ? "#2DB25E" : "#E0E0E0"} />
                     ))}
                   </View>
                 </View>

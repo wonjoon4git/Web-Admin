@@ -91,7 +91,7 @@ export default function SearchScreen() {
               <Text style={styles.shopName}>{shop.name}</Text>
               <Text style={styles.shopDesc} numberOfLines={2}>{shop.description}</Text>
               <View style={styles.metaRow}>
-                <PngIcon name="star" size={12} color="#F59E0B" />
+                <PngIcon name="star" size={12} color="#2DB25E" />
                 <Text style={styles.metaText}>{shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0})</Text>
                 <Text style={styles.metaDot}>·</Text>
                 <PngIcon name="map-pin" size={12} color={C.textTertiary} />

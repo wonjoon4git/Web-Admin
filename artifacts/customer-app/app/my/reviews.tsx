@@ -88,7 +88,7 @@ export default function MyReviewsScreen() {
                   </Text>
                   <View style={styles.starsRow}>
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <Feather key={i} name="star" size={12} color={i < review.rating ? "#F59E0B" : C.border} />
+                      <PngIcon key={i} name="star" size={12} color={i < review.rating ? "#2DB25E" : "#E0E0E0"} />
                     ))}
                   </View>
                 </View>
