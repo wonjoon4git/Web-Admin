@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
@@ -50,7 +51,7 @@ function ExpertCard({
         <View style={styles.topRow}>
           <Text style={styles.expertName}>{expert.name}</Text>
           <View style={styles.ratingRow}>
-            <Feather name="star" size={13} color={PRIMARY} />
+            <PngIcon name="star" size={13} color={PRIMARY} />
             <Text style={styles.ratingText}>
               {expert.avgRating != null ? expert.avgRating.toFixed(1) : "신규"}
             </Text>
@@ -154,7 +155,7 @@ export default function ShopExpertsSheet({
         <View style={styles.header}>
           <Text style={styles.headerTitle}>전문가 선택</Text>
           <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Feather name="x" size={22} color="#1A1A1A" />
+            <PngIcon name="x" size={22} color="#1A1A1A" />
           </Pressable>
         </View>
 
