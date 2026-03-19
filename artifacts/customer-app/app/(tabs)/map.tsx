@@ -423,13 +423,14 @@ const styles = StyleSheet.create({
     outlineStyle: "none" as any,
   },
 
-  catRow: { paddingHorizontal: 0, gap: 4, paddingVertical: 2 },
+  catRow: { paddingHorizontal: 0, gap: 0, paddingVertical: 2 },
   catChip: {
     borderRadius: 20,
     overflow: "hidden",
+    marginHorizontal: 2,
   },
   catChipActive: {},
-  catPillImg: { height: 32, width: undefined, aspectRatio: 1.86 },
+  catPillImg: { width: 56, height: 30 },
 
   mapActions: {
     position: "absolute",
