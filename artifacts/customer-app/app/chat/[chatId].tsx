@@ -17,6 +17,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNotification } from "@/contexts/NotificationContext";
 
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 5000;
@@ -85,6 +86,7 @@ export default function ChatRoomScreen() {
   const insets = useSafeAreaInsets();
   const { chatId } = useLocalSearchParams<{ chatId: string }>();
   const { token, user } = useAuth();
+  const { refresh: refreshNotif } = useNotification();
 
   const [room, setRoom] = useState<ChatRoom | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -119,6 +121,13 @@ export default function ChatRoomScreen() {
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, [fetchMessages]);
+
+  useEffect(() => {
+    if (!token || !chatId) return;
+    apiFetch(`/chat/rooms/${chatId}/read`, { method: "PATCH" })
+      .then(() => refreshNotif())
+      .catch(() => {});
+  }, [chatId, token]);
 
   useEffect(() => {
     if (messages.length > 0) {

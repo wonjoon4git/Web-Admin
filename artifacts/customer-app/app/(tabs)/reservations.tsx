@@ -91,7 +91,7 @@ export default function ReservationsScreen() {
   const { token } = useAuth();
   const params = useLocalSearchParams<{ subtab?: string }>();
 
-  const { unreadCount, markRead, refresh: refreshNotif } = useNotification();
+  const { unreadCount } = useNotification();
   const [topTab, setTopTab] = useState<TopTab>("예약");
   const [subTab, setSubTab] = useState<SubTab>("방문예정");
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -175,10 +175,7 @@ export default function ReservationsScreen() {
           <Pressable
             key={t}
             style={styles.tabItem}
-            onPress={() => {
-              setTopTab(t);
-              if (t === "문의" && unreadCount > 0) markRead();
-            }}
+            onPress={() => setTopTab(t)}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <Text style={[styles.tabLabel, topTab === t && styles.tabLabelActive]}>
