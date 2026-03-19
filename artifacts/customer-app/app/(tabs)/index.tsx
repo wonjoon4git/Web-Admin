@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
@@ -184,21 +183,11 @@ export default function HomeScreen() {
           />
         </Pressable>
         <View style={styles.headerRight}>
-          <Pressable style={styles.iconBtn}>
-            <Image
-              source={require("../../assets/images/icon-bell.png")}
-              tintColor={TEXT_DARK}
-              style={{ width: 22, height: 22 }}
-              resizeMode="contain"
-            />
+          <Pressable hitSlop={8}>
+            <PngIcon name="bell" size={20} color={TEXT_DARK} />
           </Pressable>
-          <Pressable onPress={() => router.push("/cart")} style={styles.iconBtn}>
-            <Image
-              source={require("../../assets/images/icon-cart.png")}
-              tintColor={TEXT_DARK}
-              style={{ width: 22, height: 22 }}
-              resizeMode="contain"
-            />
+          <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
+            <PngIcon name="cart" size={20} color={TEXT_DARK} />
             {itemCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{itemCount}</Text>
