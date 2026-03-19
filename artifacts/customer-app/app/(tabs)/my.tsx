@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/api";
@@ -87,7 +88,7 @@ export default function MyScreen() {
             <Feather name="search" size={20} color="#1A1A1A" />
           </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/cart")}>
-            <Feather name="shopping-bag" size={20} color="#1A1A1A" />
+            <PngIcon name="cart" size={20} color="#1A1A1A" />
           </Pressable>
         </View>
       </View>
@@ -141,7 +142,7 @@ export default function MyScreen() {
           <ActivityIndicator color={PRIMARY} style={{ marginTop: 30 }} />
         ) : reviews.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Feather name="star" size={36} color="#DDD" />
+            <PngIcon name="star" size={36} color="#DDD" />
             <Text style={styles.emptyTxt}>아직 작성한 리뷰가 없습니다</Text>
           </View>
         ) : (
@@ -174,7 +175,7 @@ function MenuItem({
       onPress={onPress}
     >
       <Text style={styles.menuLabel}>{label}</Text>
-      <Feather name="chevron-right" size={18} color="#AAA" />
+      <PngIcon name="chevron-right" size={18} color="#AAA" />
     </Pressable>
   );
 }
@@ -188,7 +189,7 @@ function ReviewCard({ review }: { review: Review }) {
       <View style={styles.reviewTopRow}>
         <Text style={styles.reviewDate}>{fmtDate(review.createdAt)}</Text>
         <View style={styles.ratingPill}>
-          <Feather name="star" size={13} color={PRIMARY} />
+          <PngIcon name="star" size={13} color={PRIMARY} />
           <Text style={styles.ratingTxt}>{review.rating.toFixed(1)}</Text>
         </View>
       </View>

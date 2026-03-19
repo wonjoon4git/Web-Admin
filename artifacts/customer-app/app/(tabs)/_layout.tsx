@@ -21,7 +21,8 @@ function TabIcon({ source, color }: { source: number; color: string }) {
   return (
     <Image
       source={source}
-      style={{ width: 24, height: 24, tintColor: color }}
+      tintColor={color}
+      style={{ width: 24, height: 24 }}
       resizeMode="contain"
     />
   );
@@ -34,7 +35,8 @@ function NativeTabIcon({ source, routeName }: { source: number; routeName: strin
   return (
     <Image
       source={source}
-      style={{ width: 24, height: 24, tintColor: isActive ? PRIMARY : INACTIVE }}
+      tintColor={isActive ? PRIMARY : INACTIVE}
+      style={{ width: 24, height: 24 }}
       resizeMode="contain"
     />
   );

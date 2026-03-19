@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -48,7 +49,7 @@ export default function RecentExpertsScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Feather name="chevron-left" size={22} color="#1A1A1A" />
+          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>최근 본 전문가</Text>
         <View style={{ width: 22 }} />
@@ -89,7 +90,7 @@ export default function RecentExpertsScreen() {
                 <View style={styles.expertInfo}>
                   <View style={styles.nameRow}>
                     <Text style={styles.expertName}>{expert.name} </Text>
-                    <Feather name="star" size={13} color={PRIMARY} />
+                    <PngIcon name="star" size={13} color={PRIMARY} />
                     <Text style={styles.ratingTxt}>
                       {expert.rating.toFixed(1)} ({expert.reviewCount})
                     </Text>

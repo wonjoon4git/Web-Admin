@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -160,7 +161,7 @@ export default function ReservationsScreen() {
       {/* HEADER */}
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={8}>
-          <Feather name="chevron-left" size={22} color="#1A1A1A" />
+          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>마이수선</Text>
         <View style={{ width: 28 }} />

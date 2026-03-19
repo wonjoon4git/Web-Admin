@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
@@ -44,7 +45,7 @@ export default function NoticeListScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Feather name="chevron-left" size={22} color="#1A1A1A" />
+          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>공지사항</Text>
         <View style={{ width: 22 }} />
@@ -55,7 +56,7 @@ export default function NoticeListScreen() {
           <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
         ) : notices.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="bell" size={40} color="#DDD" />
+            <PngIcon name="bell" size={40} color="#DDD" />
             <Text style={styles.emptyTxt}>공지사항이 없습니다</Text>
           </View>
         ) : (
@@ -72,7 +73,7 @@ export default function NoticeListScreen() {
                 <Text style={styles.rowTitle} numberOfLines={1}>{n.title}</Text>
                 <Text style={styles.rowDate}>{fmtDate(n.createdAt)}</Text>
               </View>
-              <Feather name="chevron-right" size={16} color="#AAA" />
+              <PngIcon name="chevron-right" size={16} color="#AAA" />
             </Pressable>
           ))
         )}

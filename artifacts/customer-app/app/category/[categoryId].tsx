@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
@@ -251,7 +252,7 @@ function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
             <View style={styles.nameRow}>
               <Text style={styles.shopName} numberOfLines={1}>{shop.name}</Text>
               <View style={styles.ratingBadge}>
-                <Feather name="star" size={12} color={C.primary} />
+                <PngIcon name="star" size={12} color={C.primary} />
                 <Text style={styles.ratingText}>
                   {(shop.averageRating || 0).toFixed(1)}
                 </Text>
@@ -358,7 +359,7 @@ export default function CategoryShopsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="chevron-left" size={24} color="#1A1A1A" />
+          <PngIcon name="chevron-left" size={24} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>수선/수리</Text>
         <View style={styles.headerRight}>
@@ -369,7 +370,7 @@ export default function CategoryShopsScreen() {
             <Feather name="search" size={22} color="#1A1A1A" />
           </Pressable>
           <Pressable style={styles.iconBtn} onPress={() => router.push("/cart")}>
-            <Feather name="shopping-cart" size={22} color="#1A1A1A" />
+            <PngIcon name="cart" size={22} color="#1A1A1A" />
             {itemCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{itemCount}</Text>
@@ -384,7 +385,7 @@ export default function CategoryShopsScreen() {
         <Text style={styles.locationText} numberOfLines={1}>
           {primaryAddress ?? "주소를 설정해주세요"}
         </Text>
-        <Feather name="chevron-down" size={14} color="#1A1A1A" />
+        <PngIcon name="chevron-down" size={14} color="#1A1A1A" />
       </Pressable>
 
       <View style={styles.catTabsWrapper}>
@@ -431,7 +432,7 @@ export default function CategoryShopsScreen() {
             <Text style={styles.sortBtnText}>
               {SORT_OPTIONS.find((o) => o.key === sortKey)?.label ?? "기본순"}
             </Text>
-            <Feather name="chevron-down" size={13} color="#555" />
+            <PngIcon name="chevron-down" size={13} color="#555" />
           </Pressable>
         </View>
       </View>

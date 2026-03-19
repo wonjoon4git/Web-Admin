@@ -178,7 +178,8 @@ export default function HomeScreen() {
           </Text>
           <Image
             source={require("../../assets/images/icon-chevron-down.png")}
-            style={{ width: 16, height: 16, tintColor: TEXT_DARK }}
+            tintColor={TEXT_DARK}
+            style={{ width: 16, height: 16 }}
             resizeMode="contain"
           />
         </Pressable>
@@ -186,21 +187,24 @@ export default function HomeScreen() {
           <Pressable style={styles.iconBtn}>
             <Image
               source={require("../../assets/images/icon-coupon.png")}
-              style={{ width: 22, height: 22, tintColor: TEXT_DARK }}
+              tintColor={TEXT_DARK}
+              style={{ width: 22, height: 22 }}
               resizeMode="contain"
             />
           </Pressable>
           <Pressable style={styles.iconBtn}>
             <Image
               source={require("../../assets/images/icon-bell.png")}
-              style={{ width: 22, height: 22, tintColor: TEXT_DARK }}
+              tintColor={TEXT_DARK}
+              style={{ width: 22, height: 22 }}
               resizeMode="contain"
             />
           </Pressable>
           <Pressable onPress={() => router.push("/cart")} style={styles.iconBtn}>
             <Image
               source={require("../../assets/images/icon-cart.png")}
-              style={{ width: 22, height: 22, tintColor: TEXT_DARK }}
+              tintColor={TEXT_DARK}
+              style={{ width: 22, height: 22 }}
               resizeMode="contain"
             />
             {itemCount > 0 && (
@@ -384,7 +388,8 @@ export default function HomeScreen() {
                     <View style={styles.reviewRatingRow}>
                       <Image
                         source={require("../../assets/images/icon-star.png")}
-                        style={{ width: 12, height: 12, tintColor: PRIMARY }}
+                        tintColor={PRIMARY}
+                        style={{ width: 12, height: 12 }}
                         resizeMode="contain"
                       />
                       <Text style={styles.reviewRatingText}>{review.rating.toFixed(1)}</Text>

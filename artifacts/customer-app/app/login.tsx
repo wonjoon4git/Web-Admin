@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
@@ -115,14 +116,14 @@ export default function LoginScreen() {
 
               <Pressable style={styles.emailLink} onPress={() => setView("email")}>
                 <Text style={styles.emailLinkText}>이메일 또는 아이디로 로그인</Text>
-                <Feather name="chevron-right" size={14} color="#6F7277" />
+                <PngIcon name="chevron-right" size={14} color="#6F7277" />
               </Pressable>
             </View>
           ) : (
             /* Email Login Section */
             <View style={styles.emailSection}>
               <Pressable style={styles.backToSocial} onPress={() => setView("social")}>
-                <Feather name="arrow-left" size={16} color={C.primary} />
+                <PngIcon name="arrow-left" size={16} color={C.primary} />
                 <Text style={styles.backToSocialText}>다른 로그인 방법</Text>
               </Pressable>
 

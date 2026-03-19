@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
@@ -182,7 +183,7 @@ function ReviewCard({
           <Text style={revStyles.date}>{dateStr}</Text>
         </View>
         <View style={revStyles.ratingRight}>
-          <Feather name="star" size={13} color={PRIMARY} />
+          <PngIcon name="star" size={13} color={PRIMARY} />
           <Text style={revStyles.ratingText}>{review.rating.toFixed(1)}</Text>
         </View>
       </View>
@@ -364,7 +365,7 @@ export default function ExpertDetailScreen() {
 
       <View style={[styles.overlayButtons, { top: insets.top + 8 }]}>
         <Pressable onPress={() => router.back()} style={styles.overlayBtn}>
-          <Feather name="chevron-left" size={24} color="#fff" />
+          <PngIcon name="chevron-left" size={24} color="#fff" />
         </Pressable>
         <View style={styles.overlayRight}>
           <Pressable style={styles.overlayBtn}>
@@ -374,7 +375,7 @@ export default function ExpertDetailScreen() {
             <Feather name="heart" size={20} color={liked ? "#FF3B5C" : "#fff"} />
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={() => router.push("/cart")}>
-            <Feather name="shopping-cart" size={20} color="#fff" />
+            <PngIcon name="cart" size={20} color="#fff" />
             {itemCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{itemCount}</Text>
@@ -405,7 +406,7 @@ export default function ExpertDetailScreen() {
         <View style={styles.contentCard}>
           <View style={styles.shopRow}>
             <View style={styles.shopLeft}>
-              <Feather name="shopping-bag" size={13} color={PRIMARY} />
+              <PngIcon name="cart" size={13} color={PRIMARY} />
               <Text style={styles.shopName} numberOfLines={1}>
                 {expert.shop?.name ?? "독립 전문가"}
               </Text>
@@ -422,7 +423,7 @@ export default function ExpertDetailScreen() {
               <View style={styles.metaRow}>
                 <Text style={styles.metaText}>총 경력 {careerYears}년</Text>
                 <Text style={styles.metaDot}>·</Text>
-                <Feather name="star" size={13} color={PRIMARY} />
+                <PngIcon name="star" size={13} color={PRIMARY} />
                 <Text style={styles.metaText}>
                   {expert.avgRating != null ? expert.avgRating.toFixed(1) : "신규"}
                   {expert.reviewCount > 0 && (
@@ -498,7 +499,7 @@ export default function ExpertDetailScreen() {
                 {expert.shop && (
                   <>
                     <View style={styles.locationNameRow}>
-                      <Feather name="shopping-bag" size={14} color={PRIMARY} />
+                      <PngIcon name="cart" size={14} color={PRIMARY} />
                       <Text style={styles.locationName}>{expert.shop.name}</Text>
                     </View>
                     {expert.shop.address ? (

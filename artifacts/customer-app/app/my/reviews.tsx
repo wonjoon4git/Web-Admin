@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import Colors from "@/constants/colors";
@@ -64,7 +65,7 @@ export default function MyReviewsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+          <PngIcon name="arrow-left" size={22} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>내 리뷰</Text>
       </View>
@@ -77,7 +78,7 @@ export default function MyReviewsScreen() {
           <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
         ) : reviews.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Feather name="star" size={48} color={C.textTertiary} />
+            <PngIcon name="star" size={48} color={C.textTertiary} />
             <Text style={styles.emptyTitle}>작성한 리뷰가 없습니다</Text>
           </View>
         ) : (

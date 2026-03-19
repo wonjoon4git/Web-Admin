@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import Colors from "@/constants/colors";
@@ -50,7 +51,7 @@ export default function SearchScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+          <PngIcon name="arrow-left" size={22} color={C.text} />
         </Pressable>
         <View style={styles.searchBar}>
           <Feather name="search" size={18} color={C.textTertiary} />
@@ -90,7 +91,7 @@ export default function SearchScreen() {
               <Text style={styles.shopName}>{shop.name}</Text>
               <Text style={styles.shopDesc} numberOfLines={2}>{shop.description}</Text>
               <View style={styles.metaRow}>
-                <Feather name="star" size={12} color="#F59E0B" />
+                <PngIcon name="star" size={12} color="#F59E0B" />
                 <Text style={styles.metaText}>{shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0})</Text>
                 <Text style={styles.metaDot}>·</Text>
                 <Feather name="map-pin" size={12} color={C.textTertiary} />

@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const APP_VERSION = "1.0.0";
@@ -13,7 +14,7 @@ export default function NoticesMenuScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Feather name="chevron-left" size={22} color="#1A1A1A" />
+          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>공지사항 및 이용약관</Text>
         <View style={{ width: 22 }} />
@@ -22,11 +23,11 @@ export default function NoticesMenuScreen() {
       <View style={styles.menu}>
         <Pressable style={styles.menuItem} onPress={() => router.push("/my/notice-list")}>
           <Text style={styles.menuLabel}>공지사항</Text>
-          <Feather name="chevron-right" size={18} color="#AAA" />
+          <PngIcon name="chevron-right" size={18} color="#AAA" />
         </Pressable>
         <Pressable style={styles.menuItem} onPress={() => {}}>
           <Text style={styles.menuLabel}>약관 및 정책</Text>
-          <Feather name="chevron-right" size={18} color="#AAA" />
+          <PngIcon name="chevron-right" size={18} color="#AAA" />
         </Pressable>
         <View style={[styles.menuItem, { borderBottomWidth: 0 }]}>
           <Text style={styles.menuLabel}>버전 정보</Text>

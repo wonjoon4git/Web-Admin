@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
@@ -133,7 +134,7 @@ export default function ServiceDetailScreen() {
     <View style={styles.container}>
       <View style={[styles.headerOverlay, { top: insets.top + 8 }]}>
         <Pressable onPress={() => router.back()} style={styles.overlayBtn}>
-          <Feather name="chevron-left" size={24} color="#fff" />
+          <PngIcon name="chevron-left" size={24} color="#fff" />
         </Pressable>
         <View style={styles.overlayRight}>
           <Pressable style={styles.overlayBtn}>
@@ -147,7 +148,7 @@ export default function ServiceDetailScreen() {
             />
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={() => router.push("/cart")}>
-            <Feather name="shopping-cart" size={20} color="#fff" />
+            <PngIcon name="cart" size={20} color="#fff" />
           </Pressable>
         </View>
       </View>
@@ -275,7 +276,7 @@ export default function ServiceDetailScreen() {
             style={styles.cartBtn}
             onPress={() => router.push("/cart")}
           >
-            <Feather name="shopping-cart" size={18} color="#fff" />
+            <PngIcon name="cart" size={18} color="#fff" />
             <Text style={styles.cartBtnText}>장바구니 보기</Text>
           </Pressable>
         ) : (

@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart, CartItem } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -82,7 +83,7 @@ export default function CartScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="chevron-left" size={24} color="#1A1A1A" />
+          <PngIcon name="chevron-left" size={24} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>장바구니</Text>
         <View style={{ width: 32 }} />
@@ -109,7 +110,7 @@ export default function CartScreen() {
 
       {items.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Feather name="shopping-cart" size={48} color="#CCC" />
+          <PngIcon name="cart" size={48} color="#CCC" />
           <Text style={styles.emptyTitle}>장바구니가 비어있습니다</Text>
           <Text style={styles.emptySub}>수선 서비스를 추가해보세요</Text>
           <Pressable style={styles.browseBtn} onPress={() => router.push("/")}>

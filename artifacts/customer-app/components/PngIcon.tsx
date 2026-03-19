@@ -1,0 +1,55 @@
+import React from "react";
+import { Image, ImageStyle, StyleProp } from "react-native";
+
+export type PngIconName =
+  | "bell"
+  | "cart"
+  | "chevron-down"
+  | "chevron-right"
+  | "chevron-left"
+  | "arrow-left"
+  | "arrow-right"
+  | "coupon"
+  | "star";
+
+const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
+  bell: require("../assets/images/icon-bell.png"),
+  cart: require("../assets/images/icon-cart.png"),
+  "chevron-down": require("../assets/images/icon-chevron-down.png"),
+  "chevron-right": require("../assets/images/icon-chevron-down.png"),
+  "chevron-left": require("../assets/images/icon-chevron-down.png"),
+  "arrow-left": require("../assets/images/icon-chevron-down.png"),
+  "arrow-right": require("../assets/images/icon-chevron-down.png"),
+  coupon: require("../assets/images/icon-coupon.png"),
+  star: require("../assets/images/icon-star.png"),
+};
+
+const ROTATION: Partial<Record<PngIconName, string>> = {
+  "chevron-right": "-90deg",
+  "chevron-left": "90deg",
+  "arrow-left": "90deg",
+  "arrow-right": "-90deg",
+};
+
+interface PngIconProps {
+  name: PngIconName;
+  size?: number;
+  color?: string;
+  style?: StyleProp<ImageStyle>;
+}
+
+export function PngIcon({ name, size = 20, color, style }: PngIconProps) {
+  const rotation = ROTATION[name];
+  return (
+    <Image
+      source={ICON_SOURCES[name]}
+      tintColor={color}
+      style={[
+        { width: size, height: size },
+        rotation ? { transform: [{ rotate: rotation }] } : undefined,
+        style as ImageStyle,
+      ]}
+      resizeMode="contain"
+    />
+  );
+}

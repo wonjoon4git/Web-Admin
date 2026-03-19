@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -64,7 +65,7 @@ export default function ChatListScreen() {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Feather name="arrow-left" size={22} color={C.text} />
+            <PngIcon name="arrow-left" size={22} color={C.text} />
           </Pressable>
           <Text style={styles.headerTitle}>채팅</Text>
         </View>
@@ -83,7 +84,7 @@ export default function ChatListScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+          <PngIcon name="arrow-left" size={22} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>채팅</Text>
       </View>

@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -124,7 +125,7 @@ export default function ShopDetailScreen() {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Feather name="arrow-left" size={22} color={C.text} />
+            <PngIcon name="arrow-left" size={22} color={C.text} />
           </Pressable>
         </View>
         <View style={styles.emptyContainer}>
@@ -138,7 +139,7 @@ export default function ShopDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+          <PngIcon name="arrow-left" size={22} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>{shop.name}</Text>
         <Pressable onPress={toggleFavorite} style={styles.favBtn}>
@@ -150,7 +151,7 @@ export default function ShopDetailScreen() {
         <View style={styles.infoCard}>
           <Text style={styles.shopName}>{shop.name}</Text>
           <View style={styles.ratingRow}>
-            <Feather name="star" size={16} color="#F59E0B" />
+            <PngIcon name="star" size={16} color="#F59E0B" />
             <Text style={styles.ratingText}>{shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0}개 리뷰)</Text>
           </View>
           {shop.description ? <Text style={styles.description}>{shop.description}</Text> : null}
@@ -193,11 +194,11 @@ export default function ShopDetailScreen() {
                   <Text style={styles.expertName}>{expert.name}</Text>
                   <Text style={styles.expertSpecialty}>{expert.specialty || "수선 전문가"}</Text>
                   <View style={styles.expertRating}>
-                    <Feather name="star" size={12} color="#F59E0B" />
+                    <PngIcon name="star" size={12} color="#F59E0B" />
                     <Text style={styles.expertRatingText}>{expert.rating?.toFixed(1) || "0.0"} ({expert.reviewCount || 0})</Text>
                   </View>
                 </View>
-                <Feather name="chevron-right" size={18} color={C.textTertiary} />
+                <PngIcon name="chevron-right" size={18} color={C.textTertiary} />
               </Pressable>
             ))
           )}

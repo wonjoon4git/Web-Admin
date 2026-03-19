@@ -19,6 +19,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
@@ -350,7 +351,7 @@ function ShopMeta({ shop }: { shop: Shop }) {
           </View>
         </View>
         <View style={styles.starRow}>
-          <Feather name="star" size={12} color="#F59E0B" />
+          <PngIcon name="star" size={12} color="#F59E0B" />
           <Text style={styles.starText}>
             {shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount})
           </Text>

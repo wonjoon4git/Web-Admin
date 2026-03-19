@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -152,7 +153,7 @@ export default function FavoritesScreen() {
       {/* HEADER */}
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={8}>
-          <Feather name="chevron-left" size={22} color="#1A1A1A" />
+          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
 
         {searching ? (
@@ -307,7 +308,7 @@ function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }
               {shop.name}
             </Text>
             <View style={styles.ratingBox}>
-              <Feather name="star" size={12} color="#F59E0B" />
+              <PngIcon name="star" size={12} color="#F59E0B" />
               <Text style={styles.ratingTxt}>
                 {" "}{shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount ?? 0})
               </Text>
