@@ -358,19 +358,21 @@ export default function CategoryShopsScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <PngIcon name="chevron-left" size={24} color="#1A1A1A" />
-        </Pressable>
-        <Text style={styles.headerTitle}>수선/수리</Text>
-        <View style={styles.headerRight}>
-          <Pressable style={styles.iconBtn}>
-            <Feather name="mail" size={22} color="#1A1A1A" />
+        <View style={styles.headerLeft}>
+          <Pressable onPress={() => router.back()} hitSlop={8}>
+            <PngIcon name="arrow-left" size={22} color="#1A1A1A" />
           </Pressable>
-          <Pressable style={styles.iconBtn} onPress={() => router.push("/search")}>
-            <PngIcon name="search-gray" size={22} color="#1A1A1A" />
+          <Text style={styles.headerTitle}>수선/수리</Text>
+        </View>
+        <View style={styles.headerIcons}>
+          <Pressable hitSlop={8}>
+            <Feather name="grid" size={20} color="#1A1A1A" />
           </Pressable>
-          <Pressable style={styles.iconBtn} onPress={() => router.push("/cart")}>
-            <PngIcon name="cart" size={22} color="#1A1A1A" />
+          <Pressable hitSlop={8}>
+            <PngIcon name="bell" size={20} color="#1A1A1A" />
+          </Pressable>
+          <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
+            <PngIcon name="cart" size={20} color="#1A1A1A" />
             {itemCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{itemCount}</Text>
@@ -634,13 +636,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 8,
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    height: 52,
+    backgroundColor: "#fff",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E0E0E0",
   },
-  backBtn: { padding: 8 },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: "#1A1A1A", marginLeft: 4 },
-  headerRight: { flexDirection: "row", gap: 4 },
-  iconBtn: { padding: 8, position: "relative" },
+  headerLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerTitle: { fontSize: 17, fontWeight: "700", color: "#1A1A1A" },
+  headerIcons: { flexDirection: "row", gap: 18, alignItems: "center" },
+  iconBtn: { position: "relative" },
   badge: {
     position: "absolute",
     top: 4,
