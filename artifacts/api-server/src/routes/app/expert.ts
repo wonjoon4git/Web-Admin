@@ -164,8 +164,8 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
       .where(eq(reservationsTable.id, reservationId))
       .returning();
 
-    // 예약 확정 시 채팅 알림 메시지 전송
-    if (status === "CONFIRMED" && reservation.customerId) {
+    // 예약 확정/취소 시 고객에게 채팅 알림 메시지 전송
+    if ((status === "CONFIRMED" || status === "CANCELLED") && reservation.customerId) {
       try {
         const [chatRoom] = await db.select().from(chatRoomsTable)
           .where(and(
@@ -173,7 +173,9 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
             eq(chatRoomsTable.expertId, expertId)
           ));
         if (chatRoom) {
-          const content = "[알림] 예약이 확정되었습니다.";
+          const content = status === "CONFIRMED"
+            ? "[알림] 예약이 확정되었습니다."
+            : "[알림] 전문가에 의해 예약이 취소되었습니다.";
           await db.insert(messagesTable).values({
             roomId: chatRoom.id,
             senderId: null,
@@ -190,7 +192,7 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
           }).where(eq(chatRoomsTable.id, chatRoom.id));
         }
       } catch (chatErr) {
-        console.error("채팅 확정 알림 실패:", chatErr);
+        console.error("채팅 알림 전송 실패:", chatErr);
       }
     }
 

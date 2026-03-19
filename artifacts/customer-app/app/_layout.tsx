@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
+import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppSplash } from "@/components/AppSplash";
 
@@ -72,7 +73,9 @@ export default function RootLayout() {
     <ErrorBoundary>
       <AuthProvider>
         <CartProvider>
-          <AppGate />
+          <NotificationProvider>
+            <AppGate />
+          </NotificationProvider>
         </CartProvider>
       </AuthProvider>
     </ErrorBoundary>

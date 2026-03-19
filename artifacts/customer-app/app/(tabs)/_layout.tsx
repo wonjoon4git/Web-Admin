@@ -5,6 +5,7 @@ import { Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import React from "react";
 import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNotification } from "@/contexts/NotificationContext";
 
 const PRIMARY = "#2DB25E";
 const INACTIVE = "#999999";
@@ -28,6 +29,22 @@ function TabIcon({ source, color }: { source: number; color: string }) {
   );
 }
 
+function TabIconWithBadge({ source, color, showBadge }: { source: number; color: string; showBadge: boolean }) {
+  return (
+    <View>
+      <Image source={source} tintColor={color} style={{ width: 24, height: 24 }} resizeMode="contain" />
+      {showBadge && (
+        <View style={{
+          position: "absolute", top: 0, right: 0,
+          width: 8, height: 8, borderRadius: 4,
+          backgroundColor: "#FF3B30",
+          borderWidth: 1.5, borderColor: "#fff",
+        }} />
+      )}
+    </View>
+  );
+}
+
 function NativeTabIcon({ source, routeName }: { source: number; routeName: string }) {
   const segments = useSegments();
   const lastSegment = segments[segments.length - 1] ?? "index";
@@ -42,7 +59,28 @@ function NativeTabIcon({ source, routeName }: { source: number; routeName: strin
   );
 }
 
+function NativeTabIconWithBadge({ source, routeName, showBadge }: { source: number; routeName: string; showBadge: boolean }) {
+  const segments = useSegments();
+  const lastSegment = segments[segments.length - 1] ?? "index";
+  const isActive = lastSegment === routeName || (routeName === "index" && lastSegment === "(tabs)");
+  return (
+    <View>
+      <Image source={source} tintColor={isActive ? PRIMARY : INACTIVE} style={{ width: 24, height: 24 }} resizeMode="contain" />
+      {showBadge && (
+        <View style={{
+          position: "absolute", top: 0, right: 0,
+          width: 8, height: 8, borderRadius: 4,
+          backgroundColor: "#FF3B30",
+          borderWidth: 1.5, borderColor: "#fff",
+        }} />
+      )}
+    </View>
+  );
+}
+
 function NativeTabLayout() {
+  const { unreadCount } = useNotification();
+  const hasUnread = unreadCount > 0;
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
@@ -58,7 +96,7 @@ function NativeTabLayout() {
         <Label>찜</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="reservations">
-        <NativeTabIcon source={TAB_ICONS.reservations} routeName="reservations" />
+        <NativeTabIconWithBadge source={TAB_ICONS.reservations} routeName="reservations" showBadge={hasUnread} />
         <Label>마이수선</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="my">
@@ -75,6 +113,8 @@ function ClassicTabLayout() {
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
   const safeAreaInsets = useSafeAreaInsets();
+  const { unreadCount } = useNotification();
+  const hasUnread = unreadCount > 0;
 
   return (
     <Tabs
@@ -137,7 +177,9 @@ function ClassicTabLayout() {
         name="reservations"
         options={{
           title: "마이수선",
-          tabBarIcon: ({ color }) => <TabIcon source={TAB_ICONS.reservations} color={color} />,
+          tabBarIcon: ({ color }) => (
+            <TabIconWithBadge source={TAB_ICONS.reservations} color={color} showBadge={hasUnread} />
+          ),
         }}
       />
       <Tabs.Screen

@@ -15,6 +15,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNotification } from "@/contexts/NotificationContext";
 
 const PRIMARY = "#2DB25E";
 
@@ -90,6 +91,7 @@ export default function ReservationsScreen() {
   const { token } = useAuth();
   const params = useLocalSearchParams<{ subtab?: string }>();
 
+  const { unreadCount, markRead, refresh: refreshNotif } = useNotification();
   const [topTab, setTopTab] = useState<TopTab>("예약");
   const [subTab, setSubTab] = useState<SubTab>("방문예정");
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -170,10 +172,22 @@ export default function ReservationsScreen() {
       {/* TOP TABS */}
       <View style={styles.tabRow}>
         {(["예약", "문의"] as TopTab[]).map((t) => (
-          <Pressable key={t} style={styles.tabItem} onPress={() => setTopTab(t)}>
-            <Text style={[styles.tabLabel, topTab === t && styles.tabLabelActive]}>
-              {t === "예약" ? "나의 예약" : "문의"}
-            </Text>
+          <Pressable
+            key={t}
+            style={styles.tabItem}
+            onPress={() => {
+              setTopTab(t);
+              if (t === "문의" && unreadCount > 0) markRead();
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <Text style={[styles.tabLabel, topTab === t && styles.tabLabelActive]}>
+                {t === "예약" ? "나의 예약" : "문의"}
+              </Text>
+              {t === "문의" && unreadCount > 0 && topTab !== "문의" && (
+                <View style={styles.tabBadgeDot} />
+              )}
+            </View>
             {topTab === t && <View style={styles.tabUnderline} />}
           </Pressable>
         ))}
@@ -374,6 +388,11 @@ const styles = StyleSheet.create({
   },
   tabLabel: { fontSize: 14, fontWeight: "500", color: "#AAA" },
   tabLabelActive: { color: "#1A1A1A", fontWeight: "700" },
+  tabBadgeDot: {
+    width: 7, height: 7, borderRadius: 3.5,
+    backgroundColor: "#FF3B30",
+    marginTop: 1,
+  },
   tabUnderline: {
     position: "absolute",
     bottom: 0,

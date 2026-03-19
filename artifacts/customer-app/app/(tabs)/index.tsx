@@ -14,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+import { useNotification } from "@/contexts/NotificationContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
@@ -104,6 +105,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { itemCount } = useCart();
   const { token } = useAuth();
+  const { unreadCount } = useNotification();
   const { width } = useWindowDimensions();
   const [refreshing, setRefreshing] = useState(false);
   const [reviewCat, setReviewCat] = useState("의류");
@@ -188,8 +190,11 @@ export default function HomeScreen() {
           <Pressable hitSlop={8}>
             <Feather name="grid" size={20} color={TEXT_DARK} />
           </Pressable>
-          <Pressable hitSlop={8}>
+          <Pressable hitSlop={8} onPress={() => router.push("/reservations" as any)} style={{ position: "relative" }}>
             <PngIcon name="bell" size={20} color={TEXT_DARK} />
+            {unreadCount > 0 && (
+              <View style={styles.bellBadge} />
+            )}
           </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
             <PngIcon name="cart" size={20} color={TEXT_DARK} />
@@ -441,6 +446,17 @@ const styles = StyleSheet.create({
   addressTextPlaceholder: { color: "#AAA", fontWeight: "400" },
   headerRight: { flexDirection: "row", gap: 18, alignItems: "center" },
   iconBtn: { position: "relative" },
+  bellBadge: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#FF3B30",
+    borderWidth: 1.5,
+    borderColor: "#fff",
+  },
   badge: {
     position: "absolute",
     top: 2,
