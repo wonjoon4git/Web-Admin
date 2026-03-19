@@ -17,11 +17,12 @@ import {
   Dimensions,
   TextInput,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
 
 const PRIMARY = "#2DB25E";
@@ -63,16 +64,19 @@ interface Shop {
   categories: string[];
   region: string | null;
   address: string | null;
-  rating: number | null;
+  averageRating: number;
   reviewCount: number;
   favoriteCount: number;
   imageUrl: string | null;
   serviceTags: string[];
 }
 
+type FavState = { isFavorite: boolean; favoriteId: number | null; loading: boolean };
+
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const mapRef = useRef<LeafletMapHandle>(null);
+  const { token } = useAuth();
 
   const [shops, setShops] = useState<Shop[]>([]);
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
@@ -80,6 +84,40 @@ export default function MapScreen() {
   const [search, setSearch] = useState("");
   const [regionLabel, setRegionLabel] = useState("서울 성수동");
   const [sheetMode, setSheetMode] = useState<"peek" | "list" | "pin">("peek");
+  const [favMap, setFavMap] = useState<Record<number, FavState>>({});
+
+  const fetchUserFavorites = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch<{ favorites: Array<{ id: number; shopId: number | null }> }>("/my/favorites");
+      const next: Record<number, FavState> = {};
+      for (const f of data.favorites ?? []) {
+        if (f.shopId) next[f.shopId] = { isFavorite: true, favoriteId: f.id, loading: false };
+      }
+      setFavMap(next);
+    } catch {}
+  }, [token]);
+
+  useFocusEffect(useCallback(() => { fetchUserFavorites(); }, [fetchUserFavorites]));
+
+  const handleToggleFavorite = useCallback(async (shopId: number) => {
+    if (!token) { router.push("/login"); return; }
+    const cur = favMap[shopId];
+    setFavMap(prev => ({ ...prev, [shopId]: { ...(cur ?? { isFavorite: false, favoriteId: null }), loading: true } }));
+    try {
+      if (cur?.isFavorite && cur.favoriteId) {
+        await apiFetch(`/favorites/${cur.favoriteId}`, { method: "DELETE" });
+        setFavMap(prev => ({ ...prev, [shopId]: { isFavorite: false, favoriteId: null, loading: false } }));
+        setShops(prev => prev.map(s => s.id === shopId ? { ...s, favoriteCount: Math.max(0, (s.favoriteCount ?? 1) - 1) } : s));
+      } else {
+        const res = await apiFetch<{ id: number }>("/favorites", { method: "POST", body: JSON.stringify({ shopId }) });
+        setFavMap(prev => ({ ...prev, [shopId]: { isFavorite: true, favoriteId: res.id, loading: false } }));
+        setShops(prev => prev.map(s => s.id === shopId ? { ...s, favoriteCount: (s.favoriteCount ?? 0) + 1 } : s));
+      }
+    } catch {
+      setFavMap(prev => ({ ...prev, [shopId]: { ...(cur ?? { isFavorite: false, favoriteId: null }), loading: false } }));
+    }
+  }, [token, favMap]);
 
   const sheetAnim = useRef(new Animated.Value(SHEET_PEEK)).current;
 
@@ -293,7 +331,11 @@ export default function MapScreen() {
             onPress={() => router.push(`/shop/${selectedShop.id}`)}
           >
             <ImageStrip shop={selectedShop} />
-            <ShopMeta shop={selectedShop} />
+            <ShopMeta
+              shop={selectedShop}
+              isFavorite={favMap[selectedShop.id]?.isFavorite ?? false}
+              onToggle={() => handleToggleFavorite(selectedShop.id)}
+            />
           </Pressable>
         )}
 
@@ -312,7 +354,11 @@ export default function MapScreen() {
                 onPress={() => router.push(`/shop/${shop.id}`)}
               >
                 <ImageStrip shop={shop} />
-                <ShopMeta shop={shop} />
+                <ShopMeta
+                  shop={shop}
+                  isFavorite={favMap[shop.id]?.isFavorite ?? false}
+                  onToggle={() => handleToggleFavorite(shop.id)}
+                />
               </Pressable>
             ))}
           </ScrollView>
@@ -340,7 +386,7 @@ function ImageStrip({ shop }: { shop: Shop }) {
   );
 }
 
-function ShopMeta({ shop }: { shop: Shop }) {
+function ShopMeta({ shop, isFavorite, onToggle }: { shop: Shop; isFavorite: boolean; onToggle: () => void }) {
   return (
     <View style={styles.metaRow}>
       <View style={styles.metaAvatar}>
@@ -365,11 +411,17 @@ function ShopMeta({ shop }: { shop: Shop }) {
         <View style={styles.starRow}>
           <PngIcon name="star" size={12} color="#2DB25E" />
           <Text style={styles.starText}>
-            {shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount})
+            {shop.averageRating > 0 ? shop.averageRating.toFixed(1) : "-"} ({shop.reviewCount})
           </Text>
           <View style={styles.starDivider} />
-          <PngIcon name="heart" size={11} color="#FF3B5C" />
-          <Text style={styles.starText}>{shop.favoriteCount ?? 0}</Text>
+          <Pressable
+            style={styles.heartBtn}
+            onPress={(e) => { e.stopPropagation?.(); onToggle(); }}
+            hitSlop={8}
+          >
+            <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={13} color={isFavorite ? "#FF3B5C" : "#BBBBBB"} />
+            <Text style={[styles.starText, isFavorite && { color: "#FF3B5C" }]}>{shop.favoriteCount ?? 0}</Text>
+          </Pressable>
         </View>
         <View style={styles.tagRow}>
           {(shop.serviceTags ?? []).slice(0, 3).map((t) => (
@@ -571,6 +623,7 @@ const styles = StyleSheet.create({
   starRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   starDivider: { width: 1, height: 10, backgroundColor: "#DDD", marginHorizontal: 1 },
   starText: { fontSize: 12, color: "#777" },
+  heartBtn: { flexDirection: "row", alignItems: "center", gap: 2 },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 2 },
   tag: {
     backgroundColor: "#EEF9F3",
