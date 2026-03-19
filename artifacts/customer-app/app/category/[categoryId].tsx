@@ -55,6 +55,7 @@ interface Shop {
   address: string | null;
   averageRating: number;
   reviewCount: number;
+  favoriteCount: number;
   serviceTags: string[];
 }
 
@@ -261,6 +262,11 @@ function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
                     ({shop.reviewCount > 999 ? "999+" : shop.reviewCount})
                   </Text>
                 )}
+                <View style={styles.ratingDivider} />
+                <PngIcon name="heart" size={11} color="#FF6B6B" />
+                <Text style={styles.ratingText}>
+                  {shop.favoriteCount > 999 ? "999+" : shop.favoriteCount}
+                </Text>
               </View>
             </View>
             <View style={styles.distanceRow}>
@@ -794,6 +800,7 @@ const styles = StyleSheet.create({
   },
   shopName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
   ratingBadge: { flexDirection: "row", alignItems: "center", gap: 3 },
+  ratingDivider: { width: 1, height: 10, backgroundColor: "#DDD", marginHorizontal: 1 },
   ratingText: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
   reviewCount: { fontSize: 12, color: "#888" },
   distanceRow: { flexDirection: "row", alignItems: "center", gap: 3 },

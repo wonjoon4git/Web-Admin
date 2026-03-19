@@ -44,6 +44,7 @@ interface Shop {
   phone: string;
   rating: number;
   reviewCount: number;
+  favoriteCount: number;
   operatingHours: string;
   experts: Expert[];
 }
@@ -59,6 +60,7 @@ export default function ShopDetailScreen() {
   const [shop, setShop] = useState<Shop | null>(null);
   const [loading, setLoading] = useState(true);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [favoriteId, setFavoriteId] = useState<number | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
 
@@ -91,8 +93,8 @@ export default function ShopDetailScreen() {
     fetchShop();
     fetchReviews();
     if (token) {
-      apiFetch<{ isFavorite: boolean }>(`/favorites/check/${shopId}`)
-        .then((d) => setIsFavorite(d.isFavorite))
+      apiFetch<{ isFavorite: boolean; favoriteId: number | null }>(`/favorites/check/shop/${shopId}`)
+        .then((d) => { setIsFavorite(d.isFavorite); setFavoriteId(d.favoriteId); })
         .catch(() => {});
     }
   }, [fetchShop, fetchReviews, shopId, token]);
@@ -103,10 +105,17 @@ export default function ShopDetailScreen() {
       return;
     }
     try {
-      if (isFavorite) {
-        await apiFetch(`/favorites/${shopId}`, { method: "DELETE" });
+      if (isFavorite && favoriteId) {
+        await apiFetch(`/favorites/${favoriteId}`, { method: "DELETE" });
+        setFavoriteId(null);
+        setShop(s => s ? { ...s, favoriteCount: Math.max(0, (s.favoriteCount ?? 1) - 1) } : s);
       } else {
-        await apiFetch("/favorites", { method: "POST", body: JSON.stringify({ shopId: Number(shopId) }) });
+        const data = await apiFetch<{ id: number }>("/favorites", {
+          method: "POST",
+          body: JSON.stringify({ shopId: Number(shopId) }),
+        });
+        setFavoriteId(data.id);
+        setShop(s => s ? { ...s, favoriteCount: (s.favoriteCount ?? 0) + 1 } : s);
       }
       setIsFavorite(!isFavorite);
     } catch {}
@@ -153,6 +162,9 @@ export default function ShopDetailScreen() {
           <View style={styles.ratingRow}>
             <PngIcon name="star" size={16} color="#2DB25E" />
             <Text style={styles.ratingText}>{shop.rating > 0 ? shop.rating.toFixed(1) : "-"} ({shop.reviewCount || 0}개 리뷰)</Text>
+            <View style={styles.ratingDivider} />
+            <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={15} color={isFavorite ? C.danger : "#999"} />
+            <Text style={styles.ratingText}>{shop.favoriteCount || 0}</Text>
           </View>
           {shop.description ? <Text style={styles.description}>{shop.description}</Text> : null}
         </View>
@@ -277,6 +289,7 @@ const styles = StyleSheet.create({
   },
   shopName: { fontSize: 22, fontWeight: "700", color: C.text },
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  ratingDivider: { width: 1, height: 12, backgroundColor: C.border },
   ratingText: { fontSize: 14, color: C.textSecondary },
   description: { fontSize: 14, color: C.textSecondary, lineHeight: 22 },
   detailCard: {

@@ -8,6 +8,21 @@ const router = Router();
 
 router.use(requireUserAuth);
 
+router.get("/check/shop/:shopId", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const shopId = Number(req.params.shopId);
+    const [fav] = await db
+      .select({ id: favoritesTable.id })
+      .from(favoritesTable)
+      .where(and(eq(favoritesTable.userId, userId), eq(favoritesTable.shopId, shopId)));
+    res.json({ isFavorite: !!fav, favoriteId: fav?.id ?? null });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 router.post("/", async (req, res) => {
   try {
     const userId = req.appUser!.id;

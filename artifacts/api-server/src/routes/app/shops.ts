@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { shopsTable, expertsTable, expertServicesTable, reviewsTable, usersTable } from "@workspace/db/schema";
+import { shopsTable, expertsTable, expertServicesTable, reviewsTable, usersTable, favoritesTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, asc, desc } from "drizzle-orm";
 
 const router = Router();
@@ -80,8 +80,10 @@ router.get("/", async (req, res) => {
     const shopIds = shops.map(s => s.id);
     let reviewStats: Record<number, { avg: number; count: number }> = {};
     let serviceTagMap: Record<number, string[]> = {};
+    let favCountMap: Record<number, number> = {};
     if (shopIds.length > 0) {
-      const [stats, svcTags] = await Promise.all([
+      const idList = sql.join(shopIds.map(id => sql`${id}`), sql`, `);
+      const [stats, svcTags, favCounts] = await Promise.all([
         db
           .select({
             shopId: reviewsTable.shopId,
@@ -89,7 +91,7 @@ router.get("/", async (req, res) => {
             count: sql<number>`COUNT(*)::int`,
           })
           .from(reviewsTable)
-          .where(sql`${reviewsTable.shopId} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`)
+          .where(sql`${reviewsTable.shopId} IN (${idList})`)
           .groupBy(reviewsTable.shopId),
         category
           ? db
@@ -101,7 +103,7 @@ router.get("/", async (req, res) => {
               .innerJoin(expertsTable, eq(expertServicesTable.expertId, expertsTable.id))
               .where(
                 and(
-                  sql`${expertsTable.shopId} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`,
+                  sql`${expertsTable.shopId} IN (${idList})`,
                   eq(expertServicesTable.category, category),
                   eq(expertServicesTable.isActive, true),
                   eq(expertsTable.approvalStatus, "APPROVED"),
@@ -109,6 +111,14 @@ router.get("/", async (req, res) => {
               )
               .orderBy(asc(expertServicesTable.id))
           : Promise.resolve([]),
+        db
+          .select({
+            shopId: favoritesTable.shopId,
+            cnt: sql<number>`COUNT(*)::int`,
+          })
+          .from(favoritesTable)
+          .where(sql`${favoritesTable.shopId} IN (${idList})`)
+          .groupBy(favoritesTable.shopId),
       ]);
 
       for (const s of stats) {
@@ -124,6 +134,9 @@ router.get("/", async (req, res) => {
           serviceTagMap[row.shopId].push(row.title);
         }
       }
+      for (const f of favCounts) {
+        if (f.shopId != null) favCountMap[f.shopId] = Number(f.cnt);
+      }
     }
 
     const total = Number(countResult[0]?.count || 0);
@@ -132,6 +145,7 @@ router.get("/", async (req, res) => {
         ...fmt(s),
         averageRating: reviewStats[s.id]?.avg ?? 0,
         reviewCount: reviewStats[s.id]?.count ?? 0,
+        favoriteCount: favCountMap[s.id] ?? 0,
         serviceTags: serviceTagMap[s.id] ?? [],
       })),
       total, page, limit, totalPages: Math.ceil(total / limit),
@@ -148,7 +162,7 @@ router.get("/:shopId", async (req, res) => {
     const [shop] = await db.select().from(shopsTable).where(and(eq(shopsTable.id, shopId), eq(shopsTable.isPublic, true)));
     if (!shop) return res.status(404).json({ error: "업장을 찾을 수 없습니다." });
 
-    const [experts, reviewStat] = await Promise.all([
+    const [experts, reviewStat, favStat] = await Promise.all([
       db.select().from(expertsTable)
         .where(and(eq(expertsTable.shopId, shopId), eq(expertsTable.approvalStatus, "APPROVED")))
         .orderBy(asc(expertsTable.name)),
@@ -156,10 +170,13 @@ router.get("/:shopId", async (req, res) => {
         avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
         count: sql<number>`count(*)`,
       }).from(reviewsTable).where(eq(reviewsTable.shopId, shopId)),
+      db.select({ cnt: sql<number>`count(*)` })
+        .from(favoritesTable).where(eq(favoritesTable.shopId, shopId)),
     ]);
 
     const avgRating = Number(reviewStat[0]?.avg ?? 0);
     const reviewCount = Number(reviewStat[0]?.count ?? 0);
+    const favoriteCount = Number(favStat[0]?.cnt ?? 0);
 
     res.json({
       shop: {
@@ -175,6 +192,7 @@ router.get("/:shopId", async (req, res) => {
         lng: shop.lng,
         rating: avgRating,
         reviewCount,
+        favoriteCount,
         experts: experts.map(e => ({
           id: e.id,
           name: e.name,

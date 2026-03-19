@@ -65,6 +65,7 @@ interface Shop {
   address: string | null;
   rating: number | null;
   reviewCount: number;
+  favoriteCount: number;
   imageUrl: string | null;
   serviceTags: string[];
 }
@@ -366,6 +367,9 @@ function ShopMeta({ shop }: { shop: Shop }) {
           <Text style={styles.starText}>
             {shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount})
           </Text>
+          <View style={styles.starDivider} />
+          <PngIcon name="heart" size={11} color="#FF6B6B" />
+          <Text style={styles.starText}>{shop.favoriteCount ?? 0}</Text>
         </View>
         <View style={styles.tagRow}>
           {(shop.serviceTags ?? []).slice(0, 3).map((t) => (
@@ -565,6 +569,7 @@ const styles = StyleSheet.create({
   distBox: { flexDirection: "row", alignItems: "center", gap: 3 },
   distText: { fontSize: 12, color: "#AAA" },
   starRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+  starDivider: { width: 1, height: 10, backgroundColor: "#DDD", marginHorizontal: 1 },
   starText: { fontSize: 12, color: "#777" },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 2 },
   tag: {
