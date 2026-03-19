@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, forwardRef, useImperativeHandle, useCallback } from "react";
+import React, { useEffect, useRef, forwardRef, useImperativeHandle } from "react";
 import type { MapShop, LeafletMapHandle } from "./LeafletMap";
+import { PIN_B64 } from "../assets/pin-b64";
 
 export type { MapShop, LeafletMapHandle };
 
@@ -17,16 +18,6 @@ const CAT_COLOR: Record<string, string> = {
   리폼: "#3CADA8",
 };
 
-const CAT_EMOJI: Record<string, string> = {
-  의류: "👕",
-  가방: "👜",
-  신발: "👟",
-  안경: "🥽",
-  시계: "⌚",
-  주얼리: "💎",
-  리폼: "✂",
-};
-
 function loadLeaflet(): Promise<void> {
   return new Promise((resolve) => {
     if ((window as any).L) { resolve(); return; }
@@ -42,6 +33,25 @@ function loadLeaflet(): Promise<void> {
         .leaflet-popup-tip-container { display:none!important; }
         .leaflet-popup-content { margin:0!important; }
         .leaflet-container { cursor: default; }
+        .shop-balloon { position:relative; cursor:pointer; }
+        .shop-balloon img { display:block; }
+        .shop-balloon-label {
+          position:absolute;
+          top:0; left:0; right:0;
+          height:75%;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          font-size:11px;
+          font-weight:700;
+          color:#1A1A1A;
+          padding:0 8px;
+          white-space:nowrap;
+          overflow:hidden;
+          text-overflow:ellipsis;
+          pointer-events:none;
+          line-height:1.2;
+        }
       `;
       document.head.appendChild(style);
     }
@@ -57,11 +67,28 @@ function loadLeaflet(): Promise<void> {
   });
 }
 
-function makePinHtml(cat: string, selected: boolean): string {
-  const color = CAT_COLOR[cat] ?? "#2DB25E";
-  const emoji = CAT_EMOJI[cat] ?? "📍";
-  const s = selected ? 46 : 36;
-  return `<div style="width:${s}px;height:${s}px;background:${color};border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2.5px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.28)"><span style="transform:rotate(45deg);font-size:${Math.round(s * 0.42)}px;line-height:1">${emoji}</span></div>`;
+const W_NORMAL = 120;
+const H_NORMAL = 52;
+const W_SELECTED = 148;
+const H_SELECTED = 64;
+
+function makeBalloonIcon(L: any, cat: string, name: string, selected: boolean) {
+  const imgSrc = PIN_B64[cat] ?? PIN_B64["의류"];
+  const w = selected ? W_SELECTED : W_NORMAL;
+  const h = selected ? H_SELECTED : H_NORMAL;
+  const fontSize = selected ? 12 : 11;
+  const labelH = Math.round(h * 0.72);
+  const html = `<div class="shop-balloon" style="width:${w}px;height:${h}px">
+    <img src="${imgSrc}" width="${w}" height="${h}" style="border-radius:12px;filter:${selected ? "drop-shadow(0 3px 8px rgba(0,0,0,0.35))" : "drop-shadow(0 2px 4px rgba(0,0,0,0.22))"}"/>
+    <div class="shop-balloon-label" style="height:${labelH}px;font-size:${fontSize}px;max-width:${w - 16}px">${name}</div>
+  </div>`;
+  return L.divIcon({
+    className: "",
+    html,
+    iconSize: [w, h],
+    iconAnchor: [Math.round(w * 0.22), h],
+    popupAnchor: [0, -h],
+  });
 }
 
 interface Props {
@@ -151,15 +178,7 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
       if (!shop.lat || !shop.lng) return;
       const cat = shop.categories?.[0] ?? "의류";
       const isSelected = shop.id === selectedShopId;
-      const iconHtml = makePinHtml(cat, isSelected);
-      const size = isSelected ? 46 : 36;
-      const icon = L.divIcon({
-        className: "",
-        html: iconHtml,
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size],
-        popupAnchor: [0, -size + 4],
-      });
+      const icon = makeBalloonIcon(L, cat, shop.name, isSelected);
 
       if (markersRef.current.has(shop.id)) {
         markersRef.current.get(shop.id).setIcon(icon);
@@ -168,14 +187,6 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
         marker.on("click", () => onShopSelectRef.current(shop));
         marker.addTo(mapRef.current);
         markersRef.current.set(shop.id, marker);
-      }
-
-      if (isSelected) {
-        const popup = L.popup({ closeButton: false, offset: [0, -size + 4] })
-          .setContent(`<div style="background:white;border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600;color:#1A1A1A;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.15)">${shop.name}</div>`);
-        markersRef.current.get(shop.id)?.bindPopup(popup).openPopup();
-      } else {
-        markersRef.current.get(shop.id)?.closePopup().unbindPopup();
       }
     });
   }, [shops, selectedShopId]);
