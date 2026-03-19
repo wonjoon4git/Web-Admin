@@ -508,6 +508,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 4,
+    justifyContent: "center",
   },
   serviceTab: {
     paddingHorizontal: 20,
