@@ -25,7 +25,9 @@ export type PngIconName =
   | "notification"
   | "my-location"
   | "search-gray"
-  | "zap";
+  | "zap"
+  | "map-refresh"
+  | "crosshair";
 
 const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   bell: require("../assets/images/icon-bell.png"),
@@ -52,6 +54,8 @@ const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   "my-location": require("../assets/images/icon-my-location.png"),
   "search-gray": require("../assets/images/icon-search-gray.png"),
   zap: require("../assets/images/icon-zap.png"),
+  "map-refresh": require("../assets/images/icon-map-refresh.png"),
+  crosshair: require("../assets/images/icon-crosshair.png"),
 };
 
 interface PngIconProps {

@@ -35,14 +35,24 @@ const TABS_H = 84;
 const CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
 type Category = (typeof CATEGORIES)[number];
 
-const CAT_EMOJI: Record<string, string> = {
-  의류: "👕",
-  가방: "👜",
-  신발: "👟",
-  안경: "🥽",
-  시계: "⌚",
-  주얼리: "💎",
-  리폼: "✂️",
+const CAT_IMG: Record<string, ReturnType<typeof require>> = {
+  의류: require("../../assets/images/icon-cat-의류.png"),
+  가방: require("../../assets/images/icon-cat-가방.png"),
+  신발: require("../../assets/images/icon-cat-신발.png"),
+  안경: require("../../assets/images/icon-cat-안경.png"),
+  시계: require("../../assets/images/icon-cat-시계.png"),
+  주얼리: require("../../assets/images/icon-cat-주얼리.png"),
+  리폼: require("../../assets/images/icon-cat-리폼.png"),
+};
+
+const CAT_IMG_SELECTED: Record<string, ReturnType<typeof require>> = {
+  의류: require("../../assets/images/icon-cat-의류-selected.png"),
+  가방: require("../../assets/images/icon-cat-가방.png"),
+  신발: require("../../assets/images/icon-cat-신발.png"),
+  안경: require("../../assets/images/icon-cat-안경.png"),
+  시계: require("../../assets/images/icon-cat-시계.png"),
+  주얼리: require("../../assets/images/icon-cat-주얼리.png"),
+  리폼: require("../../assets/images/icon-cat-리폼.png"),
 };
 
 interface Shop {
@@ -225,10 +235,11 @@ export default function MapScreen() {
                   setSelectedCat((prev) => (prev === cat ? null : cat))
                 }
               >
-                <Text style={styles.catEmoji}>{CAT_EMOJI[cat]}</Text>
-                <Text style={[styles.catLabel, active && styles.catLabelActive]}>
-                  {cat}
-                </Text>
+                <Image
+                  source={active ? CAT_IMG_SELECTED[cat] : CAT_IMG[cat]}
+                  style={styles.catPillImg}
+                  resizeMode="contain"
+                />
               </Pressable>
             );
           })}
@@ -245,7 +256,7 @@ export default function MapScreen() {
           onPress={handleReSearch}
           pointerEvents="auto"
         >
-          <Feather name="refresh-cw" size={13} color="#555" />
+          <PngIcon name="map-refresh" size={14} color="#555" />
           <Text style={styles.reSearchText}>이 지역 재검색</Text>
         </Pressable>
         <Pressable
@@ -253,7 +264,7 @@ export default function MapScreen() {
           onPress={() => mapRef.current?.flyToCurrentLocation()}
           pointerEvents="auto"
         >
-          <Feather name="crosshair" size={18} color="#555" />
+          <PngIcon name="crosshair" size={20} color="#555" />
         </Pressable>
       </View>
 
@@ -414,23 +425,14 @@ const styles = StyleSheet.create({
 
   catRow: { paddingHorizontal: 0, gap: 8, paddingVertical: 2 },
   catChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "#fff",
     borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
+    borderWidth: 2,
+    borderColor: "transparent",
   },
-  catChipActive: { backgroundColor: PRIMARY },
-  catEmoji: { fontSize: 14 },
-  catLabel: { fontSize: 13, fontWeight: "600", color: "#333" },
-  catLabelActive: { color: "#fff" },
+  catChipActive: {
+    borderColor: PRIMARY,
+  },
+  catPillImg: { height: 38, width: undefined, aspectRatio: 2.8 },
 
   mapActions: {
     position: "absolute",
