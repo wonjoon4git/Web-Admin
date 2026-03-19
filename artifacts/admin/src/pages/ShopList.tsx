@@ -245,7 +245,7 @@ export default function ShopList() {
                   <td className="text-muted-foreground whitespace-nowrap">{new Date(shop.createdAt).toLocaleDateString("ko-KR")}</td>
                   <td>
                     <div className="flex items-center justify-end gap-1.5">
-                      <Link href={`/shops/${shop.id}/edit`}>
+                      <Link href={`/shops/${shop.id}`}>
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg"><Pencil size={14} /></Button>
                       </Link>
                       <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg text-destructive hover:text-destructive" onClick={() => handleDelete(shop.id, shop.name)}>

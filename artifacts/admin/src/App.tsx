@@ -9,6 +9,7 @@ import Dashboard from "@/pages/Dashboard";
 import ShopList from "@/pages/ShopList";
 import ShopDetail from "@/pages/ShopDetail";
 import ShopForm from "@/pages/ShopForm";
+
 import ExpertList from "@/pages/ExpertList";
 import ExpertDetail from "@/pages/ExpertDetail";
 import UserList from "@/pages/UserList";
@@ -33,7 +34,7 @@ function Router() {
         <Route path="/" component={Dashboard} />
         <Route path="/shops" component={ShopList} />
         <Route path="/shops/new" component={ShopForm} />
-        <Route path="/shops/:id/edit" component={ShopForm} />
+        <Route path="/shops/:id/edit" component={ShopDetail} />
         <Route path="/shops/:id" component={ShopDetail} />
         <Route path="/experts" component={ExpertList} />
         <Route path="/experts/:id" component={ExpertDetail} />
