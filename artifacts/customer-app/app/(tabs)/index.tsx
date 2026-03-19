@@ -156,8 +156,8 @@ export default function HomeScreen() {
   const pad = 16;
   const gap = 11;
   const innerW = width - pad * 2;
-  const largeW = (innerW - gap) * 0.54;
-  const smallW = innerW - largeW - gap;
+  const largeW = (innerW - gap) / 2;
+  const smallW = largeW;
   const smallH = (largeW - gap) / 2;
   const largeH = smallH * 2 + gap;
 
