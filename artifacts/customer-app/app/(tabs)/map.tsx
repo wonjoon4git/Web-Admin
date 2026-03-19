@@ -47,12 +47,12 @@ const CAT_IMG: Record<string, ReturnType<typeof require>> = {
 
 const CAT_IMG_SELECTED: Record<string, ReturnType<typeof require>> = {
   의류: require("../../assets/images/icon-cat-의류-selected.png"),
-  가방: require("../../assets/images/icon-cat-가방.png"),
-  신발: require("../../assets/images/icon-cat-신발.png"),
-  안경: require("../../assets/images/icon-cat-안경.png"),
-  시계: require("../../assets/images/icon-cat-시계.png"),
-  주얼리: require("../../assets/images/icon-cat-주얼리.png"),
-  리폼: require("../../assets/images/icon-cat-리폼.png"),
+  가방: require("../../assets/images/icon-cat-가방-selected.png"),
+  신발: require("../../assets/images/icon-cat-신발-selected.png"),
+  안경: require("../../assets/images/icon-cat-안경-selected.png"),
+  시계: require("../../assets/images/icon-cat-시계-selected.png"),
+  주얼리: require("../../assets/images/icon-cat-주얼리-selected.png"),
+  리폼: require("../../assets/images/icon-cat-리폼-selected.png"),
 };
 
 interface Shop {
@@ -426,12 +426,9 @@ const styles = StyleSheet.create({
   catRow: { paddingHorizontal: 0, gap: 4, paddingVertical: 2 },
   catChip: {
     borderRadius: 20,
-    borderWidth: 2,
-    borderColor: "transparent",
+    overflow: "hidden",
   },
-  catChipActive: {
-    borderColor: PRIMARY,
-  },
+  catChipActive: {},
   catPillImg: { height: 32, width: undefined, aspectRatio: 1.86 },
 
   mapActions: {

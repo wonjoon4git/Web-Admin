@@ -8,14 +8,14 @@ const DEFAULT_LAT = 37.5445;
 const DEFAULT_LNG = 127.0558;
 const DEFAULT_ZOOM = 15;
 
-const CAT_COLOR: Record<string, string> = {
-  의류: "#2DB25E",
-  가방: "#4A90D9",
-  신발: "#F5A623",
-  안경: "#9B5BE0",
-  시계: "#E07B3C",
-  주얼리: "#E05BA0",
-  리폼: "#3CADA8",
+const CAT_TEXT_COLOR: Record<string, string> = {
+  의류: "#1FA86A",
+  가방: "#4D87D9",
+  신발: "#D5A42E",
+  안경: "#8563C3",
+  시계: "#D77C48",
+  주얼리: "#C569BB",
+  리폼: "#45A0BF",
 };
 
 function loadLeaflet(): Promise<void> {
@@ -78,9 +78,10 @@ function makeBalloonIcon(L: any, cat: string, name: string, selected: boolean) {
   const h = selected ? H_SELECTED : H_NORMAL;
   const fontSize = selected ? 12 : 11;
   const labelH = Math.round(h * 0.72);
+  const textColor = CAT_TEXT_COLOR[cat] ?? "#333";
   const html = `<div class="shop-balloon" style="width:${w}px;height:${h}px">
-    <img src="${imgSrc}" width="${w}" height="${h}" style="border-radius:12px;filter:${selected ? "drop-shadow(0 3px 8px rgba(0,0,0,0.35))" : "drop-shadow(0 2px 4px rgba(0,0,0,0.22))"}"/>
-    <div class="shop-balloon-label" style="height:${labelH}px;font-size:${fontSize}px;max-width:${w - 16}px">${name}</div>
+    <img src="${imgSrc}" width="${w}" height="${h}" style="filter:${selected ? "drop-shadow(0 3px 8px rgba(0,0,0,0.35))" : "drop-shadow(0 2px 4px rgba(0,0,0,0.22))"}"/>
+    <div class="shop-balloon-label" style="height:${labelH}px;font-size:${fontSize}px;max-width:${w - 16}px;color:${textColor}">${name}</div>
   </div>`;
   return L.divIcon({
     className: "",
