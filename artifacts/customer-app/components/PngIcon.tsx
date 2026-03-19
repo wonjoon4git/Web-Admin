@@ -52,13 +52,6 @@ const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   zap: require("../assets/images/icon-zap.png"),
 };
 
-const ROTATION: Partial<Record<PngIconName, string>> = {
-  "chevron-right": "-90deg",
-  "chevron-left": "90deg",
-  "arrow-left": "90deg",
-  "arrow-right": "-90deg",
-};
-
 interface PngIconProps {
   name: PngIconName;
   size?: number;
@@ -67,16 +60,11 @@ interface PngIconProps {
 }
 
 export function PngIcon({ name, size = 20, color, style }: PngIconProps) {
-  const rotation = ROTATION[name];
   return (
     <Image
       source={ICON_SOURCES[name]}
       tintColor={color}
-      style={[
-        { width: size, height: size },
-        rotation ? { transform: [{ rotate: rotation }] } : undefined,
-        style as ImageStyle,
-      ]}
+      style={[{ width: size, height: size }, style as ImageStyle]}
       resizeMode="contain"
     />
   );
