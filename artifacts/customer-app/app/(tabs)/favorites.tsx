@@ -284,7 +284,7 @@ function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }
           onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
           hitSlop={8}
         >
-          <PngIcon name="heart-outline" size={16} color="#fff" />
+          <PngIcon name="heart" size={20} color="#FF3B5C" />
         </Pressable>
       </View>
 

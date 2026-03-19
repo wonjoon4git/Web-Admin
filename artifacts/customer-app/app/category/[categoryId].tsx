@@ -263,7 +263,7 @@ function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
                   </Text>
                 )}
                 <View style={styles.ratingDivider} />
-                <PngIcon name="heart" size={11} color="#FF6B6B" />
+                <PngIcon name="heart" size={11} color="#FF3B5C" />
                 <Text style={styles.ratingText}>
                   {shop.favoriteCount > 999 ? "999+" : shop.favoriteCount}
                 </Text>

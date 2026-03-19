@@ -152,7 +152,7 @@ export default function ShopDetailScreen() {
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>{shop.name}</Text>
         <Pressable onPress={toggleFavorite} style={styles.favBtn}>
-          <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={22} color={isFavorite ? C.danger : C.textTertiary} />
+          <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={22} color={isFavorite ? "#FF3B5C" : "#BBBBBB"} />
         </Pressable>
       </View>
 
@@ -163,8 +163,10 @@ export default function ShopDetailScreen() {
             <PngIcon name="star" size={16} color="#2DB25E" />
             <Text style={styles.ratingText}>{shop.rating > 0 ? shop.rating.toFixed(1) : "-"} ({shop.reviewCount || 0}개 리뷰)</Text>
             <View style={styles.ratingDivider} />
-            <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={15} color={isFavorite ? C.danger : "#999"} />
-            <Text style={styles.ratingText}>{shop.favoriteCount || 0}</Text>
+            <Pressable onPress={toggleFavorite} style={styles.heartPressRow} hitSlop={8}>
+              <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={15} color={isFavorite ? "#FF3B5C" : "#BBBBBB"} />
+              <Text style={[styles.ratingText, isFavorite && { color: "#FF3B5C" }]}>{shop.favoriteCount || 0}</Text>
+            </Pressable>
           </View>
           {shop.description ? <Text style={styles.description}>{shop.description}</Text> : null}
         </View>
@@ -291,6 +293,7 @@ const styles = StyleSheet.create({
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   ratingDivider: { width: 1, height: 12, backgroundColor: C.border },
   ratingText: { fontSize: 14, color: C.textSecondary },
+  heartPressRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   description: { fontSize: 14, color: C.textSecondary, lineHeight: 22 },
   detailCard: {
     backgroundColor: C.surface,

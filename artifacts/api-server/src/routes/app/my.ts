@@ -104,14 +104,14 @@ router.get("/favorites", async (req, res) => {
     let experts: Record<number, { id: number; name: string; profileImageUrl: string | null; specialties: string[] }> = {};
 
     if (shopIds.length > 0) {
-      const inClause = sql`${shopsTable.id} IN (${sql.join(shopIds.map(id => sql`${id}`), sql`, `)})`;
+      const idList = sql.join(shopIds.map(id => sql`${id}`), sql`, `);
       const [shopRows, reviewStats, svcTagRows] = await Promise.all([
-        db.select().from(shopsTable).where(inClause),
+        db.select().from(shopsTable).where(sql`${shopsTable.id} IN (${idList})`),
         db.select({
           shopId: reviewsTable.shopId,
           avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
           count: sql<number>`COUNT(*)::int`,
-        }).from(reviewsTable).where(inClause).groupBy(reviewsTable.shopId),
+        }).from(reviewsTable).where(sql`${reviewsTable.shopId} IN (${idList})`).groupBy(reviewsTable.shopId),
         db.select({ shopId: expertsTable.shopId, title: expertServicesTable.title })
           .from(expertServicesTable)
           .innerJoin(expertsTable, eq(expertServicesTable.expertId, expertsTable.id))

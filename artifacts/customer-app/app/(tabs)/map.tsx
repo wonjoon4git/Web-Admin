@@ -368,7 +368,7 @@ function ShopMeta({ shop }: { shop: Shop }) {
             {shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount})
           </Text>
           <View style={styles.starDivider} />
-          <PngIcon name="heart" size={11} color="#FF6B6B" />
+          <PngIcon name="heart" size={11} color="#FF3B5C" />
           <Text style={styles.starText}>{shop.favoriteCount ?? 0}</Text>
         </View>
         <View style={styles.tagRow}>
