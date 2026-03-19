@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 2,
   },
   catChipActive: {},
-  catPillImg: { width: 56, height: 30 },
+  catPillImg: { width: 72, height: 38 },
 
   mapActions: {
     position: "absolute",
