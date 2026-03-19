@@ -372,13 +372,13 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
+    height: 52,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E0E0E0",
   },
-  backBtn: { width: 28, alignItems: "flex-start" },
-  searchBtn: { width: 28, alignItems: "flex-end" },
+  backBtn: { width: 32, alignItems: "flex-start" },
+  searchBtn: { width: 32, alignItems: "flex-end" },
   headerTitle: {
     flex: 1,
     textAlign: "center",

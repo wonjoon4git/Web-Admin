@@ -239,12 +239,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    height: 52,
     backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E0E0E0",
   },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: "#1A1A1A" },
+  headerTitle: { fontSize: 17, fontWeight: "700", color: "#1A1A1A" },
   headerIcons: { flexDirection: "row", gap: 18, alignItems: "center" },
 
   userSection: {

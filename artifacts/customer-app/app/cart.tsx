@@ -11,6 +11,7 @@ import {
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart, CartItem } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -81,13 +82,7 @@ export default function CartScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <PngIcon name="chevron-left" size={24} color="#1A1A1A" />
-        </Pressable>
-        <Text style={styles.headerTitle}>장바구니</Text>
-        <View style={{ width: 32 }} />
-      </View>
+      <AppHeader title="장바구니" onBack={() => router.back()} />
 
       <View style={styles.tabRow}>
         {TABS.map((t) => (

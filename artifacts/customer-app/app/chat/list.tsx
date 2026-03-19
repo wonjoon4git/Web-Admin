@@ -11,6 +11,7 @@ import {
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -63,12 +64,7 @@ export default function ChatListScreen() {
   if (!token) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <PngIcon name="arrow-left" size={22} color={C.text} />
-          </Pressable>
-          <Text style={styles.headerTitle}>채팅</Text>
-        </View>
+        <AppHeader title="채팅" onBack={() => router.back()} />
         <View style={styles.emptyContainer}>
           <Feather name="message-circle" size={48} color={C.textTertiary} />
           <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
@@ -82,12 +78,7 @@ export default function ChatListScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <PngIcon name="arrow-left" size={22} color={C.text} />
-        </Pressable>
-        <Text style={styles.headerTitle}>채팅</Text>
-      </View>
+      <AppHeader title="채팅" onBack={() => router.back()} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}

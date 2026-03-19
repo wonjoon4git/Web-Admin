@@ -14,6 +14,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { apiFetch } from "@/lib/api";
@@ -145,13 +146,14 @@ export default function ReviewScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      {/* HEADER */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>리뷰 작성</Text>
-        <Pressable style={styles.closeBtn} onPress={() => router.back()} hitSlop={8}>
-          <PngIcon name="x" size={22} color="#1A1A1A" />
-        </Pressable>
-      </View>
+      <AppHeader
+        title="리뷰 작성"
+        right={
+          <Pressable onPress={() => router.back()} hitSlop={10}>
+            <PngIcon name="x" size={20} color="#1A1A1A" />
+          </Pressable>
+        }
+      />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {/* EXPERT CARD */}

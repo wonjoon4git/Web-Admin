@@ -10,6 +10,7 @@ import {
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
@@ -43,13 +44,7 @@ export default function NoticeListScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
-        </Pressable>
-        <Text style={styles.headerTitle}>공지사항</Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <AppHeader title="공지사항" onBack={() => router.back()} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {loading ? (

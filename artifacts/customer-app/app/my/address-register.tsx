@@ -13,6 +13,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
@@ -78,15 +79,7 @@ export default function AddressRegisterScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {isEditMode ? "주소 수정" : "주소 등록"}
-        </Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <AppHeader title={isEditMode ? "주소 수정" : "주소 등록"} onBack={() => router.back()} />
 
       <ScrollView
         style={{ flex: 1 }}
