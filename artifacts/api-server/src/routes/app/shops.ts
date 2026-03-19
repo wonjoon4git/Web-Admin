@@ -155,15 +155,17 @@ router.get("/:shopId", async (req, res) => {
       .orderBy(asc(expertsTable.name));
 
     res.json({
-      ...fmt(shop),
-      experts: experts.map(e => ({
-        id: e.id,
-        name: e.name,
-        phone: e.phone,
-        profileImageUrl: e.profileImageUrl,
-        specialties: e.specialties,
-        serviceCategories: e.serviceCategories,
-      })),
+      shop: {
+        ...fmt(shop),
+        experts: experts.map(e => ({
+          id: e.id,
+          name: e.name,
+          phone: e.phone,
+          profileImageUrl: e.profileImageUrl,
+          specialties: e.specialties,
+          serviceCategories: e.serviceCategories,
+        })),
+      },
     });
   } catch (err) {
     console.error(err);
