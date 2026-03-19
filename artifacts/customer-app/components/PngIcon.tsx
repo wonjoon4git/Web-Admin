@@ -23,7 +23,8 @@ export type PngIconName =
   | "calendar"
   | "notification"
   | "my-location"
-  | "search-gray";
+  | "search-gray"
+  | "zap";
 
 const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   bell: require("../assets/images/icon-bell.png"),
@@ -48,6 +49,14 @@ const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   notification: require("../assets/images/icon-notification.png"),
   "my-location": require("../assets/images/icon-my-location.png"),
   "search-gray": require("../assets/images/icon-search-gray.png"),
+  zap: require("../assets/images/icon-zap.png"),
+};
+
+const ROTATION: Partial<Record<PngIconName, string>> = {
+  "chevron-right": "-90deg",
+  "chevron-left": "90deg",
+  "arrow-left": "90deg",
+  "arrow-right": "-90deg",
 };
 
 interface PngIconProps {
@@ -58,11 +67,16 @@ interface PngIconProps {
 }
 
 export function PngIcon({ name, size = 20, color, style }: PngIconProps) {
+  const rotation = ROTATION[name];
   return (
     <Image
       source={ICON_SOURCES[name]}
       tintColor={color}
-      style={[{ width: size, height: size }, style as ImageStyle]}
+      style={[
+        { width: size, height: size },
+        rotation ? { transform: [{ rotate: rotation }] } : undefined,
+        style as ImageStyle,
+      ]}
       resizeMode="contain"
     />
   );
