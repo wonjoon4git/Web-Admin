@@ -285,7 +285,9 @@ export default function HomeScreen() {
               </Pressable>
 
               <View style={{ width: smallW, gap }}>
-                {REPAIR_CATEGORIES.slice(1, 3).map((cat) => (
+                {REPAIR_CATEGORIES.slice(1, 3).map((cat) => {
+                  const imgScale = cat.id === "shoes" ? 0.7 : 1;
+                  return (
                   <Pressable
                     key={cat.id}
                     style={[styles.catSmallCard, { height: smallH }]}
@@ -298,13 +300,14 @@ export default function HomeScreen() {
                         position: "absolute",
                         bottom: 0,
                         right: 0,
-                        height: Math.round(smallH * 0.75),
-                        width: Math.round(smallW * 0.62),
+                        height: Math.round(smallH * 0.75 * imgScale),
+                        width: Math.round(smallW * 0.62 * imgScale),
                       }}
                       resizeMode="contain"
                     />
                   </Pressable>
-                ))}
+                  );
+                })}
               </View>
             </View>
 
