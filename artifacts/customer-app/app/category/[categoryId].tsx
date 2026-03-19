@@ -413,9 +413,10 @@ export default function CategoryShopsScreen() {
           <View style={[styles.checkbox, discountOnly && styles.checkboxActive]}>
             {discountOnly && <Feather name="check" size={10} color="#fff" />}
           </View>
-          <Text style={styles.discountLabel}>
-            <Text style={{ color: C.primary }}>⚡</Text> 즉시할인
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+            <PngIcon name="zap" size={13} color={PRIMARY} />
+            <Text style={styles.discountLabel}>즉시할인</Text>
+          </View>
         </Pressable>
 
         <View style={styles.filterRight}>
@@ -423,10 +424,10 @@ export default function CategoryShopsScreen() {
             style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
             onPress={() => setShowFilter(true)}
           >
-            <Feather name="sliders" size={14} color={activeFilterCount > 0 ? "#fff" : "#555"} />
             <Text style={[styles.filterBtnText, activeFilterCount > 0 && { color: "#fff" }]}>
               필터{activeFilterCount > 0 ? ` ${activeFilterCount}` : ""}
             </Text>
+            <PngIcon name="filter" size={14} color={activeFilterCount > 0 ? "#fff" : "#555"} />
           </Pressable>
           <Pressable style={styles.sortBtn} onPress={() => setShowSort(!showSort)}>
             <Text style={styles.sortBtnText}>
