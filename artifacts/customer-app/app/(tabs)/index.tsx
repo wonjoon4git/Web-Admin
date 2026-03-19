@@ -173,7 +173,6 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Pressable style={styles.addressRow} onPress={() => router.push("/my/addresses")}>
-          <PngIcon name="map-pin" size={14} color={PRIMARY} />
           <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]}>
             {primaryAddress ? primaryAddress.address : "주소를 설정해주세요"}
           </Text>
