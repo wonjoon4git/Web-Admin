@@ -102,9 +102,7 @@ router.get("/rooms/:roomId/messages", async (req, res) => {
       .orderBy(asc(messagesTable.createdAt))
       .limit(limit);
 
-    await db.update(chatRoomsTable)
-      .set({ userUnreadCount: 0 })
-      .where(eq(chatRoomsTable.id, roomId));
+    // 읽음 처리는 명시적 PATCH /read 엔드포인트에서만 수행
 
     // 리뷰 미작성 COMPLETED 예약 확인
     const [pendingReviewRes] = await db
