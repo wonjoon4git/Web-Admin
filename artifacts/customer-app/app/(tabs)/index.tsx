@@ -284,7 +284,13 @@ export default function HomeScreen() {
                 <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
                 <Image
                   source={REPAIR_CATEGORIES[0].image}
-                  style={styles.catLargeImage}
+                  style={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: Math.round(largeH * 0.72),
+                  }}
                   resizeMode="contain"
                 />
               </Pressable>
@@ -299,7 +305,13 @@ export default function HomeScreen() {
                     <Text style={styles.catCardLabel}>{cat.label}</Text>
                     <Image
                       source={cat.image}
-                      style={styles.catSmallImage}
+                      style={{
+                        position: "absolute",
+                        bottom: 0,
+                        right: 0,
+                        height: Math.round(smallH * 0.75),
+                        width: Math.round(smallW * 0.62),
+                      }}
                       resizeMode="contain"
                     />
                   </Pressable>
@@ -593,7 +605,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  catIconImage: { width: 38, height: 38 },
+  catIconImage: { width: 44, height: 44 },
   catIconLabel: { fontSize: 12, fontWeight: "600", color: TEXT_DARK },
 
   reviewSection: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
