@@ -1,6 +1,6 @@
 import { BlurView } from "expo-blur";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { Tabs } from "expo-router";
+import { Tabs, useSegments } from "expo-router";
 import { Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import React from "react";
 import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
@@ -27,27 +27,40 @@ function TabIcon({ source, color }: { source: number; color: string }) {
   );
 }
 
+function NativeTabIcon({ source, routeName }: { source: number; routeName: string }) {
+  const segments = useSegments();
+  const lastSegment = segments[segments.length - 1] ?? "index";
+  const isActive = lastSegment === routeName || (routeName === "index" && lastSegment === "(tabs)");
+  return (
+    <Image
+      source={source}
+      style={{ width: 24, height: 24, tintColor: isActive ? PRIMARY : INACTIVE }}
+      resizeMode="contain"
+    />
+  );
+}
+
 function NativeTabLayout() {
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
-        <Image source={TAB_ICONS.home} style={{ width: 24, height: 24 }} resizeMode="contain" />
+        <NativeTabIcon source={TAB_ICONS.home} routeName="index" />
         <Label>홈</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="map">
-        <Image source={TAB_ICONS.map} style={{ width: 24, height: 24 }} resizeMode="contain" />
+        <NativeTabIcon source={TAB_ICONS.map} routeName="map" />
         <Label>지도</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="favorites">
-        <Image source={TAB_ICONS.favorites} style={{ width: 24, height: 24 }} resizeMode="contain" />
+        <NativeTabIcon source={TAB_ICONS.favorites} routeName="favorites" />
         <Label>찜</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="reservations">
-        <Image source={TAB_ICONS.reservations} style={{ width: 24, height: 24 }} resizeMode="contain" />
+        <NativeTabIcon source={TAB_ICONS.reservations} routeName="reservations" />
         <Label>마이수선</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="my">
-        <Image source={TAB_ICONS.my} style={{ width: 24, height: 24 }} resizeMode="contain" />
+        <NativeTabIcon source={TAB_ICONS.my} routeName="my" />
         <Label>MY</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
