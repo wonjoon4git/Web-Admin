@@ -195,6 +195,13 @@ function ShopImageSection({ shop, onUpdated }: { shop: ShopData; onUpdated: () =
   );
 }
 
+/* ─── extract district (구/군) from Korean address ─── */
+function extractRegion(address: string): string {
+  const parts = address.split(" ");
+  const gu = parts.find(p => p.endsWith("구") || p.endsWith("군"));
+  return gu ?? "";
+}
+
 /* ─── Edit form (inline) ─── */
 function ShopEditForm({ shop, onSaved, onCancel }: { shop: ShopData; onSaved: () => void; onCancel: () => void }) {
   const [form, setForm] = useState({
@@ -212,7 +219,13 @@ function ShopEditForm({ shop, onSaved, onCancel }: { shop: ShopData; onSaved: ()
 
   const handleAddressSearch = () => {
     if (!window.daum?.Postcode) { alert("주소 검색 서비스를 불러오는 중입니다."); return; }
-    new window.daum.Postcode({ oncomplete: (d) => { setForm(f => ({ ...f, address: d.address })); handleGeocodeAddress(d.address); } }).open();
+    new window.daum.Postcode({
+      oncomplete: (d) => {
+        const region = extractRegion(d.address);
+        setForm(f => ({ ...f, address: d.address, region }));
+        handleGeocodeAddress(d.address);
+      }
+    }).open();
   };
 
   const handleGeocodeAddress = async (addr: string) => {

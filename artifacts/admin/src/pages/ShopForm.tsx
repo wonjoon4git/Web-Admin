@@ -59,6 +59,11 @@ export default function ShopForm() {
     }
   });
 
+  const extractRegion = (address: string): string => {
+    const parts = address.split(" ");
+    return parts.find(p => p.endsWith("구") || p.endsWith("군")) ?? "";
+  };
+
   const handleAddressSearch = () => {
     if (!window.daum?.Postcode) {
       alert("주소 검색 서비스를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
@@ -66,7 +71,8 @@ export default function ShopForm() {
     }
     new window.daum.Postcode({
       oncomplete: (data) => {
-        setForm(f => ({ ...f, address: data.address }));
+        const region = extractRegion(data.address);
+        setForm(f => ({ ...f, address: data.address, region }));
         setGeocodeError("");
         handleGeocodeAddress(data.address);
       },
