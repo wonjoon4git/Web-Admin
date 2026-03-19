@@ -166,7 +166,7 @@ export default function HomeScreen() {
       <LinearGradient
         colors={[GRAD_START, BG_GRAY]}
         locations={[0, 0.22]}
-        style={[StyleSheet.absoluteFill, { height: 300, top: insets.top, pointerEvents: "none" }]}
+        style={[StyleSheet.absoluteFill, { height: 280, pointerEvents: "none" }]}
       />
 
       {/* Header */}
@@ -496,8 +496,9 @@ const styles = StyleSheet.create({
     borderColor: PRIMARY,
   },
   serviceTabLaundryActive: {
-    backgroundColor: "#EBEBEB",
-    borderColor: "#C0C0C0",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#888888",
+    borderWidth: 2,
   },
   serviceTabText: {
     fontSize: 15,
