@@ -14,8 +14,11 @@ export type PngIconName =
   | "map-pin"
   | "x"
   | "heart"
+  | "heart-outline"
   | "filter"
-  | "shop";
+  | "shop"
+  | "inquiry"
+  | "search";
 
 const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   bell: require("../assets/images/icon-bell.png"),
@@ -30,8 +33,11 @@ const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   "map-pin": require("../assets/images/icon-map-pin.png"),
   x: require("../assets/images/icon-x.png"),
   heart: require("../assets/images/icon-heart.png"),
+  "heart-outline": require("../assets/images/icon-heart-outline.png"),
   filter: require("../assets/images/icon-filter.png"),
   shop: require("../assets/images/icon-shop.png"),
+  inquiry: require("../assets/images/icon-inquiry.png"),
+  search: require("../assets/images/icon-search.png"),
 };
 
 const ROTATION: Partial<Record<PngIconName, string>> = {
