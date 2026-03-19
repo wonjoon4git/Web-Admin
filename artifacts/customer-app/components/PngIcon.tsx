@@ -22,7 +22,8 @@ export type PngIconName =
   | "clock"
   | "calendar"
   | "notification"
-  | "my-location";
+  | "my-location"
+  | "search-gray";
 
 const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   bell: require("../assets/images/icon-bell.png"),
@@ -46,6 +47,7 @@ const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   calendar: require("../assets/images/icon-calendar.png"),
   notification: require("../assets/images/icon-notification.png"),
   "my-location": require("../assets/images/icon-my-location.png"),
+  "search-gray": require("../assets/images/icon-search-gray.png"),
 };
 
 const ROTATION: Partial<Record<PngIconName, string>> = {
