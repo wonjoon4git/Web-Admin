@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   View,
   Text,
+  Image,
   TextInput,
   StyleSheet,
   Pressable,
@@ -16,43 +17,24 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
-import { LogoMark } from "@/components/LogoMark";
 
 const C = Colors.light;
 
-type View = "social" | "email";
+const IMG = {
+  logoIcon: require("@/assets/images/login-logo-icon.png"),
+  logoText: require("@/assets/images/login-logo-text.png"),
+  btnKakao: require("@/assets/images/login-btn-kakao.png"),
+  btnNaver: require("@/assets/images/login-btn-naver.png"),
+  btnApple: require("@/assets/images/login-btn-apple.png"),
+  btnPhone: require("@/assets/images/login-btn-phone.png"),
+};
 
-function SocialBtn({
-  onPress,
-  bg,
-  textColor,
-  borderColor,
-  children,
-}: {
-  onPress: () => void;
-  bg: string;
-  textColor: string;
-  borderColor?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.socialBtn,
-        { backgroundColor: bg, borderColor: borderColor ?? "transparent", borderWidth: borderColor ? 1 : 0 },
-        pressed && { opacity: 0.85 },
-      ]}
-    >
-      {children}
-    </Pressable>
-  );
-}
+type LoginView = "social" | "email";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
-  const [view, setView] = useState<View>("social");
+  const [view, setView] = useState<LoginView>("social");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -83,164 +65,220 @@ export default function LoginScreen() {
       style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {/* Logo */}
-        <View style={styles.logoArea}>
-          <Text style={styles.tagline}>고쳐쓰는 생활의 기준</Text>
-          <View style={{ marginTop: 8 }}>
-            <LogoMark size="lg" />
-          </View>
-        </View>
-
-        {view === "social" ? (
-          <View style={styles.btnArea}>
-            <SocialBtn onPress={() => handleSocialNotReady("카카오")} bg={C.kakao} textColor={C.kakaoText}>
-              <Feather name="message-circle" size={20} color={C.kakaoText} />
-              <Text style={[styles.socialBtnText, { color: C.kakaoText }]}>카카오로 로그인</Text>
-            </SocialBtn>
-
-            <SocialBtn onPress={() => handleSocialNotReady("네이버")} bg={C.naver} textColor={C.naverText}>
-              <Text style={[styles.naverN, { color: C.naverText }]}>N</Text>
-              <Text style={[styles.socialBtnText, { color: C.naverText }]}>네이버로 로그인</Text>
-            </SocialBtn>
-
-            <SocialBtn onPress={() => handleSocialNotReady("Apple")} bg="#FFFFFF" textColor="#000000" borderColor={C.border}>
-              <Feather name="smartphone" size={20} color="#000000" />
-              <Text style={[styles.socialBtnText, { color: "#000000" }]}>Apple로 계속하기</Text>
-            </SocialBtn>
-
-            <SocialBtn onPress={() => handleSocialNotReady("휴대폰")} bg="#FFFFFF" textColor={C.text} borderColor={C.border}>
-              <Feather name="phone" size={20} color={C.text} />
-              <Text style={[styles.socialBtnText, { color: C.text }]}>휴대폰번호로 로그인</Text>
-            </SocialBtn>
-
-            <Pressable style={styles.emailLink} onPress={() => setView("email")}>
-              <Text style={styles.emailLinkText}>이메일 또는 아이디로 로그인 </Text>
-              <Feather name="chevron-right" size={14} color={C.textSecondary} />
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.btnArea}>
-            <Pressable style={styles.backToSocial} onPress={() => setView("social")}>
-              <Feather name="arrow-left" size={16} color={C.primary} />
-              <Text style={styles.backToSocialText}>다른 로그인 방법</Text>
-            </Pressable>
-
-            <Text style={styles.emailTitle}>이메일 로그인</Text>
-
-            <View style={styles.inputWrapper}>
-              <Feather name="mail" size={16} color={C.textTertiary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="이메일"
-                placeholderTextColor={C.textTertiary}
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                textContentType="emailAddress"
-              />
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.inner}>
+          {/* Logo Section */}
+          <View style={styles.logoSection}>
+            <Text style={styles.taglineText}>고쳐쓰는 생활의 기준</Text>
+            <View style={styles.logoRow}>
+              <Image source={IMG.logoIcon} style={styles.logoIcon} resizeMode="contain" />
+              <Image source={IMG.logoText} style={styles.logoTextImg} resizeMode="contain" />
             </View>
+          </View>
 
-            <View style={styles.inputWrapper}>
-              <Feather name="lock" size={16} color={C.textTertiary} style={styles.inputIcon} />
-              <TextInput
-                style={[styles.input, { paddingRight: 44 }]}
-                placeholder="비밀번호"
-                placeholderTextColor={C.textTertiary}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPw}
-                textContentType="password"
-              />
-              <Pressable style={styles.eyeBtn} onPress={() => setShowPw(!showPw)}>
-                <Feather name={showPw ? "eye-off" : "eye"} size={16} color={C.textTertiary} />
+          {view === "social" ? (
+            /* Social Login Section */
+            <View style={styles.btnSection}>
+              <View style={styles.btnGroup}>
+                <Pressable
+                  style={({ pressed }) => [styles.socialBtn, { backgroundColor: "#FEE500" }, pressed && styles.pressed]}
+                  onPress={() => handleSocialNotReady("카카오")}
+                >
+                  <Image source={IMG.btnKakao} style={styles.btnContent} resizeMode="contain" />
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [styles.socialBtn, { backgroundColor: "#5AC467" }, pressed && styles.pressed]}
+                  onPress={() => handleSocialNotReady("네이버")}
+                >
+                  <Image source={IMG.btnNaver} style={styles.btnContent} resizeMode="contain" />
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [styles.socialBtn, styles.borderedBtn, pressed && styles.pressed]}
+                  onPress={() => handleSocialNotReady("Apple")}
+                >
+                  <Image source={IMG.btnApple} style={styles.btnContent} resizeMode="contain" />
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [styles.socialBtn, styles.borderedBtn, pressed && styles.pressed]}
+                  onPress={() => handleSocialNotReady("휴대폰")}
+                >
+                  <Image source={IMG.btnPhone} style={styles.btnContent} resizeMode="contain" />
+                </Pressable>
+              </View>
+
+              <Pressable style={styles.emailLink} onPress={() => setView("email")}>
+                <Text style={styles.emailLinkText}>이메일 또는 아이디로 로그인</Text>
+                <Feather name="chevron-right" size={14} color="#6F7277" />
               </Pressable>
             </View>
+          ) : (
+            /* Email Login Section */
+            <View style={styles.emailSection}>
+              <Pressable style={styles.backToSocial} onPress={() => setView("social")}>
+                <Feather name="arrow-left" size={16} color={C.primary} />
+                <Text style={styles.backToSocialText}>다른 로그인 방법</Text>
+              </Pressable>
 
-            <Pressable
-              style={[styles.submitBtn, loading && { opacity: 0.7 }]}
-              onPress={handleLogin}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
-              ) : (
-                <Text style={styles.submitText}>로그인</Text>
-              )}
-            </Pressable>
+              <Text style={styles.emailTitle}>이메일 로그인</Text>
 
-            <Pressable
-              style={styles.registerLink}
-              onPress={() => { setView("social"); router.push("/register"); }}
-            >
-              <Text style={styles.registerLinkText}>
-                계정이 없으신가요? <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
-              </Text>
-            </Pressable>
-          </View>
-        )}
+              <View style={styles.inputWrapper}>
+                <Feather name="mail" size={16} color={C.textTertiary} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="이메일"
+                  placeholderTextColor={C.textTertiary}
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                />
+              </View>
+
+              <View style={styles.inputWrapper}>
+                <Feather name="lock" size={16} color={C.textTertiary} style={styles.inputIcon} />
+                <TextInput
+                  style={[styles.input, { paddingRight: 44 }]}
+                  placeholder="비밀번호"
+                  placeholderTextColor={C.textTertiary}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPw}
+                  textContentType="password"
+                />
+                <Pressable style={styles.eyeBtn} onPress={() => setShowPw(!showPw)}>
+                  <Feather name={showPw ? "eye-off" : "eye"} size={16} color={C.textTertiary} />
+                </Pressable>
+              </View>
+
+              <Pressable
+                style={[styles.submitBtn, loading && { opacity: 0.7 }]}
+                onPress={handleLogin}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <Text style={styles.submitText}>로그인</Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                style={styles.registerLink}
+                onPress={() => { setView("social"); router.push("/register"); }}
+              >
+                <Text style={styles.registerLinkText}>
+                  계정이 없으신가요? <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
+const BUTTON_W = 295;
+const BUTTON_H = 56;
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: 28,
-    paddingTop: 60,
-    paddingBottom: 40,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 40,
   },
-  logoArea: {
-    alignItems: "flex-start",
-    marginBottom: 48,
-    marginTop: 20,
+  inner: {
+    width: 335,
+    alignItems: "center",
+    gap: 80,
   },
-  tagline: {
-    fontSize: 13,
-    color: C.primary,
-    fontWeight: "500",
-    letterSpacing: 0.2,
-    marginBottom: 4,
+  logoSection: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: 6,
   },
-  btnArea: { gap: 12 },
-  socialBtn: {
-    height: 52,
-    borderRadius: 12,
+  taglineText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#13A664",
+    textAlign: "center",
+    letterSpacing: -0.16,
+  },
+  logoRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
+  },
+  logoIcon: {
+    width: 56,
+    height: 56,
+  },
+  logoTextImg: {
+    width: 123,
+    height: 53,
+  },
+  btnSection: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: 20,
+  },
+  btnGroup: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: 16,
+  },
+  socialBtn: {
+    width: BUTTON_W,
+    height: BUTTON_H,
+    borderRadius: 8,
+    alignItems: "center",
     justifyContent: "center",
-    gap: 10,
   },
-  socialBtnText: {
-    fontSize: 15,
-    fontWeight: "600",
-    letterSpacing: -0.2,
+  borderedBtn: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E9E9EA",
   },
-  naverN: {
-    fontSize: 17,
-    fontWeight: "900",
-    width: 20,
-    textAlign: "center",
+  pressed: {
+    opacity: 0.85,
+  },
+  btnContent: {
+    height: 24,
+    width: 200,
   },
   emailLink: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    marginTop: 4,
+    gap: 4,
   },
   emailLinkText: {
-    fontSize: 13,
-    color: C.textSecondary,
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#6F7277",
+    letterSpacing: -0.14,
+  },
+  emailSection: {
+    alignSelf: "stretch",
+    gap: 12,
   },
   backToSocial: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginBottom: 8,
+    marginBottom: 4,
   },
   backToSocialText: {
     fontSize: 13,

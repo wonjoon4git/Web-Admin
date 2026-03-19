@@ -1,30 +1,11 @@
 import React, { useEffect, useRef } from "react";
-import { View, Text, StyleSheet, Animated } from "react-native";
-import Svg, { Polygon, Text as SvgText } from "react-native-svg";
+import { View, Image, StyleSheet, Animated } from "react-native";
 
-const PRIMARY = "#2DB25E";
-
-function PentagonLogo() {
-  const size = 72;
-  const vb = 32;
-  const cx = 16, cy = 15, r = 13.5;
-  const pts = Array.from({ length: 5 }, (_, i) => {
-    const a = ((i * 72) - 90) * Math.PI / 180;
-    return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
-  }).join(" ");
-
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <Svg width={size} height={size} viewBox={`0 0 ${vb} ${vb}`}>
-        <Polygon points={pts} fill="rgba(255,255,255,0.25)" />
-        <SvgText x={cx} y={cy + 5.5} fontSize={13} fontWeight="bold" fill="#fff" textAnchor="middle">
-          ✂
-        </SvgText>
-      </Svg>
-      <Text style={styles.logoText}>수선집</Text>
-    </View>
-  );
-}
+const IMG = {
+  logoIcon: require("@/assets/images/splash-logo-icon.png"),
+  logoText: require("@/assets/images/splash-logo-text.png"),
+  tagline: require("@/assets/images/splash-tagline.png"),
+};
 
 export function AppSplash({ onDone }: { onDone: () => void }) {
   const opacity = useRef(new Animated.Value(1)).current;
@@ -42,8 +23,13 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
 
   return (
     <Animated.View style={[styles.container, { opacity }]}>
-      <PentagonLogo />
-      <Text style={styles.tagline}>고쳐쓰는 생활의 기준</Text>
+      <View style={styles.content}>
+        <View style={styles.logoRow}>
+          <Image source={IMG.logoIcon} style={styles.logoIcon} resizeMode="contain" />
+          <Image source={IMG.logoText} style={styles.logoText} resizeMode="contain" />
+        </View>
+        <Image source={IMG.tagline} style={styles.tagline} resizeMode="contain" />
+      </View>
     </Animated.View>
   );
 }
@@ -51,22 +37,31 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: PRIMARY,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
+    backgroundColor: "#13A664",
     zIndex: 999,
   },
+  content: {
+    position: "absolute",
+    left: 20,
+    top: 209,
+    width: 335,
+    gap: 16,
+  },
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  logoIcon: {
+    width: 56,
+    height: 56,
+  },
   logoText: {
-    fontSize: 42,
-    fontWeight: "800",
-    color: "#FFFFFF",
-    letterSpacing: -1,
+    width: 123,
+    height: 53,
   },
   tagline: {
-    fontSize: 15,
-    color: "rgba(255,255,255,0.85)",
-    fontWeight: "500",
-    letterSpacing: 0.5,
+    width: 335,
+    height: 22,
   },
 });
