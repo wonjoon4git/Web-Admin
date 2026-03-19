@@ -10,6 +10,7 @@ import {
   Image,
   useWindowDimensions,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,16 +21,50 @@ import Colors from "@/constants/colors";
 
 const C = Colors.light;
 
+const PRIMARY = "#2DB25E";
+const TEXT_DARK = "#131415";
+const BG_GRAY = "#F3F3F4";
+const HERO_BG = "#E1FFF2";
+const GRAD_START = "#DBFFEF";
+
 const REVIEW_CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"];
 
 const REPAIR_CATEGORIES = [
-  { id: "clothing", label: "의류", emoji: "👔", bg: "#EAF6EE" },
-  { id: "bags", label: "가방", emoji: "👜", bg: "#FFF4EC" },
-  { id: "shoes", label: "신발", emoji: "👞", bg: "#F0EDFF" },
-  { id: "glasses", label: "안경", emoji: "👓", bg: "#EAF6EE" },
-  { id: "watches", label: "시계", emoji: "⌚", bg: "#FFF4EC" },
-  { id: "jewelry", label: "주얼리", emoji: "💍", bg: "#F0EDFF" },
-  { id: "reform", label: "리폼", emoji: "✂️", bg: "#EAF6EE" },
+  {
+    id: "clothing",
+    label: "의류",
+    image: require("../../assets/images/cat-clothing.png"),
+  },
+  {
+    id: "bags",
+    label: "가방",
+    image: require("../../assets/images/cat-bag.png"),
+  },
+  {
+    id: "shoes",
+    label: "신발",
+    image: require("../../assets/images/cat-shoes.png"),
+  },
+  {
+    id: "glasses",
+    label: "안경",
+    image: require("../../assets/images/cat-glasses.png"),
+  },
+  {
+    id: "watches",
+    label: "시계",
+    image: require("../../assets/images/cat-watch.png"),
+  },
+  {
+    id: "jewelry",
+    label: "주얼리",
+    image: require("../../assets/images/cat-jewelry.png"),
+  },
+  {
+    id: "reform",
+    label: "리폼",
+    image: require("../../assets/images/cat-reform.png"),
+  },
 ];
 
 interface Review {
@@ -74,6 +109,7 @@ export default function HomeScreen() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [primaryAddress, setPrimaryAddress] = useState<PrimaryAddress | null>(null);
+  const [serviceTab, setServiceTab] = useState<"repair" | "laundry">("repair");
 
   const fetchPrimaryAddress = useCallback(async () => {
     if (!token) return;
@@ -117,7 +153,7 @@ export default function HomeScreen() {
   }, [fetchReviews, fetchPrimaryAddress, reviewCat]);
 
   const pad = 16;
-  const gap = 8;
+  const gap = 11;
   const innerW = width - pad * 2;
   const largeW = (innerW - gap) * 0.54;
   const smallW = innerW - largeW - gap;
@@ -126,23 +162,31 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Gradient background layer — top area */}
+      <LinearGradient
+        colors={[GRAD_START, BG_GRAY]}
+        locations={[0, 0.22]}
+        style={[StyleSheet.absoluteFill, { height: 300, top: insets.top, pointerEvents: "none" }]}
+      />
+
+      {/* Header */}
       <View style={styles.header}>
         <Pressable style={styles.addressRow} onPress={() => router.push("/my/addresses")}>
-          <Feather name="map-pin" size={14} color="#2DB25E" />
+          <Feather name="map-pin" size={14} color={PRIMARY} />
           <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]}>
             {primaryAddress ? primaryAddress.address : "주소를 설정해주세요"}
           </Text>
-          <Feather name="chevron-down" size={16} color="#1A1A1A" />
+          <Feather name="chevron-down" size={16} color={TEXT_DARK} />
         </Pressable>
         <View style={styles.headerRight}>
           <Pressable style={styles.iconBtn}>
-            <Feather name="mail" size={22} color="#1A1A1A" />
+            <Feather name="mail" size={22} color={TEXT_DARK} />
           </Pressable>
           <Pressable style={styles.iconBtn}>
-            <Feather name="bell" size={22} color="#1A1A1A" />
+            <Feather name="bell" size={22} color={TEXT_DARK} />
           </Pressable>
           <Pressable onPress={() => router.push("/cart")} style={styles.iconBtn}>
-            <Feather name="shopping-cart" size={22} color="#1A1A1A" />
+            <Feather name="shopping-cart" size={22} color={TEXT_DARK} />
             {itemCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{itemCount}</Text>
@@ -155,23 +199,19 @@ export default function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />
         }
       >
-        <View style={styles.heroBanner}>
-          <View style={styles.heroLeft}>
-            <Text style={styles.heroTitle}>내 주변{"\n"}수선집 찾기</Text>
-            <Pressable style={styles.heroBtn} onPress={() => router.push("/search")}>
-              <Text style={styles.heroBtnText}>지금 찾아보기</Text>
-            </Pressable>
-          </View>
-          <View style={styles.heroRight}>
-            <Text style={styles.heroEmoji}>🧑‍🔧</Text>
-          </View>
-          <View style={styles.heroDecor1}><Text style={{ fontSize: 22 }}>☕</Text></View>
-          <View style={styles.heroDecor2}><Text style={{ fontSize: 18 }}>✂️</Text></View>
+        {/* Hero Section */}
+        <View style={styles.heroSection}>
+          <Image
+            source={require("../../assets/images/hero-character.png")}
+            style={styles.heroImage}
+            resizeMode="contain"
+          />
         </View>
 
+        {/* Search Bar */}
         <View style={styles.searchBarWrapper}>
           <Pressable style={styles.searchBar} onPress={() => router.push("/search")}>
             <Feather name="search" size={17} color="#AAAAAA" />
@@ -179,49 +219,88 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.catSection}>
-          <View style={[styles.catTopRow, { gap }]}>
-            <Pressable
-              style={[
-                styles.catLargeCard,
-                { width: largeW, height: largeH, backgroundColor: REPAIR_CATEGORIES[0].bg },
-              ]}
-              onPress={() => router.push(`/category/${REPAIR_CATEGORIES[0].id}`)}
-            >
-              <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
-              <Text style={styles.catCardEmojiBig}>{REPAIR_CATEGORIES[0].emoji}</Text>
-            </Pressable>
+        {/* Service Tab Toggle */}
+        <View style={styles.serviceTabRow}>
+          <Pressable
+            style={[styles.serviceTab, serviceTab === "repair" && styles.serviceTabActive]}
+            onPress={() => setServiceTab("repair")}
+          >
+            <Text style={[styles.serviceTabText, serviceTab === "repair" && styles.serviceTabTextActive]}>
+              수선/수리
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.serviceTab, serviceTab === "laundry" && styles.serviceTabActive]}
+            onPress={() => setServiceTab("laundry")}
+          >
+            <Text style={[styles.serviceTabText, serviceTab === "laundry" && styles.serviceTabTextActive]}>
+              세탁
+            </Text>
+          </Pressable>
+        </View>
 
-            <View style={{ width: smallW, gap }}>
-              {REPAIR_CATEGORIES.slice(1, 3).map((cat) => (
+        {/* Category Section */}
+        {serviceTab === "laundry" ? (
+          <View style={styles.laundryEmpty}>
+            <Text style={styles.laundryEmptyText}>준비 중입니다</Text>
+          </View>
+        ) : (
+          <View style={styles.catSection}>
+            {/* Top row: large + 2 stacked small */}
+            <View style={[styles.catTopRow, { gap }]}>
+              <Pressable
+                style={[styles.catLargeCard, { width: largeW, height: largeH }]}
+                onPress={() => router.push(`/category/${REPAIR_CATEGORIES[0].id}`)}
+              >
+                <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
+                <Image
+                  source={REPAIR_CATEGORIES[0].image}
+                  style={styles.catLargeImage}
+                  resizeMode="contain"
+                />
+              </Pressable>
+
+              <View style={{ width: smallW, gap }}>
+                {REPAIR_CATEGORIES.slice(1, 3).map((cat) => (
+                  <Pressable
+                    key={cat.id}
+                    style={[styles.catSmallCard, { height: smallH }]}
+                    onPress={() => router.push(`/category/${cat.id}`)}
+                  >
+                    <Text style={styles.catCardLabel}>{cat.label}</Text>
+                    <Image
+                      source={cat.image}
+                      style={styles.catSmallImage}
+                      resizeMode="contain"
+                    />
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+
+            {/* Bottom row: 4 icon items */}
+            <View style={[styles.catIconRow, { gap, marginTop: gap }]}>
+              {REPAIR_CATEGORIES.slice(3).map((cat) => (
                 <Pressable
                   key={cat.id}
-                  style={[styles.catSmallCard, { height: smallH, backgroundColor: cat.bg }]}
+                  style={styles.catIconItem}
                   onPress={() => router.push(`/category/${cat.id}`)}
                 >
-                  <Text style={styles.catCardLabel}>{cat.label}</Text>
-                  <Text style={styles.catCardEmojiSmall}>{cat.emoji}</Text>
+                  <View style={styles.catIconBox}>
+                    <Image
+                      source={cat.image}
+                      style={styles.catIconImage}
+                      resizeMode="contain"
+                    />
+                  </View>
+                  <Text style={styles.catIconLabel}>{cat.label}</Text>
                 </Pressable>
               ))}
             </View>
           </View>
+        )}
 
-          <View style={[styles.catIconRow, { gap, marginTop: gap }]}>
-            {REPAIR_CATEGORIES.slice(3).map((cat) => (
-              <Pressable
-                key={cat.id}
-                style={styles.catIconItem}
-                onPress={() => router.push(`/category/${cat.id}`)}
-              >
-                <View style={[styles.catIconBox, { backgroundColor: cat.bg }]}>
-                  <Text style={styles.catIconEmoji}>{cat.emoji}</Text>
-                </View>
-                <Text style={styles.catIconLabel}>{cat.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
+        {/* Review Section */}
         <View style={styles.reviewSection}>
           <Text style={styles.sectionTitle}>수선집 고객들의 실제 리뷰</Text>
 
@@ -244,7 +323,7 @@ export default function HomeScreen() {
           </ScrollView>
 
           {reviewsLoading ? (
-            <ActivityIndicator color={C.primary} style={{ marginTop: 16 }} />
+            <ActivityIndicator color={PRIMARY} style={{ marginTop: 16 }} />
           ) : reviews.length === 0 ? (
             <Text style={styles.emptyText}>리뷰가 없습니다.</Text>
           ) : (
@@ -262,7 +341,7 @@ export default function HomeScreen() {
                   <View style={styles.reviewTopRow}>
                     <Text style={styles.reviewUser}>{review.userName}</Text>
                     <View style={styles.reviewRatingRow}>
-                      <Feather name="star" size={12} color={C.primary} />
+                      <Feather name="star" size={12} color={PRIMARY} />
                       <Text style={styles.reviewRatingText}>{review.rating.toFixed(1)}</Text>
                     </View>
                   </View>
@@ -301,18 +380,18 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
+  container: { flex: 1, backgroundColor: BG_GRAY },
 
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
     paddingVertical: 10,
-    backgroundColor: "#fff",
+    backgroundColor: HERO_BG,
   },
   addressRow: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: 220 },
-  addressText: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  addressText: { fontSize: 16, fontWeight: "500", color: TEXT_DARK, flex: 1 },
   addressTextPlaceholder: { color: "#AAA", fontWeight: "400" },
   headerRight: { flexDirection: "row", gap: 8 },
   iconBtn: { padding: 6, position: "relative" },
@@ -330,77 +409,120 @@ const styles = StyleSheet.create({
   },
   badgeText: { color: "#fff", fontSize: 9, fontWeight: "700" },
 
-  heroBanner: {
-    backgroundColor: "#D4F0E1",
-    height: 140,
-    overflow: "hidden",
-    flexDirection: "row",
+  heroSection: {
+    backgroundColor: HERO_BG,
     alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
     paddingHorizontal: 20,
   },
-  heroLeft: { flex: 1 },
-  heroTitle: { fontSize: 18, fontWeight: "800", color: "#1A4A2E", lineHeight: 26, marginBottom: 12 },
-  heroBtn: {
-    backgroundColor: C.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    alignSelf: "flex-start",
+  heroImage: {
+    width: 335,
+    height: 90,
   },
-  heroBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
-  heroRight: { alignItems: "center", justifyContent: "flex-end" },
-  heroEmoji: { fontSize: 72, lineHeight: 90 },
-  heroDecor1: { position: "absolute", right: 100, top: 12 },
-  heroDecor2: { position: "absolute", right: 20, top: 16 },
 
   searchBarWrapper: {
     paddingHorizontal: 16,
-    paddingTop: 14,
+    paddingTop: 12,
     paddingBottom: 6,
   },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#F5F6F8",
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
+    boxShadow: "0px 2px 6px rgba(0, 0, 0, 0.07)" as any,
+    elevation: 3,
   },
   searchPlaceholder: { fontSize: 14, color: "#AAAAAA" },
 
-  catSection: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
+  serviceTabRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  serviceTab: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 50,
+    borderWidth: 1.5,
+    borderColor: "#E0E0E0",
+    backgroundColor: "#FFFFFF",
+  },
+  serviceTabActive: {
+    backgroundColor: PRIMARY,
+    borderColor: PRIMARY,
+  },
+  serviceTabText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#777",
+  },
+  serviceTabTextActive: {
+    color: "#FFFFFF",
+  },
+
+  laundryEmpty: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 48,
+  },
+  laundryEmptyText: { fontSize: 14, color: "#AAAAAA" },
+
+  catSection: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
   catTopRow: { flexDirection: "row" },
   catLargeCard: {
-    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
     padding: 14,
     justifyContent: "space-between",
     overflow: "hidden",
+    boxShadow: "0px 1px 4px rgba(0, 0, 0, 0.05)" as any,
+    elevation: 2,
   },
   catSmallCard: {
-    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
     padding: 12,
     justifyContent: "space-between",
     overflow: "hidden",
+    boxShadow: "0px 1px 4px rgba(0, 0, 0, 0.05)" as any,
+    elevation: 2,
   },
-  catCardLabel: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
-  catCardEmojiBig: { fontSize: 52, textAlign: "right" },
-  catCardEmojiSmall: { fontSize: 34, textAlign: "right" },
+  catCardLabel: { fontSize: 14, fontWeight: "700", color: TEXT_DARK },
+  catLargeImage: {
+    width: "100%",
+    height: 90,
+    alignSelf: "flex-end",
+  },
+  catSmallImage: {
+    width: "100%",
+    height: 55,
+    alignSelf: "flex-end",
+  },
 
   catIconRow: { flexDirection: "row", justifyContent: "space-between" },
   catIconItem: { alignItems: "center", gap: 6, flex: 1 },
   catIconBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
+    width: 60,
+    height: 60,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
+    boxShadow: "0px 1px 4px rgba(0, 0, 0, 0.05)" as any,
+    elevation: 2,
   },
-  catIconEmoji: { fontSize: 26 },
-  catIconLabel: { fontSize: 12, fontWeight: "600", color: "#1A1A1A" },
+  catIconImage: { width: 38, height: 38 },
+  catIconLabel: { fontSize: 12, fontWeight: "600", color: TEXT_DARK },
 
   reviewSection: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  sectionTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A", marginBottom: 12 },
+  sectionTitle: { fontSize: 16, fontWeight: "700", color: TEXT_DARK, marginBottom: 12 },
   chipScroll: { gap: 8, paddingBottom: 12 },
   chip: {
     paddingHorizontal: 14,
@@ -410,7 +532,7 @@ const styles = StyleSheet.create({
     borderColor: "#E0E0E0",
     backgroundColor: "#fff",
   },
-  chipActive: { backgroundColor: C.primary, borderColor: C.primary },
+  chipActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
   chipText: { fontSize: 13, color: "#777" },
   chipTextActive: { color: "#fff", fontWeight: "600" },
   emptyText: { fontSize: 13, color: "#AAAAAA", paddingVertical: 16 },
@@ -418,7 +540,7 @@ const styles = StyleSheet.create({
   reviewScroll: { gap: 10, paddingBottom: 4 },
   reviewCard: {
     width: 220,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#FFFFFF",
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -430,13 +552,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 2,
   },
-  reviewUser: { fontSize: 13, fontWeight: "700", color: "#1A1A1A" },
+  reviewUser: { fontSize: 13, fontWeight: "700", color: TEXT_DARK },
   reviewRatingRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  reviewRatingText: { fontSize: 12, fontWeight: "600", color: "#1A1A1A" },
+  reviewRatingText: { fontSize: 12, fontWeight: "600", color: TEXT_DARK },
   reviewDate: { fontSize: 11, color: "#AAAAAA", marginBottom: 8 },
   reviewContent: { fontSize: 13, color: "#444", lineHeight: 19, marginBottom: 8 },
   reviewPhoto: { width: "100%", height: 100, borderRadius: 8, marginBottom: 8, backgroundColor: "#E5E7EB" },
   tagRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: "#EAF6EE" },
-  tagText: { fontSize: 11, color: C.primary, fontWeight: "600" },
+  tagText: { fontSize: 11, color: PRIMARY, fontWeight: "600" },
 });
