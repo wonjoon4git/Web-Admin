@@ -435,8 +435,8 @@ const styles = StyleSheet.create({
   addressRow: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: 220 },
   addressText: { fontSize: 16, fontWeight: "500", color: TEXT_DARK, flex: 1 },
   addressTextPlaceholder: { color: "#AAA", fontWeight: "400" },
-  headerRight: { flexDirection: "row", gap: 8 },
-  iconBtn: { padding: 6, position: "relative" },
+  headerRight: { flexDirection: "row", gap: 18, alignItems: "center" },
+  iconBtn: { position: "relative" },
   badge: {
     position: "absolute",
     top: 2,
