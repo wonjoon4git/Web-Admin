@@ -299,8 +299,8 @@ export default function HomeScreen() {
                       source={cat.image}
                       style={isShoe ? {
                         position: "absolute",
-                        bottom: 1,
-                        right: 1,
+                        bottom: 10,
+                        right: 10,
                         height: Math.round(smallH * 0.75 * 0.7),
                         width: Math.round(smallW * 0.62 * 0.7),
                       } : {
