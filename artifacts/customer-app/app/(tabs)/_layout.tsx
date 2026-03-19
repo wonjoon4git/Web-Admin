@@ -3,12 +3,29 @@ import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
-import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
+import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Colors from "@/constants/colors";
+
+const TAB_ICONS = {
+  home: require("../../assets/images/tab-home.png"),
+  map: require("../../assets/images/tab-map.png"),
+  favorites: require("../../assets/images/tab-favorites.png"),
+  reservations: require("../../assets/images/tab-reservations.png"),
+  my: require("../../assets/images/tab-my.png"),
+};
+
+function TabIcon({ source, color }: { source: number; color: string }) {
+  return (
+    <Image
+      source={source}
+      style={{ width: 24, height: 24, tintColor: color }}
+      resizeMode="contain"
+    />
+  );
+}
 
 function NativeTabLayout() {
   return (
@@ -88,7 +105,7 @@ function ClassicTabLayout() {
             isIOS ? (
               <SymbolView name="house" tintColor={color} size={22} />
             ) : (
-              <Feather name="home" size={22} color={color} />
+              <TabIcon source={TAB_ICONS.home} color={color} />
             ),
         }}
       />
@@ -100,7 +117,7 @@ function ClassicTabLayout() {
             isIOS ? (
               <SymbolView name="map" tintColor={color} size={22} />
             ) : (
-              <Feather name="map-pin" size={22} color={color} />
+              <TabIcon source={TAB_ICONS.map} color={color} />
             ),
         }}
       />
@@ -112,7 +129,7 @@ function ClassicTabLayout() {
             isIOS ? (
               <SymbolView name="heart" tintColor={color} size={22} />
             ) : (
-              <Feather name="heart" size={22} color={color} />
+              <TabIcon source={TAB_ICONS.favorites} color={color} />
             ),
         }}
       />
@@ -124,7 +141,7 @@ function ClassicTabLayout() {
             isIOS ? (
               <SymbolView name="calendar" tintColor={color} size={22} />
             ) : (
-              <Feather name="calendar" size={22} color={color} />
+              <TabIcon source={TAB_ICONS.reservations} color={color} />
             ),
         }}
       />
@@ -136,7 +153,7 @@ function ClassicTabLayout() {
             isIOS ? (
               <SymbolView name="person" tintColor={color} size={22} />
             ) : (
-              <Feather name="user" size={22} color={color} />
+              <TabIcon source={TAB_ICONS.my} color={color} />
             ),
         }}
       />

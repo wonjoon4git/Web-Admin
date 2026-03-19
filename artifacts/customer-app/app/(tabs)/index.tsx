@@ -176,17 +176,33 @@ export default function HomeScreen() {
           <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]}>
             {primaryAddress ? primaryAddress.address : "주소를 설정해주세요"}
           </Text>
-          <Feather name="chevron-down" size={16} color={TEXT_DARK} />
+          <Image
+            source={require("../../assets/images/icon-chevron-down.png")}
+            style={{ width: 16, height: 16, tintColor: TEXT_DARK }}
+            resizeMode="contain"
+          />
         </Pressable>
         <View style={styles.headerRight}>
           <Pressable style={styles.iconBtn}>
-            <Feather name="mail" size={22} color={TEXT_DARK} />
+            <Image
+              source={require("../../assets/images/icon-coupon.png")}
+              style={{ width: 22, height: 22, tintColor: TEXT_DARK }}
+              resizeMode="contain"
+            />
           </Pressable>
           <Pressable style={styles.iconBtn}>
-            <Feather name="bell" size={22} color={TEXT_DARK} />
+            <Image
+              source={require("../../assets/images/icon-bell.png")}
+              style={{ width: 22, height: 22, tintColor: TEXT_DARK }}
+              resizeMode="contain"
+            />
           </Pressable>
           <Pressable onPress={() => router.push("/cart")} style={styles.iconBtn}>
-            <Feather name="shopping-cart" size={22} color={TEXT_DARK} />
+            <Image
+              source={require("../../assets/images/icon-cart.png")}
+              style={{ width: 22, height: 22, tintColor: TEXT_DARK }}
+              resizeMode="contain"
+            />
             {itemCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{itemCount}</Text>
