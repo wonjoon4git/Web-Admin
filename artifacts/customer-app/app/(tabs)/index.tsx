@@ -297,12 +297,18 @@ export default function HomeScreen() {
                     <Text style={styles.catCardLabel}>{cat.label}</Text>
                     <Image
                       source={cat.image}
-                      style={{
+                      style={isShoe ? {
+                        position: "absolute",
+                        bottom: 1,
+                        right: 1,
+                        height: Math.round(smallH * 0.75 * 0.7),
+                        width: Math.round(smallW * 0.62 * 0.7),
+                      } : {
                         position: "absolute",
                         bottom: 0,
                         right: 0,
-                        height: Math.round(smallH * 0.75 * (isShoe ? 0.7 : 1)),
-                        width: Math.round(smallW * 0.62 * (isShoe ? 0.7 : 1)),
+                        height: Math.round(smallH * 0.75),
+                        width: Math.round(smallW * 0.62),
                       }}
                       resizeMode="contain"
                     />
