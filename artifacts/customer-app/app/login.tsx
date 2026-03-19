@@ -217,6 +217,7 @@ const styles = StyleSheet.create({
     color: "#13A664",
     textAlign: "center",
     letterSpacing: -0.16,
+    paddingHorizontal: 20,
   },
   logoRow: {
     flexDirection: "row",
