@@ -5,6 +5,7 @@ export type PngIconName =
   | "bell"
   | "cart"
   | "chevron-down"
+  | "chevron-up"
   | "chevron-right"
   | "chevron-left"
   | "arrow-left"
@@ -30,6 +31,7 @@ const ICON_SOURCES: Record<PngIconName, ReturnType<typeof require>> = {
   bell: require("../assets/images/icon-bell.png"),
   cart: require("../assets/images/icon-cart.png"),
   "chevron-down": require("../assets/images/icon-chevron-down.png"),
+  "chevron-up": require("../assets/images/icon-chevron-up.png"),
   "chevron-right": require("../assets/images/icon-chevron-right.png"),
   "chevron-left": require("../assets/images/icon-chevron-left.png"),
   "arrow-left": require("../assets/images/icon-arrow-left.png"),

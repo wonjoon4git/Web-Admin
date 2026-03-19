@@ -9,7 +9,7 @@ import {
   Animated,
   Dimensions,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { PngIcon } from "./PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const PRIMARY = "#2DB25E";
@@ -173,7 +173,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
           <View style={{ width: 32 }} />
           <Text style={styles.sheetTitle}>일정선택</Text>
           <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
-            <Feather name="x" size={20} color="#1A1A1A" />
+            <PngIcon name="x" size={20} color="#1A1A1A" />
           </Pressable>
         </View>
 
@@ -197,7 +197,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
             >
               {dateLabelText}
             </Text>
-            <Feather
+            <PngIcon
               name={dateExpanded ? "chevron-up" : "chevron-down"}
               size={16}
               color="#888"
@@ -295,7 +295,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
             >
               {timeLabelText}
             </Text>
-            <Feather
+            <PngIcon
               name={timeExpanded ? "chevron-up" : "chevron-down"}
               size={16}
               color={selectedDate ? "#888" : "#CCC"}
