@@ -160,6 +160,7 @@ export default function HomeScreen() {
   const smallW = largeW;
   const smallH = (largeW - gap) / 2;
   const largeH = smallH * 2 + gap;
+  const iconItemW = Math.floor((innerW - gap * 3) / 4);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -286,7 +287,7 @@ export default function HomeScreen() {
 
               <View style={{ width: smallW, gap }}>
                 {REPAIR_CATEGORIES.slice(1, 3).map((cat) => {
-                  const imgScale = cat.id === "shoes" ? 0.7 : 1;
+                  const isShoe = cat.id === "shoes";
                   return (
                   <Pressable
                     key={cat.id}
@@ -296,12 +297,18 @@ export default function HomeScreen() {
                     <Text style={styles.catCardLabel}>{cat.label}</Text>
                     <Image
                       source={cat.image}
-                      style={{
+                      style={isShoe ? {
+                        position: "absolute",
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        height: Math.round(smallH * 0.75 * 0.7),
+                      } : {
                         position: "absolute",
                         bottom: 0,
                         right: 0,
-                        height: Math.round(smallH * 0.75 * imgScale),
-                        width: Math.round(smallW * 0.62 * imgScale),
+                        height: Math.round(smallH * 0.75),
+                        width: Math.round(smallW * 0.62),
                       }}
                       resizeMode="contain"
                     />
@@ -316,13 +323,13 @@ export default function HomeScreen() {
               {REPAIR_CATEGORIES.slice(3).map((cat) => (
                 <Pressable
                   key={cat.id}
-                  style={styles.catIconItem}
+                  style={[styles.catIconItem, { width: iconItemW }]}
                   onPress={() => router.push(`/category/${cat.id}`)}
                 >
-                  <View style={styles.catIconBox}>
+                  <View style={[styles.catIconBox, { width: iconItemW, height: iconItemW }]}>
                     <Image
                       source={cat.image}
-                      style={styles.catIconImage}
+                      style={{ width: Math.round(iconItemW * 0.62), height: Math.round(iconItemW * 0.62) }}
                       resizeMode="contain"
                     />
                   </View>
@@ -583,8 +590,8 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
   },
 
-  catIconRow: { flexDirection: "row", justifyContent: "space-between" },
-  catIconItem: { alignItems: "center", gap: 6, flex: 1 },
+  catIconRow: { flexDirection: "row" },
+  catIconItem: { alignItems: "center", gap: 6 },
   catIconBox: {
     width: 60,
     height: 60,
