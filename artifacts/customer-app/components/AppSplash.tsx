@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { View, Image, StyleSheet, Animated, useWindowDimensions } from "react-native";
+import { View, Image, StyleSheet, Animated } from "react-native";
 
 const IMG = {
   logoIcon: require("@/assets/images/splash-logo-icon.png"),
@@ -9,8 +9,6 @@ const IMG = {
 
 export function AppSplash({ onDone }: { onDone: () => void }) {
   const opacity = useRef(new Animated.Value(1)).current;
-  const { height } = useWindowDimensions();
-  const topOffset = Math.round(height * 0.246);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -25,7 +23,7 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
 
   return (
     <Animated.View style={[styles.container, { opacity }]}>
-      <View style={[styles.content, { top: topOffset }]}>
+      <View style={styles.content}>
         <View style={styles.logoRow}>
           <Image source={IMG.logoIcon} style={styles.logoIcon} resizeMode="contain" />
           <Image source={IMG.logoText} style={styles.logoText} resizeMode="contain" />
@@ -41,12 +39,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "#13A664",
     zIndex: 999,
+    alignItems: "center",
+    justifyContent: "center",
   },
   content: {
-    position: "absolute",
-    left: 20,
-    width: 335,
-    flexDirection: "column",
+    alignItems: "center",
     gap: 16,
   },
   logoRow: {
