@@ -448,8 +448,8 @@ export default function ExpertDetailScreen() {
               onPress={handleStartChat}
               disabled={chatLoading}
             >
-              <PngIcon name="inquiry" size={14} color="#fff" />
               <Text style={styles.inquiryText}>{chatLoading ? "연결 중..." : "문의"}</Text>
+              <PngIcon name="inquiry" size={14} color="#fff" />
             </Pressable>
           </View>
 
