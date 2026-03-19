@@ -26,7 +26,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       return;
     }
     try {
-      const data = await apiFetch<{ count: number }>("/app/notifications/unread-count");
+      const data = await apiFetch<{ count: number }>("/notifications/unread-count");
       setUnreadCount(data.count ?? 0);
     } catch {
       // silent
@@ -36,7 +36,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const markRead = useCallback(async () => {
     if (!token) return;
     try {
-      await apiFetch("/app/notifications/mark-read", { method: "POST" });
+      await apiFetch("/notifications/mark-read", { method: "POST" });
       setUnreadCount(0);
     } catch {
       // silent
