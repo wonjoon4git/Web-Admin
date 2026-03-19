@@ -370,7 +370,11 @@ export default function HomeScreen() {
                   <View style={styles.reviewTopRow}>
                     <Text style={styles.reviewUser}>{review.userName}</Text>
                     <View style={styles.reviewRatingRow}>
-                      <Feather name="star" size={12} color={PRIMARY} />
+                      <Image
+                        source={require("../../assets/images/icon-star.png")}
+                        style={{ width: 12, height: 12, tintColor: PRIMARY }}
+                        resizeMode="contain"
+                      />
                       <Text style={styles.reviewRatingText}>{review.rating.toFixed(1)}</Text>
                     </View>
                   </View>

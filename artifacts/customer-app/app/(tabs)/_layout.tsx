@@ -1,13 +1,13 @@
 import { BlurView } from "expo-blur";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
-import { SymbolView } from "expo-symbols";
+import { Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import React from "react";
 import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import Colors from "@/constants/colors";
+const PRIMARY = "#2DB25E";
+const INACTIVE = "#999999";
 
 const TAB_ICONS = {
   home: require("../../assets/images/tab-home.png"),
@@ -31,23 +31,23 @@ function NativeTabLayout() {
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "house", selected: "house.fill" }} />
+        <Image source={TAB_ICONS.home} style={{ width: 24, height: 24 }} resizeMode="contain" />
         <Label>홈</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="map">
-        <Icon sf={{ default: "map", selected: "map.fill" }} />
+        <Image source={TAB_ICONS.map} style={{ width: 24, height: 24 }} resizeMode="contain" />
         <Label>지도</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="favorites">
-        <Icon sf={{ default: "heart", selected: "heart.fill" }} />
+        <Image source={TAB_ICONS.favorites} style={{ width: 24, height: 24 }} resizeMode="contain" />
         <Label>찜</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="reservations">
-        <Icon sf={{ default: "calendar", selected: "calendar" }} />
+        <Image source={TAB_ICONS.reservations} style={{ width: 24, height: 24 }} resizeMode="contain" />
         <Label>마이수선</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="my">
-        <Icon sf={{ default: "person", selected: "person.fill" }} />
+        <Image source={TAB_ICONS.my} style={{ width: 24, height: 24 }} resizeMode="contain" />
         <Label>MY</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
@@ -64,8 +64,8 @@ function ClassicTabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors.light.tabIconSelected,
-        tabBarInactiveTintColor: Colors.light.tabIconDefault,
+        tabBarActiveTintColor: PRIMARY,
+        tabBarInactiveTintColor: INACTIVE,
         headerShown: false,
         tabBarStyle: {
           position: "absolute" as const,
@@ -101,60 +101,35 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "홈",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="house" tintColor={color} size={22} />
-            ) : (
-              <TabIcon source={TAB_ICONS.home} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon source={TAB_ICONS.home} color={color} />,
         }}
       />
       <Tabs.Screen
         name="map"
         options={{
           title: "지도",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="map" tintColor={color} size={22} />
-            ) : (
-              <TabIcon source={TAB_ICONS.map} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon source={TAB_ICONS.map} color={color} />,
         }}
       />
       <Tabs.Screen
         name="favorites"
         options={{
           title: "찜",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="heart" tintColor={color} size={22} />
-            ) : (
-              <TabIcon source={TAB_ICONS.favorites} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon source={TAB_ICONS.favorites} color={color} />,
         }}
       />
       <Tabs.Screen
         name="reservations"
         options={{
           title: "마이수선",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="calendar" tintColor={color} size={22} />
-            ) : (
-              <TabIcon source={TAB_ICONS.reservations} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon source={TAB_ICONS.reservations} color={color} />,
         }}
       />
       <Tabs.Screen
         name="my"
         options={{
           title: "MY",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="person" tintColor={color} size={22} />
-            ) : (
-              <TabIcon source={TAB_ICONS.my} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon source={TAB_ICONS.my} color={color} />,
         }}
       />
     </Tabs>
