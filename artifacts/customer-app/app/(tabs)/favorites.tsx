@@ -155,6 +155,8 @@ export default function FavoritesScreen() {
     );
   }
 
+  const isEmpty = filtered.length === 0 && expertFavs.length === 0;
+
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* HEADER */}
@@ -229,47 +231,53 @@ export default function FavoritesScreen() {
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={PRIMARY}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />
         }
-        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 80 }]}
+        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 60 }]}
       >
         {loading ? (
           <ActivityIndicator color={PRIMARY} style={{ marginTop: 60 }} />
+        ) : isEmpty ? (
+          <View style={styles.center}>
+            <PngIcon name="heart-outline" size={44} color="#DDD" />
+            <Text style={styles.emptyTitle}>아직 찜한 곳이 없어요</Text>
+            <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
+          </View>
         ) : (
           <>
             {/* 수선집 찜 */}
-            {filtered.length === 0 ? (
-              expertFavs.length > 0 ? (
-                // 전문가 찜이 있을 때는 작은 빈 상태
-                <View style={styles.shopEmptyCompact}>
-                  <Text style={styles.emptySub}>해당 카테고리의 찜한 수선집이 없습니다</Text>
+            {filtered.length > 0 && (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>찜한 수선집</Text>
+                  <Text style={styles.sectionCount}>{filtered.length}</Text>
                 </View>
-              ) : (
-                // 아무것도 없을 때만 큰 빈 상태
-                <View style={styles.center}>
-                  <PngIcon name="heart-outline" size={44} color="#DDD" />
-                  <Text style={styles.emptyTitle}>찜한 수선집이 없습니다</Text>
-                  <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
-                </View>
-              )
-            ) : (
-              filtered.map((fav) => <ShopCard key={fav.id} fav={fav} onDelete={() => handleUnfavorite(fav.id)} />)
+                {filtered.map((fav) => (
+                  <ShopCard key={fav.id} fav={fav} onDelete={() => handleUnfavorite(fav.id)} />
+                ))}
+              </>
             )}
 
             {/* 전문가 찜 */}
             {expertFavs.length > 0 && (
               <>
-                <View style={styles.sectionHeader}>
+                <View style={[styles.sectionHeader, filtered.length > 0 && styles.sectionDivider]}>
                   <Text style={styles.sectionTitle}>찜한 전문가</Text>
+                  <Text style={styles.sectionCount}>{expertFavs.length}</Text>
                 </View>
                 {expertFavs.map((fav) => (
                   <ExpertCard key={fav.id} fav={fav} onDelete={() => handleUnfavorite(fav.id)} />
                 ))}
               </>
+            )}
+
+            {/* 카테고리 필터로 수선집 없을 때 */}
+            {filtered.length === 0 && expertFavs.length > 0 && selectedCat && (
+              <View style={styles.filterEmpty}>
+                <Text style={styles.filterEmptyTxt}>
+                  [{selectedCat}] 카테고리의 찜한 수선집이 없습니다
+                </Text>
+              </View>
             )}
           </>
         )}
@@ -281,70 +289,58 @@ export default function FavoritesScreen() {
 function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }) {
   const shop = fav.shop!;
   const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
-  const avatarUrl = allImgs[0] ?? null;
+  const mainImg = allImgs[0] ?? null;
 
   return (
     <Pressable style={styles.card} onPress={() => router.push(`/shop/${shop.id}`)}>
-      {/* 4 photo thumbnails */}
-      <View style={styles.thumbRow}>
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={styles.thumb}>
-            {allImgs[i] ? (
-              <Image source={{ uri: allImgs[i] }} style={styles.thumbImg} resizeMode="cover" />
-            ) : null}
+      {/* Thumbnail */}
+      <View style={styles.cardImg}>
+        {mainImg ? (
+          <Image source={{ uri: mainImg }} style={styles.cardImgInner} resizeMode="cover" />
+        ) : (
+          <View style={[styles.cardImgInner, styles.imgPlaceholder]}>
+            <Feather name="home" size={22} color="#CCC" />
           </View>
-        ))}
-        {/* 찜 삭제 버튼 */}
-        <Pressable
-          style={styles.deleteBtn}
-          onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
-          hitSlop={8}
-        >
-          <PngIcon name="heart" size={20} color="#FF3B5C" />
-        </Pressable>
+        )}
       </View>
 
-      {/* Meta row */}
-      <View style={styles.metaRow}>
-        {/* Avatar */}
-        <View style={styles.avatar}>
-          {avatarUrl ? (
-            <Image source={{ uri: avatarUrl }} style={styles.avatarImg} resizeMode="cover" />
-          ) : (
-            <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
-              <Feather name="home" size={14} color="#CCC" />
-            </View>
-          )}
+      {/* Info */}
+      <View style={styles.cardInfo}>
+        <View style={styles.cardTop}>
+          <Text style={styles.shopName} numberOfLines={1}>{shop.name}</Text>
+          <View style={styles.ratingBox}>
+            <PngIcon name="star" size={11} color={PRIMARY} />
+            <Text style={styles.ratingTxt}> {shop.rating?.toFixed(1) ?? "0.0"}</Text>
+            <Text style={styles.reviewTxt}> ({shop.reviewCount ?? 0})</Text>
+          </View>
         </View>
 
-        {/* Info */}
-        <View style={styles.info}>
-          <View style={styles.infoTop}>
-            <Text style={styles.shopName} numberOfLines={1}>
-              {shop.name}
-            </Text>
-            <View style={styles.ratingBox}>
-              <PngIcon name="star" size={12} color="#2DB25E" />
-              <Text style={styles.ratingTxt}>
-                {" "}{shop.rating?.toFixed(1) ?? "0.0"} ({shop.reviewCount ?? 0})
-              </Text>
-            </View>
+        {(shop.region || shop.address) && (
+          <View style={styles.regionRow}>
+            <PngIcon name="map-pin" size={11} color="#BBB" />
+            <Text style={styles.regionTxt} numberOfLines={1}>{shop.region ?? shop.address}</Text>
           </View>
+        )}
 
-          <View style={styles.distRow}>
-            <PngIcon name="map-pin" size={11} color="#AAA" />
-            <Text style={styles.distTxt}>{shop.region ?? shop.address ?? "—"}</Text>
-          </View>
-
+        {(shop.serviceTags ?? []).length > 0 && (
           <View style={styles.tagRow}>
-            {(shop.serviceTags ?? []).map((t) => (
+            {(shop.serviceTags ?? []).slice(0, 3).map((t) => (
               <View key={t} style={styles.tag}>
                 <Text style={styles.tagTxt}>{t}</Text>
               </View>
             ))}
           </View>
-        </View>
+        )}
       </View>
+
+      {/* 찜 해제 버튼 */}
+      <Pressable
+        style={styles.heartBtn}
+        onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
+        hitSlop={10}
+      >
+        <PngIcon name="heart" size={18} color="#FF3B5C" />
+      </Pressable>
     </Pressable>
   );
 }
@@ -353,28 +349,37 @@ function ExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void
   const expert = fav.expert!;
   const imgSrc = expert.profileImageUrl ? { uri: expert.profileImageUrl } : null;
   return (
-    <Pressable style={styles.expertCard} onPress={() => router.push(`/expert/${expert.id}`)}>
-      {imgSrc ? (
-        <Image source={imgSrc} style={styles.expertAvatar} resizeMode="cover" />
-      ) : (
-        <View style={[styles.expertAvatar, styles.expertAvatarPlaceholder]}>
-          <Feather name="user" size={24} color="#CCC" />
-        </View>
-      )}
-      <View style={styles.expertInfo}>
-        <Text style={styles.expertName}>{expert.name} 전문가</Text>
-        <View style={styles.tagRow}>
-          {(expert.specialties ?? []).slice(0, 3).map((s) => (
-            <View key={s} style={styles.tag}>
-              <Text style={styles.tagTxt}>{s}</Text>
-            </View>
-          ))}
-        </View>
+    <Pressable style={styles.card} onPress={() => router.push(`/expert/${expert.id}`)}>
+      {/* Avatar */}
+      <View style={styles.expertAvatarWrap}>
+        {imgSrc ? (
+          <Image source={imgSrc} style={styles.expertAvatarImg} resizeMode="cover" />
+        ) : (
+          <View style={[styles.expertAvatarImg, styles.imgPlaceholder]}>
+            <Feather name="user" size={22} color="#CCC" />
+          </View>
+        )}
       </View>
+
+      {/* Info */}
+      <View style={styles.cardInfo}>
+        <Text style={styles.shopName}>{expert.name} 전문가</Text>
+        {(expert.specialties ?? []).length > 0 && (
+          <View style={styles.tagRow}>
+            {(expert.specialties ?? []).slice(0, 3).map((s) => (
+              <View key={s} style={styles.tag}>
+                <Text style={styles.tagTxt}>{s}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* 찜 해제 버튼 */}
       <Pressable
-        style={styles.expertDeleteBtn}
+        style={styles.heartBtn}
         onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
-        hitSlop={8}
+        hitSlop={10}
       >
         <PngIcon name="heart" size={18} color={PRIMARY} />
       </Pressable>
@@ -385,13 +390,14 @@ function ExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
 
+  /* Header */
   header: {
     flexDirection: "row",
     alignItems: "center",
     height: 52,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E0E0E0",
+    borderBottomColor: "#E8E8E8",
   },
   backBtn: { width: 32, alignItems: "flex-start" },
   searchBtn: { width: 32, alignItems: "flex-end" },
@@ -420,6 +426,7 @@ const styles = StyleSheet.create({
     outlineStyle: "none" as any,
   },
 
+  /* Tabs */
   tabRow: {
     flexDirection: "row",
     borderBottomWidth: 1,
@@ -428,7 +435,7 @@ const styles = StyleSheet.create({
   tabItem: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 13,
+    paddingVertical: 12,
     position: "relative",
   },
   tabLabel: { fontSize: 14, fontWeight: "500", color: "#AAA" },
@@ -443,6 +450,7 @@ const styles = StyleSheet.create({
     backgroundColor: PRIMARY,
   },
 
+  /* Chips */
   chipScroll: { flexShrink: 0 },
   chipRow: {
     paddingHorizontal: 16,
@@ -451,94 +459,113 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 5,
     borderRadius: 20,
     backgroundColor: "#F0F1F3",
   },
   chipActive: { backgroundColor: PRIMARY },
-  chipTxt: { fontSize: 13, fontWeight: "500", color: "#555" },
+  chipTxt: { fontSize: 13, fontWeight: "500", color: "#666" },
   chipTxtActive: { color: "#fff" },
 
-  listContent: { paddingTop: 6, paddingBottom: 20 },
+  /* List */
+  listContent: { paddingTop: 4 },
 
-  card: {
+  /* Section header */
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2F3F5",
+    paddingTop: 16,
+    paddingBottom: 8,
   },
-  thumbRow: {
+  sectionDivider: {
+    marginTop: 8,
+    borderTopWidth: 6,
+    borderTopColor: "#F5F6F8",
+  },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  sectionCount: { fontSize: 13, color: "#AAA", fontWeight: "500" },
+
+  /* Card (수선집 & 전문가 공통) */
+  card: {
     flexDirection: "row",
-    gap: 5,
-    marginBottom: 12,
-    position: "relative",
-  },
-  thumb: {
-    flex: 1,
-    aspectRatio: 1,
-    borderRadius: 10,
-    backgroundColor: "#E4E6EA",
-    overflow: "hidden",
-  },
-  thumbImg: { width: "100%", height: "100%" },
-  deleteBtn: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "rgba(0,0,0,0.45)",
     alignItems: "center",
-    justifyContent: "center",
-  },
-  expertDeleteBtn: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#F0F0F0",
   },
 
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
+  /* 수선집 이미지 */
+  cardImg: {
+    width: 72,
+    height: 72,
+    borderRadius: 10,
+    overflow: "hidden",
+    backgroundColor: "#EBEBEB",
+    flexShrink: 0,
   },
-  avatar: {},
-  avatarImg: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: "#E4E6EA",
+  cardImgInner: { width: "100%", height: "100%" },
+  imgPlaceholder: { alignItems: "center", justifyContent: "center" },
+
+  /* 전문가 아바타 */
+  expertAvatarWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    overflow: "hidden",
+    backgroundColor: "#EBEBEB",
+    flexShrink: 0,
   },
-  avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
-  info: { flex: 1, gap: 4 },
-  infoTop: {
+  expertAvatarImg: { width: "100%", height: "100%" },
+
+  /* Card info */
+  cardInfo: { flex: 1, gap: 4 },
+  cardTop: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: 6,
   },
-  shopName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
-  ratingBox: { flexDirection: "row", alignItems: "center" },
-  ratingTxt: { fontSize: 13, color: "#555" },
-  distRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  distTxt: { fontSize: 13, color: "#999" },
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
-  tag: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 12,
-    backgroundColor: "#EBF3FF",
-  },
-  tagTxt: { fontSize: 12, color: "#555" },
+  shopName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  ratingBox: { flexDirection: "row", alignItems: "center", flexShrink: 0 },
+  ratingTxt: { fontSize: 12, fontWeight: "600", color: "#333" },
+  reviewTxt: { fontSize: 12, color: "#AAA" },
 
+  regionRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+  regionTxt: { fontSize: 12, color: "#AAA", flex: 1 },
+
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
+  tag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    backgroundColor: "#F0F8F4",
+  },
+  tagTxt: { fontSize: 11, color: "#2DB25E", fontWeight: "500" },
+
+  /* Heart button */
+  heartBtn: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+
+  /* Empty states */
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 48, gap: 12, minHeight: 300 },
-  shopEmptyCompact: { paddingVertical: 20, paddingHorizontal: 16, alignItems: "center" },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
-  emptySub: { fontSize: 14, color: "#BBB" },
+  emptySub: { fontSize: 14, color: "#BBB", textAlign: "center" },
+  filterEmpty: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  filterEmptyTxt: { fontSize: 13, color: "#BBB" },
+
   loginBtn: {
     backgroundColor: PRIMARY,
     paddingHorizontal: 32,
@@ -547,28 +574,4 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: 15 },
-
-  sectionHeader: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 10,
-    borderTopWidth: 6,
-    borderTopColor: "#F5F6F8",
-    marginTop: 8,
-  },
-  sectionTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
-
-  expertCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2F3F5",
-    gap: 12,
-  },
-  expertAvatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#E4E6EA" },
-  expertAvatarPlaceholder: { alignItems: "center", justifyContent: "center" },
-  expertInfo: { flex: 1, gap: 6 },
-  expertName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
 });
