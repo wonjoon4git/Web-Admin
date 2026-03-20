@@ -166,7 +166,7 @@ export default function ReservationsScreen() {
           <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>마이수선</Text>
-        <View style={{ width: 28 }} />
+        <View style={styles.headerRight} />
       </View>
 
       {/* TOP TABS */}
@@ -193,16 +193,18 @@ export default function ReservationsScreen() {
       {topTab === "예약" ? (
         <>
           {/* SUB-TAB CHIPS */}
-          <View style={styles.chipRow}>
-            {(["방문예정", "방문완료", "예약취소"] as SubTab[]).map((s) => (
-              <Pressable
-                key={s}
-                style={[styles.chip, subTab === s && styles.chipActive]}
-                onPress={() => setSubTab(s)}
-              >
-                <Text style={[styles.chipTxt, subTab === s && styles.chipTxtActive]}>{s}</Text>
-              </Pressable>
-            ))}
+          <View style={styles.chipWrap}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+              {(["방문예정", "방문완료", "예약취소"] as SubTab[]).map((s) => (
+                <Pressable
+                  key={s}
+                  style={[styles.chip, subTab === s && styles.chipActive]}
+                  onPress={() => setSubTab(s)}
+                >
+                  <Text style={[styles.chipTxt, subTab === s && styles.chipTxtActive]}>{s}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
 
           <ScrollView
@@ -361,9 +363,10 @@ const styles = StyleSheet.create({
     height: 52,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E0E0E0",
+    borderBottomColor: "#E8E8E8",
   },
   backBtn: { width: 32, alignItems: "flex-start" },
+  headerRight: { width: 32 },
   headerTitle: {
     flex: 1,
     textAlign: "center",
@@ -380,7 +383,7 @@ const styles = StyleSheet.create({
   tabItem: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 13,
+    paddingVertical: 12,
     position: "relative",
   },
   tabLabel: { fontSize: 14, fontWeight: "500", color: "#AAA" },
@@ -400,20 +403,20 @@ const styles = StyleSheet.create({
     backgroundColor: PRIMARY,
   },
 
+  chipWrap: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#EBEBEB" },
   chipRow: {
-    flexDirection: "row",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
     gap: 8,
   },
   chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
+    paddingHorizontal: 13,
+    paddingVertical: 6,
     borderRadius: 20,
     backgroundColor: "#F0F1F3",
   },
   chipActive: { backgroundColor: PRIMARY },
-  chipTxt: { fontSize: 13, fontWeight: "500", color: "#555" },
+  chipTxt: { fontSize: 13, fontWeight: "500", color: "#666" },
   chipTxtActive: { color: "#fff" },
 
   listContent: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 20 },
