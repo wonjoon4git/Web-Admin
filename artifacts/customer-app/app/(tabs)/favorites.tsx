@@ -206,25 +206,26 @@ export default function FavoritesScreen() {
       </View>
 
       {/* CATEGORY CHIPS */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipRow}
-        style={styles.chipScroll}
-      >
-        {CATEGORIES.map((cat) => {
-          const active = selectedCat === cat;
-          return (
-            <Pressable
-              key={cat}
-              style={[styles.chip, active && styles.chipActive]}
-              onPress={() => setSelectedCat((prev) => (prev === cat ? null : cat))}
-            >
-              <Text style={[styles.chipTxt, active && styles.chipTxtActive]}>{cat}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <View style={styles.chipWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+        >
+          {CATEGORIES.map((cat) => {
+            const active = selectedCat === cat;
+            return (
+              <Pressable
+                key={cat}
+                style={[styles.chip, active && styles.chipActive]}
+                onPress={() => setSelectedCat((prev) => (prev === cat ? null : cat))}
+              >
+                <Text style={[styles.chipTxt, active && styles.chipTxtActive]}>{cat}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       {/* LIST */}
       <ScrollView
@@ -451,16 +452,15 @@ const styles = StyleSheet.create({
   },
 
   /* Chips */
-  chipScroll: { flexShrink: 0, height: 46 },
+  chipWrap: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#EBEBEB" },
   chipRow: {
     paddingHorizontal: 16,
+    paddingVertical: 10,
     gap: 8,
-    alignItems: "center",
-    height: 46,
   },
   chip: {
     paddingHorizontal: 13,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: 20,
     backgroundColor: "#F0F1F3",
   },
