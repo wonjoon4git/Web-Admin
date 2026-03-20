@@ -10,6 +10,7 @@ import {
   Platform,
   Switch,
   Alert,
+  Image,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -147,7 +148,12 @@ export default function HomeScreen() {
     >
       {/* 헤더 */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>수선집</Text>
+        <Image
+          source={require("@/assets/images/logo.png")}
+          style={styles.logoImg}
+          resizeMode="contain"
+          tintColor={C.text}
+        />
         <Pressable style={styles.bellBtn} onPress={() => {}}>
           <Feather name="bell" size={22} color={C.text} />
         </Pressable>
@@ -363,6 +369,10 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontFamily: "Inter_700Bold",
     color: C.text,
+  },
+  logoImg: {
+    width: 90,
+    height: 30,
   },
   bellBtn: { padding: 4 },
 
