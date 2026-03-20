@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -188,9 +187,6 @@ export default function HomeScreen() {
           />
         </Pressable>
         <View style={styles.headerRight}>
-          <Pressable hitSlop={8}>
-            <Feather name="grid" size={20} color={TEXT_DARK} />
-          </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/reservations" as any)} style={{ position: "relative" }}>
             <PngIcon name="bell" size={20} color={TEXT_DARK} />
             {unreadCount > 0 && (

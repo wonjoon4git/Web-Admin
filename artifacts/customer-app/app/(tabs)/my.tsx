@@ -89,9 +89,6 @@ export default function MyScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>MY</Text>
         <View style={styles.headerIcons}>
-          <Pressable hitSlop={8}>
-            <Feather name="grid" size={20} color="#1A1A1A" />
-          </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/search")}>
             <PngIcon name="search-gray" size={20} color="#1A1A1A" />
           </Pressable>
