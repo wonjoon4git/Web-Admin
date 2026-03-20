@@ -106,7 +106,8 @@ export default function HomeScreen() {
   const { itemCount } = useCart();
   const { token } = useAuth();
   const { unreadCount } = useNotification();
-  const { width } = useWindowDimensions();
+  const { width: rawWidth } = useWindowDimensions();
+  const width = Math.min(rawWidth, 393);
   const [refreshing, setRefreshing] = useState(false);
   const [reviewCat, setReviewCat] = useState("의류");
   const [reviews, setReviews] = useState<Review[]>([]);
