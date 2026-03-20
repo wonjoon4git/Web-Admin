@@ -17,6 +17,7 @@ import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 
 const PRIMARY = "#2DB25E";
+const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 const SCREEN_W = Dimensions.get("window").width;
 const PHOTO_H = Math.round(SCREEN_W * 0.7);
 
@@ -251,16 +252,11 @@ export default function ServiceDetailScreen() {
 
           {service.expert && (
             <View style={styles.expertChip}>
-              {service.expert.profileImageUrl ? (
-                <Image
-                  source={{ uri: service.expert.profileImageUrl }}
-                  style={styles.expertAvatar}
-                />
-              ) : (
-                <View style={[styles.expertAvatar, styles.expertAvatarPlaceholder]}>
-                  <Feather name="user" size={12} color="#AAA" />
-                </View>
-              )}
+              <Image
+                source={service.expert.profileImageUrl ? { uri: service.expert.profileImageUrl } : EXPERT_PLACEHOLDER}
+                style={styles.expertAvatar}
+                resizeMode="cover"
+              />
               <Text style={styles.expertChipName}>{service.expert.name} 전문가</Text>
               {service.shop && (
                 <Text style={styles.expertChipShop}> · {service.shop.name}</Text>

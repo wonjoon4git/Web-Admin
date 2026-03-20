@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
 
 const C = Colors.light;
+const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 interface Expert {
   id: number;
@@ -25,6 +26,8 @@ interface Expert {
   specialty: string;
   rating: number;
   reviewCount: number;
+  profileImageUrl?: string | null;
+  specialties?: string[];
 }
 
 interface Review {
@@ -217,9 +220,11 @@ export default function ShopDetailScreen() {
                 style={styles.expertCard}
                 onPress={() => router.push(`/expert/${expert.id}`)}
               >
-                <View style={styles.expertAvatar}>
-                  <Feather name="user" size={20} color={C.primary} />
-                </View>
+                <Image
+                  source={expert.profileImageUrl ? { uri: expert.profileImageUrl } : EXPERT_PLACEHOLDER}
+                  style={styles.expertAvatar}
+                  resizeMode="cover"
+                />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.expertName}>{expert.name}</Text>
                   <Text style={styles.expertSpecialty}>{(expert.specialties as string[] | undefined)?.join(", ") || "수선 전문가"}</Text>
