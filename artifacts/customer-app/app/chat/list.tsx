@@ -7,6 +7,7 @@ import {
   Pressable,
   RefreshControl,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -101,7 +102,7 @@ export default function ChatListScreen() {
               onPress={() => router.push(`/chat/${room.id}`)}
             >
               <View style={styles.roomAvatar}>
-                <Feather name="user" size={20} color={C.primary} />
+                <Image source={require("../../assets/images/icon-susunjip-logo.png")} style={{ width: 24, height: 24 }} resizeMode="contain" />
               </View>
               <View style={styles.roomContent}>
                 <View style={styles.roomHeader}>
