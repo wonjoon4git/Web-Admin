@@ -1,7 +1,13 @@
 import React from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  Alert, ActivityIndicator, RefreshControl, Platform,
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  Alert,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,7 +18,7 @@ import Colors from "@/constants/colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { authFetch } from "@/lib/api";
 
-const GREEN = Colors.light.primary;
+const C = Colors.light;
 
 interface ExpertProfile {
   id: number;
@@ -29,29 +35,41 @@ interface ExpertProfile {
 }
 
 function MenuItem({
-  icon, label, onPress, badge,
+  icon,
+  label,
+  sublabel,
+  onPress,
+  danger,
 }: {
-  icon: string;
+  icon: keyof typeof Feather.glyphMap;
   label: string;
+  sublabel?: string;
   onPress: () => void;
-  badge?: number;
+  danger?: boolean;
 }) {
   return (
     <Pressable style={styles.menuItem} onPress={onPress}>
-      <View style={styles.menuLeft}>
-        <View style={styles.menuIconWrap}>
-          <Feather name={icon as any} size={18} color={GREEN} />
-        </View>
-        <Text style={styles.menuLabel}>{label}</Text>
+      <View
+        style={[
+          styles.menuIcon,
+          danger
+            ? { backgroundColor: "#FEE2E2" }
+            : { backgroundColor: C.primaryBg },
+        ]}
+      >
+        <Feather name={icon} size={18} color={danger ? C.danger : C.primary} />
       </View>
-      <View style={styles.menuRight}>
-        {badge != null && badge > 0 && (
-          <View style={styles.menuBadge}>
-            <Text style={styles.menuBadgeText}>{badge}</Text>
-          </View>
-        )}
-        <Feather name="chevron-right" size={18} color={Colors.light.textSecondary} />
+      <View style={styles.menuCenter}>
+        <Text style={[styles.menuLabel, danger && { color: C.danger }]}>
+          {label}
+        </Text>
+        {sublabel ? (
+          <Text style={styles.menuSublabel}>{sublabel}</Text>
+        ) : null}
       </View>
+      {!danger && (
+        <Feather name="chevron-right" size={18} color={C.textTertiary} />
+      )}
     </Pressable>
   );
 }
@@ -59,7 +77,6 @@ function MenuItem({
 export default function MyScreen() {
   const insets = useSafeAreaInsets();
   const { logout } = useAuth();
-  const webTopInset = Platform.OS === "web" ? 67 : 0;
 
   const { data: profile, isLoading, refetch, isRefetching } = useQuery<ExpertProfile>({
     queryKey: ["expertProfile"],
@@ -77,23 +94,38 @@ export default function MyScreen() {
     ? new Date().getFullYear() - profile.careerStartYear
     : null;
 
+  const hasProfile = !!profile?.bio || !!profile?.careerStartYear;
+
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={{ paddingTop: insets.top + webTopInset, paddingBottom: 120 }}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
+      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 100 }}
+      refreshControl={
+        <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+      }
     >
       <View style={styles.header}>
         <Text style={styles.headerTitle}>MY</Text>
       </View>
 
       {isLoading ? (
-        <ActivityIndicator style={{ margin: 40 }} color={GREEN} />
+        <ActivityIndicator style={{ marginTop: 40 }} color={C.primary} />
       ) : (
         <>
+          {/* 프로필 카드 */}
           <View style={styles.profileCard}>
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarText}>{(profile?.name ?? "전").charAt(0)}</Text>
+            <View style={styles.avatarWrap}>
+              <View style={styles.avatarCircle}>
+                <Text style={styles.avatarText}>
+                  {(profile?.name ?? "전").charAt(0)}
+                </Text>
+              </View>
+              <Pressable
+                style={styles.editAvatarBtn}
+                onPress={() => router.push("/expert-info" as any)}
+              >
+                <Feather name="edit-2" size={12} color="#fff" />
+              </Pressable>
             </View>
             <View style={styles.profileInfo}>
               <Text style={styles.profileName}>{profile?.name ?? "-"}</Text>
@@ -104,46 +136,73 @@ export default function MyScreen() {
             </View>
           </View>
 
-          {profile?.bio && (
-            <View style={styles.bioSection}>
+          {/* 소개글 */}
+          {profile?.bio ? (
+            <View style={styles.bioCard}>
               <Text style={styles.bioText}>{profile.bio}</Text>
             </View>
-          )}
+          ) : null}
 
-          {profile?.shop && (
+          {/* 수선집 주소 */}
+          {profile?.shop ? (
             <View style={styles.shopCard}>
-              <Feather name="map-pin" size={14} color={Colors.light.textSecondary} />
-              <Text style={styles.shopName}>{profile.shop.name}</Text>
-              <Text style={styles.shopAddress}>{profile.shop.address}</Text>
+              <Feather name="map-pin" size={14} color={C.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.shopName}>{profile.shop.name}</Text>
+                <Text style={styles.shopAddress}>{profile.shop.address}</Text>
+              </View>
+              <Feather name="chevron-right" size={16} color={C.textTertiary} />
             </View>
-          )}
+          ) : null}
 
-          <View style={styles.menuSection}>
-            <Text style={styles.menuSectionTitle}>수선집 관리</Text>
+          {/* 메뉴 - 수선집 관리 */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>수선집 관리</Text>
             <View style={styles.menuGroup}>
-              <MenuItem icon="user" label="전문가 정보" onPress={() => router.push("/expert-info" as any)} />
-              <View style={styles.menuDivider} />
-              <MenuItem icon="star" label="리뷰 관리" onPress={() => router.push("/reviews" as any)} />
-              <View style={styles.menuDivider} />
-              <MenuItem icon="tool" label="서비스 관리" onPress={() => router.push("/(tabs)/services" as any)} />
-              <View style={styles.menuDivider} />
-              <MenuItem icon="clock" label="영업 정보" onPress={() => router.push("/business-info" as any)} />
+              <MenuItem
+                icon="user"
+                label="전문가 정보"
+                sublabel={hasProfile ? "등록 완료" : "정보를 입력해주세요"}
+                onPress={() => router.push("/expert-info" as any)}
+              />
+              <View style={styles.divider} />
+              <MenuItem
+                icon="star"
+                label="리뷰 관리"
+                onPress={() => router.push("/reviews" as any)}
+              />
+              <View style={styles.divider} />
+              <MenuItem
+                icon="tool"
+                label="서비스 관리"
+                onPress={() => router.push("/(tabs)/services" as any)}
+              />
+              <View style={styles.divider} />
+              <MenuItem
+                icon="clock"
+                label="영업 정보"
+                sublabel={profile?.shop ? "등록 완료" : "아직 미등록"}
+                onPress={() => router.push("/business-info" as any)}
+              />
             </View>
           </View>
 
-          <View style={styles.menuSection}>
-            <Text style={styles.menuSectionTitle}>계정</Text>
+          {/* 메뉴 - 계정 */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>계정</Text>
             <View style={styles.menuGroup}>
-              <MenuItem icon="bell" label="알림 설정" onPress={() => {}} />
-              <View style={styles.menuDivider} />
-              <Pressable style={[styles.menuItem, { paddingVertical: 16 }]} onPress={handleLogout}>
-                <View style={styles.menuLeft}>
-                  <View style={[styles.menuIconWrap, { backgroundColor: "#FEE2E2" }]}>
-                    <Feather name="log-out" size={18} color="#EF4444" />
-                  </View>
-                  <Text style={[styles.menuLabel, { color: "#EF4444" }]}>로그아웃</Text>
-                </View>
-              </Pressable>
+              <MenuItem
+                icon="bell"
+                label="알림 설정"
+                onPress={() => {}}
+              />
+              <View style={styles.divider} />
+              <MenuItem
+                icon="log-out"
+                label="로그아웃"
+                danger
+                onPress={handleLogout}
+              />
             </View>
           </View>
         </>
@@ -153,50 +212,161 @@ export default function MyScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F9FAFB" },
+  container: { flex: 1, backgroundColor: C.background },
   header: {
-    paddingHorizontal: 20, paddingVertical: 14, backgroundColor: "#fff",
-    borderBottomWidth: 1, borderBottomColor: "#F3F4F6",
+    backgroundColor: "#fff",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: C.border,
   },
-  headerTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: Colors.light.text },
+  headerTitle: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+    color: C.text,
+  },
+
   profileCard: {
-    flexDirection: "row", alignItems: "center", gap: 14,
-    backgroundColor: "#fff", marginHorizontal: 16, marginTop: 16,
-    padding: 16, borderRadius: 14, borderWidth: 1, borderColor: "#E5E7EB",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    backgroundColor: "#fff",
+    margin: 16,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.border,
   },
+  avatarWrap: { position: "relative" },
   avatarCircle: {
-    width: 56, height: 56, borderRadius: 28,
-    backgroundColor: GREEN + "20", alignItems: "center", justifyContent: "center",
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: C.primaryBg,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  avatarText: { fontSize: 22, fontFamily: "Inter_700Bold", color: GREEN },
+  avatarText: {
+    fontSize: 24,
+    fontFamily: "Inter_700Bold",
+    color: C.primary,
+  },
+  editAvatarBtn: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: C.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
   profileInfo: { flex: 1 },
-  profileName: { fontSize: 18, fontFamily: "Inter_700Bold", color: Colors.light.text, marginBottom: 2 },
-  profileCareer: { fontSize: 13, color: GREEN, fontFamily: "Inter_500Medium", marginBottom: 2 },
-  profileEmail: { fontSize: 13, color: Colors.light.textSecondary, fontFamily: "Inter_400Regular" },
-  bioSection: {
-    backgroundColor: "#fff", marginHorizontal: 16, marginTop: 10,
-    padding: 14, borderRadius: 12, borderWidth: 1, borderColor: "#E5E7EB",
+  profileName: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    color: C.text,
+    marginBottom: 2,
   },
-  bioText: { fontSize: 14, color: Colors.light.text, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  profileCareer: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: C.primary,
+    marginBottom: 2,
+  },
+  profileEmail: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: C.textSecondary,
+  },
+
+  bioCard: {
+    backgroundColor: "#fff",
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  bioText: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: C.text,
+    lineHeight: 20,
+  },
+
   shopCard: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "#fff", marginHorizontal: 16, marginTop: 10,
-    padding: 14, borderRadius: 12, borderWidth: 1, borderColor: "#E5E7EB",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "#fff",
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
   },
-  shopName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: Colors.light.text },
-  shopAddress: { fontSize: 13, color: Colors.light.textSecondary, fontFamily: "Inter_400Regular", flex: 1 },
-  menuSection: { marginTop: 20, paddingHorizontal: 16 },
-  menuSectionTitle: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: Colors.light.textSecondary, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 },
+  shopName: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    color: C.text,
+    marginBottom: 2,
+  },
+  shopAddress: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: C.textSecondary,
+  },
+
+  section: { marginTop: 8, paddingHorizontal: 16, marginBottom: 4 },
+  sectionTitle: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: C.textSecondary,
+    marginBottom: 8,
+    letterSpacing: 0.4,
+  },
   menuGroup: {
-    backgroundColor: "#fff", borderRadius: 14, borderWidth: 1, borderColor: "#E5E7EB",
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.border,
     overflow: "hidden",
   },
-  menuItem: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 14 },
-  menuLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
-  menuIconWrap: { width: 34, height: 34, borderRadius: 10, backgroundColor: GREEN + "15", alignItems: "center", justifyContent: "center" },
-  menuLabel: { fontSize: 15, fontFamily: "Inter_400Regular", color: Colors.light.text },
-  menuRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-  menuBadge: { backgroundColor: "#EF4444", borderRadius: 10, minWidth: 18, height: 18, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
-  menuBadgeText: { fontSize: 11, color: "#fff", fontFamily: "Inter_700Bold" },
-  menuDivider: { height: 1, backgroundColor: "#F3F4F6", marginHorizontal: 16 },
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  menuIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuCenter: { flex: 1 },
+  menuLabel: {
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: C.text,
+  },
+  menuSublabel: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: C.textTertiary,
+    marginTop: 1,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: C.borderLight,
+    marginHorizontal: 16,
+  },
 });

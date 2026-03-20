@@ -25,8 +25,13 @@ function RootLayoutNav() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="login" options={{ presentation: "fullScreenModal" }} />
-      <Stack.Screen name="reservation/[id]" options={{ headerShown: true, headerBackTitle: "뒤로", title: "예약 상세" }} />
-      <Stack.Screen name="service-form" options={{ headerShown: true, headerBackTitle: "뒤로", title: "서비스 편집" }} />
+      <Stack.Screen name="reservation/[id]" />
+      <Stack.Screen name="chat/[id]" />
+      <Stack.Screen name="expert-info" />
+      <Stack.Screen name="reviews" />
+      <Stack.Screen name="business-info" />
+      <Stack.Screen name="business-hours" />
+      <Stack.Screen name="service-form" />
     </Stack>
   );
 }

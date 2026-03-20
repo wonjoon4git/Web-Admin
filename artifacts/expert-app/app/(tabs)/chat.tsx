@@ -1,7 +1,12 @@
 import React, { useCallback } from "react";
 import {
-  View, Text, StyleSheet, FlatList, Pressable,
-  ActivityIndicator, RefreshControl, Platform,
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,47 +16,59 @@ import { router } from "expo-router";
 import Colors from "@/constants/colors";
 import { authFetch } from "@/lib/api";
 
-const GREEN = Colors.light.primary;
+const C = Colors.light;
 
 interface ChatRoom {
   id: number;
-  userId: number;
-  userName: string | null;
+  reservationId: number;
+  expertUnreadCount: number;
   lastMessage: string | null;
   lastMessageAt: string | null;
-  expertUnreadCount: number;
-  userUnreadCount: number;
+  customer: { id: number; name: string } | null;
+  service: { title: string } | null;
 }
 
-function formatTime(str: string | null): string {
-  if (!str) return "";
-  const d = new Date(str);
+function timeAgo(dateStr: string): string {
   const now = new Date();
-  const diff = now.getTime() - d.getTime();
-  if (diff < 60 * 1000) return "방금";
-  if (diff < 60 * 60 * 1000) return `${Math.floor(diff / 60000)}분 전`;
-  if (diff < 24 * 60 * 60 * 1000) return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
-  const m = d.getMonth() + 1, day = d.getDate();
-  return `${m}/${day}`;
+  const d = new Date(dateStr);
+  const diff = Math.floor((now.getTime() - d.getTime()) / 1000);
+  if (diff < 60) return "방금";
+  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
+  return `${Math.floor(diff / 86400)}일 전`;
+}
+
+function getInitial(name: string): string {
+  return name ? name.charAt(0) : "?";
 }
 
 function ChatRoomItem({ item }: { item: ChatRoom }) {
-  const initial = (item.userName ?? "손님").charAt(0);
+  const hasUnread = item.expertUnreadCount > 0;
+
   return (
-    <Pressable style={styles.roomItem} onPress={() => router.push(`/chat/${item.id}` as any)}>
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{initial}</Text>
+    <Pressable
+      style={styles.roomItem}
+      onPress={() => router.push(`/chat/${item.id}` as any)}
+    >
+      <View style={styles.roomAvatar}>
+        <Text style={styles.roomAvatarText}>
+          {getInitial(item.customer?.name ?? "?")}
+        </Text>
       </View>
       <View style={styles.roomBody}>
         <View style={styles.roomTop}>
-          <Text style={styles.roomName} numberOfLines={1}>{item.userName ?? "손님"}</Text>
-          <Text style={styles.roomTime}>{formatTime(item.lastMessageAt)}</Text>
+          <Text style={styles.roomName}>{item.customer?.name ?? "고객"}</Text>
+          {item.lastMessageAt && (
+            <Text style={styles.roomTime}>{timeAgo(item.lastMessageAt)}</Text>
+          )}
         </View>
         <View style={styles.roomBottom}>
-          <Text style={styles.roomLast} numberOfLines={1}>{item.lastMessage ?? "대화를 시작해보세요"}</Text>
-          {item.expertUnreadCount > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{item.expertUnreadCount > 99 ? "99+" : item.expertUnreadCount}</Text>
+          <Text style={styles.roomLastMsg} numberOfLines={1}>
+            {item.lastMessage ?? item.service?.title ?? "채팅을 시작해보세요"}
+          </Text>
+          {hasUnread && (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadText}>{item.expertUnreadCount}</Text>
             </View>
           )}
         </View>
@@ -60,39 +77,42 @@ function ChatRoomItem({ item }: { item: ChatRoom }) {
   );
 }
 
-export default function ChatListScreen() {
+export default function ChatScreen() {
   const insets = useSafeAreaInsets();
-  const webTopInset = Platform.OS === "web" ? 67 : 0;
 
-  const { data, isLoading, refetch, isRefetching } = useQuery<{ chatRooms: ChatRoom[] }>({
+  const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ["expertChatRooms"],
-    queryFn: () => authFetch("/api/app/expert/chat/rooms"),
+    queryFn: () => authFetch<ChatRoom[]>("/api/app/expert/chat/rooms"),
+    refetchInterval: 10000,
   });
 
-  const rooms = data?.chatRooms ?? [];
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>채팅</Text>
       </View>
 
       {isLoading ? (
-        <ActivityIndicator style={{ margin: 40 }} color={GREEN} />
-      ) : rooms.length === 0 ? (
-        <View style={styles.empty}>
-          <Feather name="message-circle" size={48} color="#D1D5DB" />
-          <Text style={styles.emptyText}>채팅 내역이 없습니다</Text>
-          <Text style={styles.emptySubText}>고객이 문의를 보내면 여기에 표시됩니다</Text>
-        </View>
+        <ActivityIndicator style={{ marginTop: 40 }} color={C.primary} />
       ) : (
         <FlatList
-          data={rooms}
-          keyExtractor={item => String(item.id)}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
+          data={data}
+          keyExtractor={(item) => String(item.id)}
+          refreshControl={
+            <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyBox}>
+              <Feather name="message-circle" size={44} color={C.textTertiary} />
+              <Text style={styles.emptyText}>아직 채팅이 없어요</Text>
+              <Text style={styles.emptySubText}>
+                예약이 확정되면 채팅이 시작됩니다
+              </Text>
+            </View>
+          }
           renderItem={({ item }) => <ChatRoomItem item={item} />}
-          contentContainerStyle={{ paddingBottom: 100 }}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
+          contentContainerStyle={{ paddingBottom: 100 }}
         />
       )}
     </View>
@@ -100,28 +120,104 @@ export default function ChatListScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
+  container: { flex: 1, backgroundColor: C.background },
   header: {
-    paddingHorizontal: 20, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: "#F3F4F6",
+    backgroundColor: "#fff",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: C.border,
   },
-  headerTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: Colors.light.text },
-  roomItem: { flexDirection: "row", alignItems: "center", padding: 16, gap: 12 },
-  avatar: {
-    width: 48, height: 48, borderRadius: 24,
-    backgroundColor: GREEN + "20", alignItems: "center", justifyContent: "center",
+  headerTitle: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+    color: C.text,
   },
-  avatarText: { fontSize: 18, fontFamily: "Inter_700Bold", color: GREEN },
+  roomItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    backgroundColor: "#fff",
+    gap: 12,
+  },
+  roomAvatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: C.primaryBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  roomAvatarText: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+    color: C.primary,
+  },
   roomBody: { flex: 1 },
-  roomTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
-  roomName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: Colors.light.text, flex: 1, marginRight: 8 },
-  roomTime: { fontSize: 12, color: Colors.light.textSecondary, fontFamily: "Inter_400Regular" },
-  roomBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  roomLast: { fontSize: 13, color: Colors.light.textSecondary, fontFamily: "Inter_400Regular", flex: 1, marginRight: 8 },
-  badge: { backgroundColor: GREEN, borderRadius: 10, minWidth: 20, height: 20, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
-  badgeText: { fontSize: 11, color: "#fff", fontFamily: "Inter_700Bold" },
-  separator: { height: 1, backgroundColor: "#F9FAFB", marginHorizontal: 16 },
-  empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingBottom: 100 },
-  emptyText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: Colors.light.text },
-  emptySubText: { fontSize: 14, color: Colors.light.textSecondary, fontFamily: "Inter_400Regular", textAlign: "center" },
+  roomTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 4,
+  },
+  roomName: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+    color: C.text,
+  },
+  roomTime: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: C.textTertiary,
+  },
+  roomBottom: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  roomLastMsg: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: C.textSecondary,
+    marginRight: 8,
+  },
+  unreadBadge: {
+    backgroundColor: C.primary,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  unreadText: {
+    color: "#fff",
+    fontSize: 11,
+    fontFamily: "Inter_700Bold",
+  },
+  separator: {
+    height: 1,
+    backgroundColor: C.borderLight,
+    marginLeft: 78,
+  },
+  emptyBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 100,
+    gap: 8,
+  },
+  emptyText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: C.text,
+    marginTop: 8,
+  },
+  emptySubText: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: C.textSecondary,
+    textAlign: "center",
+  },
 });

@@ -1,5 +1,13 @@
 # Workspace
 
+## Expert App Design Status (2026-03-20)
+- **Complete UI redesign done** — all 19 Figma screens implemented
+- Primary color changed from blue (#4A6CF7) to green (#2DB25E) — matches customer app
+- New shared `Header` component at `artifacts/expert-app/components/Header.tsx`
+- New screen: `app/business-hours.tsx` (영업시간 설정: 평일동일/요일별 + 시간픽커)
+- All screens: index (홈), reservations (2탭), chat list, chat room, my, reservation detail, expert-info, reviews (+ dispute modal), business-info, business-hours, services, service-form
+
+
 ## Overview
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
