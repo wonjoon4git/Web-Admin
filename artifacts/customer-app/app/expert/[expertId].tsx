@@ -405,12 +405,17 @@ export default function ExpertDetailScreen() {
 
         <View style={styles.contentCard}>
           <View style={styles.shopRow}>
-            <View style={styles.shopLeft}>
+            <Pressable
+              style={styles.shopLeft}
+              onPress={() => expert.shop?.id && router.push(`/shop/${expert.shop.id}`)}
+              disabled={!expert.shop?.id}
+            >
               <PngIcon name="shop" size={13} color={PRIMARY} />
-              <Text style={styles.shopName} numberOfLines={1}>
+              <Text style={[styles.shopName, expert.shop?.id && styles.shopNameLink]} numberOfLines={1}>
                 {expert.shop?.name ?? "독립 전문가"}
               </Text>
-            </View>
+              {expert.shop?.id && <Feather name="chevron-right" size={13} color={PRIMARY} />}
+            </Pressable>
             <View style={styles.distanceRow}>
               <PngIcon name="map-pin" size={12} color="#888" />
               <Text style={styles.distanceText}>1.3km</Text>
@@ -695,6 +700,7 @@ const styles = StyleSheet.create({
   },
   shopLeft: { flexDirection: "row", alignItems: "center", gap: 5 },
   shopName: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  shopNameLink: { textDecorationLine: "underline" },
   distanceRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   distanceText: { fontSize: 12, color: "#888" },
   expertRow: {

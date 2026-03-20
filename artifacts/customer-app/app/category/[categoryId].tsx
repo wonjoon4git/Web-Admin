@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Pressable,
   ActivityIndicator,
-  useWindowDimensions,
   Modal,
   Animated,
   Image,
@@ -242,63 +241,51 @@ function FilterModal({
   );
 }
 
-function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
-  const { width } = useWindowDimensions();
-  const photoW = (width - 32 - 8) / 3;
-  const profileSrc = getImageUrl(shop.imageUrl);
-  const gallery = (shop.galleryImages ?? []).map(getImageUrl);
+function ShopCard({
+  shop,
+  isFavorite,
+  onToggleFavorite,
+  onPress,
+}: {
+  shop: Shop;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+  onPress: () => void;
+}) {
+  const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
+  const mainImg = allImgs[0] ?? null;
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
-      <View style={styles.photoRow}>
-        {[0, 1, 2].map((i) => {
-          const src = gallery[i];
-          return src ? (
-            <Image key={i} source={{ uri: src }} style={[styles.photoBox, { width: photoW, height: photoW * 0.72 }]} />
-          ) : (
-            <View key={i} style={[styles.photoBox, { width: photoW, height: photoW * 0.72 }]} />
-          );
-        })}
+      <View style={styles.cardImg}>
+        {mainImg ? (
+          <Image source={{ uri: mainImg }} style={styles.cardImgInner} resizeMode="cover" />
+        ) : (
+          <View style={[styles.cardImgInner, styles.imgPlaceholder]}>
+            <Feather name="scissors" size={20} color="#CCC" />
+          </View>
+        )}
       </View>
-      <View style={styles.cardBody}>
-        <View style={styles.cardMeta}>
-          <View style={styles.avatarCircle}>
-            {profileSrc ? (
-              <Image source={{ uri: profileSrc }} style={styles.avatarCircleImg} />
-            ) : (
-              <Feather name="scissors" size={18} color={C.primary} />
-            )}
-          </View>
-          <View style={styles.cardInfo}>
-            <View style={styles.nameRow}>
-              <Text style={styles.shopName} numberOfLines={1}>{shop.name}</Text>
-              <View style={styles.ratingBadge}>
-                <PngIcon name="star" size={12} color={C.primary} />
-                <Text style={styles.ratingText}>
-                  {(shop.averageRating || 0).toFixed(1)}
-                </Text>
-                {shop.reviewCount > 0 && (
-                  <Text style={styles.reviewCount}>
-                    ({shop.reviewCount > 999 ? "999+" : shop.reviewCount})
-                  </Text>
-                )}
-                <View style={styles.ratingDivider} />
-                <PngIcon name="heart" size={11} color="#FF3B5C" />
-                <Text style={styles.ratingText}>
-                  {shop.favoriteCount > 999 ? "999+" : shop.favoriteCount}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.distanceRow}>
-              <PngIcon name="map-pin" size={12} color="#999" />
-              <Text style={styles.distanceText} numberOfLines={1}>
-                {shop.address
-                  ? shop.address.split(" ").slice(0, 3).join(" ")
-                  : "위치 미등록"}
-              </Text>
-            </View>
-          </View>
+
+      <View style={styles.cardInfo}>
+        <View style={styles.nameRow}>
+          <Text style={styles.shopName} numberOfLines={1}>{shop.name}</Text>
         </View>
+        <View style={styles.ratingRow}>
+          <PngIcon name="star" size={12} color={C.primary} />
+          <Text style={styles.ratingText}>{(shop.averageRating || 0).toFixed(1)}</Text>
+          {shop.reviewCount > 0 && (
+            <Text style={styles.reviewCount}> ({shop.reviewCount > 999 ? "999+" : shop.reviewCount})</Text>
+          )}
+        </View>
+        {shop.address ? (
+          <View style={styles.distanceRow}>
+            <PngIcon name="map-pin" size={11} color="#BBB" />
+            <Text style={styles.distanceText} numberOfLines={1}>
+              {shop.address.split(" ").slice(0, 3).join(" ")}
+            </Text>
+          </View>
+        ) : null}
         {shop.serviceTags.length > 0 && (
           <View style={styles.tagRow}>
             {shop.serviceTags.slice(0, 3).map((tag, i) => (
@@ -309,6 +296,14 @@ function ShopCard({ shop, onPress }: { shop: Shop; onPress: () => void }) {
           </View>
         )}
       </View>
+
+      <Pressable
+        style={styles.heartBtn}
+        onPress={(e) => { e.stopPropagation?.(); onToggleFavorite(); }}
+        hitSlop={10}
+      >
+        <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={20} color={isFavorite ? "#FF3B5C" : "#CCCCCC"} />
+      </Pressable>
     </Pressable>
   );
 }
@@ -344,6 +339,42 @@ export default function CategoryShopsScreen() {
   const [appliedDelivery, setAppliedDelivery] = useState<DeliveryType[]>([]);
   const [selectedShopId, setSelectedShopId] = useState<number | null>(null);
   const [showExpertsSheet, setShowExpertsSheet] = useState(false);
+
+  type FavState = { isFavorite: boolean; favoriteId: number | null; loading: boolean };
+  const [favMap, setFavMap] = useState<Record<number, FavState>>({});
+
+  const loadFavMap = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch<{ favorites: Array<{ id: number; shopId: number | null }> }>("/my/favorites");
+      const next: Record<number, FavState> = {};
+      for (const f of data.favorites ?? []) {
+        if (f.shopId) next[f.shopId] = { isFavorite: true, favoriteId: f.id, loading: false };
+      }
+      setFavMap(next);
+    } catch {}
+  }, [token]);
+
+  useFocusEffect(useCallback(() => { loadFavMap(); }, [loadFavMap]));
+
+  const handleToggleFavorite = useCallback(async (shopId: number) => {
+    if (!token) { router.push("/login"); return; }
+    const cur = favMap[shopId];
+    setFavMap(prev => ({ ...prev, [shopId]: { ...(cur ?? { isFavorite: false, favoriteId: null }), loading: true } }));
+    try {
+      if (cur?.isFavorite && cur.favoriteId) {
+        await apiFetch(`/favorites/${cur.favoriteId}`, { method: "DELETE" });
+        setFavMap(prev => ({ ...prev, [shopId]: { isFavorite: false, favoriteId: null, loading: false } }));
+        setShops(prev => prev.map(s => s.id === shopId ? { ...s, favoriteCount: Math.max(0, (s.favoriteCount ?? 1) - 1) } : s));
+      } else {
+        const res = await apiFetch<{ id: number }>("/favorites", { method: "POST", body: JSON.stringify({ shopId }) });
+        setFavMap(prev => ({ ...prev, [shopId]: { isFavorite: true, favoriteId: res.id, loading: false } }));
+        setShops(prev => prev.map(s => s.id === shopId ? { ...s, favoriteCount: (s.favoriteCount ?? 0) + 1 } : s));
+      }
+    } catch {
+      setFavMap(prev => ({ ...prev, [shopId]: { ...(cur ?? { isFavorite: false, favoriteId: null }), loading: false } }));
+    }
+  }, [token, favMap]);
 
   const fetchShops = useCallback(async (cat: string, services: string[]) => {
     setLoading(true);
@@ -526,6 +557,8 @@ export default function CategoryShopsScreen() {
             <ShopCard
               key={shop.id}
               shop={shop}
+              isFavorite={favMap[shop.id]?.isFavorite ?? false}
+              onToggleFavorite={() => handleToggleFavorite(shop.id)}
               onPress={() => {
                 setSelectedShopId(shop.id);
                 setShowExpertsSheet(true);
@@ -795,45 +828,38 @@ const styles = StyleSheet.create({
     borderColor: "#C3E8D0",
   },
   activeFilterText: { fontSize: 12, color: C.primary, fontWeight: "600" },
-  list: { paddingHorizontal: 16, paddingTop: 8 },
-  card: { backgroundColor: "#fff", marginBottom: 20 },
-  photoRow: { flexDirection: "row", gap: 4, marginBottom: 12 },
-  photoBox: { flex: 1, backgroundColor: "#E8EAED", borderRadius: 8 },
-  cardBody: { gap: 10 },
-  cardMeta: { flexDirection: "row", alignItems: "center", gap: 10 },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#EAF6EE",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#D4EFE0",
-    overflow: "hidden",
-  },
-  avatarCircleImg: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-  },
-  cardInfo: { flex: 1, gap: 3 },
-  nameRow: {
+  list: { paddingTop: 4 },
+  card: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#F0F0F0",
   },
-  shopName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
-  ratingBadge: { flexDirection: "row", alignItems: "center", gap: 3 },
-  ratingDivider: { width: 1, height: 10, backgroundColor: "#DDD", marginHorizontal: 1 },
-  ratingText: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
-  reviewCount: { fontSize: 12, color: "#888" },
+  cardImg: {
+    width: 80,
+    height: 80,
+    borderRadius: 10,
+    overflow: "hidden",
+    backgroundColor: "#EBEBEB",
+    flexShrink: 0,
+  },
+  cardImgInner: { width: "100%", height: "100%" },
+  imgPlaceholder: { alignItems: "center", justifyContent: "center" },
+  cardInfo: { flex: 1, gap: 4 },
+  nameRow: { flexDirection: "row", alignItems: "center" },
+  shopName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  ratingRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+  ratingText: { fontSize: 12, fontWeight: "600", color: "#333" },
+  reviewCount: { fontSize: 12, color: "#AAA" },
   distanceRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  distanceText: { fontSize: 12, color: "#888", flex: 1 },
-  tagRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: "#EAF6EE" },
-  tagText: { fontSize: 12, color: C.primary, fontWeight: "500" },
+  distanceText: { fontSize: 12, color: "#AAA", flex: 1 },
+  tagRow: { flexDirection: "row", gap: 5, flexWrap: "wrap" },
+  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: "#EAF6EE" },
+  tagText: { fontSize: 11, color: C.primary, fontWeight: "500" },
+  heartBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   empty: { alignItems: "center", paddingTop: 80, gap: 12 },
   emptyText: { fontSize: 14, color: "#AAA", textAlign: "center" },
   resetBtn: {

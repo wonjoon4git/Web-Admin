@@ -337,7 +337,6 @@ export default function MapScreen() {
             style={styles.pinCard}
             onPress={() => router.push(`/shop/${selectedShop.id}`)}
           >
-            <ImageStrip shop={selectedShop} />
             <ShopMeta
               shop={selectedShop}
               isFavorite={favMap[selectedShop.id]?.isFavorite ?? false}
@@ -360,7 +359,6 @@ export default function MapScreen() {
                 style={styles.listItem}
                 onPress={() => router.push(`/shop/${shop.id}`)}
               >
-                <ImageStrip shop={shop} />
                 <ShopMeta
                   shop={shop}
                   isFavorite={favMap[shop.id]?.isFavorite ?? false}
@@ -375,76 +373,55 @@ export default function MapScreen() {
   );
 }
 
-function ImageStrip({ shop }: { shop: Shop }) {
-  const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
-  return (
-    <View style={styles.imageRow}>
-      {[0, 1, 2, 3].map((i) => (
-        <View key={i} style={styles.imgThumb}>
-          {allImgs[i] ? (
-            <Image
-              source={{ uri: allImgs[i] }}
-              style={styles.imgThumbImg}
-              resizeMode="cover"
-            />
-          ) : null}
-        </View>
-      ))}
-    </View>
-  );
-}
-
 function ShopMeta({ shop, isFavorite, onToggle }: { shop: Shop; isFavorite: boolean; onToggle: () => void }) {
-  const avatarUrl = getImageUrl(shop.imageUrl);
+  const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
+  const mainImg = allImgs[0] ?? null;
   return (
     <View style={styles.metaRow}>
-      <View style={styles.metaAvatar}>
-        {avatarUrl ? (
-          <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
+      <View style={styles.metaImg}>
+        {mainImg ? (
+          <Image source={{ uri: mainImg }} style={styles.metaImgInner} resizeMode="cover" />
         ) : (
-          <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
-            <Feather name="home" size={14} color="#AAA" />
+          <View style={[styles.metaImgInner, styles.metaImgPlaceholder]}>
+            <Feather name="home" size={18} color="#CCC" />
           </View>
         )}
       </View>
       <View style={styles.metaInfo}>
-        <View style={styles.metaTopRow}>
-          <Text style={styles.shopName} numberOfLines={1}>
-            {shop.name}
-          </Text>
-          <View style={styles.distBox}>
-            <PngIcon name="map-pin" size={10} color="#AAA" />
-            <Text style={styles.distText}>{shop.region ?? "—"}</Text>
-          </View>
-        </View>
+        <Text style={styles.shopName} numberOfLines={1}>{shop.name}</Text>
         <View style={styles.starRow}>
           <PngIcon name="star" size={12} color="#2DB25E" />
           <Text style={styles.starText}>
-            {shop.averageRating > 0 ? shop.averageRating.toFixed(1) : "-"} ({shop.reviewCount})
+            {shop.averageRating > 0 ? shop.averageRating.toFixed(1) : "-"}
           </Text>
-          <View style={styles.starDivider} />
-          <Pressable
-            style={styles.heartBtn}
-            onPress={(e) => { e.stopPropagation?.(); onToggle(); }}
-            hitSlop={8}
-          >
-            <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={13} color={isFavorite ? "#FF3B5C" : "#BBBBBB"} />
-            <Text style={[styles.starText, isFavorite && { color: "#FF3B5C" }]}>{shop.favoriteCount ?? 0}</Text>
-          </Pressable>
+          {shop.reviewCount > 0 && (
+            <Text style={styles.reviewCount}> ({shop.reviewCount})</Text>
+          )}
+          {shop.region ? (
+            <>
+              <View style={styles.starDivider} />
+              <PngIcon name="map-pin" size={10} color="#BBB" />
+              <Text style={styles.distText}>{shop.region}</Text>
+            </>
+          ) : null}
         </View>
-        <View style={styles.tagRow}>
-          {(shop.serviceTags ?? []).slice(0, 3).map((t) => (
-            <View key={t} style={styles.tag}>
-              <Text style={styles.tagTxt}>{t}</Text>
-            </View>
-          ))}
-          {(shop.categories ?? []).slice(0, 2).map((c) => (
-            <View key={c} style={[styles.tag, { backgroundColor: "#EBF3FF" }]}>
-              <Text style={styles.tagTxt}>{c}</Text>
-            </View>
-          ))}
-        </View>
+        {(shop.serviceTags ?? []).length > 0 && (
+          <View style={styles.tagRow}>
+            {(shop.serviceTags ?? []).slice(0, 3).map((t) => (
+              <View key={t} style={styles.tag}>
+                <Text style={styles.tagTxt}>{t}</Text>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
+      <Pressable
+        style={styles.heartBtn}
+        onPress={(e) => { e.stopPropagation?.(); onToggle(); }}
+        hitSlop={10}
+      >
+        <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={20} color={isFavorite ? "#FF3B5C" : "#CCCCCC"} />
+      </Pressable>
     </View>
   );
 }
@@ -576,64 +553,44 @@ const styles = StyleSheet.create({
   pinCard: {
     marginHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: "#F8F9FA",
+    backgroundColor: "#fff",
     overflow: "hidden",
-    paddingBottom: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#EBEBEB",
   },
 
   listContent: { paddingHorizontal: 0, paddingBottom: 16 },
   listItem: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2F3F5",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#F0F0F0",
   },
-
-  imageRow: {
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 0,
-    marginBottom: 2,
-  },
-  imgThumb: {
-    flex: 1,
-    aspectRatio: 1,
-    borderRadius: 8,
-    backgroundColor: "#E2E4E8",
-    overflow: "hidden",
-  },
-  imgThumbImg: { width: "100%", height: "100%" },
 
   metaRow: {
     flexDirection: "row",
     gap: 12,
-    marginTop: 10,
-    paddingHorizontal: 4,
-    alignItems: "flex-start",
-  },
-  metaAvatar: {},
-  avatarImg: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#E0E0E0",
-  },
-  avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
-  metaInfo: { flex: 1, gap: 3 },
-  metaTopRow: {
-    flexDirection: "row",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 6,
   },
-  shopName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", flex: 1 },
-  distBox: { flexDirection: "row", alignItems: "center", gap: 3 },
+  metaImg: {
+    width: 72,
+    height: 72,
+    borderRadius: 10,
+    overflow: "hidden",
+    backgroundColor: "#E8EAED",
+    flexShrink: 0,
+  },
+  metaImgInner: { width: "100%", height: "100%" },
+  metaImgPlaceholder: { alignItems: "center", justifyContent: "center" },
+  metaInfo: { flex: 1, gap: 4 },
+  shopName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
   distText: { fontSize: 12, color: "#AAA" },
   starRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  starDivider: { width: 1, height: 10, backgroundColor: "#DDD", marginHorizontal: 1 },
-  starText: { fontSize: 12, color: "#777" },
-  heartBtn: { flexDirection: "row", alignItems: "center", gap: 2 },
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 2 },
+  starDivider: { width: 1, height: 10, backgroundColor: "#DDD", marginHorizontal: 2 },
+  starText: { fontSize: 12, fontWeight: "600", color: "#333" },
+  reviewCount: { fontSize: 12, color: "#AAA" },
+  heartBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
   tag: {
     backgroundColor: "#EEF9F3",
     borderRadius: 10,
