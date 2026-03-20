@@ -226,6 +226,7 @@ export default function FavoritesScreen() {
 
       {/* LIST */}
       <ScrollView
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -234,7 +235,7 @@ export default function FavoritesScreen() {
             tintColor={PRIMARY}
           />
         }
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 80 }]}
       >
         {loading ? (
           <ActivityIndicator color={PRIMARY} style={{ marginTop: 60 }} />
@@ -264,7 +265,6 @@ export default function FavoritesScreen() {
             )}
           </>
         )}
-        <View style={{ height: 40 }} />
       </ScrollView>
     </View>
   );
@@ -435,11 +435,12 @@ const styles = StyleSheet.create({
     backgroundColor: PRIMARY,
   },
 
-  chipScroll: { maxHeight: 50 },
+  chipScroll: { flexShrink: 0 },
   chipRow: {
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 8,
+    alignItems: "center",
   },
   chip: {
     paddingHorizontal: 14,
