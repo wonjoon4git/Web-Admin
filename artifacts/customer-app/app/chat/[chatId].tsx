@@ -21,6 +21,7 @@ import { useNotification } from "@/contexts/NotificationContext";
 
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 5000;
+const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 function getPhotoUrl(objectPath: string): string {
   if (objectPath.startsWith("http")) return objectPath;
@@ -269,13 +270,11 @@ export default function ChatRoomScreen() {
                 ) : (
                   <View style={styles.rowLeft}>
                     <View style={styles.msgAvatar}>
-                      {room?.expertProfileImageUrl ? (
-                        <Image source={{ uri: room.expertProfileImageUrl }} style={styles.msgAvatarImg} />
-                      ) : (
-                        <View style={[styles.msgAvatarImg, styles.msgAvatarPlaceholder]}>
-                          <Feather name="user" size={14} color="#AAA" />
-                        </View>
-                      )}
+                      <Image
+                        source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+                        style={styles.msgAvatarImg}
+                        resizeMode="cover"
+                      />
                     </View>
                     {msg.msgType === "IMAGE" ? (
                       <Image

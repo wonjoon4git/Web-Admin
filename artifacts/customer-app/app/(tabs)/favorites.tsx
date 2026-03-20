@@ -22,6 +22,7 @@ import { haversineKm, formatDistance } from "@/lib/distance";
 
 const PRIMARY = "#2DB25E";
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 function getImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
@@ -377,13 +378,11 @@ function ExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void
     <Pressable style={styles.card} onPress={() => router.push(`/expert/${expert.id}`)}>
       {/* Avatar */}
       <View style={styles.expertAvatarWrap}>
-        {imgSrc ? (
-          <Image source={imgSrc} style={styles.expertAvatarImg} resizeMode="cover" />
-        ) : (
-          <View style={[styles.expertAvatarImg, styles.imgPlaceholder]}>
-            <Feather name="user" size={22} color="#CCC" />
-          </View>
-        )}
+        <Image
+          source={imgSrc ?? EXPERT_PLACEHOLDER}
+          style={styles.expertAvatarImg}
+          resizeMode="cover"
+        />
       </View>
 
       {/* Info */}

@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
+const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 const PRIMARY = "#2DB25E";
 
@@ -250,13 +251,11 @@ export default function ReservationsScreen() {
                 onPress={() => router.push(`/chat/${room.id}`)}
               >
                 <View style={styles.chatAvatar}>
-                  {room.expertProfileImageUrl ? (
-                    <Image source={{ uri: room.expertProfileImageUrl }} style={styles.chatAvatarImg} />
-                  ) : (
-                    <View style={[styles.chatAvatarImg, styles.chatAvatarPlaceholder]}>
-                      <Feather name="user" size={20} color="#AAA" />
-                    </View>
-                  )}
+                  <Image
+                    source={room.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+                    style={styles.chatAvatarImg}
+                    resizeMode="cover"
+                  />
                 </View>
                 <View style={styles.chatInfo}>
                   <View style={styles.chatTop}>
@@ -312,13 +311,11 @@ function ReservationCard({ r }: { r: Reservation }) {
       {/* Expert row */}
       <View style={styles.expertRow}>
         <View style={styles.expertAvatar}>
-          {r.expertProfileImageUrl ? (
-            <Image source={{ uri: r.expertProfileImageUrl }} style={styles.expertAvatarImg} />
-          ) : (
-            <View style={[styles.expertAvatarImg, styles.avatarPlaceholder]}>
-              <Feather name="user" size={22} color="#CCC" />
-            </View>
-          )}
+          <Image
+            source={r.expertProfileImageUrl ? { uri: r.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+            style={styles.expertAvatarImg}
+            resizeMode="cover"
+          />
         </View>
         <View style={styles.expertInfo}>
           <Text style={styles.shopNameTxt}>{r.shopName ?? "—"}</Text>

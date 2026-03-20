@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
+const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 interface ReservationDetail {
   id: number;
@@ -168,13 +169,11 @@ export default function ReservationDetailScreen() {
         <View style={styles.section}>
           <View style={styles.expertRow}>
             <View style={styles.expertAvatar}>
-              {reservation.expertProfileImageUrl ? (
-                <Image source={{ uri: reservation.expertProfileImageUrl }} style={styles.expertAvatarImg} />
-              ) : (
-                <View style={[styles.expertAvatarImg, styles.avatarPlaceholder]}>
-                  <Feather name="user" size={22} color="#CCC" />
-                </View>
-              )}
+              <Image
+                source={reservation.expertProfileImageUrl ? { uri: reservation.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+                style={styles.expertAvatarImg}
+                resizeMode="cover"
+              />
             </View>
             <Text style={styles.expertName}>{reservation.expertName ?? "—"} 전문가</Text>
           </View>

@@ -16,6 +16,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const PRIMARY = "#2DB25E";
 const STORAGE_KEY = "recently_viewed_experts";
+const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 interface RecentExpert {
   id: number;
@@ -74,13 +75,11 @@ export default function RecentExpertsScreen() {
               {/* Expert info row */}
               <View style={styles.expertRow}>
                 <View style={styles.photoWrap}>
-                  {expert.profileImageUrl ? (
-                    <Image source={{ uri: expert.profileImageUrl }} style={styles.photo} />
-                  ) : (
-                    <View style={[styles.photo, styles.photoPlaceholder]}>
-                      <Feather name="user" size={24} color="#AAA" />
-                    </View>
-                  )}
+                  <Image
+                    source={expert.profileImageUrl ? { uri: expert.profileImageUrl } : EXPERT_PLACEHOLDER}
+                    style={styles.photo}
+                    resizeMode="cover"
+                  />
                 </View>
                 <View style={styles.expertInfo}>
                   <View style={styles.nameRow}>
