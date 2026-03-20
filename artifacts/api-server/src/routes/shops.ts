@@ -68,7 +68,7 @@ router.get("/", async (req, res) => {
 router.post("/", async (req, res) => {
   try {
     const { name, address, lat, lng, phone, businessHours, categories, tags, isPublic, region, imageUrl } = req.body;
-    if (!name || !address) return res.status(400).json({ error: "name and address are required" });
+    if (!name || !address) return void res.status(400).json({ error: "name and address are required" });
     const [shop] = await db.insert(shopsTable).values({
       name, address, lat: lat ?? null, lng: lng ?? null, phone: phone ?? null,
       businessHours: businessHours ?? null, categories: categories ?? [],
@@ -85,7 +85,7 @@ router.get("/:shopId/experts", async (req, res) => {
   try {
     const shopId = Number(req.params.shopId);
     const [shop] = await db.select().from(shopsTable).where(eq(shopsTable.id, shopId));
-    if (!shop) return res.status(404).json({ error: "Shop not found" });
+    if (!shop) return void res.status(404).json({ error: "Shop not found" });
 
     const experts = await db
       .select()
@@ -117,7 +117,7 @@ router.get("/:shopId", async (req, res) => {
   try {
     const shopId = Number(req.params.shopId);
     const [shop] = await db.select().from(shopsTable).where(eq(shopsTable.id, shopId));
-    if (!shop) return res.status(404).json({ error: "Shop not found" });
+    if (!shop) return void res.status(404).json({ error: "Shop not found" });
     res.json(fmt(shop));
   } catch (err) {
     console.error(err);
@@ -137,7 +137,7 @@ router.put("/:shopId", async (req, res) => {
       ...(isPublic !== undefined && { isPublic }), ...(region !== undefined && { region }),
       ...(imageUrl !== undefined && { imageUrl }), updatedAt: new Date(),
     }).where(eq(shopsTable.id, shopId)).returning();
-    if (!shop) return res.status(404).json({ error: "Shop not found" });
+    if (!shop) return void res.status(404).json({ error: "Shop not found" });
     res.json(fmt(shop));
   } catch (err) {
     console.error(err);
@@ -163,7 +163,7 @@ router.patch("/:shopId/images", async (req, res) => {
     if (imageUrl !== undefined) updateData.imageUrl = imageUrl;
     if (galleryImages !== undefined) updateData.galleryImages = galleryImages;
     const [shop] = await db.update(shopsTable).set(updateData).where(eq(shopsTable.id, shopId)).returning();
-    if (!shop) return res.status(404).json({ error: "Shop not found" });
+    if (!shop) return void res.status(404).json({ error: "Shop not found" });
     res.json(fmt(shop));
   } catch (err) {
     console.error(err);
@@ -175,7 +175,7 @@ router.patch("/:shopId/toggle-public", async (req, res) => {
   try {
     const shopId = Number(req.params.shopId);
     const [current] = await db.select().from(shopsTable).where(eq(shopsTable.id, shopId));
-    if (!current) return res.status(404).json({ error: "Shop not found" });
+    if (!current) return void res.status(404).json({ error: "Shop not found" });
     const [shop] = await db.update(shopsTable).set({ isPublic: !current.isPublic, updatedAt: new Date() }).where(eq(shopsTable.id, shopId)).returning();
     res.json(fmt(shop));
   } catch (err) {

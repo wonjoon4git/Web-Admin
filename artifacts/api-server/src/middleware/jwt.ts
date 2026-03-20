@@ -39,7 +39,7 @@ export function optionalAppAuth(req: Request, res: Response, next: NextFunction)
 export function requireAppAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "인증 토큰이 필요합니다." });
+    return void res.status(401).json({ error: "인증 토큰이 필요합니다." });
   }
   try {
     const token = header.slice(7);
@@ -47,14 +47,14 @@ export function requireAppAuth(req: Request, res: Response, next: NextFunction) 
     req.appUser = decoded;
     next();
   } catch {
-    return res.status(401).json({ error: "유효하지 않은 토큰입니다." });
+    return void res.status(401).json({ error: "유효하지 않은 토큰입니다." });
   }
 }
 
 export function requireUserAuth(req: Request, res: Response, next: NextFunction) {
   requireAppAuth(req, res, () => {
     if (req.appUser?.role !== "user") {
-      return res.status(403).json({ error: "이용자 권한이 필요합니다." });
+      return void res.status(403).json({ error: "이용자 권한이 필요합니다." });
     }
     next();
   });
@@ -63,7 +63,7 @@ export function requireUserAuth(req: Request, res: Response, next: NextFunction)
 export function requireExpertAuth(req: Request, res: Response, next: NextFunction) {
   requireAppAuth(req, res, () => {
     if (req.appUser?.role !== "expert") {
-      return res.status(403).json({ error: "전문가 권한이 필요합니다." });
+      return void res.status(403).json({ error: "전문가 권한이 필요합니다." });
     }
     next();
   });

@@ -29,10 +29,10 @@ router.post("/", async (req, res) => {
     const { shopId, expertId } = req.body;
 
     if (!shopId && !expertId) {
-      return res.status(400).json({ error: "업장 또는 전문가 ID가 필요합니다." });
+      return void res.status(400).json({ error: "업장 또는 전문가 ID가 필요합니다." });
     }
     if (shopId && expertId) {
-      return res.status(400).json({ error: "업장과 전문가 중 하나만 선택해주세요." });
+      return void res.status(400).json({ error: "업장과 전문가 중 하나만 선택해주세요." });
     }
 
     const conditions = [eq(favoritesTable.userId, userId)] as ReturnType<typeof eq>[];
@@ -41,7 +41,7 @@ router.post("/", async (req, res) => {
 
     const [existing] = await db.select({ id: favoritesTable.id }).from(favoritesTable).where(and(...conditions));
     if (existing) {
-      return res.status(409).json({ error: "이미 찜한 항목입니다." });
+      return void res.status(409).json({ error: "이미 찜한 항목입니다." });
     }
 
     const [favorite] = await db.insert(favoritesTable).values({
@@ -69,7 +69,7 @@ router.delete("/:favoriteId", async (req, res) => {
       .where(and(eq(favoritesTable.id, favoriteId), eq(favoritesTable.userId, userId)));
 
     if (!fav) {
-      return res.status(404).json({ error: "찜 항목을 찾을 수 없습니다." });
+      return void res.status(404).json({ error: "찜 항목을 찾을 수 없습니다." });
     }
 
     await db.delete(favoritesTable).where(eq(favoritesTable.id, favoriteId));

@@ -63,7 +63,7 @@ router.get("/", async (req, res) => {
 router.get("/:userId", async (req, res) => {
   try {
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, Number(req.params.userId)));
-    if (!user) return res.status(404).json({ error: "User not found" });
+    if (!user) return void res.status(404).json({ error: "User not found" });
     res.json(formatUser(user));
   } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
 });

@@ -23,7 +23,7 @@ export default function ShopForm() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
 
-  const { data: existing } = useGetShop(shopId!, { query: { enabled: isEdit } });
+  const { data: existing } = useGetShop(shopId!);
 
   const [form, setForm] = useState({
     name: "", address: "", phone: "", businessHours: "",

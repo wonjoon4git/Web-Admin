@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, ImageStyle, StyleProp } from "react-native";
+import { Image, ImageSourcePropType, ImageStyle, StyleProp } from "react-native";
 
 export type PngIconName =
   | "bell"
@@ -66,7 +66,7 @@ interface PngIconProps {
 export function PngIcon({ name, size = 20, color, style }: PngIconProps) {
   return (
     <Image
-      source={ICON_SOURCES[name]}
+      source={ICON_SOURCES[name] as ImageSourcePropType}
       tintColor={color}
       style={[{ width: size, height: size }, style as ImageStyle]}
       resizeMode="contain"

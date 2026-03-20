@@ -77,11 +77,11 @@ router.post("/", requireUserAuth, async (req, res) => {
     const { reservationId, rating, content, photos } = req.body;
 
     if (!reservationId || !rating) {
-      return res.status(400).json({ error: "예약 ID와 별점은 필수입니다." });
+      return void res.status(400).json({ error: "예약 ID와 별점은 필수입니다." });
     }
 
     if (rating < 1 || rating > 5) {
-      return res.status(400).json({ error: "별점은 1~5 범위여야 합니다." });
+      return void res.status(400).json({ error: "별점은 1~5 범위여야 합니다." });
     }
 
     const photosArray: string[] = Array.isArray(photos)
@@ -92,17 +92,17 @@ router.post("/", requireUserAuth, async (req, res) => {
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
 
     if (!reservation) {
-      return res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+      return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
     }
 
     if (reservation.status !== "COMPLETED") {
-      return res.status(400).json({ error: "완료된 예약에만 리뷰를 작성할 수 있습니다." });
+      return void res.status(400).json({ error: "완료된 예약에만 리뷰를 작성할 수 있습니다." });
     }
 
     const [existingReview] = await db.select({ id: reviewsTable.id }).from(reviewsTable)
       .where(and(eq(reviewsTable.reservationId, reservationId), eq(reviewsTable.userId, userId)));
     if (existingReview) {
-      return res.status(409).json({ error: "이미 리뷰를 작성한 예약입니다." });
+      return void res.status(409).json({ error: "이미 리뷰를 작성한 예약입니다." });
     }
 
     const [review] = await db.insert(reviewsTable).values({

@@ -12,6 +12,7 @@ import {
   Pressable,
   ScrollView,
   Image,
+  ImageSourcePropType,
   Animated,
   PanResponder,
   Dimensions,
@@ -300,7 +301,7 @@ export default function MapScreen() {
                 }
               >
                 <Image
-                  source={active ? CAT_IMG_SELECTED[cat] : CAT_IMG[cat]}
+                  source={(active ? CAT_IMG_SELECTED[cat] : CAT_IMG[cat]) as ImageSourcePropType}
                   style={styles.catPillImg}
                   resizeMode="contain"
                 />

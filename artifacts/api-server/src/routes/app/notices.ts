@@ -24,7 +24,7 @@ router.get("/:id", async (req, res) => {
   try {
     const [row] = await db.select().from(noticesTable)
       .where(eq(noticesTable.id, Number(req.params.id)));
-    if (!row) return res.status(404).json({ error: "공지를 찾을 수 없습니다." });
+    if (!row) return void res.status(404).json({ error: "공지를 찾을 수 없습니다." });
     res.json({ notice: { ...row, createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt } });
   } catch (err) {
     console.error(err);

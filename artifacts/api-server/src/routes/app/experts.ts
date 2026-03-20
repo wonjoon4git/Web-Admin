@@ -50,7 +50,7 @@ router.get("/", async (req, res) => {
       .limit(limit);
 
     if (experts.length === 0) {
-      return res.json({ experts: [] });
+      return void res.json({ experts: [] });
     }
 
     const expertIds = experts.map((e) => e.id);
@@ -141,7 +141,7 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
     const expertId = Number(req.params.expertId);
     const [expert] = await db.select().from(expertsTable)
       .where(and(eq(expertsTable.id, expertId), eq(expertsTable.approvalStatus, "APPROVED")));
-    if (!expert) return res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
+    if (!expert) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
 
     const userId = (req as any).appUser?.id ?? null;
 
@@ -249,7 +249,7 @@ router.get("/:expertId/services", async (req, res) => {
 router.post("/:expertId/favorite", requireUserAuth, async (req, res) => {
   try {
     const appUser = (req as any).appUser;
-    if (!appUser) return res.status(401).json({ error: "로그인이 필요합니다." });
+    if (!appUser) return void res.status(401).json({ error: "로그인이 필요합니다." });
     const userId = appUser.id;
     const expertId = Number(req.params.expertId);
 

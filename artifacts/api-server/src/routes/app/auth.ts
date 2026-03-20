@@ -11,12 +11,12 @@ router.post("/register", async (req, res) => {
   try {
     const { name, email, password, phone } = req.body;
     if (!name || !email || !password) {
-      return res.status(400).json({ error: "이름, 이메일, 비밀번호는 필수입니다." });
+      return void res.status(400).json({ error: "이름, 이메일, 비밀번호는 필수입니다." });
     }
 
     const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email));
     if (existing) {
-      return res.status(409).json({ error: "이미 등록된 이메일입니다." });
+      return void res.status(409).json({ error: "이미 등록된 이메일입니다." });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -44,17 +44,17 @@ router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
-      return res.status(400).json({ error: "이메일과 비밀번호를 입력해주세요." });
+      return void res.status(400).json({ error: "이메일과 비밀번호를 입력해주세요." });
     }
 
     const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
     if (!user || !user.passwordHash) {
-      return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
+      return void res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
     }
 
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
-      return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
+      return void res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
     }
 
     const token = signToken({ id: user.id, role: "user", email: user.email! });
@@ -72,12 +72,12 @@ router.post("/expert/login", async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
-      return res.status(400).json({ error: "이메일과 비밀번호를 입력해주세요." });
+      return void res.status(400).json({ error: "이메일과 비밀번호를 입력해주세요." });
     }
 
     const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.email, email));
     if (!expert || !expert.passwordHash) {
-      return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
+      return void res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
     }
 
     const isHashed = expert.passwordHash.startsWith("$2");
@@ -93,7 +93,7 @@ router.post("/expert/login", async (req, res) => {
     }
 
     if (!valid) {
-      return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
+      return void res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
     }
 
     const token = signToken({ id: expert.id, role: "expert", email: expert.email });

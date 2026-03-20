@@ -411,7 +411,7 @@ export default function ExpertDetailScreen() {
               disabled={!expert.shop?.id}
             >
               <PngIcon name="shop" size={13} color={PRIMARY} />
-              <Text style={[styles.shopName, expert.shop?.id && styles.shopNameLink]} numberOfLines={1}>
+              <Text style={[styles.shopName, !!expert.shop?.id && styles.shopNameLink]} numberOfLines={1}>
                 {expert.shop?.name ?? "독립 전문가"}
               </Text>
               {expert.shop?.id && <Feather name="chevron-right" size={13} color={PRIMARY} />}

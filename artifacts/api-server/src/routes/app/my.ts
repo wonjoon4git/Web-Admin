@@ -221,7 +221,7 @@ router.post("/addresses", async (req, res) => {
     const userId = req.appUser!.id;
     const { label, address, detailAddress, lat, lng } = req.body;
     if (!label?.trim() || !address?.trim()) {
-      return res.status(400).json({ error: "주소명과 주소는 필수입니다." });
+      return void res.status(400).json({ error: "주소명과 주소는 필수입니다." });
     }
     const existing = await db.select().from(userAddressesTable).where(eq(userAddressesTable.userId, userId));
     const shouldBePrimary = existing.length === 0;
@@ -246,12 +246,12 @@ router.patch("/addresses/:addressId", async (req, res) => {
     const userId = req.appUser!.id;
     const addressId = Number(req.params.addressId);
     const { label, detailAddress } = req.body;
-    if (!label?.trim()) return res.status(400).json({ error: "주소명은 필수입니다." });
+    if (!label?.trim()) return void res.status(400).json({ error: "주소명은 필수입니다." });
     const [row] = await db.update(userAddressesTable)
       .set({ label: label.trim(), detailAddress: detailAddress?.trim() || null })
       .where(and(eq(userAddressesTable.id, addressId), eq(userAddressesTable.userId, userId)))
       .returning();
-    if (!row) return res.status(404).json({ error: "주소를 찾을 수 없습니다." });
+    if (!row) return void res.status(404).json({ error: "주소를 찾을 수 없습니다." });
     res.json({ address: row });
   } catch (err) {
     console.error(err);
@@ -265,7 +265,7 @@ router.patch("/addresses/:addressId/primary", async (req, res) => {
     const addressId = Number(req.params.addressId);
     const [target] = await db.select().from(userAddressesTable)
       .where(and(eq(userAddressesTable.id, addressId), eq(userAddressesTable.userId, userId)));
-    if (!target) return res.status(404).json({ error: "주소를 찾을 수 없습니다." });
+    if (!target) return void res.status(404).json({ error: "주소를 찾을 수 없습니다." });
     await db.update(userAddressesTable).set({ isPrimary: false }).where(eq(userAddressesTable.userId, userId));
     await db.update(userAddressesTable).set({ isPrimary: true }).where(eq(userAddressesTable.id, addressId));
     res.json({ ok: true });
@@ -300,7 +300,7 @@ router.patch("/profile", async (req, res) => {
       return;
     }
     const [updated] = await db.update(usersTable).set(updates).where(eq(usersTable.id, userId)).returning();
-    res.json({ user: { id: updated.id, name: updated.name, email: updated.email, profileImageUrl: updated.profileImageUrl ?? null } });
+    res.json({ user: { id: updated.id, name: updated.name, email: updated.email } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });

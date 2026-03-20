@@ -26,24 +26,24 @@ router.post("/", requireUserAuth, async (req, res) => {
     const { expertId, shopId, serviceTitle, scheduledAt, note, photos } = req.body;
 
     if (!expertId || !serviceTitle || !scheduledAt) {
-      return res.status(400).json({ error: "전문가, 서비스, 예약 날짜는 필수입니다." });
+      return void res.status(400).json({ error: "전문가, 서비스, 예약 날짜는 필수입니다." });
     }
 
     const [user] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId));
-    if (!user) return res.status(404).json({ error: "이용자를 찾을 수 없습니다." });
+    if (!user) return void res.status(404).json({ error: "이용자를 찾을 수 없습니다." });
 
     const [expert] = await db.select({ name: expertsTable.name, shopId: expertsTable.shopId, approvalStatus: expertsTable.approvalStatus })
       .from(expertsTable).where(eq(expertsTable.id, expertId));
     if (!expert) {
-      return res.status(400).json({ error: "존재하지 않는 전문가입니다." });
+      return void res.status(400).json({ error: "존재하지 않는 전문가입니다." });
     }
     if (expert.approvalStatus !== "APPROVED") {
-      return res.status(400).json({ error: "승인된 전문가만 예약할 수 있습니다." });
+      return void res.status(400).json({ error: "승인된 전문가만 예약할 수 있습니다." });
     }
 
     const scheduledDate = new Date(scheduledAt);
     if (isNaN(scheduledDate.getTime())) {
-      return res.status(400).json({ error: "유효하지 않은 날짜입니다." });
+      return void res.status(400).json({ error: "유효하지 않은 날짜입니다." });
     }
 
     let shopName: string | null = null;
@@ -120,7 +120,7 @@ router.get("/:reservationId", requireUserAuth, async (req, res) => {
 
     const [reservation] = await db.select().from(reservationsTable)
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
-    if (!reservation) return res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
 
     let expertProfileImageUrl: string | null = null;
     let expertPhone: string | null = null;
@@ -168,11 +168,11 @@ router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
 
     if (!reservation) {
-      return res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+      return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
     }
 
     if (reservation.status === "COMPLETED" || reservation.status === "CANCELLED") {
-      return res.status(400).json({ error: "이미 완료되었거나 취소된 예약입니다." });
+      return void res.status(400).json({ error: "이미 완료되었거나 취소된 예약입니다." });
     }
 
     const [updated] = await db.update(reservationsTable)
@@ -182,8 +182,10 @@ router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
 
     // 채팅 취소 알림
     try {
-      const [chatRoom] = await db.select().from(chatRoomsTable)
-        .where(and(eq(chatRoomsTable.userId, userId), eq(chatRoomsTable.expertId, reservation.expertId)));
+      const [chatRoom] = reservation.expertId !== null
+        ? await db.select().from(chatRoomsTable)
+          .where(and(eq(chatRoomsTable.userId, userId), eq(chatRoomsTable.expertId, reservation.expertId)))
+        : [];
 
       if (chatRoom) {
         const cancelMsg = "[알림] 방문 예약 취소가 완료되었습니다.";

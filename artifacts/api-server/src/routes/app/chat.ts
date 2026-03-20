@@ -56,15 +56,15 @@ router.post("/rooms", async (req, res) => {
   try {
     const userId = req.appUser!.id;
     const { expertId } = req.body;
-    if (!expertId) return res.status(400).json({ error: "expertId 필요" });
+    if (!expertId) return void res.status(400).json({ error: "expertId 필요" });
 
     const [existing] = await db.select().from(chatRoomsTable)
       .where(and(eq(chatRoomsTable.userId, userId), eq(chatRoomsTable.expertId, expertId)));
-    if (existing) return res.json(fmtRoom(existing as Record<string, unknown>));
+    if (existing) return void res.json(fmtRoom(existing as Record<string, unknown>));
 
     const [expert] = await db.select({ name: expertsTable.name, shopId: expertsTable.shopId })
       .from(expertsTable).where(eq(expertsTable.id, expertId));
-    if (!expert) return res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
+    if (!expert) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
 
     let shopName: string | null = null;
     if (expert.shopId) {
@@ -95,7 +95,7 @@ router.get("/rooms/:roomId/messages", async (req, res) => {
 
     const [room] = await db.select().from(chatRoomsTable)
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
-    if (!room) return res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
 
     const messages = await db.select().from(messagesTable)
       .where(eq(messagesTable.roomId, roomId))
@@ -137,14 +137,14 @@ router.post("/rooms/:roomId/messages", async (req, res) => {
     const { content, msgType = "TEXT" } = req.body;
 
     if (msgType === "IMAGE") {
-      if (!content) return res.status(400).json({ error: "이미지 경로가 필요합니다." });
+      if (!content) return void res.status(400).json({ error: "이미지 경로가 필요합니다." });
     } else {
-      if (!content?.trim()) return res.status(400).json({ error: "내용을 입력해주세요." });
+      if (!content?.trim()) return void res.status(400).json({ error: "내용을 입력해주세요." });
     }
 
     const [room] = await db.select().from(chatRoomsTable)
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
-    if (!room) return res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
 
     const [message] = await db.insert(messagesTable).values({
       roomId,
@@ -174,7 +174,7 @@ router.patch("/rooms/:roomId/read", async (req, res) => {
     const roomId = Number(req.params.roomId);
     const [room] = await db.select().from(chatRoomsTable)
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
-    if (!room) return res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
     await db.update(chatRoomsTable).set({ userUnreadCount: 0 }).where(eq(chatRoomsTable.id, roomId));
     res.json({ ok: true });
   } catch (err) {

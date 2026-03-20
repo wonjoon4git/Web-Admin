@@ -25,7 +25,7 @@ router.get("/", async (req, res) => {
     const conditions = [eq(shopsTable.isPublic, true)] as ReturnType<typeof eq>[];
 
     if (search) {
-      conditions.push(or(ilike(shopsTable.name, `%${search}%`), ilike(shopsTable.address, `%${search}%`)));
+      conditions.push(or(ilike(shopsTable.name, `%${search}%`), ilike(shopsTable.address, `%${search}%`))!);
     }
     if (category) {
       conditions.push(
@@ -160,7 +160,7 @@ router.get("/:shopId", async (req, res) => {
   try {
     const shopId = Number(req.params.shopId);
     const [shop] = await db.select().from(shopsTable).where(and(eq(shopsTable.id, shopId), eq(shopsTable.isPublic, true)));
-    if (!shop) return res.status(404).json({ error: "업장을 찾을 수 없습니다." });
+    if (!shop) return void res.status(404).json({ error: "업장을 찾을 수 없습니다." });
 
     const [experts, reviewStat, favStat] = await Promise.all([
       db.select().from(expertsTable)
@@ -227,7 +227,7 @@ router.get("/:shopId/reviews", async (req, res) => {
 
     const [shop] = await db.select({ id: shopsTable.id }).from(shopsTable)
       .where(and(eq(shopsTable.id, shopId), eq(shopsTable.isPublic, true)));
-    if (!shop) return res.status(404).json({ error: "업장을 찾을 수 없습니다." });
+    if (!shop) return void res.status(404).json({ error: "업장을 찾을 수 없습니다." });
 
     const whereClause = eq(reviewsTable.shopId, shopId);
     const [reviews, countResult] = await Promise.all([

@@ -16,24 +16,24 @@ router.post("/login", (req: Request, res: Response) => {
   const { username, password } = req.body as { username: string; password: string };
 
   if (!username || !password) {
-    return res.status(400).json({ error: "아이디와 비밀번호를 입력해주세요." });
+    return void res.status(400).json({ error: "아이디와 비밀번호를 입력해주세요." });
   }
 
   if (username !== ADMIN_USERNAME || password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ error: "아이디 또는 비밀번호가 올바르지 않습니다." });
+    return void res.status(401).json({ error: "아이디 또는 비밀번호가 올바르지 않습니다." });
   }
 
   req.session.authenticated = true;
   req.session.username = username;
   req.session.save((err) => {
-    if (err) return res.status(500).json({ error: "세션 저장 실패" });
+    if (err) return void res.status(500).json({ error: "세션 저장 실패" });
     res.json({ ok: true, username });
   });
 });
 
 router.post("/logout", (req: Request, res: Response) => {
   req.session.destroy((err) => {
-    if (err) return res.status(500).json({ error: "로그아웃 실패" });
+    if (err) return void res.status(500).json({ error: "로그아웃 실패" });
     res.clearCookie("connect.sid");
     res.json({ ok: true });
   });

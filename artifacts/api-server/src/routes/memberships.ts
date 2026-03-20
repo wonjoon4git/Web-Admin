@@ -66,7 +66,7 @@ router.patch("/:membershipId/approve", async (req, res) => {
       status: "APPROVED",
       updatedAt: new Date(),
     }).where(eq(membershipsTable.id, membershipId)).returning();
-    if (!membership) return res.status(404).json({ error: "Membership not found" });
+    if (!membership) return void res.status(404).json({ error: "Membership not found" });
 
     const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.id, membership.expertId));
     const [shop] = await db.select().from(shopsTable).where(eq(shopsTable.id, membership.shopId));
@@ -86,7 +86,7 @@ router.patch("/:membershipId/reject", async (req, res) => {
       rejectReason: reason ?? null,
       updatedAt: new Date(),
     }).where(eq(membershipsTable.id, membershipId)).returning();
-    if (!membership) return res.status(404).json({ error: "Membership not found" });
+    if (!membership) return void res.status(404).json({ error: "Membership not found" });
 
     const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.id, membership.expertId));
     const [shop] = await db.select().from(shopsTable).where(eq(shopsTable.id, membership.shopId));

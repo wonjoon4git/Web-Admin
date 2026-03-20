@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { useGetDashboardStats } from "@workspace/api-client-react";
+import { useGetDashboardStats, DashboardStats } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, Store, Users, UserCircle,
@@ -10,7 +10,7 @@ interface NavItem {
   path: string;
   label: string;
   icon: React.ReactNode;
-  badgeKey?: keyof ReturnType<typeof useGetDashboardStats>["data"];
+  badgeKey?: keyof DashboardStats;
 }
 
 const navItems: NavItem[] = [

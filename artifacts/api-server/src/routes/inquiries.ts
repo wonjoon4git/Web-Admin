@@ -63,7 +63,7 @@ router.get("/", async (req, res) => {
 router.get("/:inquiryId", async (req, res) => {
   try {
     const [i] = await db.select().from(inquiriesTable).where(eq(inquiriesTable.id, Number(req.params.inquiryId)));
-    if (!i) return res.status(404).json({ error: "Inquiry not found" });
+    if (!i) return void res.status(404).json({ error: "Inquiry not found" });
     res.json(fmt(i));
   } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
 });
@@ -76,7 +76,7 @@ router.patch("/:inquiryId/resolve", async (req, res) => {
       ...(adminMemo !== undefined && { adminMemo }),
       updatedAt: new Date(),
     }).where(eq(inquiriesTable.id, Number(req.params.inquiryId))).returning();
-    if (!i) return res.status(404).json({ error: "Inquiry not found" });
+    if (!i) return void res.status(404).json({ error: "Inquiry not found" });
     res.json(fmt(i));
   } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
 });
@@ -86,7 +86,7 @@ router.patch("/:inquiryId/memo", async (req, res) => {
     const { adminMemo } = req.body;
     const [i] = await db.update(inquiriesTable).set({ adminMemo, updatedAt: new Date() })
       .where(eq(inquiriesTable.id, Number(req.params.inquiryId))).returning();
-    if (!i) return res.status(404).json({ error: "Inquiry not found" });
+    if (!i) return void res.status(404).json({ error: "Inquiry not found" });
     res.json(fmt(i));
   } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
 });

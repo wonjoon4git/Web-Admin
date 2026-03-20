@@ -15,7 +15,7 @@ router.get("/me", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
     const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.id, expertId));
-    if (!expert) return res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
+    if (!expert) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
 
     let shop = null;
     if (expert.shopId) {
@@ -144,14 +144,14 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
 
     const validStatuses = ["CONFIRMED", "COMPLETED", "CANCELLED", "CHANGE_REQUESTED"];
     if (!status || !validStatuses.includes(status)) {
-      return res.status(400).json({ error: "유효하지 않은 상태입니다." });
+      return void res.status(400).json({ error: "유효하지 않은 상태입니다." });
     }
 
     const [reservation] = await db.select().from(reservationsTable)
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
 
     if (!reservation) {
-      return res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+      return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
     }
 
     const updateData: Partial<typeof reservationsTable.$inferInsert> & { updatedAt: Date } = { status, updatedAt: new Date() };
@@ -229,11 +229,11 @@ router.post("/services", async (req, res) => {
     const { category, title, description, priceMin, priceMax, options, estimatedDuration, imageUrl, isActive } = req.body;
 
     if (!category || !title || priceMin === undefined || priceMax === undefined) {
-      return res.status(400).json({ error: "카테고리, 서비스명, 최소/최대 가격은 필수입니다." });
+      return void res.status(400).json({ error: "카테고리, 서비스명, 최소/최대 가격은 필수입니다." });
     }
 
     if (priceMin > priceMax) {
-      return res.status(400).json({ error: "최소 가격이 최대 가격보다 클 수 없습니다." });
+      return void res.status(400).json({ error: "최소 가격이 최대 가격보다 클 수 없습니다." });
     }
 
     const [service] = await db.insert(expertServicesTable).values({
@@ -269,13 +269,13 @@ router.patch("/services/:serviceId", async (req, res) => {
     const [existing] = await db.select().from(expertServicesTable)
       .where(and(eq(expertServicesTable.id, serviceId), eq(expertServicesTable.expertId, expertId)));
     if (!existing) {
-      return res.status(404).json({ error: "서비스를 찾을 수 없습니다." });
+      return void res.status(404).json({ error: "서비스를 찾을 수 없습니다." });
     }
 
     const newMin = priceMin ?? existing.priceMin;
     const newMax = priceMax ?? existing.priceMax;
     if (newMin > newMax) {
-      return res.status(400).json({ error: "최소 가격이 최대 가격보다 클 수 없습니다." });
+      return void res.status(400).json({ error: "최소 가격이 최대 가격보다 클 수 없습니다." });
     }
 
     const updateData: Partial<typeof expertServicesTable.$inferInsert> & { updatedAt: Date } = { updatedAt: new Date() };
@@ -313,7 +313,7 @@ router.delete("/services/:serviceId", async (req, res) => {
     const [existing] = await db.select().from(expertServicesTable)
       .where(and(eq(expertServicesTable.id, serviceId), eq(expertServicesTable.expertId, expertId)));
     if (!existing) {
-      return res.status(404).json({ error: "서비스를 찾을 수 없습니다." });
+      return void res.status(404).json({ error: "서비스를 찾을 수 없습니다." });
     }
 
     await db.delete(expertServicesTable).where(eq(expertServicesTable.id, serviceId));

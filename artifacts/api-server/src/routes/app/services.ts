@@ -13,7 +13,7 @@ const router = Router();
 router.get("/:serviceId", async (req, res) => {
   try {
     const serviceId = Number(req.params.serviceId);
-    if (!serviceId) return res.status(400).json({ error: "잘못된 요청" });
+    if (!serviceId) return void res.status(400).json({ error: "잘못된 요청" });
 
     const [service] = await db
       .select()
@@ -25,7 +25,7 @@ router.get("/:serviceId", async (req, res) => {
         )
       );
 
-    if (!service) return res.status(404).json({ error: "서비스를 찾을 수 없습니다." });
+    if (!service) return void res.status(404).json({ error: "서비스를 찾을 수 없습니다." });
 
     const [expert] = await db
       .select({

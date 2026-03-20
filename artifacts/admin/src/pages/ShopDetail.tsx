@@ -42,7 +42,7 @@ interface ShopData {
 /* ─── helpers ─── */
 declare global {
   interface Window {
-    daum?: { Postcode: new (cfg: { oncomplete: (d: { address: string }) => void }) => { open(): void } };
+    daum?: { Postcode: new (cfg: { oncomplete: (d: { address: string; jibunAddress: string; zonecode: string }) => void }) => { open(): void } };
   }
 }
 

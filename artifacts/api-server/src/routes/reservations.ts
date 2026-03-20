@@ -63,7 +63,7 @@ router.get("/", async (req, res) => {
 router.get("/:reservationId", async (req, res) => {
   try {
     const [r] = await db.select().from(reservationsTable).where(eq(reservationsTable.id, Number(req.params.reservationId)));
-    if (!r) return res.status(404).json({ error: "Reservation not found" });
+    if (!r) return void res.status(404).json({ error: "Reservation not found" });
     res.json(fmt(r));
   } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
 });

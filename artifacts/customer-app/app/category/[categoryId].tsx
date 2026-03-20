@@ -60,6 +60,8 @@ interface Shop {
   name: string;
   description: string | null;
   address: string | null;
+  lat: number | null;
+  lng: number | null;
   averageRating: number;
   reviewCount: number;
   favoriteCount: number;

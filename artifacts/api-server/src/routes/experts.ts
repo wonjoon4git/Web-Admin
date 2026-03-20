@@ -46,7 +46,7 @@ router.get("/", async (req, res) => {
           ilike(expertsTable.name, `%${search}%`),
           ilike(expertsTable.email, `%${search}%`),
           ilike(expertsTable.phone, `%${search}%`)
-        )
+        )!
       );
     }
 
@@ -142,7 +142,7 @@ router.get("/:expertId", async (req, res) => {
   try {
     const expertId = Number(req.params.expertId);
     const [expert] = await db.select().from(expertsTable).where(eq(expertsTable.id, expertId));
-    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    if (!expert) return void res.status(404).json({ error: "Expert not found" });
     const [favRow] = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(favoritesTable)
@@ -257,7 +257,7 @@ router.patch("/:expertId/profile", async (req, res) => {
     if (serviceCategories !== undefined) updateData.serviceCategories = serviceCategories;
 
     const [expert] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
-    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    if (!expert) return void res.status(404).json({ error: "Expert not found" });
 
     if (specialties !== undefined && expert.shopId) {
       await recomputeShopCategories(expert.shopId);
@@ -284,7 +284,7 @@ router.patch("/:expertId/shop", async (req, res) => {
       .set({ shopId: newShopId, updatedAt: new Date() })
       .where(eq(expertsTable.id, expertId))
       .returning();
-    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    if (!expert) return void res.status(404).json({ error: "Expert not found" });
 
     if (oldShopId && oldShopId !== newShopId) {
       await recomputeShopCategories(oldShopId);
@@ -313,7 +313,7 @@ router.patch("/:expertId/approve", async (req, res) => {
       rejectReason: null,
       updatedAt: new Date(),
     }).where(eq(expertsTable.id, expertId)).returning();
-    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    if (!expert) return void res.status(404).json({ error: "Expert not found" });
     res.json(formatExpert(expert));
   } catch (err) {
     console.error(err);
@@ -331,7 +331,7 @@ router.patch("/:expertId/reject", async (req, res) => {
       ...(adminMemo !== undefined && { adminMemo }),
       updatedAt: new Date(),
     }).where(eq(expertsTable.id, expertId)).returning();
-    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    if (!expert) return void res.status(404).json({ error: "Expert not found" });
     res.json(formatExpert(expert));
   } catch (err) {
     console.error(err);
@@ -347,7 +347,7 @@ router.patch("/:expertId/memo", async (req, res) => {
       adminMemo,
       updatedAt: new Date(),
     }).where(eq(expertsTable.id, expertId)).returning();
-    if (!expert) return res.status(404).json({ error: "Expert not found" });
+    if (!expert) return void res.status(404).json({ error: "Expert not found" });
     res.json(formatExpert(expert));
   } catch (err) {
     console.error(err);

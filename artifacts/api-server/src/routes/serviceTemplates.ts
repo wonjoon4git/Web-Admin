@@ -30,7 +30,7 @@ router.get("/", async (req, res) => {
 router.post("/", async (req, res) => {
   try {
     const { category, title, guideText, isActive } = req.body;
-    if (!category || !title) return res.status(400).json({ error: "category and title are required" });
+    if (!category || !title) return void res.status(400).json({ error: "category and title are required" });
 
     const [template] = await db.insert(serviceTemplatesTable).values({
       category,
@@ -58,7 +58,7 @@ router.put("/:templateId", async (req, res) => {
       updatedAt: new Date(),
     }).where(eq(serviceTemplatesTable.id, templateId)).returning();
 
-    if (!template) return res.status(404).json({ error: "Template not found" });
+    if (!template) return void res.status(404).json({ error: "Template not found" });
     res.json(fmt(template));
   } catch (err) {
     console.error(err);
@@ -81,7 +81,7 @@ router.patch("/:templateId/toggle-active", async (req, res) => {
   try {
     const templateId = Number(req.params.templateId);
     const [current] = await db.select().from(serviceTemplatesTable).where(eq(serviceTemplatesTable.id, templateId));
-    if (!current) return res.status(404).json({ error: "Template not found" });
+    if (!current) return void res.status(404).json({ error: "Template not found" });
     const [template] = await db.update(serviceTemplatesTable).set({
       isActive: !current.isActive,
       updatedAt: new Date(),
