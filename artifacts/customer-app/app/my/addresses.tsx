@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -10,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -110,7 +110,7 @@ export default function AddressManagementScreen() {
 
         {/* GPS BUTTON */}
         <Pressable style={styles.gpsBtn} onPress={() => {}}>
-          <Feather name="crosshair" size={16} color="#1A1A1A" />
+          <Image source={require("../../assets/images/icon-location-target.png")} style={{ width: 16, height: 16 }} resizeMode="contain" />
           <Text style={styles.gpsBtnTxt}>현재 위치로 찾기</Text>
         </Pressable>
 
@@ -163,7 +163,7 @@ export default function AddressManagementScreen() {
                       hitSlop={8}
                       style={styles.actionBtn}
                     >
-                      <Feather name="edit-2" size={16} color="#888" />
+                      <Image source={require("../../assets/images/icon-edit.png")} style={{ width: 16, height: 16 }} resizeMode="contain" />
                     </Pressable>
                     <Pressable onPress={() => handleDelete(addr)} hitSlop={8} style={styles.actionBtn}>
                       <PngIcon name="x" size={18} color="#AAA" />
@@ -181,7 +181,6 @@ export default function AddressManagementScreen() {
                       <ActivityIndicator size="small" color={PRIMARY} />
                     ) : (
                       <>
-                        <Feather name="check-circle" size={14} color={PRIMARY} />
                         <Text style={styles.setPrimaryTxt}>기본 주소로 설정</Text>
                       </>
                     )}
