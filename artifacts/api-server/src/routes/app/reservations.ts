@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { reservationsTable, usersTable, expertsTable, shopsTable, chatRoomsTable, messagesTable } from "@workspace/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
 function fmtScheduledAt(d: Date): string {
@@ -99,7 +99,7 @@ router.post("/", requireUserAuth, async (req, res) => {
       await db.update(chatRoomsTable).set({
         lastMessage: notifContent,
         lastMessageAt: new Date(),
-        userUnreadCount: (chatRoom.userUnreadCount ?? 0) + 1,
+        userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
         updatedAt: new Date(),
       }).where(eq(chatRoomsTable.id, chatRoom.id));
     } catch (chatErr) {

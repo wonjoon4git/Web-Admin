@@ -187,7 +187,7 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
           await db.update(chatRoomsTable).set({
             lastMessage: content,
             lastMessageAt: new Date(),
-            userUnreadCount: (chatRoom.userUnreadCount ?? 0) + 1,
+            userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
             updatedAt: new Date(),
           }).where(eq(chatRoomsTable.id, chatRoom.id));
         }
