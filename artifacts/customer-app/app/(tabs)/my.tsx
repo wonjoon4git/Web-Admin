@@ -10,7 +10,6 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -203,7 +202,7 @@ function ReviewCard({ review }: { review: Review }) {
         <View style={styles.reviewShopRow}>
           {review.shopName && (
             <View style={styles.shopBadge}>
-              <Feather name="home" size={10} color="#fff" />
+              <Image source={require("../../assets/images/icon-shop.png")} style={{ width: 12, height: 12 }} resizeMode="contain" />
               <Text style={styles.shopBadgeTxt} numberOfLines={1}>{review.shopName}</Text>
             </View>
           )}
