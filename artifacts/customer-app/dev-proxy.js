@@ -56,6 +56,11 @@ function proxyRequest(req, res) {
             `src="${BASE_PATH}/$1"`
           );
 
+          const mobileViewportCss = `<style>
+html,body{background-color:#000!important;margin:0;padding:0;}
+#root{max-width:393px!important;margin:0 auto!important;background-color:#fff;min-height:100vh;position:relative;overflow-x:hidden;}
+</style>`;
+
           const patchScript = `<script>
 (function(){
   var B="${BASE_PATH}";
@@ -75,7 +80,7 @@ function proxyRequest(req, res) {
   window.history.replaceState=function(s,t,u){return origReplace(s,t,fix(u));};
 })();
 </script>`;
-          body = body.replace("<head>", "<head>" + patchScript);
+          body = body.replace("<head>", "<head>" + mobileViewportCss + patchScript);
 
           const hdrs = { ...proxyRes.headers };
           hdrs["content-length"] = Buffer.byteLength(body);
