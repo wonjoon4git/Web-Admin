@@ -18,6 +18,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { haversineKm, formatDistance } from "@/lib/distance";
 
 const PRIMARY = "#2DB25E";
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
@@ -71,6 +72,8 @@ export default function FavoritesScreen() {
   const [searching, setSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchAnim = useRef(new Animated.Value(0)).current;
+  const [userLat, setUserLat] = useState<number | null>(null);
+  const [userLng, setUserLng] = useState<number | null>(null);
 
   const fetchFavorites = useCallback(async () => {
     if (!token) { setFavorites([]); setLoading(false); return; }
@@ -84,7 +87,22 @@ export default function FavoritesScreen() {
     }
   }, [token]);
 
-  useFocusEffect(useCallback(() => { fetchFavorites(); }, [fetchFavorites]));
+  const fetchUserLocation = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch<{ addresses: { lat: number | null; lng: number | null; isPrimary: boolean }[] }>("/my/addresses");
+      const primary = (data.addresses || []).find((a) => a.isPrimary);
+      if (primary?.lat != null && primary?.lng != null) {
+        setUserLat(primary.lat);
+        setUserLng(primary.lng);
+      }
+    } catch {}
+  }, [token]);
+
+  useFocusEffect(useCallback(() => {
+    fetchFavorites();
+    fetchUserLocation();
+  }, [fetchFavorites, fetchUserLocation]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -254,7 +272,7 @@ export default function FavoritesScreen() {
                   <Text style={styles.sectionCount}>{filtered.length}</Text>
                 </View>
                 {filtered.map((fav) => (
-                  <ShopCard key={fav.id} fav={fav} onDelete={() => handleUnfavorite(fav.id)} />
+                  <ShopCard key={fav.id} fav={fav} onDelete={() => handleUnfavorite(fav.id)} userLat={userLat} userLng={userLng} />
                 ))}
               </>
             )}
@@ -287,10 +305,15 @@ export default function FavoritesScreen() {
   );
 }
 
-function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }) {
+function ShopCard({ fav, onDelete, userLat, userLng }: { fav: FavoriteShop; onDelete: () => void; userLat: number | null; userLng: number | null }) {
   const shop = fav.shop!;
   const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
   const mainImg = allImgs[0] ?? null;
+
+  const distText =
+    userLat != null && userLng != null && shop.lat != null && shop.lng != null
+      ? formatDistance(haversineKm(userLat, userLng, shop.lat, shop.lng))
+      : null;
 
   return (
     <Pressable style={styles.card} onPress={() => router.push(`/shop/${shop.id}`)}>
@@ -320,6 +343,7 @@ function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }
           <View style={styles.regionRow}>
             <PngIcon name="map-pin" size={11} color="#BBB" />
             <Text style={styles.regionTxt} numberOfLines={1}>{shop.region ?? shop.address}</Text>
+            {distText && <Text style={styles.distTxt}> · {distText}</Text>}
           </View>
         )}
 
@@ -534,8 +558,9 @@ const styles = StyleSheet.create({
   ratingTxt: { fontSize: 12, fontWeight: "600", color: "#333" },
   reviewTxt: { fontSize: 12, color: "#AAA" },
 
-  regionRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  regionTxt: { fontSize: 12, color: "#AAA", flex: 1 },
+  regionRow: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 1 },
+  regionTxt: { fontSize: 12, color: "#AAA", flexShrink: 1 },
+  distTxt: { fontSize: 12, color: "#2DB25E", fontWeight: "600", flexShrink: 0 },
 
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
   tag: {

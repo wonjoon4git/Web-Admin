@@ -210,6 +210,8 @@ export const userAddressesTable = pgTable("user_addresses", {
   label: text("label").notNull(),
   address: text("address").notNull(),
   detailAddress: text("detail_address"),
+  lat: real("lat"),
+  lng: real("lng"),
   isPrimary: boolean("is_primary").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

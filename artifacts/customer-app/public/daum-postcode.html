@@ -17,7 +17,13 @@
     new daum.Postcode({
       oncomplete: function(data) {
         window.parent.postMessage(
-          { type: 'DAUM_POSTCODE_RESULT', address: data.address, zonecode: data.zonecode },
+          {
+            type: 'DAUM_POSTCODE_RESULT',
+            address: data.address,
+            zonecode: data.zonecode,
+            lat: data.y ? parseFloat(data.y) : null,
+            lng: data.x ? parseFloat(data.x) : null,
+          },
           '*'
         );
       },

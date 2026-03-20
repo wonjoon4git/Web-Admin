@@ -219,18 +219,19 @@ router.get("/addresses", async (req, res) => {
 router.post("/addresses", async (req, res) => {
   try {
     const userId = req.appUser!.id;
-    const { label, address } = req.body;
+    const { label, address, detailAddress, lat, lng } = req.body;
     if (!label?.trim() || !address?.trim()) {
       return res.status(400).json({ error: "주소명과 주소는 필수입니다." });
     }
     const existing = await db.select().from(userAddressesTable).where(eq(userAddressesTable.userId, userId));
     const shouldBePrimary = existing.length === 0;
-    const { detailAddress } = req.body;
     const [row] = await db.insert(userAddressesTable).values({
       userId,
       label: label.trim(),
       address: address.trim(),
       detailAddress: detailAddress?.trim() || null,
+      lat: lat != null ? Number(lat) : null,
+      lng: lng != null ? Number(lng) : null,
       isPrimary: shouldBePrimary,
     }).returning();
     res.status(201).json({ address: row });

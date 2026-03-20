@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
+import { haversineKm, formatDistance } from "@/lib/distance";
 
 const PRIMARY = "#2DB25E";
 const { height: SCREEN_H } = Dimensions.get("window");
@@ -92,6 +93,8 @@ export default function MapScreen() {
   const [regionLabel, setRegionLabel] = useState("서울 성수동");
   const [sheetMode, setSheetMode] = useState<"peek" | "list" | "pin">("peek");
   const [favMap, setFavMap] = useState<Record<number, FavState>>({});
+  const [userLat, setUserLat] = useState<number | null>(null);
+  const [userLng, setUserLng] = useState<number | null>(null);
 
   const fetchUserFavorites = useCallback(async () => {
     if (!token) return;
@@ -105,7 +108,22 @@ export default function MapScreen() {
     } catch {}
   }, [token]);
 
-  useFocusEffect(useCallback(() => { fetchUserFavorites(); }, [fetchUserFavorites]));
+  const fetchUserLocation = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch<{ addresses: Array<{ isPrimary: boolean; lat: number | null; lng: number | null }> }>("/my/addresses");
+      const primary = (data.addresses || []).find((a) => a.isPrimary);
+      if (primary?.lat != null && primary?.lng != null) {
+        setUserLat(primary.lat);
+        setUserLng(primary.lng);
+      }
+    } catch {}
+  }, [token]);
+
+  useFocusEffect(useCallback(() => {
+    fetchUserFavorites();
+    fetchUserLocation();
+  }, [fetchUserFavorites, fetchUserLocation]));
 
   const handleToggleFavorite = useCallback(async (shopId: number) => {
     if (!token) { router.push("/login"); return; }
@@ -341,6 +359,8 @@ export default function MapScreen() {
               shop={selectedShop}
               isFavorite={favMap[selectedShop.id]?.isFavorite ?? false}
               onToggle={() => handleToggleFavorite(selectedShop.id)}
+              userLat={userLat}
+              userLng={userLng}
             />
           </Pressable>
         )}
@@ -363,6 +383,8 @@ export default function MapScreen() {
                   shop={shop}
                   isFavorite={favMap[shop.id]?.isFavorite ?? false}
                   onToggle={() => handleToggleFavorite(shop.id)}
+                  userLat={userLat}
+                  userLng={userLng}
                 />
               </Pressable>
             ))}
@@ -373,7 +395,10 @@ export default function MapScreen() {
   );
 }
 
-function ShopMeta({ shop, isFavorite, onToggle }: { shop: Shop; isFavorite: boolean; onToggle: () => void }) {
+function ShopMeta({ shop, isFavorite, onToggle, userLat, userLng }: {
+  shop: Shop; isFavorite: boolean; onToggle: () => void;
+  userLat: number | null; userLng: number | null;
+}) {
   const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
   const mainImg = allImgs[0] ?? null;
   return (
@@ -402,6 +427,14 @@ function ShopMeta({ shop, isFavorite, onToggle }: { shop: Shop; isFavorite: bool
               <View style={styles.starDivider} />
               <PngIcon name="map-pin" size={10} color="#BBB" />
               <Text style={styles.distText}>{shop.region}</Text>
+            </>
+          ) : null}
+          {userLat != null && userLng != null && shop.lat != null && shop.lng != null ? (
+            <>
+              <View style={styles.starDivider} />
+              <Text style={styles.userDistText}>
+                {formatDistance(haversineKm(userLat, userLng, shop.lat, shop.lng))}
+              </Text>
             </>
           ) : null}
         </View>
@@ -585,6 +618,7 @@ const styles = StyleSheet.create({
   metaInfo: { flex: 1, gap: 4 },
   shopName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
   distText: { fontSize: 12, color: "#AAA" },
+  userDistText: { fontSize: 12, color: "#2DB25E", fontWeight: "600" },
   starRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   starDivider: { width: 1, height: 10, backgroundColor: "#DDD", marginHorizontal: 2 },
   starText: { fontSize: 12, fontWeight: "600", color: "#333" },

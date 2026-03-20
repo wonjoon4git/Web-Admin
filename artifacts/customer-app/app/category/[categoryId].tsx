@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { haversineKm, formatDistance } from "@/lib/distance";
 import { CATEGORY_FILTER_OPTIONS } from "@/lib/constants";
 import Colors from "@/constants/colors";
 import ShopExpertsSheet from "@/components/ShopExpertsSheet";
@@ -246,14 +247,23 @@ function ShopCard({
   isFavorite,
   onToggleFavorite,
   onPress,
+  userLat,
+  userLng,
 }: {
   shop: Shop;
   isFavorite: boolean;
   onToggleFavorite: () => void;
   onPress: () => void;
+  userLat: number | null;
+  userLng: number | null;
 }) {
   const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
   const mainImg = allImgs[0] ?? null;
+
+  const distText =
+    userLat != null && userLng != null && shop.lat != null && shop.lng != null
+      ? formatDistance(haversineKm(userLat, userLng, shop.lat, shop.lng))
+      : null;
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
@@ -284,6 +294,7 @@ function ShopCard({
             <Text style={styles.distanceText} numberOfLines={1}>
               {shop.address.split(" ").slice(0, 3).join(" ")}
             </Text>
+            {distText && <Text style={styles.distTxt}> · {distText}</Text>}
           </View>
         ) : null}
         {shop.serviceTags.length > 0 && (
@@ -314,13 +325,17 @@ export default function CategoryShopsScreen() {
   const { itemCount } = useCart();
   const { token } = useAuth();
   const [primaryAddress, setPrimaryAddress] = useState<string | null>(null);
+  const [userLat, setUserLat] = useState<number | null>(null);
+  const [userLng, setUserLng] = useState<number | null>(null);
 
   const fetchPrimaryAddress = useCallback(async () => {
     if (!token) return;
     try {
-      const data = await apiFetch<{ addresses: Array<{ address: string; isPrimary: boolean }> }>("/my/addresses");
+      const data = await apiFetch<{ addresses: Array<{ address: string; isPrimary: boolean; lat: number | null; lng: number | null }> }>("/my/addresses");
       const primary = data.addresses.find((a) => a.isPrimary) || data.addresses[0];
       setPrimaryAddress(primary?.address ?? null);
+      setUserLat(primary?.lat ?? null);
+      setUserLng(primary?.lng ?? null);
     } catch {
       setPrimaryAddress(null);
     }
@@ -563,6 +578,8 @@ export default function CategoryShopsScreen() {
                 setSelectedShopId(shop.id);
                 setShowExpertsSheet(true);
               }}
+              userLat={userLat}
+              userLng={userLng}
             />
           ))
         )}
@@ -854,8 +871,9 @@ const styles = StyleSheet.create({
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   ratingText: { fontSize: 12, fontWeight: "600", color: "#333" },
   reviewCount: { fontSize: 12, color: "#AAA" },
-  distanceRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  distanceText: { fontSize: 12, color: "#AAA", flex: 1 },
+  distanceRow: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 1 },
+  distanceText: { fontSize: 12, color: "#AAA", flexShrink: 1 },
+  distTxt: { fontSize: 12, color: "#2DB25E", fontWeight: "600", flexShrink: 0 },
   tagRow: { flexDirection: "row", gap: 5, flexWrap: "wrap" },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: "#EAF6EE" },
   tagText: { fontSize: 11, color: C.primary, fontWeight: "500" },

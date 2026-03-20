@@ -21,11 +21,13 @@ const PRIMARY = "#2DB25E";
 
 export default function AddressRegisterScreen() {
   const insets = useSafeAreaInsets();
-  const { address, id, currentLabel, currentDetailAddress } = useLocalSearchParams<{
+  const { address, id, currentLabel, currentDetailAddress, lat, lng } = useLocalSearchParams<{
     address: string;
     id?: string;
     currentLabel?: string;
     currentDetailAddress?: string;
+    lat?: string;
+    lng?: string;
   }>();
 
   const isEditMode = !!id;
@@ -62,6 +64,8 @@ export default function AddressRegisterScreen() {
             label: label.trim(),
             address: address ?? "",
             detailAddress: detailAddress.trim() || null,
+            lat: lat ? parseFloat(lat) : null,
+            lng: lng ? parseFloat(lng) : null,
           }),
         });
       }

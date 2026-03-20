@@ -27,7 +27,11 @@ export default function AddressSearchScreen() {
       if (e.data?.type === "DAUM_POSTCODE_RESULT" && e.data.address) {
         router.push({
           pathname: "/my/address-register",
-          params: { address: e.data.address },
+          params: {
+            address: e.data.address,
+            lat: e.data.lat != null ? String(e.data.lat) : "",
+            lng: e.data.lng != null ? String(e.data.lng) : "",
+          },
         });
       }
     };
