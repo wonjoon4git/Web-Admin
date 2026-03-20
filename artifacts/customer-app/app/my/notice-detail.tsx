@@ -23,7 +23,7 @@ export default function NoticeDetailScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={8}>
-          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
+          <PngIcon name="arrow-left" size={22} color="#1A1A1A" />
         </Pressable>
         <Text style={styles.headerTitle}>공지사항 상세보기</Text>
         <View style={{ width: 22 }} />
