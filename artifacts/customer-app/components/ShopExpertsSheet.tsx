@@ -11,13 +11,13 @@ import {
   View,
   ActivityIndicator,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
 const SHEET_HEIGHT = Dimensions.get("window").height * 0.55;
+const EXPERT_PLACEHOLDER = require("../assets/images/icon-profile-placeholder.png");
 
 interface Expert {
   id: number;
@@ -39,13 +39,11 @@ function ExpertCard({
 }) {
   return (
     <Pressable style={styles.card} onPress={onPress}>
-      {expert.profileImageUrl ? (
-        <Image source={{ uri: expert.profileImageUrl }} style={styles.avatar} />
-      ) : (
-        <View style={[styles.avatar, styles.avatarPlaceholder]}>
-          <Feather name="user" size={26} color="#CCC" />
-        </View>
-      )}
+      <Image
+        source={expert.profileImageUrl ? { uri: expert.profileImageUrl } : EXPERT_PLACEHOLDER}
+        style={styles.avatar}
+        resizeMode="cover"
+      />
 
       <View style={styles.cardBody}>
         <View style={styles.topRow}>
@@ -104,26 +102,29 @@ export default function ShopExpertsSheet({
   const slideAnim = useRef(new Animated.Value(SHEET_HEIGHT)).current;
   const [experts, setExperts] = useState<Expert[]>([]);
   const [loading, setLoading] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const prevShopId = useRef<number | null>(null);
+  const isAnimating = useRef(false);
 
-  useEffect(() => {
-    if (visible && shopId != null) {
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 280,
-        useNativeDriver: false,
-      }).start();
-      fetchExperts(shopId);
-    } else {
-      Animated.timing(slideAnim, {
-        toValue: SHEET_HEIGHT,
-        duration: 220,
-        useNativeDriver: false,
-      }).start();
-    }
-  }, [visible, shopId]);
+  const slideIn = (cb?: () => void) => {
+    Animated.timing(slideAnim, {
+      toValue: 0,
+      duration: 280,
+      useNativeDriver: false,
+    }).start(cb);
+  };
+
+  const slideOut = (cb?: () => void) => {
+    Animated.timing(slideAnim, {
+      toValue: SHEET_HEIGHT,
+      duration: 220,
+      useNativeDriver: false,
+    }).start(cb);
+  };
 
   const fetchExperts = async (id: number) => {
     setLoading(true);
+    setExperts([]);
     try {
       const data = await apiFetch<{ experts: Expert[] }>(
         `/experts?shopId=${id}&limit=20`
@@ -136,8 +137,34 @@ export default function ShopExpertsSheet({
     }
   };
 
+  useEffect(() => {
+    if (visible && shopId != null) {
+      const isAlreadyOpen = modalVisible && prevShopId.current !== null;
+      const shopChanged = prevShopId.current !== shopId;
+
+      if (isAlreadyOpen && shopChanged && !isAnimating.current) {
+        isAnimating.current = true;
+        slideOut(() => {
+          prevShopId.current = shopId;
+          fetchExperts(shopId);
+          slideIn(() => { isAnimating.current = false; });
+        });
+      } else if (!isAlreadyOpen) {
+        setModalVisible(true);
+        prevShopId.current = shopId;
+        fetchExperts(shopId);
+        slideIn();
+      }
+    } else if (!visible) {
+      slideOut(() => {
+        setModalVisible(false);
+        prevShopId.current = null;
+      });
+    }
+  }, [visible, shopId]);
+
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose} />
 
       <Animated.View
@@ -165,7 +192,7 @@ export default function ShopExpertsSheet({
           <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
         ) : experts.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="users" size={40} color="#CCC" />
+            <PngIcon name="search-gray" size={40} color="#CCC" />
             <Text style={styles.emptyText}>소속 전문가가 없습니다</Text>
           </View>
         ) : (
@@ -255,10 +282,6 @@ const styles = StyleSheet.create({
     height: 60,
     borderRadius: 30,
     backgroundColor: "#F2F3F5",
-  },
-  avatarPlaceholder: {
-    alignItems: "center",
-    justifyContent: "center",
   },
   cardBody: { flex: 1, gap: 5 },
   topRow: {
