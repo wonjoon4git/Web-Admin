@@ -20,6 +20,12 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
+const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+function getImageUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.startsWith("http")) return path;
+  return `${BASE_URL}/api/app/storage${path}`;
+}
 
 const SERVICE_TABS = ["수선/수리", "세탁"] as const;
 type ServiceTab = (typeof SERVICE_TABS)[number];
@@ -37,6 +43,7 @@ interface FavoriteShop {
     address: string | null;
     region: string | null;
     imageUrl: string | null;
+    galleryImages: string[];
     categories: string[];
     lat: number | null;
     lng: number | null;
@@ -265,7 +272,8 @@ export default function FavoritesScreen() {
 
 function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }) {
   const shop = fav.shop!;
-  const imgSrc = shop.imageUrl ? { uri: shop.imageUrl } : null;
+  const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
+  const avatarUrl = allImgs[0] ?? null;
 
   return (
     <Pressable style={styles.card} onPress={() => router.push(`/shop/${shop.id}`)}>
@@ -273,8 +281,8 @@ function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }
       <View style={styles.thumbRow}>
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={styles.thumb}>
-            {i === 0 && imgSrc ? (
-              <Image source={imgSrc} style={styles.thumbImg} resizeMode="cover" />
+            {allImgs[i] ? (
+              <Image source={{ uri: allImgs[i] }} style={styles.thumbImg} resizeMode="cover" />
             ) : null}
           </View>
         ))}
@@ -292,8 +300,8 @@ function ShopCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }
       <View style={styles.metaRow}>
         {/* Avatar */}
         <View style={styles.avatar}>
-          {imgSrc ? (
-            <Image source={imgSrc} style={styles.avatarImg} resizeMode="cover" />
+          {avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={styles.avatarImg} resizeMode="cover" />
           ) : (
             <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
               <Feather name="home" size={14} color="#CCC" />

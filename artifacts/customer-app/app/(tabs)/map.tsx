@@ -27,6 +27,12 @@ import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
 
 const PRIMARY = "#2DB25E";
 const { height: SCREEN_H } = Dimensions.get("window");
+const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+function getImageUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.startsWith("http")) return path;
+  return `${BASE_URL}/api/app/storage${path}`;
+}
 
 const SHEET_PEEK = 88;
 const SHEET_LIST = SCREEN_H * 0.56;
@@ -68,6 +74,7 @@ interface Shop {
   reviewCount: number;
   favoriteCount: number;
   imageUrl: string | null;
+  galleryImages: string[];
   serviceTags: string[];
 }
 
@@ -369,13 +376,14 @@ export default function MapScreen() {
 }
 
 function ImageStrip({ shop }: { shop: Shop }) {
+  const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
   return (
     <View style={styles.imageRow}>
       {[0, 1, 2, 3].map((i) => (
         <View key={i} style={styles.imgThumb}>
-          {shop.imageUrl && i === 0 ? (
+          {allImgs[i] ? (
             <Image
-              source={{ uri: shop.imageUrl }}
+              source={{ uri: allImgs[i] }}
               style={styles.imgThumbImg}
               resizeMode="cover"
             />
@@ -387,11 +395,12 @@ function ImageStrip({ shop }: { shop: Shop }) {
 }
 
 function ShopMeta({ shop, isFavorite, onToggle }: { shop: Shop; isFavorite: boolean; onToggle: () => void }) {
+  const avatarUrl = getImageUrl(shop.imageUrl);
   return (
     <View style={styles.metaRow}>
       <View style={styles.metaAvatar}>
-        {shop.imageUrl ? (
-          <Image source={{ uri: shop.imageUrl }} style={styles.avatarImg} />
+        {avatarUrl ? (
+          <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
         ) : (
           <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
             <Feather name="home" size={14} color="#AAA" />

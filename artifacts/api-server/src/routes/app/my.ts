@@ -97,7 +97,7 @@ router.get("/favorites", async (req, res) => {
 
     type ShopInfo = {
       id: number; name: string; address: string | null; region: string | null;
-      imageUrl: string | null; categories: string[]; lat: number | null; lng: number | null;
+      imageUrl: string | null; galleryImages: string[]; categories: string[]; lat: number | null; lng: number | null;
       rating: number; reviewCount: number; serviceTags: string[];
     };
     let shops: Record<number, ShopInfo> = {};
@@ -137,7 +137,7 @@ router.get("/favorites", async (req, res) => {
 
       shops = Object.fromEntries(shopRows.map(s => [s.id, {
         id: s.id, name: s.name, address: s.address ?? null, region: s.region ?? null,
-        imageUrl: s.imageUrl ?? null, categories: s.categories ?? [],
+        imageUrl: s.imageUrl ?? null, galleryImages: s.galleryImages ?? [], categories: s.categories ?? [],
         lat: s.lat ?? null, lng: s.lng ?? null,
         rating: ratingMap[s.id]?.avg ?? 0,
         reviewCount: ratingMap[s.id]?.count ?? 0,
