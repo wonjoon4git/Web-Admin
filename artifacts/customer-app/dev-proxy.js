@@ -57,8 +57,9 @@ function proxyRequest(req, res) {
           );
 
           const mobileViewportCss = `<style>
-html,body{background-color:#000!important;margin:0;padding:0;}
-#root{max-width:393px!important;margin:0 auto!important;background-color:#fff;min-height:100vh;position:relative;overflow-x:hidden;}
+html{background-color:#000!important;height:100%;}
+body{background-color:#000!important;margin:0;padding:0;height:100%;display:flex;align-items:center;justify-content:center;}
+#root{width:393px!important;max-width:393px!important;height:852px!important;flex-shrink:0;background-color:#fff;position:relative;overflow:hidden;}
 </style>`;
 
           const patchScript = `<script>

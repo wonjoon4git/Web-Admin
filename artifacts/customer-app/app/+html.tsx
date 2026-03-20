@@ -3,7 +3,7 @@ import type { PropsWithChildren } from "react";
 
 export default function Root({ children }: PropsWithChildren) {
   return (
-    <html lang="ko" style={{ backgroundColor: "#000" }}>
+    <html lang="ko" style={{ backgroundColor: "#000", height: "100%" }}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -15,20 +15,22 @@ export default function Root({ children }: PropsWithChildren) {
         <style
           dangerouslySetInnerHTML={{
             __html: `
-              *, *::before, *::after { box-sizing: border-box; }
-              html {
-                background-color: #000 !important;
-              }
+              html { background-color: #000 !important; height: 100%; }
               body {
                 background-color: #000 !important;
                 margin: 0;
                 padding: 0;
+                height: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
               }
               #root {
+                width: 393px !important;
                 max-width: 393px !important;
-                margin: 0 auto !important;
+                height: 852px !important;
+                flex-shrink: 0;
                 background-color: #fff;
-                min-height: 100vh;
                 position: relative;
                 overflow: hidden;
               }
