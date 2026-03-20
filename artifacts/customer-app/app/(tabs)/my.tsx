@@ -16,6 +16,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/api";
 
+const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
+
+function getStorageUrl(objectPath: string): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  const base = domain ? `https://${domain}` : "";
+  return `${base}/api/app/storage${objectPath}`;
+}
+
 const PRIMARY = "#2DB25E";
 
 interface Review {
@@ -102,9 +110,10 @@ export default function MyScreen() {
         <View style={styles.userSection}>
           {token && user ? (
             <View style={styles.userRow}>
-              <View style={styles.userAvatar}>
-                <Feather name="user" size={26} color="#AAA" />
-              </View>
+              <Image
+                source={user.profileImageUrl ? { uri: getStorageUrl(user.profileImageUrl) } : PLACEHOLDER}
+                style={styles.userAvatar}
+              />
               <Text style={styles.userName}>{user.name}</Text>
               <Pressable style={styles.editBtn} onPress={() => router.push("/my/profile")}>
                 <Text style={styles.editBtnTxt}>수정</Text>
@@ -112,9 +121,7 @@ export default function MyScreen() {
             </View>
           ) : (
             <View style={styles.userRow}>
-              <View style={styles.userAvatar}>
-                <Feather name="user" size={26} color="#AAA" />
-              </View>
+              <Image source={PLACEHOLDER} style={styles.userAvatar} />
               <Text style={styles.userName}>로그인이 필요합니다</Text>
               <Pressable style={styles.editBtn} onPress={() => router.push("/login")}>
                 <Text style={styles.editBtnTxt}>로그인</Text>
@@ -258,8 +265,6 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 26,
     backgroundColor: "#E8E9EC",
-    alignItems: "center",
-    justifyContent: "center",
   },
   userName: { flex: 1, fontSize: 17, fontWeight: "700", color: "#1A1A1A" },
   editBtn: {
