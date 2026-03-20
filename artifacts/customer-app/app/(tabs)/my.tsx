@@ -202,7 +202,7 @@ function ReviewCard({ review }: { review: Review }) {
         <View style={styles.reviewShopRow}>
           {review.shopName && (
             <View style={styles.shopBadge}>
-              <Image source={require("../../assets/images/icon-shop.png")} style={{ width: 12, height: 12 }} resizeMode="contain" />
+              <Image source={require("../../assets/images/icon-shop.png")} style={{ width: 12, height: 12 }} resizeMode="contain" tintColor="#fff" />
               <Text style={styles.shopBadgeTxt} numberOfLines={1}>{review.shopName}</Text>
             </View>
           )}

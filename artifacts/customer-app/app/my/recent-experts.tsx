@@ -67,7 +67,7 @@ export default function RecentExpertsScreen() {
               {/* Shop badge row */}
               <View style={styles.shopRow}>
                 <View style={styles.shopBadge}>
-                  <Feather name="home" size={11} color={PRIMARY} />
+                  <Image source={require("../../assets/images/icon-shop.png")} style={{ width: 11, height: 11 }} resizeMode="contain" tintColor={PRIMARY} />
                   <Text style={styles.shopBadgeTxt}>{expert.shopName ?? "수선집"}</Text>
                 </View>
               </View>
