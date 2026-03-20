@@ -243,11 +243,19 @@ export default function FavoritesScreen() {
           <>
             {/* 수선집 찜 */}
             {filtered.length === 0 ? (
-              <View style={styles.center}>
-                <PngIcon name="heart-outline" size={44} color="#DDD" />
-                <Text style={styles.emptyTitle}>찜한 수선집이 없습니다</Text>
-                <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
-              </View>
+              expertFavs.length > 0 ? (
+                // 전문가 찜이 있을 때는 작은 빈 상태
+                <View style={styles.shopEmptyCompact}>
+                  <Text style={styles.emptySub}>해당 카테고리의 찜한 수선집이 없습니다</Text>
+                </View>
+              ) : (
+                // 아무것도 없을 때만 큰 빈 상태
+                <View style={styles.center}>
+                  <PngIcon name="heart-outline" size={44} color="#DDD" />
+                  <Text style={styles.emptyTitle}>찜한 수선집이 없습니다</Text>
+                  <Text style={styles.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
+                </View>
+              )
             ) : (
               filtered.map((fav) => <ShopCard key={fav.id} fav={fav} onDelete={() => handleUnfavorite(fav.id)} />)
             )}
@@ -528,6 +536,7 @@ const styles = StyleSheet.create({
   tagTxt: { fontSize: 12, color: "#555" },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 48, gap: 12, minHeight: 300 },
+  shopEmptyCompact: { paddingVertical: 20, paddingHorizontal: 16, alignItems: "center" },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
   emptySub: { fontSize: 14, color: "#BBB" },
   loginBtn: {
