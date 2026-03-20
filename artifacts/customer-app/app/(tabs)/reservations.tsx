@@ -13,9 +13,12 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
+
+const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
 
 const PRIMARY = "#2DB25E";
 
@@ -216,7 +219,7 @@ export default function ReservationsScreen() {
               <ActivityIndicator color={PRIMARY} style={{ marginTop: 60 }} />
             ) : filtered.length === 0 ? (
               <View style={styles.center}>
-                <Feather name="calendar" size={44} color="#DDD" />
+                <Image source={ILLUST_EMPTY} style={styles.emptyIllust} resizeMode="contain" />
                 <Text style={styles.emptyTitle}>예약 내역이 없습니다</Text>
               </View>
             ) : (
@@ -531,6 +534,7 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 300,
   },
+  emptyIllust: { width: 140, height: 140, marginBottom: 8 },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
   emptySub: { fontSize: 14, color: "#BBB" },
   loginBtn: {
