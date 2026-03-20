@@ -2,31 +2,12 @@ import "@/polyfills";
 import { Stack, SplashScreen, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppSplash } from "@/components/AppSplash";
-
-if (Platform.OS === "web" && typeof document !== "undefined") {
-  const style = document.createElement("style");
-  style.id = "mobile-viewport-constraint";
-  style.innerHTML = `
-    html, body {
-      background-color: #000 !important;
-    }
-    #root {
-      max-width: 393px !important;
-      margin: 0 auto !important;
-      background-color: #fff;
-      position: relative;
-    }
-  `;
-  if (!document.getElementById("mobile-viewport-constraint")) {
-    document.head.appendChild(style);
-  }
-}
 
 SplashScreen.preventAutoHideAsync();
 
