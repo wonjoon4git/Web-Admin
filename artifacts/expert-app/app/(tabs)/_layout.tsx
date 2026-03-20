@@ -16,20 +16,12 @@ function NativeTabLayout() {
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "house", selected: "house.fill" }} />
-        <Label>대시보드</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="reservations">
-        <Icon sf={{ default: "calendar", selected: "calendar" }} />
-        <Label>예약</Label>
+        <Icon sf={{ default: "calendar.badge.clock", selected: "calendar.badge.clock" }} />
+        <Label>예약관리</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="chat">
         <Icon sf={{ default: "bubble.left", selected: "bubble.left.fill" }} />
-        <Label>문의</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="services">
-        <Icon sf={{ default: "wrench", selected: "wrench.fill" }} />
-        <Label>서비스</Label>
+        <Label>채팅</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="my">
         <Icon sf={{ default: "person", selected: "person.fill" }} />
@@ -85,31 +77,23 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "대시보드",
+          title: "예약관리",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="house" tintColor={color} size={22} />
-            ) : (
-              <Feather name="home" size={22} color={color} />
-            ),
-        }}
-      />
-      <Tabs.Screen
-        name="reservations"
-        options={{
-          title: "예약",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="calendar" tintColor={color} size={22} />
+              <SymbolView name="calendar.badge.clock" tintColor={color} size={22} />
             ) : (
               <Feather name="calendar" size={22} color={color} />
             ),
         }}
       />
       <Tabs.Screen
+        name="reservations"
+        options={{ href: null }}
+      />
+      <Tabs.Screen
         name="chat"
         options={{
-          title: "문의",
+          title: "채팅",
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="bubble.left" tintColor={color} size={22} />
@@ -120,15 +104,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="services"
-        options={{
-          title: "서비스",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="wrench" tintColor={color} size={22} />
-            ) : (
-              <Feather name="tool" size={22} color={color} />
-            ),
-        }}
+        options={{ href: null }}
       />
       <Tabs.Screen
         name="my"

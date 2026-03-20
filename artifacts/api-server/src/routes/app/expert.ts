@@ -2,9 +2,10 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import {
   expertsTable, shopsTable, reservationsTable, inquiriesTable,
-  expertServicesTable, membershipsTable, chatRoomsTable, messagesTable
+  expertServicesTable, membershipsTable, chatRoomsTable, messagesTable,
+  expertSchedulesTable, reviewDisputesTable, reviewsTable, usersTable
 } from "@workspace/db/schema";
-import { eq, and, sql, asc, desc, gte, lte } from "drizzle-orm";
+import { eq, and, sql, asc, desc } from "drizzle-orm";
 import { requireExpertAuth } from "../../middleware/jwt";
 
 const router = Router();
@@ -67,35 +68,20 @@ router.get("/me", async (req, res) => {
 router.get("/dashboard", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
 
-    const [todayReservations, newReservations, pendingInquiries] = await Promise.all([
+    const [pendingCount, inProgressCount, completedCount] = await Promise.all([
       db.select({ count: sql`count(*)` }).from(reservationsTable)
-        .where(and(
-          eq(reservationsTable.expertId, expertId),
-          gte(reservationsTable.scheduledAt, today),
-          lte(reservationsTable.scheduledAt, tomorrow),
-        )),
+        .where(and(eq(reservationsTable.expertId, expertId), eq(reservationsTable.status, "PENDING"))),
       db.select({ count: sql`count(*)` }).from(reservationsTable)
-        .where(and(
-          eq(reservationsTable.expertId, expertId),
-          eq(reservationsTable.status, "PENDING"),
-        )),
-      db.select({ count: sql`count(*)` }).from(inquiriesTable)
-        .where(and(
-          eq(inquiriesTable.targetId, expertId),
-          eq(inquiriesTable.targetType, "EXPERT"),
-          eq(inquiriesTable.status, "OPEN"),
-        )),
+        .where(and(eq(reservationsTable.expertId, expertId), eq(reservationsTable.status, "CONFIRMED"))),
+      db.select({ count: sql`count(*)` }).from(reservationsTable)
+        .where(and(eq(reservationsTable.expertId, expertId), eq(reservationsTable.status, "COMPLETED"))),
     ]);
 
     res.json({
-      todayReservations: Number(todayReservations[0]?.count || 0),
-      newReservations: Number(newReservations[0]?.count || 0),
-      pendingInquiries: Number(pendingInquiries[0]?.count || 0),
+      pendingCount: Number(pendingCount[0]?.count || 0),
+      inProgressCount: Number(inProgressCount[0]?.count || 0),
+      completedCount: Number(completedCount[0]?.count || 0),
     });
   } catch (err) {
     console.error(err);
@@ -130,6 +116,20 @@ router.get("/reservations", async (req, res) => {
       limit,
       totalPages: Math.ceil(total / limit),
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/reservations/:reservationId", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    res.json(fmtRes(reservation as unknown as Record<string, unknown>));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
@@ -324,10 +324,281 @@ router.delete("/services/:serviceId", async (req, res) => {
   }
 });
 
+router.patch("/profile", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const { careerStartYear, bio } = req.body;
+    const updateData: Record<string, unknown> = { updatedAt: new Date() };
+    if (careerStartYear !== undefined) updateData.careerStartYear = careerStartYear;
+    if (bio !== undefined) updateData.bio = bio;
+    const [updated] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
+    if (!updated) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
+    res.json({ careerStartYear: updated.careerStartYear, bio: updated.bio });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/schedule/:date", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const { date } = req.params;
+    const [schedule] = await db.select().from(expertSchedulesTable)
+      .where(and(eq(expertSchedulesTable.expertId, expertId), eq(expertSchedulesTable.date, date)));
+    if (!schedule) {
+      const [expert] = await db.select({ schedulingInterval: expertsTable.schedulingInterval, businessHoursJson: expertsTable.businessHoursJson })
+        .from(expertsTable).where(eq(expertsTable.id, expertId));
+      return void res.json({ date, isHoliday: false, availableSlots: null, defaultConfig: expert });
+    }
+    res.json({ ...schedule, createdAt: schedule.createdAt.toISOString(), updatedAt: schedule.updatedAt.toISOString() });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/schedule/:date", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const { date } = req.params;
+    const { isHoliday, availableSlots } = req.body;
+    const [existing] = await db.select().from(expertSchedulesTable)
+      .where(and(eq(expertSchedulesTable.expertId, expertId), eq(expertSchedulesTable.date, date)));
+    if (existing) {
+      const updateData: Record<string, unknown> = { updatedAt: new Date() };
+      if (isHoliday !== undefined) updateData.isHoliday = isHoliday;
+      if (availableSlots !== undefined) updateData.availableSlots = availableSlots;
+      const [updated] = await db.update(expertSchedulesTable).set(updateData)
+        .where(eq(expertSchedulesTable.id, existing.id)).returning();
+      return void res.json(updated);
+    }
+    const [created] = await db.insert(expertSchedulesTable).values({
+      expertId, date, isHoliday: isHoliday ?? false, availableSlots: availableSlots ?? null,
+    }).returning();
+    res.status(201).json(created);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/business-hours", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const [expert] = await db.select({ schedulingInterval: expertsTable.schedulingInterval, businessHoursJson: expertsTable.businessHoursJson, shopId: expertsTable.shopId })
+      .from(expertsTable).where(eq(expertsTable.id, expertId));
+    if (!expert) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
+    let shop = null;
+    if (expert.shopId) {
+      const [s] = await db.select({ id: shopsTable.id, name: shopsTable.name, address: shopsTable.address }).from(shopsTable).where(eq(shopsTable.id, expert.shopId));
+      shop = s ?? null;
+    }
+    res.json({ schedulingInterval: expert.schedulingInterval, businessHoursJson: expert.businessHoursJson, shop });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/business-hours", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const { schedulingInterval, businessHoursJson } = req.body;
+    const updateData: Record<string, unknown> = { updatedAt: new Date() };
+    if (schedulingInterval !== undefined) updateData.schedulingInterval = schedulingInterval;
+    if (businessHoursJson !== undefined) updateData.businessHoursJson = businessHoursJson;
+    const [updated] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
+    if (!updated) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
+    res.json({ schedulingInterval: updated.schedulingInterval, businessHoursJson: updated.businessHoursJson });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/reviews", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reviews = await db.select({
+      id: reviewsTable.id, rating: reviewsTable.rating, content: reviewsTable.content,
+      photos: reviewsTable.photos, createdAt: reviewsTable.createdAt,
+      userId: reviewsTable.userId, reservationId: reviewsTable.reservationId,
+      userName: usersTable.name,
+    }).from(reviewsTable)
+      .leftJoin(usersTable, eq(reviewsTable.userId, usersTable.id))
+      .where(eq(reviewsTable.expertId, expertId))
+      .orderBy(desc(reviewsTable.createdAt));
+    const disputedIds = reviews.length > 0
+      ? (await db.select({ reviewId: reviewDisputesTable.reviewId }).from(reviewDisputesTable)
+          .where(and(eq(reviewDisputesTable.expertId, expertId)))).map(d => d.reviewId)
+      : [];
+    res.json({
+      reviews: reviews.map(r => ({
+        ...r, createdAt: r.createdAt.toISOString(), hasDispute: disputedIds.includes(r.id),
+      })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/reviews/:reviewId/dispute", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reviewId = Number(req.params.reviewId);
+    const { title, content, photos } = req.body;
+    if (!title?.trim() || !content?.trim()) return void res.status(400).json({ error: "제목과 내용은 필수입니다." });
+    const [review] = await db.select().from(reviewsTable).where(and(eq(reviewsTable.id, reviewId), eq(reviewsTable.expertId, expertId)));
+    if (!review) return void res.status(404).json({ error: "리뷰를 찾을 수 없습니다." });
+    const [existing] = await db.select().from(reviewDisputesTable)
+      .where(and(eq(reviewDisputesTable.reviewId, reviewId), eq(reviewDisputesTable.expertId, expertId)));
+    if (existing) return void res.status(409).json({ error: "이미 검토 요청이 접수되었습니다." });
+    const [dispute] = await db.insert(reviewDisputesTable).values({
+      reviewId, expertId, title: title.trim(), content: content.trim(), photos: photos ?? [],
+    }).returning();
+    res.status(201).json(dispute);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/reservations/:reservationId/completion-date", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+    const { completionDate } = req.body;
+    if (!completionDate) return void res.status(400).json({ error: "완료 예정일이 필요합니다." });
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    const [updated] = await db.update(reservationsTable).set({ completionDate: new Date(completionDate), updatedAt: new Date() })
+      .where(eq(reservationsTable.id, reservationId)).returning();
+    res.json(fmtRes(updated as unknown as Record<string, unknown>));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+    const { repairStep } = req.body;
+    const validSteps = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"];
+    if (!repairStep || !validSteps.includes(repairStep)) return void res.status(400).json({ error: "유효하지 않은 단계입니다." });
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    const [updated] = await db.update(reservationsTable).set({ repairStep, updatedAt: new Date() })
+      .where(eq(reservationsTable.id, reservationId)).returning();
+    res.json(fmtRes(updated as unknown as Record<string, unknown>));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/chat/rooms", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const rooms = await db.select().from(chatRoomsTable)
+      .where(eq(chatRoomsTable.expertId, expertId))
+      .orderBy(desc(chatRoomsTable.lastMessageAt));
+    const userIds = rooms.map(r => r.userId).filter(Boolean);
+    let userPhotoMap: Record<number, string | null> = {};
+    if (userIds.length > 0) {
+      const users = await db.select({ id: usersTable.id, name: usersTable.name }).from(usersTable)
+        .where(sql`${usersTable.id} IN (${sql.join(userIds.map(id => sql`${id}`), sql`, `)})`);
+      for (const u of users) userPhotoMap[u.id] = null;
+    }
+    res.json({
+      chatRooms: rooms.map(r => ({
+        id: r.id, userId: r.userId, expertId: r.expertId,
+        lastMessage: r.lastMessage, lastMessageAt: r.lastMessageAt instanceof Date ? r.lastMessageAt.toISOString() : r.lastMessageAt,
+        expertUnreadCount: r.expertUnreadCount, userUnreadCount: r.userUnreadCount,
+        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+        userName: null,
+      })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/chat/rooms/:roomId/messages", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const roomId = Number(req.params.roomId);
+    const limit = Number(req.query.limit) || 50;
+    const [room] = await db.select().from(chatRoomsTable)
+      .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.expertId, expertId)));
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+    const messages = await db.select().from(messagesTable)
+      .where(eq(messagesTable.roomId, roomId))
+      .orderBy(asc(messagesTable.createdAt))
+      .limit(limit);
+    const [user] = await db.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(eq(usersTable.id, room.userId));
+    res.json({
+      room: { ...room, userName: user?.name ?? null, createdAt: room.createdAt.toISOString(), updatedAt: room.updatedAt.toISOString(), lastMessageAt: room.lastMessageAt instanceof Date ? room.lastMessageAt.toISOString() : room.lastMessageAt },
+      messages: messages.map(m => ({ ...m, createdAt: m.createdAt.toISOString() })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/chat/rooms/:roomId/messages", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const roomId = Number(req.params.roomId);
+    const { content, msgType = "TEXT" } = req.body;
+    if (msgType !== "IMAGE" && !content?.trim()) return void res.status(400).json({ error: "내용을 입력해주세요." });
+    const [room] = await db.select().from(chatRoomsTable)
+      .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.expertId, expertId)));
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+    const [message] = await db.insert(messagesTable).values({
+      roomId, senderId: expertId, senderType: "EXPERT",
+      content: msgType === "IMAGE" ? content : content.trim(), msgType,
+    }).returning();
+    await db.update(chatRoomsTable).set({
+      lastMessage: msgType === "IMAGE" ? "[사진]" : content.trim(),
+      lastMessageAt: new Date(),
+      userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
+      updatedAt: new Date(),
+    }).where(eq(chatRoomsTable.id, roomId));
+    res.status(201).json({ ...message, createdAt: message.createdAt.toISOString() });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/chat/rooms/:roomId/read", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const roomId = Number(req.params.roomId);
+    const [room] = await db.select().from(chatRoomsTable)
+      .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.expertId, expertId)));
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+    await db.update(chatRoomsTable).set({ expertUnreadCount: 0 }).where(eq(chatRoomsTable.id, roomId));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 function fmtRes(r: Record<string, unknown>) {
   return {
     ...r,
     scheduledAt: r.scheduledAt instanceof Date ? r.scheduledAt.toISOString() : r.scheduledAt,
+    completionDate: r.completionDate instanceof Date ? r.completionDate.toISOString() : r.completionDate,
     createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
     updatedAt: r.updatedAt instanceof Date ? r.updatedAt.toISOString() : r.updatedAt,
   };

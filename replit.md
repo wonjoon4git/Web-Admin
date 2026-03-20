@@ -71,7 +71,11 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
 
 - `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — ALL table definitions in single file: shopsTable, expertsTable, membershipsTable, serviceTemplatesTable, reservationsTable, inquiriesTable, usersTable, reviewsTable, expertServicesTable, favoritesTable
+- `src/schema/index.ts` — ALL table definitions in single file: shopsTable, expertsTable, membershipsTable, serviceTemplatesTable, reservationsTable, inquiriesTable, usersTable, reviewsTable, expertServicesTable, favoritesTable, chatRoomsTable, messagesTable, userAddressesTable, noticesTable, expertSchedulesTable, reviewDisputesTable
+- New in expert redesign: `expertSchedulesTable` (per-date slot availability with isHoliday flag, availableSlots jsonb), `reviewDisputesTable` (expert review dispute requests)
+- expertsTable new columns: `careerStartYear`, `bio`, `schedulingInterval` (default 60 min), `businessHoursJson`
+- reservationsTable new columns: `totalPrice`, `repairStep`, `completionDate`
+- After schema changes: run `pnpm --filter @workspace/db run push` to apply DB migration, then `cd lib/db && npx tsc -p tsconfig.json` to rebuild declaration files
 - `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
 - Exports: `.` (pool, db, schema), `./schema` (schema only)
 
@@ -100,11 +104,22 @@ React + Vite admin panel (수선집 어드민). Session-based auth with credenti
 
 ### `artifacts/expert-app` (`@workspace/expert-app`)
 
-Expo React Native expert app (수선집 전문가 앱). JWT-based auth for experts. 5-tab layout: 대시보드 (dashboard), 예약 (reservations), 문의 (chat stub), 서비스 (services CRUD), MY (profile). Additional screens: reservation detail with status actions, service add/edit form.
+Expo React Native expert app (수선집 전문가 앱). JWT-based auth for experts. 3-tab layout (Figma redesign): 예약관리 (home + calendar + schedule), 채팅 (chat list), MY (profile + sub-pages). Additional sub-pages under MY: expert-info, reviews, business-info, services (hidden tab). Additional screens: reservation detail with 5-step repair flow, chat room, service form.
 
 - Auth: JWT token stored in AsyncStorage, auto-cleared on 401 with redirect to login
 - API calls: `lib/api.ts` authFetch helper with `EXPO_PUBLIC_DOMAIN` base URL
-- Screens: login, dashboard (approval status gating), reservations list/detail, chat placeholder, services list with toggle/delete/edit, MY profile with logout
+- Tab layout: `(tabs)/_layout.tsx` — 3 visible tabs (index/chat/my), services and reservations tabs hidden via `href: null`
+- **Home (index.tsx)**: Dashboard stats (pending/in-progress/completed counts) + monthly calendar + per-date time slot availability toggle + holiday toggle
+- **Reservations (reservations.tsx)**: Hidden tab, shows PENDING and CONFIRMED lists with confirm/reject actions. Navigated from home screen stats cards.
+- **Chat (chat.tsx)**: Expert-side chat room list. Route: `/api/app/expert/chat/rooms`
+- **Chat room (chat/[id].tsx)**: Full chat room with messages + send. Polls every 5 seconds. Route: `/api/app/expert/chat/rooms/:id/messages`
+- **MY (my.tsx)**: Profile card + career years + bio + menu items linking to sub-pages
+- **Expert Info (expert-info.tsx)**: View/edit careerStartYear + bio + specialties
+- **Reviews (reviews.tsx)**: Review list + dispute submission modal. Route: `/api/app/expert/reviews`
+- **Business Info (business-info.tsx)**: Per-day open/close hours + scheduling interval. Route: `/api/app/expert/business-hours`
+- **Reservation Detail (reservation/[id].tsx)**: Status change, 5-step repair progress (방문전→수거완료→수리중→수거대기→수선완료), completion date setting
+- **Services (tabs/services.tsx)**: Services CRUD (accessed from MY → 서비스 관리)
+- API routes in `/api/app/expert/`: dashboard, me, profile (PATCH), schedule/:date (GET/PATCH), business-hours (GET/PATCH), reviews (GET), reviews/:id/dispute (POST), reservations (GET), reservations/:id (GET), reservations/:id/status (PATCH), reservations/:id/repair-step (PATCH), reservations/:id/completion-date (PATCH), chat/rooms (GET), chat/rooms/:id/messages (GET/POST), chat/rooms/:id/read (PATCH), services (GET/POST/PATCH/DELETE)
 - Test credentials: `kim@example.com` / `test1234` (expert with APPROVED status)
 
 ### `artifacts/customer-app` (`@workspace/customer-app`)

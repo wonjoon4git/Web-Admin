@@ -33,6 +33,10 @@ export const expertsTable = pgTable("experts", {
   specialties: text("specialties").array().notNull().default([]),
   serviceCategories: text("service_categories").array().notNull().default([]),
   shopId: integer("shop_id").references(() => shopsTable.id),
+  careerStartYear: integer("career_start_year"),
+  bio: text("bio"),
+  schedulingInterval: integer("scheduling_interval").notNull().default(60),
+  businessHoursJson: jsonb("business_hours_json"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -66,8 +70,11 @@ export const reservationsTable = pgTable("reservations", {
   shopId: integer("shop_id"),
   shopName: text("shop_name"),
   serviceTitle: text("service_title").notNull(),
+  totalPrice: integer("total_price"),
   status: text("status").notNull().default("PENDING"),
+  repairStep: text("repair_step"),
   scheduledAt: timestamp("scheduled_at"),
+  completionDate: timestamp("completion_date"),
   adminMemo: text("admin_memo"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -222,4 +229,26 @@ export const noticesTable = pgTable("notices", {
   content: text("content").notNull(),
   isPublished: boolean("is_published").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const expertSchedulesTable = pgTable("expert_schedules", {
+  id: serial("id").primaryKey(),
+  expertId: integer("expert_id").notNull().references(() => expertsTable.id),
+  date: text("date").notNull(),
+  isHoliday: boolean("is_holiday").notNull().default(false),
+  availableSlots: jsonb("available_slots"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const reviewDisputesTable = pgTable("review_disputes", {
+  id: serial("id").primaryKey(),
+  reviewId: integer("review_id").notNull().references(() => reviewsTable.id),
+  expertId: integer("expert_id").notNull().references(() => expertsTable.id),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  photos: text("photos").array().notNull().default([]),
+  status: text("status").notNull().default("PENDING"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
