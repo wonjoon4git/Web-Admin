@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -9,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,12 +19,73 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 
+const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
+const PLUS_ICON = require("../../assets/images/icon-plus-dark.png");
+
+function getBaseUrl(): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  if (domain) return `https://${domain}`;
+  return "";
+}
+
+function getStorageUrl(objectPath: string): string {
+  return `${getBaseUrl()}/api/app/storage${objectPath}`;
+}
+
 export default function ProfileEditScreen() {
   const insets = useSafeAreaInsets();
   const { user, updateUser } = useAuth();
   const [name, setName] = useState(user?.name ?? "");
   const [bio, setBio] = useState("");
   const [loading, setLoading] = useState(false);
+  const [imageUri, setImageUri] = useState<string | null>(
+    user?.profileImageUrl ? getStorageUrl(user.profileImageUrl) : null
+  );
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handlePickImage = () => {
+    if (Platform.OS === "web") {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
+        "/storage/uploads/request-url",
+        {
+          method: "POST",
+          body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+        }
+      );
+
+      await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+
+      const data = await apiFetch<{ user: { id: number; name: string; email: string; profileImageUrl: string | null } }>(
+        "/my/profile",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ profileImageUrl: objectPath }),
+        }
+      );
+      await updateUser(data.user);
+      setImageUri(getStorageUrl(objectPath));
+    } catch (err: any) {
+      Alert.alert("오류", err.message || "이미지 업로드에 실패했습니다.");
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -32,10 +94,13 @@ export default function ProfileEditScreen() {
     }
     setLoading(true);
     try {
-      const data = await apiFetch<{ user: { id: number; name: string; email: string } }>("/profile", {
-        method: "PUT",
-        body: JSON.stringify({ name: name.trim() }),
-      });
+      const data = await apiFetch<{ user: { id: number; name: string; email: string; profileImageUrl: string | null } }>(
+        "/my/profile",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ name: name.trim() }),
+        }
+      );
       await updateUser(data.user);
       Alert.alert("완료", "프로필이 수정되었습니다.", [
         { text: "확인", onPress: () => router.back() },
@@ -51,15 +116,31 @@ export default function ProfileEditScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppHeader title="프로필 수정" onBack={() => router.back()} />
 
+      {Platform.OS === "web" && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: "none" }}
+          onChange={handleFileChange as any}
+        />
+      )}
+
       <View style={styles.content}>
-        <View style={styles.avatarWrap}>
-          <View style={styles.avatar}>
-            <Feather name="user" size={52} color="#C0C2C6" />
+        <Pressable style={styles.avatarWrap} onPress={handlePickImage}>
+          {imageUri ? (
+            <Image source={{ uri: imageUri }} style={styles.avatar} />
+          ) : (
+            <Image source={PLACEHOLDER} style={styles.avatar} />
+          )}
+          <View style={styles.avatarAddBtn}>
+            {uploadingImage ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Image source={PLUS_ICON} style={{ width: 12, height: 12 }} resizeMode="contain" />
+            )}
           </View>
-          <Pressable style={styles.avatarAddBtn}>
-            <Feather name="plus" size={14} color="#fff" />
-          </Pressable>
-        </View>
+        </Pressable>
 
         <Text style={styles.label}>닉네임</Text>
         <TextInput
@@ -102,15 +183,6 @@ export default function ProfileEditScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
-  },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: "#1A1A1A", textAlign: "center" },
   content: { flex: 1, paddingHorizontal: 24, paddingTop: 8 },
   avatarWrap: { alignSelf: "center", marginVertical: 28, position: "relative" },
   avatar: {
@@ -118,16 +190,14 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     backgroundColor: "#E8E9EC",
-    alignItems: "center",
-    justifyContent: "center",
   },
   avatarAddBtn: {
     position: "absolute",
     bottom: 2,
     right: 2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: "#1A1A1A",
     alignItems: "center",
     justifyContent: "center",

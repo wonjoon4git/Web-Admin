@@ -288,6 +288,25 @@ router.delete("/addresses/:addressId", async (req, res) => {
   }
 });
 
+router.patch("/profile", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const { name, profileImageUrl } = req.body as { name?: string; profileImageUrl?: string };
+    const updates: Record<string, unknown> = {};
+    if (name !== undefined) updates.name = name.trim();
+    if (profileImageUrl !== undefined) updates.profileImageUrl = profileImageUrl;
+    if (Object.keys(updates).length === 0) {
+      res.status(400).json({ error: "변경사항 없음" });
+      return;
+    }
+    const [updated] = await db.update(usersTable).set(updates).where(eq(usersTable.id, userId)).returning();
+    res.json({ user: { id: updated.id, name: updated.name, email: updated.email, profileImageUrl: updated.profileImageUrl ?? null } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 function fmtRes(r: Record<string, unknown>) {
   return {
     ...r,
