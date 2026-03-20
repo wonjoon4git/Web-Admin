@@ -54,7 +54,7 @@ export default function RegisterScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+        <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/login")} style={styles.backBtn}>
           <PngIcon name="x" size={24} color={C.text} />
         </Pressable>
       </View>
