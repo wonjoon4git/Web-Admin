@@ -451,12 +451,12 @@ const styles = StyleSheet.create({
   },
 
   /* Chips */
-  chipScroll: { flexShrink: 0 },
+  chipScroll: { flexShrink: 0, height: 46 },
   chipRow: {
     paddingHorizontal: 16,
-    paddingVertical: 10,
     gap: 8,
     alignItems: "center",
+    height: 46,
   },
   chip: {
     paddingHorizontal: 13,
