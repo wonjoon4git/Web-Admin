@@ -104,6 +104,14 @@ export default function ReviewScreen() {
     setPhotos((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)/reservations" as any);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!isValid || submitting) return;
     setSubmitting(true);
@@ -135,7 +143,7 @@ export default function ReviewScreen() {
       });
 
       Alert.alert("완료", "리뷰가 등록되었습니다!", [
-        { text: "확인", onPress: () => router.back() },
+        { text: "확인", onPress: goBack },
       ]);
     } catch (e: any) {
       Alert.alert("오류", e.message || "리뷰 등록에 실패했습니다.");
@@ -149,7 +157,7 @@ export default function ReviewScreen() {
       <AppHeader
         title="리뷰 작성"
         right={
-          <Pressable onPress={() => router.back()} hitSlop={10}>
+          <Pressable onPress={goBack} hitSlop={10}>
             <PngIcon name="x" size={20} color="#1A1A1A" />
           </Pressable>
         }
