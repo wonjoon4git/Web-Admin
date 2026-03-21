@@ -8,7 +8,7 @@ interface UnreadCountContextValue {
 
 const UnreadCountContext = createContext<UnreadCountContextValue>({ totalUnread: 0, refresh: () => {} });
 
-const POLL_MS = 10000;
+const POLL_MS = 3000;
 
 export function UnreadCountProvider({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();

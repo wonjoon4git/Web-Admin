@@ -20,7 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
 const PRIMARY = "#2DB25E";
-const POLL_INTERVAL = 5000;
+const POLL_INTERVAL = 1500;
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 function getPhotoUrl(objectPath: string): string {
@@ -118,8 +118,11 @@ export default function ChatRoomScreen() {
   useEffect(() => {
     fetchMessages();
     pollRef.current = setInterval(() => fetchMessages(true), POLL_INTERVAL);
+    const onFocus = () => { if (document.visibilityState === "visible") fetchMessages(true); };
+    document.addEventListener("visibilitychange", onFocus);
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
+      document.removeEventListener("visibilitychange", onFocus);
     };
   }, [fetchMessages]);
 

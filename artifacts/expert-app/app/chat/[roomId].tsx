@@ -18,7 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
 const BG = "#F5F6F8";
-const POLL_MS = 5000;
+const POLL_MS = 1500;
 
 interface ChatRoom {
   id: number;
@@ -91,7 +91,12 @@ export default function ExpertChatRoomScreen() {
   useEffect(() => {
     fetchMessages();
     pollRef.current = setInterval(() => fetchMessages(true), POLL_MS);
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+    const onFocus = () => { if (document.visibilityState === "visible") fetchMessages(true); };
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
   }, [fetchMessages]);
 
   useEffect(() => {
