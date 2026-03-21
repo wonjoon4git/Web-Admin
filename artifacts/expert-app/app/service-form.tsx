@@ -27,9 +27,6 @@ const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
 type PriceMode = "single" | "range";
 
-type TemplateItem = { id: number; title: string; guideText: string | null };
-type CategoryGroup = { name: string; templates: TemplateItem[] };
-
 function fmtNum(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, "");
   return digits ? Number(digits).toLocaleString("ko-KR") : "";
@@ -44,9 +41,7 @@ export default function ServiceFormScreen() {
   const { serviceId } = useLocalSearchParams<{ serviceId: string }>();
   const isEdit = !!serviceId;
 
-  const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
   const [category, setCategory] = useState("기타");
-  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
 
   const [title, setTitle] = useState("");
   const [priceMode, setPriceMode] = useState<PriceMode>("single");
@@ -70,19 +65,6 @@ export default function ServiceFormScreen() {
     if (router.canGoBack()) router.back();
     else router.replace("/services");
   };
-
-  /* 어드민 서비스 템플릿 로드 */
-  useEffect(() => {
-    if (!token) return;
-    void fetch(`${BASE_URL}/expert/service-templates`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => r.ok ? r.json() : null)
-      .then((data: { categories: CategoryGroup[] } | null) => {
-        if (data?.categories) setCategoryGroups(data.categories);
-      })
-      .catch(() => {});
-  }, [token]);
 
   /* 수정 모드: 기존 데이터 로드 */
   useEffect(() => {
@@ -228,32 +210,6 @@ export default function ServiceFormScreen() {
     }
   };
 
-  /* 카테고리 칩 목록 — 어드민 정의 카테고리 + 기타 */
-  const allCategories = [
-    ...categoryGroups.map((g) => g.name),
-    "기타",
-  ].filter((v, i, arr) => arr.indexOf(v) === i);
-
-  /* 현재 카테고리에 해당하는 템플릿 */
-  const currentTemplates = categoryGroups.find((g) => g.name === category)?.templates ?? [];
-
-  const handleCategoryPress = (cat: string) => {
-    setCategory(cat);
-    setSelectedTemplateId(null);
-    setTitle("");
-  };
-
-  const handleTemplatePress = (tpl: TemplateItem) => {
-    if (selectedTemplateId === tpl.id) {
-      setSelectedTemplateId(null);
-      setTitle("");
-    } else {
-      setSelectedTemplateId(tpl.id);
-      setTitle(tpl.title);
-      if (tpl.guideText && !description) setDescription(tpl.guideText);
-    }
-  };
-
   if (loadingEdit) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -283,53 +239,14 @@ export default function ServiceFormScreen() {
       >
         <Text style={styles.pageTitle}>서비스 정보를 입력해주세요</Text>
 
-        {/* ── 카테고리 선택 ── */}
-        <Text style={styles.label}>카테고리</Text>
-        <View style={styles.chipRow}>
-          {allCategories.map((cat) => {
-            const active = category === cat;
-            return (
-              <Pressable
-                key={cat}
-                style={[styles.chip, active && styles.chipActive]}
-                onPress={() => handleCategoryPress(cat)}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* ── 서비스 항목 선택 (어드민 템플릿) ── */}
-        {currentTemplates.length > 0 && (
-          <>
-            <Text style={[styles.label, { marginTop: 24 }]}>서비스 항목 선택</Text>
-            <Text style={styles.hint}>선택하면 서비스명이 자동으로 채워집니다</Text>
-            <View style={[styles.chipRow, { marginTop: 10 }]}>
-              {currentTemplates.map((tpl) => {
-                const active = selectedTemplateId === tpl.id;
-                return (
-                  <Pressable
-                    key={tpl.id}
-                    style={[styles.chip, active && styles.chipActive]}
-                    onPress={() => handleTemplatePress(tpl)}
-                  >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{tpl.title}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </>
-        )}
-
         {/* ── 서비스명 ── */}
-        <Text style={[styles.label, { marginTop: 24 }]}>서비스명</Text>
+        <Text style={styles.label}>서비스명</Text>
         <TextInput
           style={styles.input}
           placeholder="예: 부분 가죽 교체"
           placeholderTextColor="#BEBFC2"
           value={title}
-          onChangeText={(t) => { setTitle(t); if (selectedTemplateId) setSelectedTemplateId(null); }}
+          onChangeText={setTitle}
           maxLength={60}
         />
 
@@ -364,7 +281,7 @@ export default function ServiceFormScreen() {
               onBlur={() => setSingleFocused(false)}
               keyboardType="numeric"
             />
-            {!!priceSingle && <Text style={styles.priceUnit}>원</Text>}
+            <Text style={[styles.priceUnit, !priceSingle && { opacity: 0 }]}>원</Text>
           </View>
         ) : (
           <View style={styles.rangeRow}>
@@ -379,7 +296,7 @@ export default function ServiceFormScreen() {
                 onBlur={() => setMinFocused(false)}
                 keyboardType="numeric"
               />
-              {!!priceMin && <Text style={styles.priceUnit}>원</Text>}
+              <Text style={[styles.priceUnit, !priceMin && { opacity: 0 }]}>원</Text>
             </View>
             <Text style={styles.rangeTilde}>~</Text>
             <View style={[styles.priceWrap, styles.rangePriceWrap, maxFocused && styles.priceWrapFocused]}>
@@ -393,7 +310,7 @@ export default function ServiceFormScreen() {
                 onBlur={() => setMaxFocused(false)}
                 keyboardType="numeric"
               />
-              {!!priceMax && <Text style={styles.priceUnit}>원</Text>}
+              <Text style={[styles.priceUnit, !priceMax && { opacity: 0 }]}>원</Text>
             </View>
           </View>
         )}

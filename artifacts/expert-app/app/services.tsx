@@ -54,7 +54,7 @@ function svcKey(sp: string, title: string) { return `${sp}:${title}`; }
 function formatPrice(min: number, max: number): string {
   if (min === 0 && max === 0) return "가격 미설정";
   const fmt = (n: number) => n.toLocaleString("ko-KR");
-  return min === max ? `${fmt(min)}원` : `${fmt(min)}~${fmt(max)}원`;
+  return min === max ? `${fmt(min)}원` : `${fmt(min)}원 ~ ${fmt(max)}원`;
 }
 
 export default function ServicesScreen() {
