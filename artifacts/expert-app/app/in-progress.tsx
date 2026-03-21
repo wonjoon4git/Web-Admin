@@ -60,6 +60,19 @@ function formatCompletionDate(iso: string | null): string {
   return `${mm}.${dd}(${day})`;
 }
 
+function formatScheduledAt(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const day = DAYS_LABEL[d.getDay()];
+  const h = d.getHours();
+  const min = String(d.getMinutes()).padStart(2, "0");
+  const ampm = h < 12 ? "오전" : "오후";
+  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${mm}.${dd}(${day}) ${ampm} ${h12}:${min}`;
+}
+
 function isSameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
@@ -395,6 +408,21 @@ export default function InProgressScreen() {
                     <Text style={styles.stepBadge}>{STEP_DISPLAY[step] ?? step}</Text>
                   </View>
 
+                  {r.scheduledAt ? (
+                    <View style={styles.visitRow}>
+                      <Image
+                        source={require("../assets/images/expert-icon-calendar-gray.png")}
+                        style={styles.calIcon}
+                        resizeMode="contain"
+                      />
+                      <Text style={styles.completionDateLabel}>방문예정일</Text>
+                      <Text style={styles.completionDateDot}> · </Text>
+                      <Text style={styles.completionDateValue}>
+                        {formatScheduledAt(r.scheduledAt)}
+                      </Text>
+                    </View>
+                  ) : null}
+
                   <View style={styles.dateRow}>
                     <View style={styles.dateLeft}>
                       <Image
@@ -640,6 +668,11 @@ const styles = StyleSheet.create({
   serviceTitle: { fontSize: 12, color: "#888", marginTop: 2 },
   stepBadge: { fontSize: 13, fontWeight: "600", color: PRIMARY },
 
+  visitRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 6,
+  },
   dateRow: {
     flexDirection: "row",
     alignItems: "center",
