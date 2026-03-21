@@ -1,9 +1,14 @@
 import express, { type Express } from "express";
 import cors from "cors";
 import session from "express-session";
+import path from "path";
+import { fileURLToPath } from "url";
 import router from "./routes";
 import authRouter from "./routes/auth";
 import appRouter from "./routes/app";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app: Express = express();
 
@@ -11,8 +16,8 @@ app.use(cors({
   origin: true,
   credentials: true,
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 const SESSION_SECRET = process.env["SESSION_SECRET"]
   ?? (process.env["NODE_ENV"] === "production" ? (() => { throw new Error("SESSION_SECRET must be set in production"); })() : "fallback_dev_secret");
@@ -29,6 +34,7 @@ app.use(session({
   },
 }));
 
+app.use("/api/uploads", express.static(path.join(__dirname, "../uploads")));
 app.use("/api/auth", authRouter);
 app.use("/api/app", appRouter);
 app.use("/api", router);

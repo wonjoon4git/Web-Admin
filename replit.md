@@ -1,11 +1,20 @@
 # Workspace
 
-## Expert App Design Status (2026-03-20)
+## Expert App Design Status (2026-03-21)
 - **Complete UI redesign done** — all 19 Figma screens implemented
 - Primary color changed from blue (#4A6CF7) to green (#2DB25E) — matches customer app
 - New shared `Header` component at `artifacts/expert-app/components/Header.tsx`
 - New screen: `app/business-hours.tsx` (영업시간 설정: 평일동일/요일별 + 시간픽커)
 - All screens: index (홈), reservations (2탭), chat list, chat room, my, reservation detail, expert-info, reviews (+ dispute modal), business-info, business-hours, services, service-form
+
+## Repair Result Feature (2026-03-21)
+- **DB**: Added `repairContent` (text) + `repairImageUrls` (jsonb `string[]`) columns to `reservationsTable`
+- **API**: `PUT /api/app/expert/reservations/:id/repair-result` — saves text + image URL array
+- **API**: `POST /api/app/expert/upload` — accepts base64 image JSON, saves to `artifacts/api-server/uploads/`, returns URL
+- **Static serving**: `/api/uploads/*` serves files from the uploads directory
+- **Expert app screen**: `app/repair-result/[id].tsx` — accordion cards for 요청 서비스, 예약자 정보, 수선 내용 (text + multi-image up to 10)
+- **Navigation**: `completed-repairs.tsx` cards now navigate to `/repair-result/:id` instead of `/reservation/:id`
+- **Route registered**: `repair-result/[id]` added to `_layout.tsx` Stack Navigator
 
 
 ## Overview

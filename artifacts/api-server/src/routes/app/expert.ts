@@ -1,12 +1,21 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { randomUUID } from "crypto";
+
 import {
   expertsTable, shopsTable, reservationsTable, inquiriesTable,
   expertServicesTable, membershipsTable, chatRoomsTable, messagesTable,
   expertSchedulesTable, reviewDisputesTable, reviewsTable, usersTable
 } from "@workspace/db/schema";
+
 import { eq, and, sql, asc, desc } from "drizzle-orm";
 import { requireExpertAuth } from "../../middleware/jwt";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const router = Router();
 
@@ -645,6 +654,44 @@ router.patch("/chat/rooms/:roomId/read", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+const UPLOADS_DIR = path.join(__dirname, "../../../uploads");
+
+router.post("/upload", async (req, res) => {
+  try {
+    const { data, mimeType } = req.body as { data: string; mimeType: string };
+    if (!data || !mimeType) return void res.status(400).json({ error: "data, mimeType 필수" });
+    const ext = mimeType.split("/")[1]?.replace("jpeg", "jpg") ?? "bin";
+    const filename = `${randomUUID()}.${ext}`;
+    const buffer = Buffer.from(data, "base64");
+    if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
+    const domain = process.env["REPLIT_DEV_DOMAIN"] ?? "localhost";
+    return void res.json({ url: `https://${domain}/api/uploads/${filename}` });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "업로드 실패" });
+  }
+});
+
+router.put("/reservations/:reservationId/repair-result", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+    const { content, imageUrls } = req.body as { content: string; imageUrls: string[] };
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    const [updated] = await db.update(reservationsTable)
+      .set({ repairContent: content, repairImageUrls: imageUrls ?? [], updatedAt: new Date() })
+      .where(eq(reservationsTable.id, reservationId))
+      .returning();
+    return void res.json(fmtRes(updated as unknown as Record<string, unknown>));
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 

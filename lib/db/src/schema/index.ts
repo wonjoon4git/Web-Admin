@@ -75,6 +75,8 @@ export const reservationsTable = pgTable("reservations", {
   repairStep: text("repair_step"),
   scheduledAt: timestamp("scheduled_at"),
   completionDate: timestamp("completion_date"),
+  repairContent: text("repair_content"),
+  repairImageUrls: jsonb("repair_image_urls").$type<string[]>().default([]),
   adminMemo: text("admin_memo"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
