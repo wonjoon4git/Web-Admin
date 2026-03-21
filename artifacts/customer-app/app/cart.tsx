@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Pressable,
   Image,
-  Alert,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -70,14 +69,10 @@ export default function CartScreen() {
   };
 
   const handleRemove = (serviceId: number, title: string) => {
-    Alert.alert("삭제", `"${title}"을(를) 장바구니에서 삭제할까요?`, [
-      { text: "취소", style: "cancel" },
-      {
-        text: "삭제",
-        style: "destructive",
-        onPress: () => removeItem(serviceId),
-      },
-    ]);
+    const confirmed = typeof window !== "undefined"
+      ? window.confirm(`"${title}"을(를) 장바구니에서 삭제할까요?`)
+      : true;
+    if (confirmed) removeItem(serviceId);
   };
 
   return (

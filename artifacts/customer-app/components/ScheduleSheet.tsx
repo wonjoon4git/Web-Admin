@@ -152,7 +152,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
       try {
         /* Fetch today's date to bootstrap config */
         const todayKey = toDateKey(today);
-        const data = await apiFetch<DayScheduleInfo>(`/app/experts/${expertId}/schedule/${todayKey}`);
+        const data = await apiFetch<DayScheduleInfo>(`/experts/${expertId}/schedule/${todayKey}`);
         setExpertConfig({
           businessHoursJson: data.businessHoursJson,
           schedulingInterval: data.schedulingInterval,
@@ -211,7 +211,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
     setDayLoading(true);
     try {
       const dateKey = toDateKey(d);
-      const data = await apiFetch<DayScheduleInfo>(`/app/experts/${expertId}/schedule/${dateKey}`);
+      const data = await apiFetch<DayScheduleInfo>(`/experts/${expertId}/schedule/${dateKey}`);
       setDayInfo(data);
       if (!expertConfig?.businessHoursJson && data.businessHoursJson) {
         setExpertConfig({
