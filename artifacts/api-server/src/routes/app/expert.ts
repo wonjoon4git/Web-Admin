@@ -384,17 +384,36 @@ router.delete("/services/:serviceId", async (req, res) => {
 router.patch("/profile", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
-    const { careerStartYear, bio, profileImageUrl } = req.body;
+    const { careerStartYear, bio, profileImageUrl, specialties, serviceCategories } = req.body;
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
     if (careerStartYear !== undefined) updateData.careerStartYear = careerStartYear;
     if (bio !== undefined) updateData.bio = bio;
     if (profileImageUrl !== undefined) updateData.profileImageUrl = profileImageUrl;
+    if (Array.isArray(specialties)) updateData.specialties = specialties;
+    if (Array.isArray(serviceCategories)) updateData.serviceCategories = serviceCategories;
     const [updated] = await db.update(expertsTable).set(updateData).where(eq(expertsTable.id, expertId)).returning();
     if (!updated) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
-    res.json({ careerStartYear: updated.careerStartYear, bio: updated.bio, profileImageUrl: updated.profileImageUrl });
+
+    /* 전문분야 변경 시 소속 수선집 카테고리 재계산 */
+    if (Array.isArray(specialties) && updated.shopId) {
+      const shopExperts = await db.select({ specialties: expertsTable.specialties })
+        .from(expertsTable).where(eq(expertsTable.shopId, updated.shopId));
+      const catSet = new Set<string>();
+      for (const e of shopExperts) for (const s of e.specialties ?? []) catSet.add(s);
+      await db.update(shopsTable).set({ categories: Array.from(catSet), updatedAt: new Date() })
+        .where(eq(shopsTable.id, updated.shopId));
+    }
+
+    return void res.json({
+      careerStartYear: updated.careerStartYear,
+      bio: updated.bio,
+      profileImageUrl: updated.profileImageUrl,
+      specialties: updated.specialties,
+      serviceCategories: updated.serviceCategories,
+    });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "서버 오류" });
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 
