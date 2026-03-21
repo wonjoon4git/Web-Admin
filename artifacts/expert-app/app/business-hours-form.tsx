@@ -38,13 +38,19 @@ const CLOSED_DAY: DayHours = { open: null, close: null, closed: true };
 
 /* ─────────────────── Time helpers ─────────────────── */
 const HOURS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-const MINUTES = [0, 10, 20, 30, 40, 50];
 
-function parse24(t: string): { ampm: 0 | 1; hour: number; minIdx: number } {
+function getMinutes(interval: 30 | 60): number[] {
+  if (interval === 60) return [0];
+  return [0, 30];
+}
+
+function parse24(t: string, minutes: number[]): { ampm: 0 | 1; hour: number; minIdx: number } {
   const [h, m] = t.split(":").map(Number);
   const ampm: 0 | 1 = h < 12 ? 0 : 1;
   const hour = h === 0 ? 12 : h > 12 ? h - 12 : h;
-  const minIdx = MINUTES.indexOf(m < 0 ? 0 : m >= 60 ? 0 : Math.round(m / 10) * 10 % 60);
+  // Find nearest allowed minute
+  const nearest = minutes.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a, minutes[0]);
+  const minIdx = minutes.indexOf(nearest);
   return { ampm, hour, minIdx: minIdx < 0 ? 0 : minIdx };
 }
 
@@ -57,8 +63,12 @@ function build24(ampm: 0 | 1, hour: number, min: number): string {
 
 function displayTime(t: string | null): string {
   if (!t) return "시간 선택";
-  const { ampm, hour, minIdx } = parse24(t);
-  return `${ampm === 0 ? "오전" : "오후"} ${hour}:${String(MINUTES[minIdx]).padStart(2, "0")}`;
+  const [hStr, mStr] = t.split(":");
+  const h = parseInt(hStr, 10);
+  const m = parseInt(mStr, 10);
+  const ampm = h < 12 ? "오전" : "오후";
+  const hour = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${ampm} ${hour}:${String(m).padStart(2, "0")}`;
 }
 
 /* ─────────────────── DrumColumn ─────────────────── */
@@ -147,28 +157,29 @@ const drum = StyleSheet.create({
 function TimePickerModal({
   visible,
   initialTime,
+  minutes,
   onConfirm,
   onCancel,
 }: {
   visible: boolean;
   initialTime: string | null;
+  minutes: number[];
   onConfirm: (time: string) => void;
   onCancel: () => void;
 }) {
-  const defaultTime = initialTime ?? "09:00";
-  const init = parse24(defaultTime);
+  const init = parse24(initialTime ?? "09:00", minutes);
   const [ampmIdx, setAmpmIdx] = useState<number>(init.ampm);
   const [hourIdx, setHourIdx] = useState<number>(HOURS.indexOf(init.hour) < 0 ? 0 : HOURS.indexOf(init.hour));
   const [minIdx, setMinIdx] = useState<number>(init.minIdx);
 
   useEffect(() => {
     if (visible) {
-      const t = parse24(initialTime ?? "09:00");
+      const t = parse24(initialTime ?? "09:00", minutes);
       setAmpmIdx(t.ampm);
       setHourIdx(HOURS.indexOf(t.hour) < 0 ? 0 : HOURS.indexOf(t.hour));
       setMinIdx(t.minIdx);
     }
-  }, [visible, initialTime]);
+  }, [visible, initialTime, minutes]);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
@@ -188,7 +199,7 @@ function TimePickerModal({
               renderLabel={(v) => String(v)}
             />
             <DrumColumn
-              items={MINUTES}
+              items={minutes}
               selectedIdx={minIdx}
               onSelect={setMinIdx}
               renderLabel={(v) => String(v).padStart(2, "0")}
@@ -196,7 +207,7 @@ function TimePickerModal({
           </View>
           <Pressable
             style={tp.confirmBtn}
-            onPress={() => onConfirm(build24(ampmIdx as 0 | 1, HOURS[hourIdx], MINUTES[minIdx]))}
+            onPress={() => onConfirm(build24(ampmIdx as 0 | 1, HOURS[hourIdx], minutes[minIdx]))}
           >
             <Text style={tp.confirmText}>확인</Text>
           </Pressable>
@@ -624,6 +635,7 @@ export default function BusinessHoursFormScreen() {
       <TimePickerModal
         visible={pickerVisible}
         initialTime={pickerInitial}
+        minutes={getMinutes(schedulingInterval)}
         onConfirm={handlePickerConfirm}
         onCancel={() => setPickerVisible(false)}
       />
