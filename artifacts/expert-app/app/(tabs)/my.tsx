@@ -69,8 +69,8 @@ export default function MyScreen() {
             setReviewCount(d.reviews?.length ?? 0);
           }
           if (svcRes.ok) {
-            const d = await svcRes.json() as { services: unknown[] };
-            setServiceCount(d.services?.length ?? 0);
+            const d = await svcRes.json() as { services: Array<{ isActive: boolean }> };
+            setServiceCount(d.services?.filter(s => s.isActive).length ?? 0);
           }
         } catch {
           // ignore
