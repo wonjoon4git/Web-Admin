@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
   Image,
+  LayoutChangeEvent,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,8 +19,6 @@ const PRIMARY = "#2DB25E";
 const SUNDAY_COLOR = "#E53935";
 const SATURDAY_COLOR = "#1565C0";
 
-/* 3열 그리드: 양쪽 패딩(20×2=40) + 열 사이 gap(8×2=16) 제외 */
-const SLOT_WIDTH = (Dimensions.get("window").width - 56) / 3;
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -125,6 +123,9 @@ export default function ReservationsScreen() {
   const [daySchedule, setDaySchedule] = useState<DaySchedule | null>(null);
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [configLoaded, setConfigLoaded] = useState(false);
+  const [gridW, setGridW] = useState(0);
+  const slotW = gridW > 0 ? Math.floor((gridW - 8 * 2) / 3) : 100;
+  const onGridLayout = (e: LayoutChangeEvent) => setGridW(e.nativeEvent.layout.width);
 
   /* Dashboard counts — reload on focus */
   useFocusEffect(useCallback(() => {
@@ -273,7 +274,7 @@ export default function ReservationsScreen() {
       <Pressable
         key={slot}
         onPress={() => toggleSlot(slot)}
-        style={[styles.slot, active ? styles.slotActive : styles.slotInactive]}
+        style={[styles.slot, { width: slotW }, active ? styles.slotActive : styles.slotInactive]}
       >
         <Text style={[styles.slotText, active ? styles.slotTextActive : styles.slotTextInactive]}>
           {displaySlot(slot)}
@@ -440,7 +441,7 @@ export default function ReservationsScreen() {
                 {morningSlots.length > 0 && (
                   <>
                     <Text style={styles.periodLabel}>오전</Text>
-                    <View style={styles.slotsGrid}>
+                    <View style={styles.slotsGrid} onLayout={onGridLayout}>
                       {morningSlots.map(renderSlot)}
                     </View>
                   </>
@@ -567,7 +568,7 @@ const styles = StyleSheet.create({
   },
   slotsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   slot: {
-    width: SLOT_WIDTH, height: 44, borderRadius: 10,
+    height: 44, borderRadius: 10,
     alignItems: "center", justifyContent: "center",
   },
   slotActive: { backgroundColor: PRIMARY },
