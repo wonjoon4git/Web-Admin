@@ -256,6 +256,7 @@ export default function CartScreen() {
           setScheduledAt(label);
           setScheduledAtISO(isoDate);
         }}
+        expertId={expertGroups[0]?.expertId}
       />
 
       <BookingConfirmSheet

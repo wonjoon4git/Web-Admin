@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,22 +6,43 @@ import {
   Pressable,
   ScrollView,
   Modal,
-  Animated,
+  ActivityIndicator,
   Dimensions,
 } from "react-native";
 import { PngIcon } from "./PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { apiFetch } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
 const SCREEN_H = Dimensions.get("window").height;
 
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"] as const;
-const DAY_SHORT = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
-const AM_SLOTS = ["9:00", "10:30", "11:00", "11:30"];
-const PM_SLOTS = ["12:00", "4:00", "4:30", "5:00", "5:40"];
+/* ─── Types ─── */
+type DayHours = { open?: string | null; close?: string | null; closed?: boolean };
 
-function formatDate(d: Date): string {
+interface ExpertConfig {
+  businessHoursJson: Record<string, unknown> | null;
+  schedulingInterval: number | null;
+}
+
+interface DayScheduleInfo {
+  isHoliday: boolean;
+  availableSlots: string[] | null;
+  businessHoursJson: Record<string, unknown> | null;
+  schedulingInterval: number | null;
+}
+
+/* ─── Helpers ─── */
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function toDateKey(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function formatDateLabel(d: Date): string {
   const yy = String(d.getFullYear()).slice(2);
   const m = d.getMonth() + 1;
   const day = d.getDate();
@@ -47,105 +68,128 @@ function buildCalendarGrid(year: number, month: number) {
   return grid;
 }
 
+function getDayHours(bh: Record<string, unknown>, weekday: number): DayHours | null {
+  if (weekday === 0) return (bh.sunday as DayHours) ?? null;
+  if (weekday === 6) return (bh.saturday as DayHours) ?? null;
+  if (bh.weekdayMode === "different") {
+    const keys = ["", "monday", "tuesday", "wednesday", "thursday", "friday"];
+    return (bh[keys[weekday]] as DayHours) ?? null;
+  }
+  return (bh.weekdays as DayHours) ?? null;
+}
+
+function isWeekdayClosed(bh: Record<string, unknown>, weekday: number): boolean {
+  const dh = getDayHours(bh, weekday);
+  return !dh || (dh.closed === true);
+}
+
+function computeDefaultSlots(
+  bh: Record<string, unknown>,
+  interval: number,
+  date: Date,
+): string[] {
+  const weekday = date.getDay();
+  const dh = getDayHours(bh, weekday);
+  if (!dh || dh.closed || !dh.open || !dh.close) return [];
+
+  const toMin = (t: string) => {
+    const [h, mn] = t.split(":").map(Number);
+    return h * 60 + mn;
+  };
+  const openMin = toMin(dh.open);
+  const closeMin = toMin(dh.close);
+
+  let breakStart = -1, breakEnd = -1;
+  const bt = bh.breakTime as { enabled?: boolean; start?: string; end?: string } | undefined;
+  if (bt?.enabled && bt.start && bt.end) {
+    breakStart = toMin(bt.start);
+    breakEnd = toMin(bt.end);
+  }
+
+  const slots: string[] = [];
+  for (let t = openMin; t <= closeMin; t += interval) {
+    if (breakStart >= 0 && t >= breakStart && t < breakEnd) continue;
+    slots.push(`${pad2(Math.floor(t / 60))}:${pad2(t % 60)}`);
+  }
+  return slots;
+}
+
+function slotToLabel(slot: string): string {
+  const [h, m] = slot.split(":").map(Number);
+  const ampm = h < 12 ? "오전" : "오후";
+  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${ampm} ${h12}:${pad2(m)}`;
+}
+
+/* ─── Props ─── */
 interface Props {
   visible: boolean;
   onClose: () => void;
   onConfirm: (dateLabel: string, isoDate: string) => void;
+  expertId?: number;
 }
 
-export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
+export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }: Props) {
   const insets = useSafeAreaInsets();
-
   const today = new Date();
+
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [dateExpanded, setDateExpanded] = useState(true);
   const [timeExpanded, setTimeExpanded] = useState(false);
 
-  const grid = useMemo(
-    () => buildCalendarGrid(viewYear, viewMonth),
-    [viewYear, viewMonth],
-  );
+  const [expertConfig, setExpertConfig] = useState<ExpertConfig | null>(null);
+  const [dayInfo, setDayInfo] = useState<DayScheduleInfo | null>(null);
+  const [dayLoading, setDayLoading] = useState(false);
+
+  /* Fetch expert config (businessHoursJson, schedulingInterval) when sheet opens */
+  useEffect(() => {
+    if (!visible || !expertId) return;
+    setExpertConfig(null);
+    void (async () => {
+      try {
+        /* Fetch today's date to bootstrap config */
+        const todayKey = toDateKey(today);
+        const data = await apiFetch<DayScheduleInfo>(`/app/experts/${expertId}/schedule/${todayKey}`);
+        setExpertConfig({
+          businessHoursJson: data.businessHoursJson,
+          schedulingInterval: data.schedulingInterval,
+        });
+      } catch {
+        setExpertConfig({ businessHoursJson: null, schedulingInterval: null });
+      }
+    })();
+  }, [visible, expertId]);
+
+  /* Reset on close */
+  useEffect(() => {
+    if (!visible) {
+      setSelectedDate(null);
+      setSelectedSlot(null);
+      setDateExpanded(true);
+      setTimeExpanded(false);
+      setDayInfo(null);
+    }
+  }, [visible]);
+
+  const grid = useMemo(() => buildCalendarGrid(viewYear, viewMonth), [viewYear, viewMonth]);
 
   const prevMonth = () => {
-    if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear((y) => y - 1);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
+    if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); }
+    else setViewMonth((m) => m - 1);
   };
-
   const nextMonth = () => {
-    if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear((y) => y + 1);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
+    if (viewMonth === 11) { setViewMonth(0); setViewYear((y) => y + 1); }
+    else setViewMonth((m) => m + 1);
   };
 
-  const pickDate = (day: number) => {
-    const d = new Date(viewYear, viewMonth, day);
-    setSelectedDate(d);
-    setDateExpanded(false);
-    setTimeExpanded(true);
-    setSelectedTime(null);
-  };
-
-  const pickTime = (slot: string) => {
-    setSelectedTime(slot);
-  };
-
-  const handleConfirm = () => {
-    if (!selectedDate || !selectedTime) return;
-    const dateStr = formatDate(selectedDate);
-    const isPM =
-      PM_SLOTS.includes(selectedTime) && selectedTime !== "12:00";
-    const hour = parseInt(selectedTime.split(":")[0], 10);
-    const minute = parseInt(selectedTime.split(":")[1] ?? "0", 10);
-    const realHour = isPM ? hour + 12 : hour;
-    const label = `${dateStr} ${realHour >= 12 ? "오후" : "오전"} ${selectedTime}`;
-    const isoDate = new Date(
-      selectedDate.getFullYear(),
-      selectedDate.getMonth(),
-      selectedDate.getDate(),
-      realHour,
-      minute,
-    ).toISOString();
-    onConfirm(label, isoDate);
-    onClose();
-  };
-
-  const dateLabelText = selectedDate ? formatDate(selectedDate) : "일정 선택";
-  const timeLabelText = selectedTime
-    ? (() => {
-        const isPM =
-          PM_SLOTS.includes(selectedTime) && selectedTime !== "12:00";
-        return `${isPM ? "오후" : "오전"} ${selectedTime}`;
-      })()
-    : "시간 선택";
-
-  const canConfirm = !!selectedDate && !!selectedTime;
-
-  const isToday = (day: number) => {
-    return (
-      today.getFullYear() === viewYear &&
-      today.getMonth() === viewMonth &&
-      today.getDate() === day
-    );
-  };
-
-  const isSelected = (day: number) => {
-    if (!selectedDate) return false;
-    return (
-      selectedDate.getFullYear() === viewYear &&
-      selectedDate.getMonth() === viewMonth &&
-      selectedDate.getDate() === day
-    );
-  };
+  /* Check if a weekday (0=Sun…6=Sat) is permanently closed per businessHoursJson */
+  const isPermanentlyClosed = useCallback((weekday: number): boolean => {
+    if (!expertConfig?.businessHoursJson) return false;
+    return isWeekdayClosed(expertConfig.businessHoursJson, weekday);
+  }, [expertConfig]);
 
   const isPast = (day: number) => {
     const d = new Date(viewYear, viewMonth, day);
@@ -155,20 +199,75 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
     return d < t;
   };
 
+  const pickDate = async (day: number) => {
+    const d = new Date(viewYear, viewMonth, day);
+    setSelectedDate(d);
+    setSelectedSlot(null);
+    setDayInfo(null);
+    setDateExpanded(false);
+    setTimeExpanded(true);
+
+    if (!expertId) return;
+    setDayLoading(true);
+    try {
+      const dateKey = toDateKey(d);
+      const data = await apiFetch<DayScheduleInfo>(`/app/experts/${expertId}/schedule/${dateKey}`);
+      setDayInfo(data);
+      if (!expertConfig?.businessHoursJson && data.businessHoursJson) {
+        setExpertConfig({
+          businessHoursJson: data.businessHoursJson,
+          schedulingInterval: data.schedulingInterval,
+        });
+      }
+    } catch {
+      setDayInfo(null);
+    } finally {
+      setDayLoading(false);
+    }
+  };
+
+  /* Compute slots to display */
+  const availableSlots = useMemo<string[]>(() => {
+    if (!selectedDate) return [];
+    const bh = dayInfo?.businessHoursJson ?? expertConfig?.businessHoursJson;
+    const interval = dayInfo?.schedulingInterval ?? expertConfig?.schedulingInterval;
+    if (!bh || !interval) return [];
+
+    if (dayInfo?.availableSlots !== null && dayInfo?.availableSlots !== undefined) {
+      return dayInfo.availableSlots as string[];
+    }
+    return computeDefaultSlots(bh, interval, selectedDate);
+  }, [selectedDate, dayInfo, expertConfig]);
+
+  const morningSlots = useMemo(() => availableSlots.filter(s => parseInt(s.split(":")[0], 10) < 12), [availableSlots]);
+  const afternoonSlots = useMemo(() => availableSlots.filter(s => parseInt(s.split(":")[0], 10) >= 12), [availableSlots]);
+
+  const handleConfirm = () => {
+    if (!selectedDate || !selectedSlot) return;
+    const [h, m] = selectedSlot.split(":").map(Number);
+    const dateStr = formatDateLabel(selectedDate);
+    const label = `${dateStr} ${slotToLabel(selectedSlot)}`;
+    const isoDate = new Date(
+      selectedDate.getFullYear(),
+      selectedDate.getMonth(),
+      selectedDate.getDate(),
+      h,
+      m,
+    ).toISOString();
+    onConfirm(label, isoDate);
+    onClose();
+  };
+
+  const dateLabelText = selectedDate ? formatDateLabel(selectedDate) : "일정 선택";
+  const timeLabelText = selectedSlot ? slotToLabel(selectedSlot) : "시간 선택";
+  const canConfirm = !!selectedDate && !!selectedSlot;
+
+  const isHoliday = dayInfo?.isHoliday === true;
+
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View
-        style={[
-          styles.sheet,
-          { paddingBottom: insets.bottom + 16, maxHeight: SCREEN_H * 0.9 },
-        ]}
-      >
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16, maxHeight: SCREEN_H * 0.9 }]}>
         <View style={styles.sheetHeader}>
           <View style={{ width: 32 }} />
           <Text style={styles.sheetTitle}>일정선택</Text>
@@ -177,31 +276,17 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
           </Pressable>
         </View>
 
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 8 }}
-        >
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
           <Text style={styles.sectionHeading}>예약할 일정을 선택해주세요</Text>
 
-          <Pressable
-            style={styles.sectionRow}
-            onPress={() => setDateExpanded((v) => !v)}
-          >
+          {/* Date Section */}
+          <Pressable style={styles.sectionRow} onPress={() => setDateExpanded((v) => !v)}>
             <View style={[styles.dot, { backgroundColor: PRIMARY }]} />
             <Text style={styles.sectionLabel}>예약 날짜</Text>
-            <Text
-              style={[
-                styles.sectionValue,
-                !selectedDate && styles.sectionValuePlaceholder,
-              ]}
-            >
+            <Text style={[styles.sectionValue, !selectedDate && styles.sectionValuePlaceholder]}>
               {dateLabelText}
             </Text>
-            <PngIcon
-              name={dateExpanded ? "chevron-up" : "chevron-down"}
-              size={16}
-              color="#888"
-            />
+            <PngIcon name={dateExpanded ? "chevron-up" : "chevron-down"} size={16} color="#888" />
           </Pressable>
 
           {dateExpanded && (
@@ -210,24 +295,15 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
                 <Pressable onPress={prevMonth} style={styles.navBtn} hitSlop={8}>
                   <PngIcon name="chevron-left" size={18} color="#555" />
                 </Pressable>
-                <Text style={styles.calendarTitle}>
-                  {viewYear}년 {viewMonth + 1}월
-                </Text>
+                <Text style={styles.calendarTitle}>{viewYear}년 {viewMonth + 1}월</Text>
                 <Pressable onPress={nextMonth} style={styles.navBtn} hitSlop={8}>
                   <PngIcon name="chevron-right" size={18} color="#555" />
                 </Pressable>
               </View>
 
               <View style={styles.dayHeader}>
-                {DAY_SHORT.map((d, i) => (
-                  <Text
-                    key={d}
-                    style={[
-                      styles.dayHeaderText,
-                      i === 0 && styles.sunday,
-                      i === 6 && styles.saturday,
-                    ]}
-                  >
+                {DAY_NAMES.map((d, i) => (
+                  <Text key={d} style={[styles.dayHeaderText, i === 0 && styles.sunday, i === 6 && styles.saturday]}>
                     {d}
                   </Text>
                 ))}
@@ -235,28 +311,28 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
 
               <View style={styles.daysGrid}>
                 {grid.map((day, idx) => {
-                  if (!day) {
-                    return <View key={`e-${idx}`} style={styles.dayCell} />;
-                  }
-                  const sel = isSelected(day);
+                  if (!day) return <View key={`e-${idx}`} style={styles.dayCell} />;
                   const past = isPast(day);
-                  const dow = idx % 7;
+                  const weekday = idx % 7;
+                  const closed = isPermanentlyClosed(weekday);
+                  const disabled = past || closed;
+                  const sel = selectedDate?.getFullYear() === viewYear &&
+                    selectedDate?.getMonth() === viewMonth &&
+                    selectedDate?.getDate() === day;
                   return (
                     <Pressable
                       key={`d-${day}`}
                       style={[styles.dayCell, sel && styles.dayCellSelected]}
-                      onPress={() => !past && pickDate(day)}
-                      disabled={past}
+                      onPress={() => !disabled && void pickDate(day)}
+                      disabled={disabled}
                     >
-                      <Text
-                        style={[
-                          styles.dayText,
-                          dow === 0 && styles.sunday,
-                          dow === 6 && styles.saturday,
-                          past && styles.pastDay,
-                          sel && styles.dayTextSelected,
-                        ]}
-                      >
+                      <Text style={[
+                        styles.dayText,
+                        weekday === 0 && styles.sunday,
+                        weekday === 6 && styles.saturday,
+                        (past || closed) && styles.pastDay,
+                        sel && styles.dayTextSelected,
+                      ]}>
                         {day}
                       </Text>
                     </Pressable>
@@ -266,98 +342,81 @@ export default function ScheduleSheet({ visible, onClose, onConfirm }: Props) {
             </View>
           )}
 
+          {/* Time Section */}
           <Pressable
-            style={[
-              styles.sectionRow,
-              !selectedDate && styles.sectionRowDisabled,
-            ]}
+            style={[styles.sectionRow, !selectedDate && styles.sectionRowDisabled]}
             onPress={() => selectedDate && setTimeExpanded((v) => !v)}
           >
-            <View
-              style={[
-                styles.dot,
-                { backgroundColor: selectedDate ? PRIMARY : "#CCC" },
-              ]}
-            />
-            <Text
-              style={[
-                styles.sectionLabel,
-                !selectedDate && styles.sectionLabelDisabled,
-              ]}
-            >
-              예약 시간
-            </Text>
-            <Text
-              style={[
-                styles.sectionValue,
-                (!selectedDate || !selectedTime) && styles.sectionValuePlaceholder,
-              ]}
-            >
+            <View style={[styles.dot, { backgroundColor: selectedDate ? PRIMARY : "#CCC" }]} />
+            <Text style={[styles.sectionLabel, !selectedDate && styles.sectionLabelDisabled]}>예약 시간</Text>
+            <Text style={[styles.sectionValue, (!selectedDate || !selectedSlot) && styles.sectionValuePlaceholder]}>
               {timeLabelText}
             </Text>
-            <PngIcon
-              name={timeExpanded ? "chevron-up" : "chevron-down"}
-              size={16}
-              color={selectedDate ? "#888" : "#CCC"}
-            />
+            <PngIcon name={timeExpanded ? "chevron-up" : "chevron-down"} size={16} color={selectedDate ? "#888" : "#CCC"} />
           </Pressable>
 
           {timeExpanded && selectedDate && (
             <View style={styles.timeContainer}>
-              <Text style={styles.timePeriodLabel}>오전</Text>
-              <View style={styles.timeGrid}>
-                {AM_SLOTS.map((slot) => (
-                  <Pressable
-                    key={slot}
-                    style={[
-                      styles.timeSlot,
-                      selectedTime === slot && styles.timeSlotSelected,
-                    ]}
-                    onPress={() => pickTime(slot)}
-                  >
-                    <Text
-                      style={[
-                        styles.timeSlotText,
-                        selectedTime === slot && styles.timeSlotTextSelected,
-                      ]}
-                    >
-                      {slot}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Text style={[styles.timePeriodLabel, { marginTop: 12 }]}>오후</Text>
-              <View style={styles.timeGrid}>
-                {PM_SLOTS.map((slot) => (
-                  <Pressable
-                    key={slot}
-                    style={[
-                      styles.timeSlot,
-                      selectedTime === slot && styles.timeSlotSelected,
-                    ]}
-                    onPress={() => pickTime(slot)}
-                  >
-                    <Text
-                      style={[
-                        styles.timeSlotText,
-                        selectedTime === slot && styles.timeSlotTextSelected,
-                      ]}
-                    >
-                      {slot}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+              {dayLoading ? (
+                <ActivityIndicator color={PRIMARY} style={{ marginVertical: 20 }} />
+              ) : isHoliday ? (
+                <View style={styles.holidayBox}>
+                  <Text style={styles.holidayEmoji}>🚪</Text>
+                  <Text style={styles.holidayText}>이날은 전문가가 휴무일로 지정했습니다</Text>
+                  <Text style={styles.holidaySub}>다른 날짜를 선택해주세요</Text>
+                </View>
+              ) : availableSlots.length === 0 ? (
+                <View style={styles.holidayBox}>
+                  <Text style={styles.holidayText}>이날은 예약 가능한 시간이 없습니다</Text>
+                  <Text style={styles.holidaySub}>다른 날짜를 선택해주세요</Text>
+                </View>
+              ) : (
+                <>
+                  {morningSlots.length > 0 && (
+                    <>
+                      <Text style={styles.timePeriodLabel}>오전</Text>
+                      <View style={styles.timeGrid}>
+                        {morningSlots.map((slot) => (
+                          <Pressable
+                            key={slot}
+                            style={[styles.timeSlot, selectedSlot === slot && styles.timeSlotSelected]}
+                            onPress={() => setSelectedSlot(slot)}
+                          >
+                            <Text style={[styles.timeSlotText, selectedSlot === slot && styles.timeSlotTextSelected]}>
+                              {slotToLabel(slot).replace("오전 ", "")}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                  {afternoonSlots.length > 0 && (
+                    <>
+                      <Text style={[styles.timePeriodLabel, morningSlots.length > 0 && { marginTop: 16 }]}>오후</Text>
+                      <View style={styles.timeGrid}>
+                        {afternoonSlots.map((slot) => (
+                          <Pressable
+                            key={slot}
+                            style={[styles.timeSlot, selectedSlot === slot && styles.timeSlotSelected]}
+                            onPress={() => setSelectedSlot(slot)}
+                          >
+                            <Text style={[styles.timeSlotText, selectedSlot === slot && styles.timeSlotTextSelected]}>
+                              {slotToLabel(slot).replace("오후 ", "")}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                </>
+              )}
             </View>
           )}
         </ScrollView>
 
         <View style={styles.confirmRow}>
           <Pressable
-            style={[
-              styles.confirmBtn,
-              !canConfirm && styles.confirmBtnDisabled,
-            ]}
+            style={[styles.confirmBtn, !canConfirm && styles.confirmBtnDisabled]}
             onPress={handleConfirm}
             disabled={!canConfirm}
           >
@@ -384,7 +443,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     paddingTop: 0,
   },
-
   sheetHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -398,22 +456,13 @@ const styles = StyleSheet.create({
   closeBtn: { padding: 4 },
 
   sectionHeading: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#1A1A1A",
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 14,
+    fontSize: 16, fontWeight: "700", color: "#1A1A1A",
+    paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14,
   },
-
   sectionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: "#F0F1F3",
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 20, paddingVertical: 14,
+    borderTopWidth: 1, borderTopColor: "#F0F1F3",
   },
   sectionRowDisabled: {},
   dot: { width: 10, height: 10, borderRadius: 5 },
@@ -422,87 +471,52 @@ const styles = StyleSheet.create({
   sectionValue: { fontSize: 14, color: "#555", marginRight: 4 },
   sectionValuePlaceholder: { color: "#BBB" },
 
-  calendarContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    backgroundColor: "#fff",
-  },
+  calendarContainer: { paddingHorizontal: 16, paddingBottom: 12 },
   calendarNav: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    gap: 20,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    paddingVertical: 12, gap: 20,
   },
   navBtn: { padding: 4 },
   calendarTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", minWidth: 90, textAlign: "center" },
 
-  dayHeader: {
-    flexDirection: "row",
-    marginBottom: 4,
-  },
+  dayHeader: { flexDirection: "row", marginBottom: 4 },
   dayHeaderText: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#666",
-    paddingVertical: 6,
+    flex: 1, textAlign: "center",
+    fontSize: 12, fontWeight: "600", color: "#666", paddingVertical: 6,
   },
   sunday: { color: "#FF4444" },
   saturday: { color: "#2D6BC4" },
 
-  daysGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
+  daysGrid: { flexDirection: "row", flexWrap: "wrap" },
   dayCell: {
-    width: `${100 / 7}%`,
-    aspectRatio: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 100,
+    width: `${100 / 7}%`, aspectRatio: 1,
+    alignItems: "center", justifyContent: "center", borderRadius: 100,
   },
   dayCellSelected: { backgroundColor: PRIMARY },
   dayText: { fontSize: 14, color: "#1A1A1A", fontWeight: "400" },
   dayTextSelected: { color: "#fff", fontWeight: "700" },
   pastDay: { color: "#CCC" },
 
-  timeContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-  },
+  timeContainer: { paddingHorizontal: 20, paddingBottom: 16 },
   timePeriodLabel: { fontSize: 13, color: "#888", marginBottom: 10, fontWeight: "500" },
-  timeGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
+  timeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   timeSlot: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#DDD",
-    backgroundColor: "#fff",
+    paddingHorizontal: 16, paddingVertical: 10,
+    borderRadius: 8, borderWidth: 1, borderColor: "#DDD", backgroundColor: "#fff",
   },
-  timeSlotSelected: {
-    backgroundColor: PRIMARY,
-    borderColor: PRIMARY,
-  },
+  timeSlotSelected: { backgroundColor: PRIMARY, borderColor: PRIMARY },
   timeSlotText: { fontSize: 14, color: "#444", fontWeight: "500" },
   timeSlotTextSelected: { color: "#fff", fontWeight: "700" },
 
-  confirmRow: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
+  holidayBox: { alignItems: "center", paddingVertical: 20, gap: 6 },
+  holidayEmoji: { fontSize: 28, marginBottom: 4 },
+  holidayText: { fontSize: 14, fontWeight: "600", color: "#444", textAlign: "center" },
+  holidaySub: { fontSize: 13, color: "#999", textAlign: "center" },
+
+  confirmRow: { paddingHorizontal: 20, paddingTop: 12 },
   confirmBtn: {
-    height: 52,
-    backgroundColor: PRIMARY,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
+    height: 52, backgroundColor: PRIMARY,
+    borderRadius: 14, alignItems: "center", justifyContent: "center",
   },
   confirmBtnDisabled: { backgroundColor: "#C8C9CC" },
   confirmBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },

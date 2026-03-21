@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { expertsTable, expertServicesTable, reviewsTable, shopsTable, usersTable, favoritesTable } from "@workspace/db/schema";
+import { expertsTable, expertServicesTable, expertSchedulesTable, reviewsTable, shopsTable, usersTable, favoritesTable } from "@workspace/db/schema";
 import { eq, and, sql, asc, desc, ilike, or, avg, count } from "drizzle-orm";
 import { optionalAppAuth, requireUserAuth } from "../../middleware/jwt";
 
@@ -225,6 +225,36 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/:expertId/schedule/:date", async (req, res) => {
+  try {
+    const expertId = Number(req.params.expertId);
+    const dateKey = req.params.date; // "YYYY-MM-DD"
+
+    const [expert] = await db.select({
+      businessHoursJson: expertsTable.businessHoursJson,
+      schedulingInterval: expertsTable.schedulingInterval,
+    }).from(expertsTable).where(eq(expertsTable.id, expertId));
+
+    if (!expert) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
+
+    const [schedule] = await db.select().from(expertSchedulesTable)
+      .where(and(
+        eq(expertSchedulesTable.expertId, expertId),
+        eq(expertSchedulesTable.date, dateKey),
+      ));
+
+    return void res.json({
+      businessHoursJson: expert.businessHoursJson ?? null,
+      schedulingInterval: expert.schedulingInterval ?? null,
+      isHoliday: schedule?.isHoliday ?? false,
+      availableSlots: schedule?.availableSlots ?? null,
+    });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 
