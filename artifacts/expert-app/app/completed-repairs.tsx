@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
+const LATE_COLOR = "#E53935";
 
 interface Reservation {
   id: number;
@@ -20,11 +21,16 @@ interface Reservation {
   serviceTitle: string;
   totalPrice: number | null;
   completionDate: string | null;
+  updatedAt: string;
   status: string;
 }
 
-function fmtGroupDate(iso: string | null | undefined): string {
-  if (!iso) return "완료일 미정";
+function toLocalDateKey(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function fmtGroupDate(iso: string): string {
   const d = new Date(iso);
   return `${d.getMonth() + 1}월 ${d.getDate()}일 완료`;
 }
@@ -34,13 +40,44 @@ function fmtPrice(p: number | null | undefined): string {
   return p.toLocaleString("ko-KR") + "원";
 }
 
-function groupByDate(reservations: Reservation[]): { dateKey: string; label: string; items: Reservation[] }[] {
+function daysBetween(actualIso: string, plannedIso: string): number {
+  const actual  = new Date(actualIso);
+  const planned = new Date(plannedIso);
+  actual.setHours(0, 0, 0, 0);
+  planned.setHours(0, 0, 0, 0);
+  return Math.round((actual.getTime() - planned.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function CompletionDiff({ updatedAt, completionDate }: { updatedAt: string; completionDate: string | null }) {
+  if (!completionDate) return null;
+  const diff = daysBetween(updatedAt, completionDate);
+  if (diff === 0) {
+    return (
+      <View style={diff_.wrap}>
+        <Text style={[diff_.txt, { color: "#888" }]}>예정일에 완료</Text>
+      </View>
+    );
+  }
+  if (diff < 0) {
+    return (
+      <View style={diff_.wrap}>
+        <Text style={[diff_.txt, { color: PRIMARY }]}>예정보다 {Math.abs(diff)}일 빨리 완료</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={diff_.wrap}>
+      <Text style={[diff_.txt, { color: LATE_COLOR }]}>예정보다 {diff}일 늦게 완료</Text>
+    </View>
+  );
+}
+
+function groupByActualDate(reservations: Reservation[]): { dateKey: string; label: string; items: Reservation[] }[] {
   const map = new Map<string, { label: string; items: Reservation[] }>();
   for (const r of reservations) {
-    const key = r.completionDate ? r.completionDate.slice(0, 10) : "none";
-    if (!map.has(key)) {
-      map.set(key, { label: fmtGroupDate(r.completionDate), items: [] });
-    }
+    const key   = toLocalDateKey(r.updatedAt);
+    const label = fmtGroupDate(r.updatedAt);
+    if (!map.has(key)) map.set(key, { label, items: [] });
     map.get(key)!.items.push(r);
   }
   return Array.from(map.entries())
@@ -77,11 +114,10 @@ export default function CompletedRepairsScreen() {
     if (token) fetchReservations();
   }, [token, fetchReservations]);
 
-  const groups = groupByDate(reservations);
+  const groups = groupByActualDate(reservations);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
       <View style={styles.header}>
         <Pressable
           onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
@@ -142,6 +178,7 @@ export default function CompletedRepairsScreen() {
                         <Text style={styles.serviceTitle} numberOfLines={1}>{r.serviceTitle}</Text>
                         <Text style={styles.price}>{fmtPrice(r.totalPrice)}</Text>
                       </View>
+                      <CompletionDiff updatedAt={r.updatedAt} completionDate={r.completionDate} />
                     </View>
                   </View>
                 </Pressable>
@@ -153,6 +190,11 @@ export default function CompletedRepairsScreen() {
     </View>
   );
 }
+
+const diff_ = StyleSheet.create({
+  wrap: { marginTop: 6 },
+  txt: { fontSize: 11, fontWeight: "600" },
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
@@ -198,7 +240,7 @@ const styles = StyleSheet.create({
   },
   cardRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
   },
   avatarWrap: {
@@ -208,6 +250,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#F0F0F0",
     flexShrink: 0,
+    marginTop: 2,
   },
   avatar: { width: 44, height: 44 },
 
@@ -216,7 +259,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 6,
+    marginBottom: 4,
   },
   customerName: {
     fontSize: 15,
