@@ -27,6 +27,9 @@ const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
 type PriceMode = "single" | "range";
 
+type TemplateItem = { id: number; title: string; guideText: string | null };
+type CategoryGroup = { name: string; templates: TemplateItem[] };
+
 function fmtNum(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, "");
   return digits ? Number(digits).toLocaleString("ko-KR") : "";
@@ -41,6 +44,10 @@ export default function ServiceFormScreen() {
   const { serviceId } = useLocalSearchParams<{ serviceId: string }>();
   const isEdit = !!serviceId;
 
+  const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
+  const [category, setCategory] = useState("기타");
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
+
   const [title, setTitle] = useState("");
   const [priceMode, setPriceMode] = useState<PriceMode>("single");
   const [priceSingle, setPriceSingle] = useState("");
@@ -48,7 +55,6 @@ export default function ServiceFormScreen() {
   const [priceMax, setPriceMax] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [category, setCategory] = useState("기타");
 
   const [singleFocused, setSingleFocused] = useState(false);
   const [minFocused, setMinFocused] = useState(false);
@@ -65,10 +71,23 @@ export default function ServiceFormScreen() {
     else router.replace("/services");
   };
 
+  /* 어드민 서비스 템플릿 로드 */
+  useEffect(() => {
+    if (!token) return;
+    void fetch(`${BASE_URL}/expert/service-templates`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data: { categories: CategoryGroup[] } | null) => {
+        if (data?.categories) setCategoryGroups(data.categories);
+      })
+      .catch(() => {});
+  }, [token]);
+
   /* 수정 모드: 기존 데이터 로드 */
   useEffect(() => {
     if (!isEdit || !token) return;
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch(`${BASE_URL}/expert/services`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -209,6 +228,32 @@ export default function ServiceFormScreen() {
     }
   };
 
+  /* 카테고리 칩 목록 — 어드민 정의 카테고리 + 기타 */
+  const allCategories = [
+    ...categoryGroups.map((g) => g.name),
+    "기타",
+  ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+  /* 현재 카테고리에 해당하는 템플릿 */
+  const currentTemplates = categoryGroups.find((g) => g.name === category)?.templates ?? [];
+
+  const handleCategoryPress = (cat: string) => {
+    setCategory(cat);
+    setSelectedTemplateId(null);
+    setTitle("");
+  };
+
+  const handleTemplatePress = (tpl: TemplateItem) => {
+    if (selectedTemplateId === tpl.id) {
+      setSelectedTemplateId(null);
+      setTitle("");
+    } else {
+      setSelectedTemplateId(tpl.id);
+      setTitle(tpl.title);
+      if (tpl.guideText && !description) setDescription(tpl.guideText);
+    }
+  };
+
   if (loadingEdit) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -221,7 +266,7 @@ export default function ServiceFormScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* HEADER — expert-profile.tsx와 동일한 구조 */}
+      {/* HEADER */}
       <View style={styles.header}>
         <View style={styles.headerSide} />
         <Text style={styles.headerTitle}>{isEdit ? "서비스 수정" : "서비스 추가"}</Text>
@@ -236,46 +281,78 @@ export default function ServiceFormScreen() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* 섹션 제목 */}
         <Text style={styles.pageTitle}>서비스 정보를 입력해주세요</Text>
 
-        {/* 서비스명 */}
-        <Text style={styles.label}>서비스명</Text>
+        {/* ── 카테고리 선택 ── */}
+        <Text style={styles.label}>카테고리</Text>
+        <View style={styles.chipRow}>
+          {allCategories.map((cat) => {
+            const active = category === cat;
+            return (
+              <Pressable
+                key={cat}
+                style={[styles.chip, active && styles.chipActive]}
+                onPress={() => handleCategoryPress(cat)}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* ── 서비스 항목 선택 (어드민 템플릿) ── */}
+        {currentTemplates.length > 0 && (
+          <>
+            <Text style={[styles.label, { marginTop: 24 }]}>서비스 항목 선택</Text>
+            <Text style={styles.hint}>선택하면 서비스명이 자동으로 채워집니다</Text>
+            <View style={[styles.chipRow, { marginTop: 10 }]}>
+              {currentTemplates.map((tpl) => {
+                const active = selectedTemplateId === tpl.id;
+                return (
+                  <Pressable
+                    key={tpl.id}
+                    style={[styles.chip, active && styles.chipActive]}
+                    onPress={() => handleTemplatePress(tpl)}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{tpl.title}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+
+        {/* ── 서비스명 ── */}
+        <Text style={[styles.label, { marginTop: 24 }]}>서비스명</Text>
         <TextInput
           style={styles.input}
           placeholder="예: 부분 가죽 교체"
           placeholderTextColor="#BEBFC2"
           value={title}
-          onChangeText={setTitle}
+          onChangeText={(t) => { setTitle(t); if (selectedTemplateId) setSelectedTemplateId(null); }}
           maxLength={60}
         />
 
-        {/* 서비스 가격 */}
+        {/* ── 서비스 가격 ── */}
         <View style={styles.labelRow}>
           <Text style={[styles.label, { marginBottom: 0 }]}>서비스 가격</Text>
-          {/* 단일 / 범위 토글 */}
           <View style={styles.toggle}>
             <Pressable
               style={[styles.toggleBtn, priceMode === "single" && styles.toggleBtnActive]}
               onPress={() => setPriceMode("single")}
             >
-              <Text style={[styles.toggleText, priceMode === "single" && styles.toggleTextActive]}>
-                단일
-              </Text>
+              <Text style={[styles.toggleText, priceMode === "single" && styles.toggleTextActive]}>단일</Text>
             </Pressable>
             <Pressable
               style={[styles.toggleBtn, priceMode === "range" && styles.toggleBtnActive]}
               onPress={() => setPriceMode("range")}
             >
-              <Text style={[styles.toggleText, priceMode === "range" && styles.toggleTextActive]}>
-                범위
-              </Text>
+              <Text style={[styles.toggleText, priceMode === "range" && styles.toggleTextActive]}>범위</Text>
             </Pressable>
           </View>
         </View>
 
         {priceMode === "single" ? (
-          /* 단일 가격 */
           <View style={[styles.priceWrap, singleFocused && styles.priceWrapFocused]}>
             <TextInput
               style={styles.priceInput}
@@ -290,7 +367,6 @@ export default function ServiceFormScreen() {
             {!!priceSingle && <Text style={styles.priceUnit}>원</Text>}
           </View>
         ) : (
-          /* 범위 가격 */
           <View style={styles.rangeRow}>
             <View style={[styles.priceWrap, styles.rangePriceWrap, minFocused && styles.priceWrapFocused]}>
               <TextInput
@@ -322,7 +398,7 @@ export default function ServiceFormScreen() {
           </View>
         )}
 
-        {/* 서비스 설명 */}
+        {/* ── 서비스 설명 ── */}
         <Text style={[styles.label, { marginTop: 28 }]}>서비스 설명</Text>
         <TextInput
           style={styles.multiInput}
@@ -335,7 +411,7 @@ export default function ServiceFormScreen() {
           textAlignVertical="top"
         />
 
-        {/* 서비스 사진 */}
+        {/* ── 서비스 사진 ── */}
         <Text style={[styles.label, { marginTop: 28 }]}>서비스 사진을 추가해주세요</Text>
         <View style={styles.photoRow}>
           {imageUrl ? (
@@ -383,7 +459,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
-  /* 헤더 — expert-profile.tsx와 동일 */
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -401,7 +476,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "700",
     color: TEXT_MAIN,
-    marginBottom: 28,
+    marginBottom: 24,
     marginTop: 4,
   },
 
@@ -412,6 +487,29 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
+  hint: { fontSize: 13, color: TEXT_SUB, marginBottom: 0 },
+
+  /* 카테고리 / 템플릿 칩 */
+  chipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#fff",
+  },
+  chipActive: {
+    borderColor: PRIMARY,
+    backgroundColor: "#E8F7EE",
+  },
+  chipText: { fontSize: 14, color: TEXT_SUB },
+  chipTextActive: { color: PRIMARY, fontWeight: "600" },
+
   /* 라벨 + 토글 가로 배치 */
   labelRow: {
     flexDirection: "row",
@@ -421,7 +519,6 @@ const styles = StyleSheet.create({
     marginTop: 28,
   },
 
-  /* 단일 / 범위 토글 */
   toggle: {
     flexDirection: "row",
     backgroundColor: "#F0F1F3",
@@ -437,7 +534,6 @@ const styles = StyleSheet.create({
   toggleText: { fontSize: 13, color: TEXT_SUB, fontWeight: "500" },
   toggleTextActive: { color: PRIMARY, fontWeight: "700" },
 
-  /* 서비스명 */
   input: {
     borderWidth: 1,
     borderColor: BORDER,
@@ -449,7 +545,6 @@ const styles = StyleSheet.create({
     outlineStyle: "none" as any,
   },
 
-  /* 단일 가격 */
   priceWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -470,7 +565,6 @@ const styles = StyleSheet.create({
   },
   priceUnit: { fontSize: 15, color: TEXT_MAIN, marginLeft: 4 },
 
-  /* 범위 가격 */
   rangeRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -479,7 +573,6 @@ const styles = StyleSheet.create({
   rangePriceWrap: { flex: 1 },
   rangeTilde: { fontSize: 18, color: TEXT_SUB },
 
-  /* 서비스 설명 */
   multiInput: {
     borderWidth: 1,
     borderColor: BORDER,
@@ -492,7 +585,6 @@ const styles = StyleSheet.create({
     outlineStyle: "none" as any,
   },
 
-  /* 사진 업로드 */
   photoRow: { flexDirection: "row", gap: 12 },
   uploadBox: {
     width: 90,
@@ -524,7 +616,6 @@ const styles = StyleSheet.create({
   },
   photoChangeBadgeText: { fontSize: 10, color: "#fff" },
 
-  /* FOOTER */
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,

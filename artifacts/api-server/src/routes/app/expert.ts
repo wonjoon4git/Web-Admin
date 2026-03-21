@@ -8,7 +8,8 @@ import { randomUUID } from "crypto";
 import {
   expertsTable, shopsTable, reservationsTable, inquiriesTable,
   expertServicesTable, membershipsTable, chatRoomsTable, messagesTable,
-  expertSchedulesTable, reviewDisputesTable, reviewsTable, usersTable
+  expertSchedulesTable, reviewDisputesTable, reviewsTable, usersTable,
+  serviceTemplatesTable,
 } from "@workspace/db/schema";
 
 import { eq, and, sql, asc, desc } from "drizzle-orm";
@@ -20,6 +21,38 @@ const __dirname = path.dirname(__filename);
 const router = Router();
 
 router.use(requireExpertAuth);
+
+/* 어드민이 설정한 서비스 템플릿 목록 — 카테고리별 그룹 반환 */
+router.get("/service-templates", async (_req, res) => {
+  try {
+    const templates = await db
+      .select({
+        id: serviceTemplatesTable.id,
+        category: serviceTemplatesTable.category,
+        title: serviceTemplatesTable.title,
+        guideText: serviceTemplatesTable.guideText,
+      })
+      .from(serviceTemplatesTable)
+      .where(eq(serviceTemplatesTable.isActive, true))
+      .orderBy(asc(serviceTemplatesTable.category), asc(serviceTemplatesTable.id));
+
+    const map: Record<string, Array<{ id: number; title: string; guideText: string | null }>> = {};
+    for (const t of templates) {
+      if (!map[t.category]) map[t.category] = [];
+      map[t.category].push({ id: t.id, title: t.title, guideText: t.guideText ?? null });
+    }
+
+    const categories = Object.keys(map).map((name) => ({
+      name,
+      templates: map[name],
+    }));
+
+    return void res.json({ categories });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
 
 router.get("/me", async (req, res) => {
   try {
