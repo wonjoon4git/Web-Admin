@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   Pressable,
@@ -19,10 +18,9 @@ const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
 const TEXT_SUB = "#888888";
 const BORDER = "#E0E2E6";
+const ERROR = "#E53935";
 
 const ICON_CAL = require("../assets/images/my-icon-calendar.png");
-const ICON_CHEVRON_LEFT = require("../assets/images/expert-icon-chevron-left.png");
-const ICON_X = require("../assets/images/expert-icon-chevron-left.png"); // placeholder, using text X
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: CURRENT_YEAR - 1969 }, (_, i) => CURRENT_YEAR - i);
@@ -36,16 +34,23 @@ export default function ExpertProfileScreen() {
   const [bio, setBio] = useState("");
   const [yearPickerVisible, setYearPickerVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const careerYears = careerStartYear ? CURRENT_YEAR - careerStartYear : null;
 
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/my");
+  };
+
   const handleSubmit = async () => {
+    setErrorMsg("");
     if (!careerStartYear) {
-      Alert.alert("알림", "경력 시작 연도를 선택해주세요.");
+      setErrorMsg("경력 시작 연도를 선택해주세요.");
       return;
     }
     if (!bio.trim()) {
-      Alert.alert("알림", "전문가 소개를 입력해주세요.");
+      setErrorMsg("전문가 소개를 입력해주세요.");
       return;
     }
     setSubmitting(true);
@@ -60,19 +65,12 @@ export default function ExpertProfileScreen() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { error?: string };
-        throw new Error(err.error || "등록에 실패했습니다.");
+        setErrorMsg(err.error || "등록에 실패했습니다.");
+        return;
       }
-      Alert.alert("완료", "전문가 정보가 등록되었습니다.", [
-        {
-          text: "확인",
-          onPress: () => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/(tabs)/my");
-          },
-        },
-      ]);
-    } catch (e: any) {
-      Alert.alert("오류", e.message || "등록에 실패했습니다.");
+      goBack();
+    } catch {
+      setErrorMsg("네트워크 오류가 발생했습니다.");
     } finally {
       setSubmitting(false);
     }
@@ -80,25 +78,20 @@ export default function ExpertProfileScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* HEADER — in-progress와 동일한 구조, 백버튼 자리에 spacer, X 버튼 */}
+      {/* HEADER */}
       <View style={styles.header}>
         <View style={styles.headerSide} />
         <Text style={styles.headerTitle}>전문가 정보</Text>
-        <Pressable
-          style={styles.headerSide}
-          hitSlop={12}
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/(tabs)/my");
-          }}
-        >
+        <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
           <Text style={styles.closeText}>✕</Text>
         </Pressable>
       </View>
 
+      {/* CONTENT — flex: 1 so footer stays at bottom without absolute */}
       <ScrollView
+        style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.pageTitle}>전문가 정보를 입력해주세요</Text>
@@ -108,9 +101,7 @@ export default function ExpertProfileScreen() {
         <Pressable style={styles.yearInput} onPress={() => setYearPickerVisible(true)}>
           <Image source={ICON_CAL} style={styles.calIcon} resizeMode="contain" />
           <Text style={[styles.yearText, !careerStartYear && styles.placeholder]}>
-            {careerStartYear
-              ? `${careerStartYear}년 (경력 ${careerYears}년)`
-              : "연도 선택"}
+            {careerStartYear ? `${careerStartYear}년 (경력 ${careerYears}년)` : "연도 선택"}
           </Text>
         </Pressable>
         <Text style={styles.hint}>자동으로 경력이 계산됩니다</Text>
@@ -131,8 +122,9 @@ export default function ExpertProfileScreen() {
         />
       </ScrollView>
 
-      {/* BOTTOM BUTTON */}
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+      {/* FOOTER — 일반 View, absolute 아님 */}
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        {!!errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
         <Pressable
           style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
           onPress={handleSubmit}
@@ -165,21 +157,13 @@ export default function ExpertProfileScreen() {
               {YEARS.map((y) => (
                 <Pressable
                   key={y}
-                  style={[
-                    styles.yearRow,
-                    careerStartYear === y && styles.yearRowSelected,
-                  ]}
+                  style={[styles.yearRow, careerStartYear === y && styles.yearRowSelected]}
                   onPress={() => {
                     setCareerStartYear(y);
                     setYearPickerVisible(false);
                   }}
                 >
-                  <Text
-                    style={[
-                      styles.yearRowText,
-                      careerStartYear === y && styles.yearRowTextSelected,
-                    ]}
-                  >
+                  <Text style={[styles.yearRowText, careerStartYear === y && styles.yearRowTextSelected]}>
                     {y}년
                   </Text>
                 </Pressable>
@@ -195,7 +179,6 @@ export default function ExpertProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
 
-  /* 헤더 — in-progress와 동일 */
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -207,7 +190,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
   closeText: { fontSize: 18, color: "#555" },
 
-  scroll: { paddingHorizontal: 20, paddingTop: 8 },
+  scroll: { flex: 1 },
 
   pageTitle: {
     fontSize: 20,
@@ -216,14 +199,12 @@ const styles = StyleSheet.create({
     marginBottom: 28,
     marginTop: 4,
   },
-
   label: {
     fontSize: 15,
     fontWeight: "700",
     color: TEXT_MAIN,
     marginBottom: 10,
   },
-
   yearInput: {
     flexDirection: "row",
     alignItems: "center",
@@ -253,13 +234,17 @@ const styles = StyleSheet.create({
   },
 
   footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
     paddingHorizontal: 20,
     paddingTop: 12,
     backgroundColor: "#fff",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#EBEBEB",
+  },
+  errorText: {
+    fontSize: 13,
+    color: ERROR,
+    marginBottom: 8,
+    textAlign: "center",
   },
   submitBtn: {
     backgroundColor: PRIMARY,
@@ -269,7 +254,6 @@ const styles = StyleSheet.create({
   },
   submitText: { fontSize: 16, fontWeight: "700", color: "#fff" },
 
-  /* 연도 모달 */
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.35)",
