@@ -1,37 +1,49 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
+  Image,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
+  Pressable,
   KeyboardAvoidingView,
   Platform,
+  Alert,
+  ActivityIndicator,
+  ScrollView,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { router } from "expo-router";
+import { Feather } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import Colors from "@/constants/colors";
+
+const C = Colors.light;
+
+const IMG = {
+  logoIcon: require("@/assets/images/login-logo-icon.png"),
+  logoText: require("@/assets/images/login-logo-text.png"),
+};
 
 export default function LoginScreen() {
+  const insets = useSafeAreaInsets();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
-  const router = useRouter();
+  const [showPw, setShowPw] = useState(false);
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      setError("이메일과 비밀번호를 입력해주세요.");
+    if (!email.trim() || !password.trim()) {
+      Alert.alert("알림", "이메일과 비밀번호를 입력해주세요.");
       return;
     }
-    setError("");
     setLoading(true);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
       router.replace("/(tabs)");
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "로그인에 실패했습니다.");
+      Alert.alert("로그인 실패", e instanceof Error ? e.message : "다시 시도해주세요.");
     } finally {
       setLoading(false);
     }
@@ -39,45 +51,72 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={styles.inner}>
-        <Text style={styles.logo}>수선집</Text>
-        <Text style={styles.subtitle}>전문가 앱</Text>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.inner}>
+          {/* Logo Section */}
+          <View style={styles.logoSection}>
+            <Text style={styles.taglineText}>고쳐쓰는 생활의 기준</Text>
+            <View style={styles.logoRow}>
+              <Image source={IMG.logoIcon} style={styles.logoIcon} resizeMode="contain" />
+              <Image source={IMG.logoText} style={styles.logoTextImg} resizeMode="contain" />
+            </View>
+          </View>
 
-        <View style={styles.form}>
-          <TextInput
-            style={styles.input}
-            placeholder="이메일"
-            placeholderTextColor="#999"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="비밀번호"
-            placeholderTextColor="#999"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <TouchableOpacity
-            style={styles.button}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>로그인</Text>
-            )}
-          </TouchableOpacity>
+          {/* Email Login Section */}
+          <View style={styles.emailSection}>
+            <Text style={styles.emailTitle}>이메일 로그인</Text>
+
+            <View style={styles.inputWrapper}>
+              <Feather name="mail" size={16} color={C.textTertiary} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="이메일 또는 아이디"
+                placeholderTextColor={C.textTertiary}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                textContentType="emailAddress"
+              />
+            </View>
+
+            <View style={styles.inputWrapper}>
+              <Feather name="lock" size={16} color={C.textTertiary} style={styles.inputIcon} />
+              <TextInput
+                style={[styles.input, { paddingRight: 44 }]}
+                placeholder="비밀번호"
+                placeholderTextColor={C.textTertiary}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPw}
+                textContentType="password"
+              />
+              <Pressable style={styles.eyeBtn} onPress={() => setShowPw(!showPw)}>
+                <Feather name={showPw ? "eye-off" : "eye"} size={16} color={C.textTertiary} />
+              </Pressable>
+            </View>
+
+            <Pressable
+              style={[styles.submitBtn, loading && { opacity: 0.7 }]}
+              onPress={handleLogin}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <Text style={styles.submitText}>로그인</Text>
+              )}
+            </Pressable>
+          </View>
         </View>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -85,53 +124,83 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
+  },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 40,
   },
   inner: {
-    flex: 1,
+    width: 335,
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
+    gap: 80,
   },
-  logo: {
-    fontSize: 36,
-    fontWeight: "700",
-    color: "#2DB25E",
-    marginBottom: 4,
+  logoSection: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: 6,
   },
-  subtitle: {
+  taglineText: {
     fontSize: 16,
-    color: "#666",
-    marginBottom: 48,
+    fontWeight: "700",
+    color: "#13A664",
+    textAlign: "center",
+    letterSpacing: -0.16,
+    paddingHorizontal: 20,
   },
-  form: {
-    width: "100%",
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  logoIcon: {
+    width: 56,
+    height: 56,
+  },
+  logoTextImg: {
+    width: 123,
+    height: 53,
+  },
+  emailSection: {
+    alignSelf: "stretch",
     gap: 12,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: "#E5E5E5",
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 15,
-    color: "#111",
-    backgroundColor: "#F8F8F8",
+  emailTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: C.text,
+    marginBottom: 4,
   },
-  error: {
-    color: "#FF3B30",
-    fontSize: 13,
-    textAlign: "center",
-  },
-  button: {
-    backgroundColor: "#2DB25E",
-    borderRadius: 12,
-    padding: 16,
+  inputWrapper: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 8,
+    height: 52,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 12,
+    backgroundColor: C.background,
+    paddingHorizontal: 14,
   },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
+  inputIcon: { marginRight: 10 },
+  input: {
+    flex: 1,
+    fontSize: 15,
+    color: C.text,
   },
+  eyeBtn: {
+    position: "absolute",
+    right: 14,
+    padding: 4,
+  },
+  submitBtn: {
+    height: 52,
+    backgroundColor: C.primary,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+  },
+  submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 });
