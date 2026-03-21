@@ -4,15 +4,44 @@ import { useListReservations, useGetReservation } from "@workspace/api-client-re
 import { Search, X, ExternalLink, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-type Status = "" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
-type SortKey = "status" | "scheduledAt" | "createdAt";
+type SortKey = "stepOrder" | "scheduledAt" | "createdAt";
 type SortDir = "asc" | "desc";
+type DetailedFilter = "" | "PENDING" | "방문전" | "수거완료" | "수리중" | "수거대기" | "COMPLETED" | "CANCELLED";
 
-const statusStyles: Record<string, { label: string; bg: string; color: string }> = {
-  PENDING:   { label: "대기중", bg: "hsl(213 94% 58% / 0.12)", color: "hsl(213 80% 38%)" },
-  CONFIRMED: { label: "확인됨", bg: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 30%)" },
-  COMPLETED: { label: "완료",   bg: "hsl(220 14% 90%)",        color: "hsl(220 14% 42%)" },
-  CANCELLED: { label: "취소",   bg: "hsl(0 84% 58% / 0.1)",   color: "hsl(0 70% 44%)" },
+const STEP_STYLES: Record<string, { label: string; bg: string; color: string }> = {
+  예약신청:   { label: "예약신청",  bg: "hsl(213 94% 58% / 0.12)", color: "hsl(213 80% 38%)" },
+  방문전:     { label: "방문전",    bg: "hsl(35 100% 50% / 0.12)", color: "hsl(35 90% 35%)" },
+  수거완료:   { label: "수거완료",  bg: "hsl(270 60% 55% / 0.12)", color: "hsl(270 60% 40%)" },
+  수리중:     { label: "수리중",    bg: "hsl(186 60% 45% / 0.12)", color: "hsl(186 70% 28%)" },
+  "수거 대기": { label: "수거 대기", bg: "hsl(240 50% 60% / 0.12)", color: "hsl(240 50% 40%)" },
+  수선완료:   { label: "수선완료",  bg: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 28%)" },
+  취소:       { label: "취소",      bg: "hsl(0 84% 58% / 0.10)",  color: "hsl(0 70% 44%)" },
+};
+
+function getStatusDisplay(status: string, repairStep: string | null | undefined) {
+  if (status === "CANCELLED") return STEP_STYLES["취소"];
+  if (status === "COMPLETED") return STEP_STYLES["수선완료"];
+  if (status === "PENDING")   return STEP_STYLES["예약신청"];
+  if (status === "CONFIRMED") {
+    switch (repairStep) {
+      case "수거완료": return STEP_STYLES["수거완료"];
+      case "수리중":   return STEP_STYLES["수리중"];
+      case "수거대기": return STEP_STYLES["수거 대기"];
+      default:         return STEP_STYLES["방문전"];
+    }
+  }
+  return { label: status, bg: "hsl(220 14% 90%)", color: "hsl(220 14% 42%)" };
+}
+
+const FILTER_MAP: Record<DetailedFilter, { status?: string; repairStep?: string }> = {
+  "":         {},
+  "PENDING":  { status: "PENDING" },
+  "방문전":   { status: "CONFIRMED", repairStep: "방문전" },
+  "수거완료": { status: "CONFIRMED", repairStep: "수거완료" },
+  "수리중":   { status: "CONFIRMED", repairStep: "수리중" },
+  "수거대기": { status: "CONFIRMED", repairStep: "수거대기" },
+  "COMPLETED":{ status: "COMPLETED" },
+  "CANCELLED":{ status: "CANCELLED" },
 };
 
 interface Filters { search: string; dateFrom: string; dateTo: string; }
@@ -47,6 +76,7 @@ function LinkedName({ name, href }: { name: string | null | undefined; href: str
 function DetailModal({ reservationId, onClose }: { reservationId: number; onClose: () => void }) {
   const { data, isLoading } = useGetReservation(reservationId);
   const d = data as any;
+  const st = d ? getStatusDisplay(d.status, d.repairStep) : null;
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
       <div className="bg-card rounded-2xl p-6 w-full max-w-lg shadow-2xl" style={{ border: "1px solid hsl(var(--border))" }}>
@@ -64,10 +94,12 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
                 {d.customerId ? <LinkedName name={d.customerName} href={`/users/${d.customerId}`} /> : <p className="font-medium">{d.customerName || "-"}</p>}
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">상태</p>
-                <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: statusStyles[d.status]?.bg, color: statusStyles[d.status]?.color }}>
-                  {statusStyles[d.status]?.label}
-                </span>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">진행 상태</p>
+                {st && (
+                  <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: st.bg, color: st.color }}>
+                    {st.label}
+                  </span>
+                )}
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">전문가</p>
@@ -80,6 +112,10 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">서비스</p>
                 <p>{d.serviceTitle || "-"}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">완료 예정일</p>
+                <p>{d.completionDate ? new Date(d.completionDate).toLocaleDateString("ko-KR") : "-"}</p>
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">예약 일시</p>
@@ -107,21 +143,24 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
 }
 
 export default function ReservationList() {
-  const [page, setPage]         = useState(1);
-  const [status, setStatus]     = useState<Status>("");
-  const [applied, setApplied]   = useState<Filters>(EMPTY);
-  const [draft, setDraft]       = useState<Filters>(EMPTY);
+  const [page, setPage]           = useState(1);
+  const [filter, setFilter]       = useState<DetailedFilter>("");
+  const [applied, setApplied]     = useState<Filters>(EMPTY);
+  const [draft, setDraft]         = useState<Filters>(EMPTY);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [sortKey, setSortKey]   = useState<SortKey>("createdAt");
-  const [sortDir, setSortDir]   = useState<SortDir>("desc");
+  const [sortKey, setSortKey]     = useState<SortKey>("stepOrder");
+  const [sortDir, setSortDir]     = useState<SortDir>("asc");
+
+  const apiParams = FILTER_MAP[filter];
 
   const { data, isLoading } = useListReservations({
     page, limit: 20,
-    status:   status || undefined,
-    search:   applied.search   || undefined,
-    dateFrom: applied.dateFrom || undefined,
-    dateTo:   applied.dateTo   || undefined,
-    sortBy:   sortKey,
+    status:     apiParams.status    || undefined,
+    repairStep: apiParams.repairStep || undefined,
+    search:     applied.search      || undefined,
+    dateFrom:   applied.dateFrom    || undefined,
+    dateTo:     applied.dateTo      || undefined,
+    sortBy:     sortKey,
     sortDir,
   } as any);
 
@@ -130,21 +169,20 @@ export default function ReservationList() {
   const resetFilters = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
 
   const handleSort = (key: SortKey) => {
-    if (sortKey === key) {
-      setSortDir(d => d === "asc" ? "desc" : "asc");
-    } else {
-      setSortKey(key);
-      setSortDir("desc");
-    }
+    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("asc"); }
     setPage(1);
   };
 
-  const tabs: { value: Status; label: string }[] = [
-    { value: "", label: "전체" },
-    { value: "PENDING",   label: "대기중" },
-    { value: "CONFIRMED", label: "확인됨" },
-    { value: "COMPLETED", label: "완료" },
-    { value: "CANCELLED", label: "취소" },
+  const tabs: { value: DetailedFilter; label: string }[] = [
+    { value: "",         label: "전체" },
+    { value: "PENDING",  label: "예약신청" },
+    { value: "방문전",   label: "방문전" },
+    { value: "수거완료", label: "수거완료" },
+    { value: "수리중",   label: "수리중" },
+    { value: "수거대기", label: "수거 대기" },
+    { value: "COMPLETED",label: "수선완료" },
+    { value: "CANCELLED",label: "취소" },
   ];
 
   const ac = activeCount(applied);
@@ -154,19 +192,22 @@ export default function ReservationList() {
     <div>
       <div className="page-header">
         <h1>예약 모니터링</h1>
-        <p className="text-muted-foreground text-[13.5px] mt-1">예약 현황 확인 (읽기 전용)</p>
+        <p className="text-muted-foreground text-[13.5px] mt-1">예약신청 → 방문전 → 수거완료 → 수리중 → 수거대기 → 수선완료 순으로 진행됩니다</p>
       </div>
 
-      {/* Status tabs */}
-      <div className="tab-bar">
+      <div className="tab-bar" style={{ overflowX: "auto", flexWrap: "nowrap" }}>
         {tabs.map(t => (
-          <button key={t.value} className={`tab-item ${status === t.value ? "active" : ""}`} onClick={() => { setStatus(t.value); setPage(1); }}>
+          <button
+            key={t.value}
+            className={`tab-item ${filter === t.value ? "active" : ""}`}
+            style={{ whiteSpace: "nowrap" }}
+            onClick={() => { setFilter(t.value); setPage(1); }}
+          >
             {t.label}
           </button>
         ))}
       </div>
 
-      {/* Filter panel */}
       <div className="bg-card rounded-2xl mb-5" style={{ border: "1px solid hsl(var(--border))" }}>
         <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
           <div className="flex items-center gap-2 text-[13px] font-semibold">
@@ -180,7 +221,6 @@ export default function ReservationList() {
             </button>
           )}
         </div>
-
         <div className="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           <div className="xl:col-span-2">
             <label className="filter-label">고객명 · 전문가 · 업장 · 서비스</label>
@@ -191,7 +231,6 @@ export default function ReservationList() {
                 onKeyDown={e => e.key === "Enter" && applyFilters()} />
             </div>
           </div>
-
           <div>
             <label className="filter-label">예약 일시</label>
             <div className="flex gap-1.5 items-center">
@@ -201,7 +240,6 @@ export default function ReservationList() {
             </div>
           </div>
         </div>
-
         <div className="px-5 pb-4 flex justify-end">
           <Button size="sm" className="rounded-xl px-5 gap-2" onClick={applyFilters}>
             <Search size={13} />필터 적용
@@ -209,7 +247,6 @@ export default function ReservationList() {
         </div>
       </div>
 
-      {/* Active chips */}
       {ac > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-4">
           {applied.search && <FilterChip label={`검색: "${applied.search}"`} onRemove={() => { setApplied(a => ({...a, search:""})); setDraft(d => ({...d, search:""})); setPage(1); }} />}
@@ -223,14 +260,14 @@ export default function ReservationList() {
             <tr>
               <th>고객명</th>
               <th>전문가</th>
-              <th>업장</th>
               <th>서비스</th>
-              <th className={thClass} onClick={() => handleSort("status")}>
-                <span className="inline-flex items-center">상태 <SortIcon col="status" sortKey={sortKey} sortDir={sortDir} /></span>
+              <th className={thClass} onClick={() => handleSort("stepOrder")}>
+                <span className="inline-flex items-center">진행 상태 <SortIcon col="stepOrder" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
               <th className={thClass} onClick={() => handleSort("scheduledAt")}>
                 <span className="inline-flex items-center">예약 일시 <SortIcon col="scheduledAt" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
+              <th>완료 예정일</th>
               <th className={thClass} onClick={() => handleSort("createdAt")}>
                 <span className="inline-flex items-center">신청일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
@@ -246,7 +283,7 @@ export default function ReservationList() {
             ) : (
               data?.reservations.map(r => {
                 const rv = r as any;
-                const st = statusStyles[r.status];
+                const st = getStatusDisplay(r.status, rv.repairStep);
                 return (
                   <tr key={r.id} className="cursor-pointer" onClick={() => setSelectedId(r.id)}>
                     <td className="font-medium" onClick={e => rv.customerId && e.stopPropagation()}>
@@ -259,19 +296,21 @@ export default function ReservationList() {
                         ? <Link href={`/experts/${rv.expertId}`} className="inline-flex items-center gap-1 text-primary hover:underline">{r.expertName}<ExternalLink size={11} className="opacity-50" /></Link>
                         : (r.expertName || "-")}
                     </td>
-                    <td className="text-muted-foreground" onClick={e => rv.shopId && e.stopPropagation()}>
-                      {rv.shopId
-                        ? <Link href={`/shops/${rv.shopId}/edit`} className="inline-flex items-center gap-1 text-primary hover:underline">{r.shopName}<ExternalLink size={11} className="opacity-50" /></Link>
-                        : (r.shopName || "-")}
-                    </td>
-                    <td>{r.serviceTitle}</td>
+                    <td className="text-muted-foreground">{r.serviceTitle}</td>
                     <td>
                       <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: st.bg, color: st.color }}>
                         {st.label}
                       </span>
                     </td>
-                    <td className="text-muted-foreground whitespace-nowrap">{r.scheduledAt ? new Date(r.scheduledAt).toLocaleDateString("ko-KR") : "-"}</td>
-                    <td className="text-muted-foreground whitespace-nowrap">{new Date(r.createdAt).toLocaleDateString("ko-KR")}</td>
+                    <td className="text-muted-foreground whitespace-nowrap">
+                      {r.scheduledAt ? new Date(r.scheduledAt).toLocaleDateString("ko-KR") : "-"}
+                    </td>
+                    <td className="text-muted-foreground whitespace-nowrap">
+                      {rv.completionDate ? new Date(rv.completionDate).toLocaleDateString("ko-KR") : "-"}
+                    </td>
+                    <td className="text-muted-foreground whitespace-nowrap">
+                      {new Date(r.createdAt).toLocaleDateString("ko-KR")}
+                    </td>
                   </tr>
                 );
               })

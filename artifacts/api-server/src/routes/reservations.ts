@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { reservationsTable } from "@workspace/db/schema";
-import { eq, ilike, or, and, sql, asc, desc, gte, lte } from "drizzle-orm";
+import { eq, ilike, or, and, sql, asc, desc, gte, lte, isNull } from "drizzle-orm";
 
 const router = Router();
+
+const VALID_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"];
 
 router.get("/", async (req, res) => {
   try {
@@ -11,15 +13,31 @@ router.get("/", async (req, res) => {
     const limit  = Number(req.query.limit) || 20;
     const offset = (page - 1) * limit;
 
-    const search   = req.query.search   as string | undefined;
-    const status   = req.query.status   as string | undefined;
-    const dateFrom = req.query.dateFrom as string | undefined;
-    const dateTo   = req.query.dateTo   as string | undefined;
+    const search    = req.query.search    as string | undefined;
+    const status    = req.query.status    as string | undefined;
+    const repairStep = req.query.repairStep as string | undefined;
+    const dateFrom  = req.query.dateFrom  as string | undefined;
+    const dateTo    = req.query.dateTo    as string | undefined;
 
     const conditions: any[] = [];
 
     if (status && ["PENDING","CONFIRMED","COMPLETED","CANCELLED"].includes(status)) {
       conditions.push(eq(reservationsTable.status, status));
+    }
+
+    if (repairStep && VALID_STEPS.includes(repairStep)) {
+      if (repairStep === "방문전") {
+        conditions.push(or(isNull(reservationsTable.repairStep), eq(reservationsTable.repairStep, "방문전")));
+      } else {
+        conditions.push(eq(reservationsTable.repairStep, repairStep));
+      }
+      if (!status) {
+        if (repairStep === "수선완료") {
+          conditions.push(eq(reservationsTable.status, "COMPLETED"));
+        } else {
+          conditions.push(eq(reservationsTable.status, "CONFIRMED"));
+        }
+      }
     }
 
     if (search) {
@@ -37,10 +55,13 @@ router.get("/", async (req, res) => {
     const sortBy  = req.query.sortBy  as string | undefined;
     const sortDir = req.query.sortDir === "asc" ? "asc" : "desc";
 
+    const STEP_ORDER = sql`CASE reservations.repair_step WHEN '방문전' THEN 2 WHEN '수거완료' THEN 3 WHEN '수리중' THEN 4 WHEN '수거대기' THEN 5 WHEN '수선완료' THEN 6 ELSE CASE reservations.status WHEN 'PENDING' THEN 1 WHEN 'CANCELLED' THEN 7 ELSE 2 END END`;
+
     const sortableColumns: Record<string, ReturnType<typeof sql>> = {
       status:      sql`reservations.status`,
       scheduledAt: sql`reservations.scheduled_at`,
       createdAt:   sql`reservations.created_at`,
+      stepOrder:   STEP_ORDER,
     };
     const sortCol     = sortBy && sortableColumns[sortBy] ? sortableColumns[sortBy] : sql`reservations.created_at`;
     const orderByExpr = sortDir === "asc" ? asc(sortCol) : desc(sortCol);
