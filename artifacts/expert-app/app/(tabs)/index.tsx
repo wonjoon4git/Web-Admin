@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const SUNDAY_COLOR = "#E53935";
@@ -28,6 +30,12 @@ const DEFAULT_AVAILABLE = new Set([
   "1:00", "1:30", "3:00", "3:30", "5:00", "5:30",
 ]);
 
+interface DashboardCounts {
+  pendingCount: number;
+  inProgressCount: number;
+  completedCount: number;
+}
+
 export default function ReservationsScreen() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -35,6 +43,26 @@ export default function ReservationsScreen() {
   const [selectedDay, setSelectedDay] = useState(now.getDate());
   const [isHoliday, setIsHoliday] = useState(false);
   const [availableSlots, setAvailableSlots] = useState<Set<string>>(new Set(DEFAULT_AVAILABLE));
+  const [counts, setCounts] = useState<DashboardCounts>({ pendingCount: 0, inProgressCount: 0, completedCount: 0 });
+  const { token } = useAuth();
+  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+
+  useEffect(() => {
+    if (!token) return;
+    (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/expert/dashboard`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json() as DashboardCounts;
+          setCounts(data);
+        }
+      } catch {
+        // ignore
+      }
+    })();
+  }, [token]);
 
   const firstWeekDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -109,9 +137,9 @@ export default function ReservationsScreen() {
         <View style={styles.card}>
           <View style={styles.cardTopRow}>
             <Text style={styles.cardTitle}>
-              신규 예약대기 <Text style={styles.cardCount}>0건</Text>
+              신규 예약대기 <Text style={styles.cardCount}>{counts.pendingCount}건</Text>
             </Text>
-            <Pressable>
+            <Pressable onPress={() => router.push("/pending-reservations" as never)}>
               <Text style={styles.confirmText}>확인하기 {">"}</Text>
             </Pressable>
           </View>
@@ -123,7 +151,7 @@ export default function ReservationsScreen() {
               resizeMode="contain"
             />
             <Text style={styles.rowLabel}>수선 진행 중</Text>
-            <Text style={styles.rowCount}>0건</Text>
+            <Text style={styles.rowCount}>{counts.inProgressCount}건</Text>
           </View>
           <View style={styles.cardRow}>
             <Image
@@ -132,7 +160,7 @@ export default function ReservationsScreen() {
               resizeMode="contain"
             />
             <Text style={styles.rowLabel}>수선 완료</Text>
-            <Text style={styles.rowCount}>0건</Text>
+            <Text style={styles.rowCount}>{counts.completedCount}건</Text>
           </View>
         </View>
 
