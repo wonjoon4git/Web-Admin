@@ -84,7 +84,6 @@ export default function ServicesScreen() {
         const me = await meRes.json() as { specialties?: string[]; serviceCategories?: string[] };
         setSpecialties(me.specialties ?? []);
         setServiceCategories(me.serviceCategories ?? []);
-        setExpandedSp({});
       }
       if (svcRes.ok) {
         const d = await svcRes.json() as { services: ExpertService[] };
@@ -95,6 +94,8 @@ export default function ServicesScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      /* 화면 진입 시 항상 아코디언 닫힌 상태로 초기화 */
+      setExpandedSp({});
       void (async () => {
         setLoading(true);
         await loadAll();
