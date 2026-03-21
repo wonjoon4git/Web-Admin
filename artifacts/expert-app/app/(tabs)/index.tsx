@@ -59,7 +59,7 @@ function generateTimeSlots(interval = 60): string[] {
 function formatSlot(slot: string): string {
   const [h, m] = slot.split(":").map(Number);
   const displayH = h > 12 ? h - 12 : h;
-  return `${displayH}:${m === 0 ? "00" : m}`;
+  return `${displayH}:${String(m).padStart(2, "0")}`;
 }
 
 export default function HomeScreen() {
@@ -91,7 +91,7 @@ export default function HomeScreen() {
       authFetch<ScheduleData>(`/api/app/expert/schedule/${selectedDateStr}`),
   });
 
-  const interval = schedule?.defaultConfig?.schedulingInterval ?? 60;
+  const interval = schedule?.defaultConfig?.schedulingInterval ?? 30;
   const allSlots = generateTimeSlots(interval);
   const activeSlots: string[] = schedule?.availableSlots ?? allSlots;
 
@@ -170,10 +170,10 @@ export default function HomeScreen() {
             onPress={() => router.push("/(tabs)/reservations" as any)}
           >
             <View style={styles.pendingLeft}>
-              <View style={styles.pendingBadge}>
-                <Text style={styles.pendingBadgeText}>{pendingCount}</Text>
-              </View>
-              <Text style={styles.pendingLabel}>신규 예약대기</Text>
+              <Text style={styles.pendingCountText}>
+                신규 예약대기{" "}
+                <Text style={styles.pendingCountNum}>{pendingCount}건</Text>
+              </Text>
             </View>
             <View style={styles.pendingRight}>
               <Text style={styles.pendingCheckText}>확인하기</Text>
@@ -183,26 +183,35 @@ export default function HomeScreen() {
 
           <View style={styles.statsDivider} />
 
-          {/* 진행 중 + 완료 */}
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <View style={[styles.statDot, { backgroundColor: C.warning }]} />
-              <Text style={styles.statLabel}>수선 진행 중</Text>
-              <Text style={styles.statValue}>{stats?.inProgressCount ?? 0}건</Text>
+          {/* 수선 진행 중 */}
+          <View style={styles.statRow}>
+            <View style={styles.statIconWrap}>
+              <Feather name="clock" size={18} color={C.warning} />
             </View>
-            <View style={styles.statDividerV} />
-            <View style={styles.statItem}>
-              <View style={[styles.statDot, { backgroundColor: C.primary }]} />
-              <Text style={styles.statLabel}>수선 완료</Text>
-              <Text style={styles.statValue}>{stats?.completedCount ?? 0}건</Text>
+            <Text style={styles.statLabel}>수선 진행 중</Text>
+            <Text style={styles.statValue}>
+              {stats?.inProgressCount ?? 0}건
+            </Text>
+          </View>
+
+          <View style={styles.statRowDivider} />
+
+          {/* 수선 완료 */}
+          <View style={styles.statRow}>
+            <View style={[styles.statIconWrap, styles.statIconComplete]}>
+              <Feather name="check" size={14} color="#fff" />
             </View>
+            <Text style={styles.statLabel}>수선 완료</Text>
+            <Text style={styles.statValue}>
+              {stats?.completedCount ?? 0}건
+            </Text>
           </View>
         </View>
       )}
 
-      {/* 일정 관리 섹션 */}
+      {/* 일정 섹션 */}
       <View style={styles.calSection}>
-        <Text style={styles.sectionTitle}>일정 관리</Text>
+        <Text style={styles.sectionTitle}>일정을 설정해 주세요</Text>
 
         {/* 캘린더 헤더 */}
         <View style={styles.calHeader}>
@@ -277,21 +286,16 @@ export default function HomeScreen() {
           })}
         </View>
 
-        {/* 선택 날짜 정보 박스 */}
-        <View style={styles.selectedDateBox}>
-          <Text style={styles.selectedDateText}>
-            {calMon + 1}월 {selectedDate.getDate()}일 ({DAYS_KR[selectedDate.getDay()]})
-          </Text>
-          <View style={styles.holidayRow}>
-            <Text style={styles.holidayLabel}>휴무일로 지정</Text>
-            <Switch
-              value={schedule?.isHoliday ?? false}
-              onValueChange={toggleHoliday}
-              trackColor={{ false: C.border, true: C.primary }}
-              thumbColor="#fff"
-              disabled={scheduleMutation.isPending}
-            />
-          </View>
+        {/* 휴무일 지정 토글 */}
+        <View style={styles.holidayRow}>
+          <Text style={styles.holidayLabel}>해당일을 휴무일로 지정</Text>
+          <Switch
+            value={schedule?.isHoliday ?? false}
+            onValueChange={toggleHoliday}
+            trackColor={{ false: C.border, true: C.primary }}
+            thumbColor="#fff"
+            disabled={scheduleMutation.isPending}
+          />
         </View>
 
         {/* 시간 슬롯 */}
@@ -300,51 +304,59 @@ export default function HomeScreen() {
             <ActivityIndicator color={C.primary} style={{ marginTop: 16 }} />
           ) : (
             <View style={styles.slotsSection}>
-              <Text style={styles.slotPeriodLabel}>오전</Text>
-              <View style={styles.slotsGrid}>
-                {amSlots.map((slot) => {
-                  const active = activeSlots.includes(slot);
-                  return (
-                    <Pressable
-                      key={slot}
-                      style={[styles.slotBtn, active && styles.slotBtnActive]}
-                      onPress={() => toggleSlot(slot)}
-                    >
-                      <Text
-                        style={[
-                          styles.slotText,
-                          active && styles.slotTextActive,
-                        ]}
-                      >
-                        {formatSlot(slot)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {amSlots.length > 0 && (
+                <>
+                  <Text style={styles.slotPeriodLabel}>오전</Text>
+                  <View style={styles.slotsGrid}>
+                    {amSlots.map((slot) => {
+                      const active = activeSlots.includes(slot);
+                      return (
+                        <Pressable
+                          key={slot}
+                          style={[styles.slotBtn, active && styles.slotBtnActive]}
+                          onPress={() => toggleSlot(slot)}
+                        >
+                          <Text
+                            style={[
+                              styles.slotText,
+                              active && styles.slotTextActive,
+                            ]}
+                          >
+                            {formatSlot(slot)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
 
-              <Text style={[styles.slotPeriodLabel, { marginTop: 16 }]}>오후</Text>
-              <View style={styles.slotsGrid}>
-                {pmSlots.map((slot) => {
-                  const active = activeSlots.includes(slot);
-                  return (
-                    <Pressable
-                      key={slot}
-                      style={[styles.slotBtn, active && styles.slotBtnActive]}
-                      onPress={() => toggleSlot(slot)}
-                    >
-                      <Text
-                        style={[
-                          styles.slotText,
-                          active && styles.slotTextActive,
-                        ]}
-                      >
-                        {formatSlot(slot)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {pmSlots.length > 0 && (
+                <>
+                  <Text style={[styles.slotPeriodLabel, { marginTop: 16 }]}>오후</Text>
+                  <View style={styles.slotsGrid}>
+                    {pmSlots.map((slot) => {
+                      const active = activeSlots.includes(slot);
+                      return (
+                        <Pressable
+                          key={slot}
+                          style={[styles.slotBtn, active && styles.slotBtnActive]}
+                          onPress={() => toggleSlot(slot)}
+                        >
+                          <Text
+                            style={[
+                              styles.slotText,
+                              active && styles.slotTextActive,
+                            ]}
+                          >
+                            {formatSlot(slot)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
             </View>
           )
         )}
@@ -354,7 +366,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -365,11 +378,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: C.border,
   },
-  headerTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    color: C.text,
-  },
   logoImg: {
     width: 90,
     height: 30,
@@ -377,8 +385,9 @@ const styles = StyleSheet.create({
   bellBtn: { padding: 4 },
 
   statsCard: {
-    margin: 16,
-    borderRadius: 16,
+    marginHorizontal: 20,
+    marginTop: 16,
+    borderRadius: 12,
     backgroundColor: "#fff",
     borderWidth: 1,
     borderColor: C.border,
@@ -389,27 +398,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingVertical: 14,
   },
-  pendingLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
-  pendingBadge: {
-    minWidth: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: C.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 8,
-  },
-  pendingBadgeText: {
-    color: "#fff",
-    fontSize: 14,
-    fontFamily: "Inter_700Bold",
-  },
-  pendingLabel: {
+  pendingLeft: { flexDirection: "row", alignItems: "center" },
+  pendingCountText: {
     fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_500Medium",
     color: C.text,
+  },
+  pendingCountNum: {
+    fontFamily: "Inter_700Bold",
+    color: C.primary,
   },
   pendingRight: { flexDirection: "row", alignItems: "center", gap: 2 },
   pendingCheckText: {
@@ -417,45 +416,47 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     color: C.primary,
   },
-  statsDivider: { height: 1, backgroundColor: C.borderLight },
-  statsRow: {
+
+  statsDivider: { height: 1, backgroundColor: C.border },
+  statRowDivider: {
+    height: 1,
+    backgroundColor: C.borderLight,
+    marginLeft: 52,
+  },
+
+  statRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 14,
+    gap: 12,
   },
-  statItem: {
-    flex: 1,
-    flexDirection: "row",
+  statIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: C.warningBg,
     alignItems: "center",
-    gap: 8,
+    justifyContent: "center",
   },
-  statDot: { width: 8, height: 8, borderRadius: 4 },
+  statIconComplete: {
+    backgroundColor: C.primary,
+  },
   statLabel: {
     flex: 1,
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: C.textSecondary,
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: C.text,
   },
   statValue: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Inter_700Bold",
     color: C.text,
   },
-  statDividerV: {
-    width: 1,
-    height: 20,
-    backgroundColor: C.borderLight,
-    marginHorizontal: 12,
-  },
 
   calSection: {
-    backgroundColor: "#fff",
-    margin: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 16,
+    marginTop: 24,
+    paddingHorizontal: 20,
   },
   sectionTitle: {
     fontSize: 16,
@@ -468,76 +469,67 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 12,
+    paddingHorizontal: 4,
   },
   calMonthText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
     color: C.text,
   },
   calDaysRow: { flexDirection: "row", marginBottom: 4 },
   calDayLabel: {
     width: "14.28%",
     textAlign: "center",
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
     color: C.textSecondary,
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   calGrid: { flexDirection: "row", flexWrap: "wrap" },
   calCell: {
     width: "14.28%",
     alignItems: "center",
-    paddingVertical: 2,
+    paddingVertical: 3,
   },
   calDayCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },
   calDaySelected: { backgroundColor: C.primary },
   calDayToday: {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.primary,
   },
   calDayNum: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: "Inter_400Regular",
     color: C.text,
   },
 
-  selectedDateBox: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: C.borderLight,
-  },
-  selectedDateText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: C.text,
-    marginBottom: 8,
-  },
   holidayRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: C.border,
   },
   holidayLabel: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
     color: C.text,
   },
 
-  slotsSection: { marginTop: 16 },
+  slotsSection: { marginTop: 20 },
   slotPeriodLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_600SemiBold",
     color: C.textSecondary,
-    marginBottom: 8,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    marginBottom: 10,
   },
   slotsGrid: {
     flexDirection: "row",
@@ -546,7 +538,7 @@ const styles = StyleSheet.create({
   },
   slotBtn: {
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: C.border,
