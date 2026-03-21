@@ -98,6 +98,8 @@ interface ExpertDetail {
   serviceCategories: string[];
   careerYears: number | null;
   bio: string | null;
+  businessHoursJson: Record<string, unknown> | null;
+  schedulingInterval: number | null;
   shop: Shop | null;
   services: Service[];
   reviews: Review[];
@@ -107,16 +109,42 @@ interface ExpertDetail {
   isFavorited: boolean;
 }
 
-function parseHours(raw: string | null): string[] {
-  if (!raw) return DEFAULT_HOURS;
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return parsed;
-    if (typeof parsed === "object") {
-      return DAYS.map((_, i) => parsed[i] ?? parsed[i + 1] ?? DEFAULT_HOURS[i]);
-    }
-  } catch {}
-  return DEFAULT_HOURS;
+function fmt12(t: string | null | undefined): string {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  const ampm = h < 12 ? "오전" : "오후";
+  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${ampm} ${h12}:${String(m).padStart(2, "0")}`;
+}
+
+type DayHoursObj = { open?: string | null; close?: string | null; closed?: boolean };
+
+function dayStr(dh: DayHoursObj | null | undefined, fallback?: string): string {
+  if (!dh || dh.closed) return "휴무";
+  if (!dh.open || !dh.close) return fallback ?? "휴무";
+  return `${fmt12(dh.open)} - ${fmt12(dh.close)}`;
+}
+
+function parseHours(bh: Record<string, unknown> | null | undefined): string[] {
+  if (!bh) return DEFAULT_HOURS;
+  const mode = bh.weekdayMode as string | undefined;
+  const weekdayRange = dayStr(bh.weekdays as DayHoursObj);
+  if (mode === "different") {
+    return [
+      dayStr(bh.monday as DayHoursObj),
+      dayStr(bh.tuesday as DayHoursObj),
+      dayStr(bh.wednesday as DayHoursObj),
+      dayStr(bh.thursday as DayHoursObj),
+      dayStr(bh.friday as DayHoursObj),
+      dayStr(bh.saturday as DayHoursObj),
+      dayStr(bh.sunday as DayHoursObj),
+    ];
+  }
+  return [
+    weekdayRange, weekdayRange, weekdayRange, weekdayRange, weekdayRange,
+    dayStr(bh.saturday as DayHoursObj),
+    dayStr(bh.sunday as DayHoursObj),
+  ];
 }
 
 function MapPlaceholder({
@@ -339,7 +367,7 @@ export default function ExpertDetailScreen() {
   }
 
   const careerYears = expert.careerYears ?? 1;
-  const businessHours = parseHours(expert.shop?.businessHours ?? null);
+  const businessHours = parseHours(expert.businessHoursJson ?? null);
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: "info", label: "전문가 정보" },

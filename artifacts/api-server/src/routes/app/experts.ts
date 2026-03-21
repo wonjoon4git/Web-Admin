@@ -204,6 +204,8 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
       serviceCategories: expert.serviceCategories,
       careerYears,
       bio: (expert.specialties ?? []).join("\n") || null,
+      businessHoursJson: expert.businessHoursJson ?? null,
+      schedulingInterval: expert.schedulingInterval ?? null,
       shop,
       favoriteCount: Number(favCountRow[0]?.count ?? 0),
       isFavorited: userFavRow.length > 0,
