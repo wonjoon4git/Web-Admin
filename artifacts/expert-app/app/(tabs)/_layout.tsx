@@ -4,12 +4,6 @@ import { Image, Platform, StyleSheet } from "react-native";
 const PRIMARY = "#2DB25E";
 const INACTIVE = "#999999";
 
-const TAB_ICONS = {
-  reservations: require("../../assets/images/tab-reservations.png"),
-  chat: require("../../assets/images/tab-my.png"),
-  my: require("../../assets/images/tab-my.png"),
-};
-
 function TabIcon({ source, color }: { source: number; color: string }) {
   return (
     <Image
@@ -50,7 +44,10 @@ export default function TabLayout() {
         options={{
           title: "예약관리",
           tabBarIcon: ({ color }) => (
-            <TabIcon source={TAB_ICONS.reservations} color={color} />
+            <TabIcon
+              source={require("../../assets/images/expert-tab-reservations.png")}
+              color={color}
+            />
           ),
         }}
       />
@@ -59,7 +56,10 @@ export default function TabLayout() {
         options={{
           title: "채팅",
           tabBarIcon: ({ color }) => (
-            <TabIcon source={TAB_ICONS.chat} color={color} />
+            <TabIcon
+              source={require("../../assets/images/expert-tab-chat.png")}
+              color={color}
+            />
           ),
         }}
       />
@@ -68,7 +68,10 @@ export default function TabLayout() {
         options={{
           title: "MY",
           tabBarIcon: ({ color }) => (
-            <TabIcon source={TAB_ICONS.my} color={color} />
+            <TabIcon
+              source={require("../../assets/images/expert-tab-my.png")}
+              color={color}
+            />
           ),
         }}
       />
