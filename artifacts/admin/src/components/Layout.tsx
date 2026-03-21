@@ -51,18 +51,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         borderRight: "1px solid hsl(var(--sidebar-border))",
       }}>
         {/* Logo */}
-        <div className="h-[60px] flex items-center gap-2.5 px-4" style={{ borderBottom: "1px solid hsl(var(--sidebar-border))" }}>
+        <div className="h-[60px] flex items-center gap-3 px-4" style={{ borderBottom: "1px solid hsl(var(--sidebar-border))" }}>
           <img src={logoIcon} alt="수선집" style={{ height: 36, width: 36, objectFit: "contain", flexShrink: 0 }} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-            <img
-              src={logoText}
-              alt="수선집"
-              style={{ height: 18, objectFit: "contain", objectPosition: "left", mixBlendMode: "screen", opacity: 0.9 }}
-            />
-            <span style={{ fontSize: 10, color: "hsl(var(--sidebar-foreground) / 0.45)", letterSpacing: "0.1em", fontWeight: 600 }}>
-              ADMIN
-            </span>
-          </div>
+          <img
+            src={logoText}
+            alt="수선집"
+            style={{ height: 28, objectFit: "contain", objectPosition: "left", mixBlendMode: "screen" }}
+          />
         </div>
 
         {/* Nav label */}
