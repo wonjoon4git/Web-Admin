@@ -168,7 +168,7 @@ export default function MyScreen() {
           <View style={styles.menuDivider} />
 
           {/* 제공 서비스 관리 */}
-          <Pressable style={styles.menuItem}>
+          <Pressable style={styles.menuItem} onPress={() => router.push("/services")}>
             <View style={styles.menuIconWrap}>
               <Image source={ICON_SERVICE} style={styles.menuIcon} resizeMode="contain" />
             </View>
