@@ -8,7 +8,7 @@ import {
   useUpdateExpertProfile,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle, XCircle, Loader2, Save, Eye, EyeOff, ChevronDown, ChevronUp, Star, Store, User, Wrench, Tag, MessageSquare } from "lucide-react";
+import { ArrowLeft, CheckCircle, XCircle, Loader2, Save, Eye, EyeOff, ChevronDown, ChevronUp, Star, Briefcase, MessageSquare } from "lucide-react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 
 const SPECIALTIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
@@ -262,6 +262,35 @@ export default function ExpertDetail() {
               <p className="text-sm text-destructive mt-2">거절 사유: {expert.rejectReason}</p>
             )}
           </div>
+
+          {/* Career & Bio */}
+          {((expert as any).careerStartYear || (expert as any).bio) && (
+            <div className="bg-card border border-border rounded-lg p-6 mb-4">
+              <div className="flex items-center gap-2 mb-4">
+                <Briefcase size={16} className="text-muted-foreground" />
+                <h3 className="font-semibold">경력 및 소개</h3>
+              </div>
+              <div className="space-y-4">
+                {(expert as any).careerStartYear && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">경력</p>
+                    <p className="text-sm text-foreground">
+                      {(expert as any).careerStartYear}년 시작
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                        {new Date().getFullYear() - (expert as any).careerStartYear}년 경력
+                      </span>
+                    </p>
+                  </div>
+                )}
+                {(expert as any).bio && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">소개글</p>
+                    <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{(expert as any).bio}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Profile Edit */}
           <div className="bg-card border border-border rounded-lg p-6 mb-4">
