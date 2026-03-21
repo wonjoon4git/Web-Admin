@@ -42,6 +42,7 @@ function AppGate() {
         <Stack.Screen name="completed-repairs" />
         <Stack.Screen name="reservation/[id]" />
         <Stack.Screen name="repair-result/[id]" />
+        <Stack.Screen name="repair-content/[id]" />
       </Stack>
     </>
   );
