@@ -165,6 +165,24 @@ export default function ServicesScreen() {
         const newRecords = created.filter((r): r is ExpertService => r !== null && typeof r === "object" && "id" in r);
         setExpertServices(prev => [...prev, ...newRecords]);
       }
+
+      /* 3. serviceCategories에서 제거된 기존 active 서비스 → 자동 비공개 */
+      const selectedKeys = new Set(serviceCategories);
+      const toDeactivate = expertServices.filter(s => s.isActive && !selectedKeys.has(svcKey(s.category, s.title)));
+      if (toDeactivate.length > 0) {
+        await Promise.all(
+          toDeactivate.map(s =>
+            fetch(`${BASE_URL}/expert/services/${s.id}`, {
+              method: "PATCH",
+              headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+              body: JSON.stringify({ isActive: false }),
+            })
+          )
+        );
+        setExpertServices(prev =>
+          prev.map(s => toDeactivate.some(d => d.id === s.id) ? { ...s, isActive: false } : s)
+        );
+      }
     } catch { /* ignore */ } finally {
       setSaving(false);
     }
