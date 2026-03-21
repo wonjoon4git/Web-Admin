@@ -169,7 +169,7 @@ export default function HomeScreen() {
           {/* 신규 예약대기 */}
           <Pressable
             style={styles.pendingRow}
-            onPress={() => router.push("/(tabs)/reservations" as any)}
+            onPress={() => router.push("/reservations" as any)}
           >
             <Text style={styles.pendingCountText}>
               신규 예약대기{" "}

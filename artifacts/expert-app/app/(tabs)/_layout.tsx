@@ -100,10 +100,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="reservations"
-        options={{ href: null }}
-      />
-      <Tabs.Screen
         name="chat"
         options={{
           title: "채팅",

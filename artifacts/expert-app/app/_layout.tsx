@@ -30,6 +30,7 @@ function RootLayoutNav() {
       <Stack.Screen name="expert-info" />
       <Stack.Screen name="reviews" />
       <Stack.Screen name="business-info" />
+      <Stack.Screen name="reservations" />
       <Stack.Screen name="business-hours" />
       <Stack.Screen name="service-form" />
     </Stack>
