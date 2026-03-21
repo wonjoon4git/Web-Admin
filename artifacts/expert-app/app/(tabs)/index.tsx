@@ -153,7 +153,7 @@ export default function ReservationsScreen() {
             <Text style={styles.rowLabel}>수선 진행 중</Text>
             <Text style={styles.rowCount}>{counts.inProgressCount}건</Text>
           </Pressable>
-          <View style={styles.cardRow}>
+          <Pressable style={styles.cardRow} onPress={() => router.push("/completed-repairs" as never)}>
             <Image
               source={require("../../assets/images/expert-icon-check.png")}
               style={styles.rowIcon}
@@ -161,7 +161,7 @@ export default function ReservationsScreen() {
             />
             <Text style={styles.rowLabel}>수선 완료</Text>
             <Text style={styles.rowCount}>{counts.completedCount}건</Text>
-          </View>
+          </Pressable>
         </View>
 
         <Text style={styles.sectionTitle}>일정을 설정해 주세요</Text>
