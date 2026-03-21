@@ -93,9 +93,8 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (
             <Image
               source={TAB_RESERVATIONS}
-              style={{ width: 24, height: 24 }}
+              style={{ width: 24, height: 24, tintColor: color }}
               resizeMode="contain"
-              tintColor={color}
             />
           ),
         }}
@@ -111,9 +110,8 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (
             <Image
               source={TAB_CHAT}
-              style={{ width: 24, height: 24 }}
+              style={{ width: 24, height: 24, tintColor: color }}
               resizeMode="contain"
-              tintColor={color}
             />
           ),
         }}
@@ -129,9 +127,8 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (
             <Image
               source={TAB_MY}
-              style={{ width: 24, height: 24 }}
+              style={{ width: 24, height: 24, tintColor: color }}
               resizeMode="contain"
-              tintColor={color}
             />
           ),
         }}
