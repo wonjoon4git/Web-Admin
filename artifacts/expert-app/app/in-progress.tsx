@@ -276,7 +276,12 @@ export default function InProgressScreen() {
         body: JSON.stringify({ repairStep: newStep }),
       });
       if (res.ok) {
-        await fetchReservations();
+        if (newStep === "수선완료") {
+          router.replace("/(tabs)");
+          router.push("/completed-repairs");
+        } else {
+          await fetchReservations();
+        }
       } else {
         Alert.alert("오류", "단계 변경에 실패했습니다.");
       }
