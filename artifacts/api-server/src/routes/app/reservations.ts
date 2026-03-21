@@ -96,10 +96,21 @@ router.post("/", requireUserAuth, async (req, res) => {
         metadata: { reservationId: reservation.id, actionLabel: "예약 상세보기" },
       });
 
+      const expertNotifContent = "[알림] 예약을 확인 후 확정해 주세요";
+      await db.insert(messagesTable).values({
+        roomId: chatRoom.id,
+        senderId: null,
+        senderType: "SYSTEM",
+        content: expertNotifContent,
+        msgType: "NOTIFICATION",
+        metadata: { reservationId: reservation.id, actionLabel: "예약 상세보기" },
+      });
+
       await db.update(chatRoomsTable).set({
         lastMessage: notifContent,
         lastMessageAt: new Date(),
         userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
+        expertUnreadCount: sql`${chatRoomsTable.expertUnreadCount} + 1`,
         updatedAt: new Date(),
       }).where(eq(chatRoomsTable.id, chatRoom.id));
     } catch (chatErr) {

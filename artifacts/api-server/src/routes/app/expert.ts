@@ -197,7 +197,7 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
             senderType: "SYSTEM",
             content,
             msgType: "NOTIFICATION",
-            metadata: { reservationId: reservation.id },
+            metadata: { reservationId: reservation.id, actionLabel: "예약 상세보기" },
           });
           await db.update(chatRoomsTable).set({
             lastMessage: content,
@@ -211,7 +211,7 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
       }
     }
 
-    res.json(fmtRes(updated));
+    return void res.json(fmtRes(updated));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
@@ -544,7 +544,7 @@ router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
             senderType: "SYSTEM",
             content,
             msgType: "NOTIFICATION",
-            metadata: { reservationId: reservation.id, repairStep },
+            metadata: { reservationId: reservation.id, repairStep, actionLabel: "예약 상세보기" },
           });
           await db.update(chatRoomsTable).set({
             lastMessage: content,
@@ -558,7 +558,7 @@ router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
       }
     }
 
-    res.json(fmtRes(updated as unknown as Record<string, unknown>));
+    return void res.json(fmtRes(updated as unknown as Record<string, unknown>));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
