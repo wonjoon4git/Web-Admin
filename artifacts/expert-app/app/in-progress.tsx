@@ -8,9 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Modal,
-  TextInput,
   Alert,
-  Platform,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,7 +16,10 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_LIGHT = "#E8F7EE";
-const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const SUNDAY_COLOR = "#E53935";
+const SATURDAY_COLOR = "#1565C0";
+const DAYS_HEADER = ["일", "월", "화", "수", "목", "금", "토"];
+const DAYS_LABEL = ["일", "월", "화", "수", "목", "금", "토"];
 
 const REPAIR_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"];
 const STEP_DISPLAY: Record<string, string> = {
@@ -55,8 +56,154 @@ function formatCompletionDate(iso: string | null): string {
   const d = new Date(iso);
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
-  const day = DAYS[d.getDay()];
+  const day = DAYS_LABEL[d.getDay()];
   return `${mm}.${dd}(${day})`;
+}
+
+function isSameDay(a: Date, b: Date) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function CalendarPicker({
+  visible,
+  initial,
+  onClose,
+  onConfirm,
+  saving,
+}: {
+  visible: boolean;
+  initial: Date | null;
+  onClose: () => void;
+  onConfirm: (d: Date) => void;
+  saving: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  const today = new Date();
+  const [viewYear, setViewYear] = useState(initial?.getFullYear() ?? today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(initial?.getMonth() ?? today.getMonth());
+  const [selected, setSelected] = useState<Date | null>(initial);
+
+  useEffect(() => {
+    if (visible) {
+      const base = initial ?? today;
+      setViewYear(base.getFullYear());
+      setViewMonth(base.getMonth());
+      setSelected(initial);
+    }
+  }, [visible]);
+
+  const prevMonth = () => {
+    if (viewMonth === 0) { setViewYear(y => y - 1); setViewMonth(11); }
+    else setViewMonth(m => m - 1);
+  };
+  const nextMonth = () => {
+    if (viewMonth === 11) { setViewYear(y => y + 1); setViewMonth(0); }
+    else setViewMonth(m => m + 1);
+  };
+
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const cells: (number | null)[] = [
+    ...Array(firstDay).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const weeks: (number | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={cal.overlay}>
+        <View style={[cal.sheet, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={cal.header}>
+            <View style={cal.headerSide} />
+            <Text style={cal.headerTitle}>일정선택</Text>
+            <Pressable onPress={onClose} hitSlop={12} style={cal.headerSide}>
+              <Image
+                source={require("../assets/images/icon-x.png")}
+                style={cal.closeIcon}
+                resizeMode="contain"
+              />
+            </Pressable>
+          </View>
+
+          <Text style={cal.mainTitle}>완료 예정일을 선택해주세요</Text>
+
+          <View style={cal.monthNav}>
+            <Pressable onPress={prevMonth} hitSlop={12}>
+              <Image
+                source={require("../assets/images/expert-icon-chevron-left.png")}
+                style={cal.navArrow}
+                resizeMode="contain"
+              />
+            </Pressable>
+            <Text style={cal.monthLabel}>{viewYear}년 {viewMonth + 1}월</Text>
+            <Pressable onPress={nextMonth} hitSlop={12}>
+              <Image
+                source={require("../assets/images/expert-icon-chevron-right.png")}
+                style={cal.navArrow}
+                resizeMode="contain"
+              />
+            </Pressable>
+          </View>
+
+          <View style={cal.weekRow}>
+            {DAYS_HEADER.map((d, i) => (
+              <Text
+                key={d}
+                style={[cal.weekDay, i === 0 && { color: SUNDAY_COLOR }, i === 6 && { color: SATURDAY_COLOR }]}
+              >
+                {d}
+              </Text>
+            ))}
+          </View>
+
+          {weeks.map((week, wi) => (
+            <View key={wi} style={cal.weekRow}>
+              {week.map((day, di) => {
+                if (!day) return <View key={di} style={cal.dayCell} />;
+                const date = new Date(viewYear, viewMonth, day);
+                const isToday = isSameDay(date, today);
+                const isSelected = selected ? isSameDay(date, selected) : false;
+                return (
+                  <Pressable
+                    key={di}
+                    style={cal.dayCell}
+                    onPress={() => setSelected(date)}
+                  >
+                    <View style={[cal.dayCircle, isSelected && cal.dayCircleSelected]}>
+                      <Text style={[
+                        cal.dayText,
+                        isSelected && cal.dayTextSelected,
+                        !isSelected && isToday && { color: PRIMARY, fontWeight: "700" },
+                        !isSelected && di === 0 && { color: SUNDAY_COLOR },
+                        !isSelected && di === 6 && { color: SATURDAY_COLOR },
+                      ]}>
+                        {day}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+
+          <Pressable
+            style={[cal.confirmBtn, (!selected || saving) && { opacity: 0.5 }]}
+            onPress={() => selected && onConfirm(selected)}
+            disabled={!selected || saving}
+          >
+            {saving ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={cal.confirmText}>설정하기</Text>
+            )}
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
 }
 
 function ProgressBar({ currentStep }: { currentStep: string }) {
@@ -71,16 +218,12 @@ function ProgressBar({ currentStep }: { currentStep: string }) {
           return (
             <View key={label} style={prog.stepWrap}>
               {i > 0 && (
-                <View style={[prog.line, done && i <= idx && { backgroundColor: PRIMARY }]} />
+                <View style={[prog.line, done && { backgroundColor: PRIMARY }]} />
               )}
               <View style={[prog.circle, done ? prog.circleDone : prog.circleEmpty]}>
-                {isLast ? (
-                  <Text style={[prog.circleText, done ? prog.circleTextDone : prog.circleTextEmpty]}>✓</Text>
-                ) : (
-                  <Text style={[prog.circleText, done ? prog.circleTextDone : prog.circleTextEmpty]}>
-                    {i + 1}
-                  </Text>
-                )}
+                <Text style={[prog.circleText, done ? prog.circleTextDone : prog.circleTextEmpty]}>
+                  {isLast ? "✓" : i + 1}
+                </Text>
               </View>
               <Text style={[prog.stepLabel, done && { color: PRIMARY }]}>{label}</Text>
             </View>
@@ -96,8 +239,7 @@ export default function InProgressScreen() {
   const { token } = useAuth();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dateModal, setDateModal] = useState<{ id: number; current: string } | null>(null);
-  const [dateInput, setDateInput] = useState("");
+  const [calTarget, setCalTarget] = useState<{ id: number; current: Date | null } | null>(null);
   const [saving, setSaving] = useState(false);
 
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
@@ -143,34 +285,17 @@ export default function InProgressScreen() {
     }
   };
 
-  const openDateModal = (r: Reservation) => {
-    const current = r.completionDate
-      ? formatCompletionDate(r.completionDate).slice(0, 5)
-      : "";
-    setDateInput(current);
-    setDateModal({ id: r.id, current });
-  };
-
-  const saveDateModal = async () => {
-    if (!dateModal) return;
-    const parts = dateInput.replace(/[./]/g, "-").split("-");
-    const year = new Date().getFullYear();
-    const parsed = parts.length === 2
-      ? new Date(`${year}-${parts[0].padStart(2, "0")}-${parts[1].padStart(2, "0")}`)
-      : null;
-    if (!parsed || isNaN(parsed.getTime())) {
-      Alert.alert("오류", "날짜를 MM-DD 형식으로 입력해주세요. (예: 01-28)");
-      return;
-    }
+  const handleConfirmDate = async (date: Date) => {
+    if (!calTarget) return;
     setSaving(true);
     try {
-      const res = await fetch(`${BASE_URL}/expert/reservations/${dateModal.id}/completion-date`, {
+      const res = await fetch(`${BASE_URL}/expert/reservations/${calTarget.id}/completion-date`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ completionDate: parsed.toISOString() }),
+        body: JSON.stringify({ completionDate: date.toISOString() }),
       });
       if (res.ok) {
-        setDateModal(null);
+        setCalTarget(null);
         await fetchReservations();
       } else {
         Alert.alert("오류", "날짜 저장에 실패했습니다.");
@@ -207,7 +332,10 @@ export default function InProgressScreen() {
           <ActivityIndicator color={PRIMARY} />
         </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}
+        >
           {reservations.length > 0 && (
             <ProgressBar currentStep={currentStepOf(reservations[0])} />
           )}
@@ -229,11 +357,11 @@ export default function InProgressScreen() {
               <View key={r.id}>
                 <View style={styles.dateHeaderRow}>
                   <Text style={styles.completionLabel}>완료 예정일</Text>
-                  {left !== null ? (
+                  {left !== null && (
                     <Text style={[styles.daysLeft, left <= 0 && { color: "#E53935" }]}>
                       {left <= 0 ? "오늘 만료" : `${left}일 남음`}
                     </Text>
-                  ) : null}
+                  )}
                 </View>
 
                 <View style={styles.card}>
@@ -273,7 +401,10 @@ export default function InProgressScreen() {
                     </View>
                     <Pressable
                       style={styles.editBtn}
-                      onPress={() => openDateModal(r)}
+                      onPress={() => setCalTarget({
+                        id: r.id,
+                        current: r.completionDate ? new Date(r.completionDate) : null,
+                      })}
                     >
                       <Text style={styles.editBtnText}>
                         {r.completionDate ? "수정" : "추가"}
@@ -287,18 +418,14 @@ export default function InProgressScreen() {
                       onPress={() => hasPrev && changeStep(r, "prev")}
                       disabled={!hasPrev}
                     >
-                      <Text style={[styles.prevBtnText, !hasPrev && styles.btnTextDisabled]}>
-                        이전 단계로 변경
-                      </Text>
+                      <Text style={styles.prevBtnText}>이전 단계로 변경</Text>
                     </Pressable>
                     <Pressable
                       style={[styles.nextBtn, !hasNext && styles.btnDisabled]}
                       onPress={() => hasNext && changeStep(r, "next")}
                       disabled={!hasNext}
                     >
-                      <Text style={[styles.nextBtnText, !hasNext && styles.btnTextDisabledWhite]}>
-                        다음 단계로 변경
-                      </Text>
+                      <Text style={styles.nextBtnText}>다음 단계로 변경</Text>
                     </Pressable>
                   </View>
                 </View>
@@ -308,43 +435,92 @@ export default function InProgressScreen() {
         </ScrollView>
       )}
 
-      <Modal
-        visible={!!dateModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDateModal(null)}
-      >
-        <Pressable style={styles.modalOverlay} onPress={() => setDateModal(null)}>
-          <Pressable style={styles.modalBox} onPress={() => {}}>
-            <Text style={styles.modalTitle}>완료 예정일 설정</Text>
-            <Text style={styles.modalHint}>월-일 형식으로 입력하세요 (예: 01-28)</Text>
-            <TextInput
-              style={styles.modalInput}
-              value={dateInput}
-              onChangeText={setDateInput}
-              placeholder="01-28"
-              keyboardType="numeric"
-              maxLength={5}
-              autoFocus
-            />
-            <View style={styles.modalBtnRow}>
-              <Pressable style={styles.modalCancel} onPress={() => setDateModal(null)}>
-                <Text style={styles.modalCancelText}>취소</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.modalConfirm, saving && { opacity: 0.6 }]}
-                onPress={saveDateModal}
-                disabled={saving}
-              >
-                {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalConfirmText}>확인</Text>}
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <CalendarPicker
+        visible={!!calTarget}
+        initial={calTarget?.current ?? null}
+        onClose={() => setCalTarget(null)}
+        onConfirm={handleConfirmDate}
+        saving={saving}
+      />
     </View>
   );
 }
+
+const cal = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.3)",
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  headerSide: { width: 28, alignItems: "flex-end" },
+  headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
+  closeIcon: { width: 18, height: 18, tintColor: "#333" },
+
+  mainTitle: { fontSize: 20, fontWeight: "700", color: "#111", marginBottom: 24 },
+
+  monthNav: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 24,
+    marginBottom: 20,
+  },
+  navArrow: { width: 8, height: 14, tintColor: "#555" },
+  monthLabel: { fontSize: 16, fontWeight: "600", color: "#111" },
+
+  weekRow: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    marginBottom: 6,
+  },
+  weekDay: {
+    width: 36,
+    textAlign: "center",
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#555",
+  },
+
+  dayCell: {
+    width: 36,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dayCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dayCircleSelected: { backgroundColor: PRIMARY },
+  dayText: { fontSize: 14, color: "#222" },
+  dayTextSelected: { color: "#fff", fontWeight: "700" },
+
+  confirmBtn: {
+    height: 54,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 24,
+  },
+  confirmText: { fontSize: 16, fontWeight: "700", color: "#fff" },
+});
 
 const prog = StyleSheet.create({
   container: {
@@ -368,11 +544,10 @@ const prog = StyleSheet.create({
     position: "absolute",
     top: 12,
     left: "-50%",
-    right: "50%",
     height: 2,
+    width: "100%",
     backgroundColor: "#D0EED9",
     zIndex: 0,
-    width: "100%",
   },
   circle: {
     width: 24,
@@ -453,7 +628,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 14,
-    paddingVertical: 2,
   },
   dateLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
   calIcon: { width: 16, height: 16, marginRight: 6, tintColor: "#888" },
@@ -493,51 +667,4 @@ const styles = StyleSheet.create({
   },
   nextBtnText: { fontSize: 13, fontWeight: "700", color: "#fff" },
   btnDisabled: { opacity: 0.35 },
-  btnTextDisabled: { color: PRIMARY },
-  btnTextDisabledWhite: { color: "#fff" },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalBox: {
-    width: 300,
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    padding: 24,
-  },
-  modalTitle: { fontSize: 16, fontWeight: "700", color: "#111", marginBottom: 6 },
-  modalHint: { fontSize: 12, color: "#999", marginBottom: 14 },
-  modalInput: {
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 16,
-    marginBottom: 18,
-    color: "#111",
-  },
-  modalBtnRow: { flexDirection: "row", gap: 10 },
-  modalCancel: {
-    flex: 1,
-    height: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#D0D0D0",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalCancelText: { fontSize: 14, color: "#555" },
-  modalConfirm: {
-    flex: 1,
-    height: 44,
-    borderRadius: 8,
-    backgroundColor: PRIMARY,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalConfirmText: { fontSize: 14, fontWeight: "700", color: "#fff" },
 });
