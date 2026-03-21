@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -30,11 +30,33 @@ export default function ExpertProfileScreen() {
   const { token } = useAuth();
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
+  const [loadingProfile, setLoadingProfile] = useState(true);
   const [careerStartYear, setCareerStartYear] = useState<number | null>(null);
   const [bio, setBio] = useState("");
   const [yearPickerVisible, setYearPickerVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  /* 기존 프로필 데이터 로딩 */
+  useEffect(() => {
+    if (!token) { setLoadingProfile(false); return; }
+    void (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/expert/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const d = await res.json() as { careerStartYear?: number | null; bio?: string | null };
+          if (d.careerStartYear) setCareerStartYear(d.careerStartYear);
+          if (d.bio) setBio(d.bio);
+        }
+      } catch {
+        // ignore — 빈 상태로 진행
+      } finally {
+        setLoadingProfile(false);
+      }
+    })();
+  }, [token]);
 
   const careerYears = careerStartYear ? CURRENT_YEAR - careerStartYear : null;
 
@@ -76,6 +98,14 @@ export default function ExpertProfileScreen() {
     }
   };
 
+  if (loadingProfile) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top, alignItems: "center", justifyContent: "center" }]}>
+        <ActivityIndicator color={PRIMARY} size="large" />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* HEADER */}
@@ -87,7 +117,7 @@ export default function ExpertProfileScreen() {
         </Pressable>
       </View>
 
-      {/* CONTENT — flex: 1 so footer stays at bottom without absolute */}
+      {/* CONTENT */}
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
@@ -122,7 +152,7 @@ export default function ExpertProfileScreen() {
         />
       </ScrollView>
 
-      {/* FOOTER — 일반 View, absolute 아님 */}
+      {/* FOOTER */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {!!errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
         <Pressable
@@ -133,7 +163,7 @@ export default function ExpertProfileScreen() {
           {submitting ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.submitText}>등록하기</Text>
+            <Text style={styles.submitText}>저장하기</Text>
           )}
         </Pressable>
       </View>
