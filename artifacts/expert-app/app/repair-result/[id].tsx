@@ -11,11 +11,12 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const GRAY_BG = "#F5F5F5";
-const BORDER = "#E0E0E0";
+const BORDER = "#EBEBEB";
 const TEXT_MAIN = "#111111";
 const TEXT_SUB = "#888888";
 
@@ -31,6 +32,7 @@ interface Reservation {
 export default function RepairResultScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -56,8 +58,6 @@ export default function RepairResultScreen() {
 
   useEffect(() => { fetchReservation(); }, [fetchReservation]);
 
-  const refresh = useCallback(() => { fetchReservation(); }, [fetchReservation]);
-
   if (loading) {
     return (
       <View style={styles.center}>
@@ -69,11 +69,11 @@ export default function RepairResultScreen() {
   const imageUrls: string[] = reservation?.repairImageUrls ?? [];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <View style={{ width: 36 }} />
+        <View style={styles.headerSide} />
         <Text style={styles.headerTitle}>수선 완료</Text>
-        <Pressable onPress={() => router.back()} hitSlop={8} style={styles.closeBtn}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerSide}>
           <Text style={styles.closeText}>✕</Text>
         </Pressable>
       </View>
@@ -156,24 +156,20 @@ export default function RepairResultScreen() {
             )}
 
             <Text style={[styles.subLabel, { marginTop: 16 }]}>수선 결과 사진</Text>
-            {imageUrls.length > 0 ? (
-              <View style={styles.imageGrid}>
-                {imageUrls.map((url, idx) => (
-                  <Image
-                    key={url + idx}
-                    source={{ uri: url }}
-                    style={styles.thumbImage}
-                    resizeMode="cover"
-                  />
-                ))}
-              </View>
-            ) : (
-              <View style={styles.imageGrid}>
-                {[0, 1, 2].map((i) => (
-                  <View key={i} style={styles.thumbPlaceholder} />
-                ))}
-              </View>
-            )}
+            <View style={styles.imageGrid}>
+              {imageUrls.length > 0
+                ? imageUrls.map((url, idx) => (
+                    <Image
+                      key={url + idx}
+                      source={{ uri: url }}
+                      style={styles.thumbImage}
+                      resizeMode="cover"
+                    />
+                  ))
+                : [0, 1, 2].map((i) => (
+                    <View key={i} style={styles.thumbPlaceholder} />
+                  ))}
+            </View>
           </View>
         </View>
 
@@ -192,23 +188,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 52,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: BORDER,
-    backgroundColor: "#fff",
   },
-  closeBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  closeText: { fontSize: 18, color: TEXT_MAIN },
-  headerTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
+  headerSide: { width: 28, alignItems: "flex-end" },
+  headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
+  closeText: { fontSize: 16, color: TEXT_MAIN },
   body: { padding: 20, gap: 12 },
   pageTitle: { fontSize: 20, fontWeight: "700", color: TEXT_MAIN, marginBottom: 8 },
   card: {
     backgroundColor: "#fff",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: "#E0E0E0",
     overflow: "hidden",
   },
   sectionRow: {
@@ -224,11 +218,10 @@ const styles = StyleSheet.create({
   chevron: { fontSize: 12, color: TEXT_SUB },
   editBtn: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: "#E0E0E0",
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    backgroundColor: "#fff",
   },
   editBtnText: { fontSize: 13, color: TEXT_MAIN },
   sectionContent: {
@@ -247,10 +240,5 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 14, color: TEXT_SUB },
   imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   thumbImage: { width: THUMB, height: THUMB, borderRadius: 8 },
-  thumbPlaceholder: {
-    width: THUMB,
-    height: THUMB,
-    borderRadius: 8,
-    backgroundColor: GRAY_BG,
-  },
+  thumbPlaceholder: { width: THUMB, height: THUMB, borderRadius: 8, backgroundColor: GRAY_BG },
 });

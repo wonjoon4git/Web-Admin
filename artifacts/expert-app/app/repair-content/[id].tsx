@@ -13,18 +13,19 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const GRAY_BG = "#F5F5F5";
-const BORDER = "#E0E0E0";
+const BORDER = "#EBEBEB";
 const TEXT_MAIN = "#111111";
 const TEXT_SUB = "#888888";
-const TEXT_PLACEHOLDER = "#CCCCCC";
 
 export default function RepairContentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -151,11 +152,11 @@ export default function RepairContentScreen() {
   const totalImages = imageUrls.length + uploadingCount;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <View style={{ width: 36 }} />
+        <View style={styles.headerSide} />
         <Text style={styles.headerTitle}>수선 내용 작성</Text>
-        <Pressable onPress={() => router.back()} hitSlop={8} style={styles.closeBtn}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerSide}>
           <Text style={styles.closeText}>✕</Text>
         </Pressable>
       </View>
@@ -173,7 +174,7 @@ export default function RepairContentScreen() {
             style={styles.textArea}
             multiline
             placeholder={"어떤 작업을 진행했는지 간단히 작성해주세요\n(예: 기장 수선, 박음질 보강 등)"}
-            placeholderTextColor={TEXT_PLACEHOLDER}
+            placeholderTextColor="#CCCCCC"
             value={content}
             onChangeText={setContent}
             textAlignVertical="top"
@@ -205,7 +206,7 @@ export default function RepairContentScreen() {
             </View>
           )}
 
-          {totalImages < 10 && (
+          {totalImages < 10 ? (
             <TouchableOpacity
               style={styles.uploadBtn}
               onPress={handlePickImage}
@@ -217,8 +218,7 @@ export default function RepairContentScreen() {
               <Text style={styles.uploadBtnLabel}>사진 업로드</Text>
               <Text style={styles.uploadBtnCount}>{totalImages}/10</Text>
             </TouchableOpacity>
-          )}
-          {totalImages >= 10 && (
+          ) : (
             <Text style={styles.maxReached}>최대 10장이 첨부되었습니다.</Text>
           )}
         </View>
@@ -226,7 +226,7 @@ export default function RepairContentScreen() {
         <View style={{ height: 120 }} />
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <TouchableOpacity
           style={[styles.saveBtn, (saving || uploadingCount > 0) && styles.saveBtnDisabled]}
           onPress={handleSave}
@@ -253,23 +253,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 52,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: BORDER,
-    backgroundColor: "#fff",
   },
-  closeBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  closeText: { fontSize: 18, color: TEXT_MAIN },
-  headerTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
+  headerSide: { width: 28, alignItems: "flex-end" },
+  headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
+  closeText: { fontSize: 16, color: TEXT_MAIN },
   body: { padding: 20 },
   pageTitle: { fontSize: 20, fontWeight: "700", color: TEXT_MAIN, marginBottom: 24 },
   section: { marginBottom: 28 },
   sectionLabel: { fontSize: 15, fontWeight: "600", color: TEXT_MAIN, marginBottom: 12 },
   textArea: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: "#E0E0E0",
     borderRadius: 10,
     padding: 14,
     fontSize: 14,
@@ -325,7 +323,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  uploadIconPlus: { fontSize: 20, color: PRIMARY, lineHeight: 24, fontWeight: "400" },
+  uploadIconPlus: { fontSize: 20, color: PRIMARY, lineHeight: 24 },
   uploadBtnLabel: { fontSize: 13, color: TEXT_SUB, marginTop: 2 },
   uploadBtnCount: { fontSize: 12, color: TEXT_SUB },
   maxReached: { fontSize: 13, color: TEXT_SUB, marginTop: 4 },
@@ -335,10 +333,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: "#fff",
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: BORDER,
-    padding: 16,
-    paddingBottom: 32,
+    paddingTop: 12,
+    paddingHorizontal: 16,
   },
   saveBtn: {
     backgroundColor: PRIMARY,
