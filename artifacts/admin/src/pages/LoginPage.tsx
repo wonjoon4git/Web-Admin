@@ -38,11 +38,11 @@ export default function LoginPage() {
       <div className="w-full max-w-[360px] relative">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-4 mb-5">
-            <img src={logoIcon} alt="수선집" style={{ height: 68, width: 68, objectFit: "contain" }} />
+            <img src={logoIcon} alt="수선집" style={{ height: 52, width: 52, objectFit: "contain" }} />
             <img
               src={logoText}
               alt="수선집"
-              style={{ height: 32, objectFit: "contain", objectPosition: "left", mixBlendMode: "screen" }}
+              style={{ height: 52, objectFit: "contain", objectPosition: "left", mixBlendMode: "screen" }}
             />
           </div>
           <p className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.4)" }}>관리자 계정으로 로그인하세요</p>
