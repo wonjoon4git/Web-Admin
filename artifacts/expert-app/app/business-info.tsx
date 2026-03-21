@@ -37,11 +37,25 @@ interface DayHours {
 }
 
 interface BusinessHoursJson {
+  weekdayMode?: "same" | "different";
   weekdays?: DayHours;
+  monday?: DayHours;
+  tuesday?: DayHours;
+  wednesday?: DayHours;
+  thursday?: DayHours;
+  friday?: DayHours;
   saturday?: DayHours;
   sunday?: DayHours;
   breakTime?: { start: string; end: string; enabled: boolean };
 }
+
+const DIFF_DAYS: { key: keyof BusinessHoursJson; label: string }[] = [
+  { key: "monday", label: "월요일" },
+  { key: "tuesday", label: "화요일" },
+  { key: "wednesday", label: "수요일" },
+  { key: "thursday", label: "목요일" },
+  { key: "friday", label: "금요일" },
+];
 
 function formatTime(t: string): string {
   const [hStr, mStr] = t.split(":");
@@ -176,7 +190,8 @@ export default function BusinessInfoScreen() {
           {hasHours ? (
             /* 영업시간 있음 */
             <View style={styles.hoursCard}>
-              {hoursJson?.weekdays && (
+              {/* 모두 동일 → 평일 하나 */}
+              {hoursJson?.weekdayMode !== "different" && hoursJson?.weekdays && (
                 <View style={styles.hoursRow}>
                   <Text style={styles.hoursDay}>평일</Text>
                   <Text style={styles.hoursTime}>
@@ -184,6 +199,19 @@ export default function BusinessInfoScreen() {
                   </Text>
                 </View>
               )}
+              {/* 요일별 다르게 → 월~금 */}
+              {hoursJson?.weekdayMode === "different" && DIFF_DAYS.map(({ key, label }) => {
+                const d = hoursJson[key] as DayHours | undefined;
+                if (!d) return null;
+                return (
+                  <View key={key} style={styles.hoursRow}>
+                    <Text style={styles.hoursDay}>{label}</Text>
+                    <Text style={styles.hoursTime}>
+                      {d.closed ? "휴무" : formatRange(d.open, d.close)}
+                    </Text>
+                  </View>
+                );
+              })}
               {hoursJson?.saturday && (
                 <View style={styles.hoursRow}>
                   <Text style={styles.hoursDay}>토요일</Text>

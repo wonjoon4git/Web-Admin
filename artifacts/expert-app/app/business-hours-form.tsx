@@ -1,12 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { router } from "expo-router";
@@ -15,57 +14,341 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
-const TEXT_SUB = "#888888";
+const TEXT_SUB = "#999999";
 const BORDER = "#E0E2E6";
-const BG_CLOSED = "#F5F6F8";
 const ERROR = "#E53935";
+const DRUM_CONFIRM = "#FF8C42";
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
-interface DayState {
-  closed: boolean;
-  open: string;
-  close: string;
+/* ─────────────────── Types ─────────────────── */
+type DayHours = { open: string | null; close: string | null; closed: boolean };
+type WeekdayMode = "same" | "different";
+type DayKey = "weekdays" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+interface PickerTarget { dayKey: DayKey; field: "open" | "close" }
+interface BreakTarget { breakField: "start" | "end" }
+type PickerTarget_ = PickerTarget | BreakTarget;
+
+function isBreakTarget(t: PickerTarget_): t is BreakTarget {
+  return "breakField" in t;
 }
 
-const DEFAULT_DAY: DayState = { closed: false, open: "09:00", close: "18:00" };
+const EMPTY_DAY: DayHours = { open: null, close: null, closed: false };
+const CLOSED_DAY: DayHours = { open: null, close: null, closed: true };
 
-function TimeInput({
-  value,
-  onChange,
-  disabled,
+/* ─────────────────── Time helpers ─────────────────── */
+const HOURS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const MINUTES = [0, 10, 20, 30, 40, 50];
+
+function parse24(t: string): { ampm: 0 | 1; hour: number; minIdx: number } {
+  const [h, m] = t.split(":").map(Number);
+  const ampm: 0 | 1 = h < 12 ? 0 : 1;
+  const hour = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  const minIdx = MINUTES.indexOf(m < 0 ? 0 : m >= 60 ? 0 : Math.round(m / 10) * 10 % 60);
+  return { ampm, hour, minIdx: minIdx < 0 ? 0 : minIdx };
+}
+
+function build24(ampm: 0 | 1, hour: number, min: number): string {
+  let h = hour;
+  if (ampm === 0) { if (hour === 12) h = 0; }
+  else { if (hour !== 12) h = hour + 12; }
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
+function displayTime(t: string | null): string {
+  if (!t) return "시간 선택";
+  const { ampm, hour, minIdx } = parse24(t);
+  return `${ampm === 0 ? "오전" : "오후"} ${hour}:${String(MINUTES[minIdx]).padStart(2, "0")}`;
+}
+
+/* ─────────────────── DrumColumn ─────────────────── */
+const ITEM_H = 48;
+const VISIBLE_ITEMS = 5;
+
+function DrumColumn({
+  items,
+  selectedIdx,
+  onSelect,
+  renderLabel,
 }: {
-  value: string;
-  onChange: (v: string) => void;
-  disabled?: boolean;
+  items: unknown[];
+  selectedIdx: number;
+  onSelect: (idx: number) => void;
+  renderLabel: (item: unknown) => string;
 }) {
+  const ref = useRef<ScrollView>(null);
+
+  useLayoutEffect(() => {
+    setTimeout(() => {
+      ref.current?.scrollTo({ y: selectedIdx * ITEM_H, animated: false });
+    }, 50);
+  }, []);
+
   return (
-    <TextInput
-      style={[styles.timeInput, disabled && styles.timeInputDisabled]}
-      value={value}
-      onChangeText={(t) => {
-        const cleaned = t.replace(/[^0-9:]/g, "");
-        onChange(cleaned);
-      }}
-      placeholder="HH:MM"
-      placeholderTextColor="#C0C2C6"
-      maxLength={5}
-      editable={!disabled}
-      outlineStyle={"none" as any}
-    />
+    <View style={drum.colWrap}>
+      {/* Highlight bar */}
+      <View style={drum.bar} pointerEvents="none" />
+      <ScrollView
+        ref={ref}
+        style={{ height: ITEM_H * VISIBLE_ITEMS }}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_H}
+        decelerationRate="fast"
+        contentContainerStyle={{ paddingVertical: ITEM_H * 2 }}
+        onMomentumScrollEnd={(e) => {
+          const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_H);
+          const clamped = Math.max(0, Math.min(items.length - 1, idx));
+          onSelect(clamped);
+        }}
+        onScrollEndDrag={(e) => {
+          const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_H);
+          const clamped = Math.max(0, Math.min(items.length - 1, idx));
+          onSelect(clamped);
+          ref.current?.scrollTo({ y: clamped * ITEM_H, animated: true });
+        }}
+      >
+        {items.map((item, i) => (
+          <Pressable
+            key={i}
+            style={drum.item}
+            onPress={() => {
+              onSelect(i);
+              ref.current?.scrollTo({ y: i * ITEM_H, animated: true });
+            }}
+          >
+            <Text style={[drum.text, i === selectedIdx && drum.textSelected]}>
+              {renderLabel(item)}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
+const drum = StyleSheet.create({
+  colWrap: { flex: 1, position: "relative" },
+  bar: {
+    position: "absolute",
+    top: ITEM_H * 2,
+    left: 4,
+    right: 4,
+    height: ITEM_H,
+    backgroundColor: "#EDEDEE",
+    borderRadius: 10,
+    zIndex: 0,
+  },
+  item: { height: ITEM_H, alignItems: "center", justifyContent: "center" },
+  text: { fontSize: 17, color: "#AAAAAA" },
+  textSelected: { fontSize: 20, color: TEXT_MAIN, fontWeight: "600" },
+});
+
+/* ─────────────────── TimePicker Modal ─────────────────── */
+function TimePickerModal({
+  visible,
+  initialTime,
+  onConfirm,
+  onCancel,
+}: {
+  visible: boolean;
+  initialTime: string | null;
+  onConfirm: (time: string) => void;
+  onCancel: () => void;
+}) {
+  const defaultTime = initialTime ?? "09:00";
+  const init = parse24(defaultTime);
+  const [ampmIdx, setAmpmIdx] = useState<number>(init.ampm);
+  const [hourIdx, setHourIdx] = useState<number>(HOURS.indexOf(init.hour) < 0 ? 0 : HOURS.indexOf(init.hour));
+  const [minIdx, setMinIdx] = useState<number>(init.minIdx);
+
+  useEffect(() => {
+    if (visible) {
+      const t = parse24(initialTime ?? "09:00");
+      setAmpmIdx(t.ampm);
+      setHourIdx(HOURS.indexOf(t.hour) < 0 ? 0 : HOURS.indexOf(t.hour));
+      setMinIdx(t.minIdx);
+    }
+  }, [visible, initialTime]);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
+      <View style={tp.overlay}>
+        <View style={tp.sheet}>
+          <View style={tp.cols}>
+            <DrumColumn
+              items={["오전", "오후"]}
+              selectedIdx={ampmIdx}
+              onSelect={setAmpmIdx}
+              renderLabel={(v) => String(v)}
+            />
+            <DrumColumn
+              items={HOURS}
+              selectedIdx={hourIdx}
+              onSelect={setHourIdx}
+              renderLabel={(v) => String(v)}
+            />
+            <DrumColumn
+              items={MINUTES}
+              selectedIdx={minIdx}
+              onSelect={setMinIdx}
+              renderLabel={(v) => String(v).padStart(2, "0")}
+            />
+          </View>
+          <Pressable
+            style={tp.confirmBtn}
+            onPress={() => onConfirm(build24(ampmIdx as 0 | 1, HOURS[hourIdx], MINUTES[minIdx]))}
+          >
+            <Text style={tp.confirmText}>확인</Text>
+          </Pressable>
+        </View>
+        <Pressable style={tp.cancelBtn} onPress={onCancel}>
+          <Text style={tp.cancelText}>취소</Text>
+        </Pressable>
+      </View>
+    </Modal>
+  );
+}
+
+const tp = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.35)" },
+  sheet: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    marginHorizontal: 8,
+    marginBottom: 8,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+    overflow: "hidden",
+  },
+  cols: { flexDirection: "row", gap: 4 },
+  confirmBtn: { paddingVertical: 14, alignItems: "center" },
+  confirmText: { fontSize: 17, fontWeight: "600", color: DRUM_CONFIRM },
+  cancelBtn: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    marginHorizontal: 8,
+    marginBottom: 24,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  cancelText: { fontSize: 17, color: TEXT_MAIN },
+});
+
+/* ─────────────────── Checkbox ─────────────────── */
+function Checkbox({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
+  return (
+    <Pressable onPress={onToggle} hitSlop={8} style={cb.wrap}>
+      <View style={[cb.box, checked && cb.boxChecked]}>
+        {checked && <Text style={cb.check}>✓</Text>}
+      </View>
+      <Text style={[cb.label, checked && cb.labelChecked]}>휴무</Text>
+    </Pressable>
+  );
+}
+const cb = StyleSheet.create({
+  wrap: { flexDirection: "row", alignItems: "center", gap: 6 },
+  box: { width: 20, height: 20, borderWidth: 1.5, borderColor: "#CCC", borderRadius: 4 },
+  boxChecked: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  check: { fontSize: 12, color: "#fff", textAlign: "center", lineHeight: 19 },
+  label: { fontSize: 14, color: TEXT_SUB },
+  labelChecked: { color: PRIMARY, fontWeight: "600" },
+});
+
+/* ─────────────────── TimeBox ─────────────────── */
+function TimeBox({
+  label,
+  value,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  value: string | null;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const hasVal = !!value;
+  return (
+    <Pressable
+      style={[tbx.wrap, hasVal && tbx.wrapFilled, disabled && tbx.wrapDisabled]}
+      onPress={onPress}
+      disabled={disabled}
+    >
+      <Text style={tbx.labelText}>{label}</Text>
+      <Text style={[tbx.value, !hasVal && tbx.placeholder, disabled && tbx.disabledText]}>
+        {hasVal ? displayTime(value) : "시간 선택"}
+      </Text>
+    </Pressable>
+  );
+}
+const tbx = StyleSheet.create({
+  wrap: {
+    flex: 1, flexDirection: "row", alignItems: "center", gap: 6,
+    borderWidth: 1, borderColor: BORDER, borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 12,
+  },
+  wrapFilled: { borderColor: PRIMARY, backgroundColor: "#F0FAF5" },
+  wrapDisabled: { backgroundColor: "#F5F6F8", borderColor: BORDER },
+  labelText: { fontSize: 12, color: TEXT_SUB, flexShrink: 0 },
+  value: { fontSize: 13, fontWeight: "600", color: TEXT_MAIN, flexShrink: 1 },
+  placeholder: { color: "#C0C2C6", fontWeight: "400" },
+  disabledText: { color: "#C0C2C6" },
+});
+
+/* ─────────────────── DayRow ─────────────────── */
+function DayRow({
+  label,
+  hours,
+  onChange,
+  onOpenPicker,
+}: {
+  label: string;
+  hours: DayHours;
+  onChange: (h: DayHours) => void;
+  onOpenPicker: (field: "open" | "close") => void;
+}) {
+  return (
+    <View style={styles.dayRow}>
+      <View style={styles.dayRowHeader}>
+        <Text style={styles.dayLabel}>{label}</Text>
+        <Checkbox checked={hours.closed} onToggle={() => onChange({ ...hours, closed: !hours.closed })} />
+      </View>
+      {!hours.closed && (
+        <View style={styles.timeBoxRow}>
+          <TimeBox label="시작" value={hours.open} onPress={() => onOpenPicker("open")} />
+          <TimeBox label="종료" value={hours.close} onPress={() => onOpenPicker("close")} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/* ─────────────────── Main Screen ─────────────────── */
 export default function BusinessHoursFormScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
 
-  const [weekdays, setWeekdays] = useState<DayState>({ ...DEFAULT_DAY });
-  const [saturday, setSaturday] = useState<DayState>({ ...DEFAULT_DAY });
-  const [sunday, setSunday] = useState<DayState>({ ...DEFAULT_DAY, closed: true });
+  const [schedulingInterval, setSchedulingInterval] = useState<30 | 60>(60);
+  const [weekdayMode, setWeekdayMode] = useState<WeekdayMode>("same");
+
+  const [dayMap, setDayMap] = useState<Record<DayKey, DayHours>>({
+    weekdays: { ...EMPTY_DAY },
+    monday: { ...EMPTY_DAY },
+    tuesday: { ...EMPTY_DAY },
+    wednesday: { ...EMPTY_DAY },
+    thursday: { ...EMPTY_DAY },
+    friday: { ...EMPTY_DAY },
+    saturday: { ...EMPTY_DAY },
+    sunday: { ...CLOSED_DAY },
+  });
+
   const [breakEnabled, setBreakEnabled] = useState(false);
-  const [breakStart, setBreakStart] = useState("12:00");
-  const [breakEnd, setBreakEnd] = useState("13:00");
+  const [breakStart, setBreakStart] = useState<string | null>(null);
+  const [breakEnd, setBreakEnd] = useState<string | null>(null);
+
+  const [pickerVisible, setPickerVisible] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState<PickerTarget_ | null>(null);
+  const [pickerInitial, setPickerInitial] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -76,6 +359,7 @@ export default function BusinessHoursFormScreen() {
     else router.replace("/business-info");
   };
 
+  /* Load existing data */
   useEffect(() => {
     if (!token) return;
     (async () => {
@@ -85,22 +369,34 @@ export default function BusinessHoursFormScreen() {
         });
         if (res.ok) {
           const data = await res.json() as {
-            businessHoursJson: {
-              weekdays?: DayState;
-              saturday?: DayState;
-              sunday?: DayState;
-              breakTime?: { start: string; end: string; enabled: boolean };
-            } | null;
+            schedulingInterval: number | null;
+            businessHoursJson: Record<string, unknown> | null;
           };
+          if (data.schedulingInterval) {
+            setSchedulingInterval(data.schedulingInterval === 30 ? 30 : 60);
+          }
           const j = data.businessHoursJson;
           if (j) {
-            if (j.weekdays) setWeekdays(j.weekdays);
-            if (j.saturday) setSaturday(j.saturday);
-            if (j.sunday) setSunday(j.sunday);
-            if (j.breakTime) {
-              setBreakEnabled(j.breakTime.enabled);
-              setBreakStart(j.breakTime.start);
-              setBreakEnd(j.breakTime.end);
+            if (j.weekdayMode === "different") setWeekdayMode("different");
+            const loadDay = (key: DayKey): DayHours => {
+              const d = j[key] as DayHours | undefined;
+              return d ? d : key === "sunday" ? { ...CLOSED_DAY } : { ...EMPTY_DAY };
+            };
+            setDayMap({
+              weekdays: loadDay("weekdays"),
+              monday: loadDay("monday"),
+              tuesday: loadDay("tuesday"),
+              wednesday: loadDay("wednesday"),
+              thursday: loadDay("thursday"),
+              friday: loadDay("friday"),
+              saturday: loadDay("saturday"),
+              sunday: loadDay("sunday"),
+            });
+            if (j.breakTime && typeof j.breakTime === "object") {
+              const bt = j.breakTime as { enabled?: boolean; start?: string; end?: string };
+              setBreakEnabled(!!bt.enabled);
+              setBreakStart(bt.start ?? null);
+              setBreakEnd(bt.end ?? null);
             }
           }
         }
@@ -110,20 +406,54 @@ export default function BusinessHoursFormScreen() {
     })();
   }, [token]);
 
+  const updateDay = (key: DayKey, h: DayHours) => {
+    setDayMap((prev) => ({ ...prev, [key]: h }));
+  };
+
+  const openPicker = (target: PickerTarget_) => {
+    setPickerTarget(target);
+    if (isBreakTarget(target)) {
+      setPickerInitial(target.breakField === "start" ? breakStart : breakEnd);
+    } else {
+      setPickerInitial(dayMap[target.dayKey][target.field]);
+    }
+    setPickerVisible(true);
+  };
+
+  const handlePickerConfirm = (time: string) => {
+    setPickerVisible(false);
+    if (!pickerTarget) return;
+    if (isBreakTarget(pickerTarget)) {
+      if (pickerTarget.breakField === "start") setBreakStart(time);
+      else setBreakEnd(time);
+    } else {
+      updateDay(pickerTarget.dayKey, {
+        ...dayMap[pickerTarget.dayKey],
+        [pickerTarget.field]: time,
+      });
+    }
+  };
+
   const handleSubmit = async () => {
     setErrorMsg("");
     setSubmitting(true);
     try {
       const businessHoursJson = {
-        weekdays,
-        saturday,
-        sunday,
-        breakTime: { start: breakStart, end: breakEnd, enabled: breakEnabled },
+        weekdayMode,
+        weekdays: dayMap.weekdays,
+        monday: dayMap.monday,
+        tuesday: dayMap.tuesday,
+        wednesday: dayMap.wednesday,
+        thursday: dayMap.thursday,
+        friday: dayMap.friday,
+        saturday: dayMap.saturday,
+        sunday: dayMap.sunday,
+        breakTime: { enabled: breakEnabled, start: breakStart ?? "12:00", end: breakEnd ?? "13:00" },
       };
       const res = await fetch(`${BASE_URL}/expert/business-hours`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ businessHoursJson }),
+        body: JSON.stringify({ schedulingInterval, businessHoursJson }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { error?: string };
@@ -146,12 +476,20 @@ export default function BusinessHoursFormScreen() {
     );
   }
 
+  const WEEKDAYS_DIFF: { key: DayKey; label: string }[] = [
+    { key: "monday", label: "월요일" },
+    { key: "tuesday", label: "화요일" },
+    { key: "wednesday", label: "수요일" },
+    { key: "thursday", label: "목요일" },
+    { key: "friday", label: "금요일" },
+  ];
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* HEADER — expert-profile.tsx와 동일한 구조 */}
       <View style={styles.header}>
         <View style={styles.headerSide} />
-        <Text style={styles.headerTitle}>영업시간</Text>
+        <Text style={styles.headerTitle}>영업시간 설정</Text>
         <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
           <Text style={styles.closeText}>✕</Text>
         </Pressable>
@@ -160,81 +498,113 @@ export default function BusinessHoursFormScreen() {
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.pageTitle}>영업시간을 입력해주세요</Text>
-
-        {/* 요일별 */}
-        {([
-          { label: "평일", state: weekdays, setState: setWeekdays },
-          { label: "토요일", state: saturday, setState: setSaturday },
-          { label: "일요일", state: sunday, setState: setSunday },
-        ] as const).map(({ label, state, setState }) => (
-          <View key={label} style={styles.dayBlock}>
-            <View style={styles.dayHeader}>
-              <Text style={styles.dayLabel}>{label}</Text>
-              <View style={styles.closedRow}>
-                <Text style={styles.closedLabel}>휴무</Text>
-                <Switch
-                  value={state.closed}
-                  onValueChange={(v) => setState((prev) => ({ ...prev, closed: v }))}
-                  trackColor={{ false: "#DDD", true: PRIMARY }}
-                  thumbColor="#fff"
-                />
-              </View>
-            </View>
-            {!state.closed && (
-              <View style={styles.timeRow}>
-                <View style={styles.timeBlock}>
-                  <Text style={styles.timeLabel}>오픈</Text>
-                  <TimeInput
-                    value={state.open}
-                    onChange={(v) => setState((prev) => ({ ...prev, open: v }))}
-                  />
-                </View>
-                <Text style={styles.timeTilde}>~</Text>
-                <View style={styles.timeBlock}>
-                  <Text style={styles.timeLabel}>마감</Text>
-                  <TimeInput
-                    value={state.close}
-                    onChange={(v) => setState((prev) => ({ ...prev, close: v }))}
-                  />
-                </View>
-              </View>
-            )}
-          </View>
-        ))}
-
-        {/* 휴게시간 */}
-        <View style={styles.breakBlock}>
-          <View style={styles.dayHeader}>
-            <Text style={styles.dayLabel}>휴게시간</Text>
-            <Switch
-              value={breakEnabled}
-              onValueChange={setBreakEnabled}
-              trackColor={{ false: "#DDD", true: PRIMARY }}
-              thumbColor="#fff"
-            />
-          </View>
-          {breakEnabled && (
-            <View style={styles.timeRow}>
-              <View style={styles.timeBlock}>
-                <Text style={styles.timeLabel}>시작</Text>
-                <TimeInput value={breakStart} onChange={setBreakStart} />
-              </View>
-              <Text style={styles.timeTilde}>~</Text>
-              <View style={styles.timeBlock}>
-                <Text style={styles.timeLabel}>종료</Text>
-                <TimeInput value={breakEnd} onChange={setBreakEnd} />
-              </View>
-            </View>
-          )}
+        {/* 예약 간격 */}
+        <Text style={styles.sectionTitle}>예약 간격을 선택해주세요</Text>
+        <View style={styles.segRow}>
+          <Pressable
+            style={[styles.segBtn, schedulingInterval === 30 && styles.segBtnActive]}
+            onPress={() => setSchedulingInterval(30)}
+          >
+            <Text style={[styles.segText, schedulingInterval === 30 && styles.segTextActive]}>30분 간격</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.segBtn, schedulingInterval === 60 && styles.segBtnActive]}
+            onPress={() => setSchedulingInterval(60)}
+          >
+            <Text style={[styles.segText, schedulingInterval === 60 && styles.segTextActive]}>1시간 간격</Text>
+          </Pressable>
         </View>
 
-        <Text style={styles.hint}>시간 입력 형식: HH:MM (예: 09:00, 17:30)</Text>
+        {/* 요일 모드 */}
+        <Text style={[styles.sectionTitle, { marginTop: 28 }]}>평일 영업시간이 일정한가요?</Text>
+        <View style={styles.segRow}>
+          <Pressable
+            style={[styles.segBtn, weekdayMode === "different" && styles.segBtnActive]}
+            onPress={() => setWeekdayMode("different")}
+          >
+            <Text style={[styles.segText, weekdayMode === "different" && styles.segTextActive]}>요일별 다르게</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.segBtn, weekdayMode === "same" && styles.segBtnActive]}
+            onPress={() => setWeekdayMode("same")}
+          >
+            <Text style={[styles.segText, weekdayMode === "same" && styles.segTextActive]}>모두 동일</Text>
+          </Pressable>
+        </View>
+
+        {/* 영업시간 설정 */}
+        <Text style={[styles.sectionTitle, { marginTop: 28 }]}>영업시간을 설정해주세요</Text>
+
+        {weekdayMode === "same" ? (
+          /* 모두 동일 모드: 평일 하나 */
+          <DayRow
+            label="평일"
+            hours={dayMap.weekdays}
+            onChange={(h) => updateDay("weekdays", h)}
+            onOpenPicker={(f) => openPicker({ dayKey: "weekdays", field: f })}
+          />
+        ) : (
+          /* 요일별 다르게 모드: 월~금 개별 */
+          WEEKDAYS_DIFF.map(({ key, label }) => (
+            <DayRow
+              key={key}
+              label={label}
+              hours={dayMap[key]}
+              onChange={(h) => updateDay(key, h)}
+              onOpenPicker={(f) => openPicker({ dayKey: key, field: f })}
+            />
+          ))
+        )}
+
+        {/* 토요일 */}
+        <DayRow
+          label="토요일"
+          hours={dayMap.saturday}
+          onChange={(h) => updateDay("saturday", h)}
+          onOpenPicker={(f) => openPicker({ dayKey: "saturday", field: f })}
+        />
+
+        {/* 일요일 */}
+        <DayRow
+          label="일요일"
+          hours={dayMap.sunday}
+          onChange={(h) => updateDay("sunday", h)}
+          onOpenPicker={(f) => openPicker({ dayKey: "sunday", field: f })}
+        />
+
+        {/* 휴게시간 */}
+        <Text style={[styles.sectionTitle, { marginTop: 28 }]}>휴게시간을 설정해주세요</Text>
+        <View style={styles.dayRow}>
+          <View style={styles.dayRowHeader}>
+            <Text style={styles.dayLabel}>휴게시간</Text>
+            <Pressable onPress={() => setBreakEnabled((v) => !v)} hitSlop={8} style={cb.wrap}>
+              <View style={[cb.box, breakEnabled && cb.boxChecked]}>
+                {breakEnabled && <Text style={cb.check}>✓</Text>}
+              </View>
+              <Text style={[cb.label, breakEnabled && cb.labelChecked]}>사용</Text>
+            </Pressable>
+          </View>
+          <View style={styles.timeBoxRow}>
+            <TimeBox
+              label="시작"
+              value={breakStart}
+              onPress={() => openPicker({ breakField: "start" })}
+              disabled={!breakEnabled}
+            />
+            <TimeBox
+              label="종료"
+              value={breakEnd}
+              onPress={() => openPicker({ breakField: "end" })}
+              disabled={!breakEnabled}
+            />
+          </View>
+        </View>
       </ScrollView>
 
+      {/* FOOTER */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {!!errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
         <Pressable
@@ -245,10 +615,18 @@ export default function BusinessHoursFormScreen() {
           {submitting ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.submitText}>저장하기</Text>
+            <Text style={styles.submitText}>등록하기</Text>
           )}
         </Pressable>
       </View>
+
+      {/* Time Picker */}
+      <TimePickerModal
+        visible={pickerVisible}
+        initialTime={pickerInitial}
+        onConfirm={handlePickerConfirm}
+        onCancel={() => setPickerVisible(false)}
+      />
     </View>
   );
 }
@@ -269,46 +647,42 @@ const styles = StyleSheet.create({
   closeText: { fontSize: 18, color: "#555" },
 
   scroll: { flex: 1 },
-  pageTitle: { fontSize: 20, fontWeight: "700", color: TEXT_MAIN, marginBottom: 28, marginTop: 4 },
 
-  dayBlock: {
-    marginBottom: 20,
+  sectionTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN, marginBottom: 14 },
+
+  /* Segment toggle */
+  segRow: { flexDirection: "row", gap: 10 },
+  segBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: BORDER,
-    borderRadius: 14,
-    padding: 16,
-    gap: 14,
+    alignItems: "center",
+    backgroundColor: "#fff",
   },
-  breakBlock: {
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 14,
-    padding: 16,
-    gap: 14,
-    backgroundColor: BG_CLOSED,
+  segBtnActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  segText: { fontSize: 15, fontWeight: "600", color: TEXT_SUB },
+  segTextActive: { color: "#fff" },
+
+  /* Day row */
+  dayRow: { marginBottom: 14 },
+  dayRowHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
   },
-  dayHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  dayLabel: { fontSize: 15, fontWeight: "700", color: TEXT_MAIN },
-  closedRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  closedLabel: { fontSize: 13, color: TEXT_SUB },
+  dayLabel: { fontSize: 15, fontWeight: "600", color: TEXT_MAIN },
+  timeBoxRow: { flexDirection: "row", gap: 10 },
 
-  timeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  timeBlock: { flex: 1, gap: 6 },
-  timeLabel: { fontSize: 12, color: TEXT_SUB },
-  timeTilde: { fontSize: 18, color: TEXT_SUB, marginTop: 20 },
-  timeInput: {
-    borderWidth: 1, borderColor: BORDER, borderRadius: 10,
-    paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 15, color: TEXT_MAIN, textAlign: "center",
-  },
-  timeInputDisabled: { backgroundColor: BG_CLOSED, color: TEXT_SUB },
-
-  hint: { fontSize: 12, color: TEXT_SUB, textAlign: "center", marginTop: 4 },
-
+  /* Footer */
   footer: {
-    paddingHorizontal: 20, paddingTop: 12, backgroundColor: "#fff",
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#EBEBEB",
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: "#fff",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#EBEBEB",
   },
   errorText: { fontSize: 13, color: ERROR, marginBottom: 8, textAlign: "center" },
   submitBtn: { backgroundColor: PRIMARY, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
