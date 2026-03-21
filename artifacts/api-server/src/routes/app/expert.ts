@@ -572,24 +572,24 @@ router.get("/chat/rooms", async (req, res) => {
       .where(eq(chatRoomsTable.expertId, expertId))
       .orderBy(desc(chatRoomsTable.lastMessageAt));
     const userIds = rooms.map(r => r.userId).filter(Boolean);
-    let userPhotoMap: Record<number, string | null> = {};
+    const userNameMap: Record<number, string> = {};
     if (userIds.length > 0) {
       const users = await db.select({ id: usersTable.id, name: usersTable.name }).from(usersTable)
         .where(sql`${usersTable.id} IN (${sql.join(userIds.map(id => sql`${id}`), sql`, `)})`);
-      for (const u of users) userPhotoMap[u.id] = null;
+      for (const u of users) userNameMap[u.id] = u.name;
     }
-    res.json({
+    return void res.json({
       chatRooms: rooms.map(r => ({
         id: r.id, userId: r.userId, expertId: r.expertId,
         lastMessage: r.lastMessage, lastMessageAt: r.lastMessageAt instanceof Date ? r.lastMessageAt.toISOString() : r.lastMessageAt,
         expertUnreadCount: r.expertUnreadCount, userUnreadCount: r.userUnreadCount,
         createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
-        userName: null,
+        userName: userNameMap[r.userId] ?? null,
       })),
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "서버 오류" });
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 
@@ -597,22 +597,27 @@ router.get("/chat/rooms/:roomId/messages", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
     const roomId = Number(req.params.roomId);
-    const limit = Number(req.query.limit) || 50;
+    const limit = Number(req.query.limit) || 100;
     const [room] = await db.select().from(chatRoomsTable)
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.expertId, expertId)));
     if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+    await db.update(chatRoomsTable).set({ expertUnreadCount: 0 }).where(eq(chatRoomsTable.id, roomId));
     const messages = await db.select().from(messagesTable)
       .where(eq(messagesTable.roomId, roomId))
       .orderBy(asc(messagesTable.createdAt))
       .limit(limit);
     const [user] = await db.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(eq(usersTable.id, room.userId));
-    res.json({
-      room: { ...room, userName: user?.name ?? null, createdAt: room.createdAt.toISOString(), updatedAt: room.updatedAt.toISOString(), lastMessageAt: room.lastMessageAt instanceof Date ? room.lastMessageAt.toISOString() : room.lastMessageAt },
+    const [latestReservation] = await db.select({ id: reservationsTable.id }).from(reservationsTable)
+      .where(and(eq(reservationsTable.customerId, room.userId), eq(reservationsTable.expertId, expertId)))
+      .orderBy(desc(reservationsTable.createdAt))
+      .limit(1);
+    return void res.json({
+      room: { ...room, userName: user?.name ?? null, reservationId: latestReservation?.id ?? null, createdAt: room.createdAt.toISOString(), updatedAt: room.updatedAt.toISOString(), lastMessageAt: room.lastMessageAt instanceof Date ? room.lastMessageAt.toISOString() : room.lastMessageAt },
       messages: messages.map(m => ({ ...m, createdAt: m.createdAt.toISOString() })),
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "서버 오류" });
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 

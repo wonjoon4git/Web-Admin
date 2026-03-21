@@ -1,29 +1,225 @@
-import { View, Text, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/contexts/AuthContext";
 
-export default function ChatScreen() {
+const PRIMARY = "#2DB25E";
+const BORDER = "#EBEBEB";
+const TEXT_MAIN = "#111111";
+const TEXT_SUB = "#888888";
+
+interface ChatRoom {
+  id: number;
+  userId: number;
+  userName: string | null;
+  lastMessage: string | null;
+  lastMessageAt: string | null;
+  expertUnreadCount: number;
+}
+
+function fmtTime(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  if (isToday) {
+    const h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, "0");
+    const ampm = h < 12 ? "오전" : "오후";
+    return `${ampm} ${h % 12 || 12}:${m}`;
+  }
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+export default function ChatListScreen() {
+  const insets = useSafeAreaInsets();
+  const { token } = useAuth();
+  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+
+  const [rooms, setRooms] = useState<ChatRoom[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchRooms = useCallback(async () => {
+    if (!token) { setLoading(false); return; }
+    try {
+      const res = await fetch(`${BASE_URL}/expert/chat/rooms`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setRooms(data.chatRooms ?? []);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }, [token, BASE_URL]);
+
+  useEffect(() => { fetchRooms(); }, [fetchRooms]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchRooms();
+    setRefreshing(false);
+  }, [fetchRooms]);
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>채팅</Text>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>채팅</Text>
+        <Pressable hitSlop={12}>
+          <Image
+            source={require("../../assets/images/expert-icon-bell.png")}
+            style={styles.bellIcon}
+            resizeMode="contain"
+          />
+        </Pressable>
       </View>
-    </SafeAreaView>
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={PRIMARY} />
+        </View>
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />
+          }
+        >
+          {rooms.length === 0 ? (
+            <View style={styles.emptyWrap}>
+              <Image
+                source={require("../../assets/images/expert-tab-chat.png")}
+                style={styles.emptyIcon}
+                resizeMode="contain"
+              />
+              <Text style={styles.emptyText}>채팅 내역이 없습니다</Text>
+              <Text style={styles.emptySubText}>이용자가 문의하면 여기에 표시됩니다</Text>
+            </View>
+          ) : (
+            rooms.map((room, idx) => (
+              <Pressable
+                key={room.id}
+                style={[styles.row, idx < rooms.length - 1 && styles.rowBorder]}
+                onPress={() => router.push(`/chat/${room.id}`)}
+                android_ripple={{ color: "#F0F0F0" }}
+              >
+                <View style={styles.avatar}>
+                  <Image
+                    source={require("../../assets/images/icon-profile-placeholder.png")}
+                    style={styles.avatarImg}
+                    resizeMode="cover"
+                  />
+                </View>
+
+                <View style={styles.content}>
+                  <View style={styles.topRow}>
+                    <Text style={styles.name} numberOfLines={1}>
+                      {room.userName ? `${room.userName} 님` : "이용자"}
+                    </Text>
+                    <Text style={styles.time}>{fmtTime(room.lastMessageAt)}</Text>
+                  </View>
+                  <View style={styles.bottomRow}>
+                    <Text style={styles.lastMsg} numberOfLines={1}>
+                      {room.lastMessage ?? "대화를 시작해보세요"}
+                    </Text>
+                    {room.expertUnreadCount > 0 && (
+                      <View style={styles.badge}>
+                        <Text style={styles.badgeText}>
+                          {room.expertUnreadCount > 9 ? "9+" : room.expertUnreadCount}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </Pressable>
+            ))
+          )}
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  container: { flex: 1, backgroundColor: "#fff" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+  },
+  headerTitle: { fontSize: 22, fontWeight: "700", color: TEXT_MAIN },
+  bellIcon: { width: 24, height: 24 },
+
+  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 },
+  emptyWrap: { alignItems: "center", paddingTop: 80, gap: 10 },
+  emptyIcon: { width: 48, height: 48, opacity: 0.3, marginBottom: 4 },
+  emptyText: { fontSize: 16, fontWeight: "600", color: TEXT_SUB },
+  emptySubText: { fontSize: 14, color: "#BBBBBB", textAlign: "center" },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    gap: 14,
     backgroundColor: "#fff",
   },
-  content: {
-    flex: 1,
+  rowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: BORDER,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    overflow: "hidden",
+    backgroundColor: "#F0F0F0",
+    flexShrink: 0,
+  },
+  avatarImg: { width: 48, height: 48 },
+
+  content: { flex: 1, gap: 4 },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  name: { fontSize: 15, fontWeight: "700", color: TEXT_MAIN, flex: 1, marginRight: 8 },
+  time: { fontSize: 12, color: TEXT_SUB, flexShrink: 0 },
+
+  bottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  lastMsg: { fontSize: 13, color: TEXT_SUB, flex: 1 },
+  badge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: PRIMARY,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 6,
+    flexShrink: 0,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: "#111",
-  },
+  badgeText: { fontSize: 11, fontWeight: "700", color: "#fff" },
 });
