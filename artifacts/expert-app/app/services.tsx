@@ -84,9 +84,7 @@ export default function ServicesScreen() {
         const me = await meRes.json() as { specialties?: string[]; serviceCategories?: string[] };
         setSpecialties(me.specialties ?? []);
         setServiceCategories(me.serviceCategories ?? []);
-        const initial: Record<string, boolean> = {};
-        for (const sp of me.specialties ?? []) initial[sp] = true;
-        setExpandedSp(initial);
+        setExpandedSp({});
       }
       if (svcRes.ok) {
         const d = await svcRes.json() as { services: ExpertService[] };
