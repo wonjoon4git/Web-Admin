@@ -25,6 +25,16 @@ const ICON_CAMERA = require("../assets/images/icon-camera-plus.png");
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
+type PriceMode = "single" | "range";
+
+function fmtNum(raw: string): string {
+  const digits = raw.replace(/[^0-9]/g, "");
+  return digits ? Number(digits).toLocaleString("ko-KR") : "";
+}
+function parseNum(formatted: string): number {
+  return parseInt(formatted.replace(/,/g, ""), 10);
+}
+
 export default function ServiceFormScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
@@ -32,12 +42,17 @@ export default function ServiceFormScreen() {
   const isEdit = !!serviceId;
 
   const [title, setTitle] = useState("");
-  const [price, setPrice] = useState("");
+  const [priceMode, setPriceMode] = useState<PriceMode>("single");
+  const [priceSingle, setPriceSingle] = useState("");
+  const [priceMin, setPriceMin] = useState("");
+  const [priceMax, setPriceMax] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [category, setCategory] = useState("기타");
 
-  const [priceFocused, setPriceFocused] = useState(false);
+  const [singleFocused, setSingleFocused] = useState(false);
+  const [minFocused, setMinFocused] = useState(false);
+  const [maxFocused, setMaxFocused] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loadingEdit, setLoadingEdit] = useState(isEdit);
@@ -71,8 +86,15 @@ export default function ServiceFormScreen() {
             setCategory(svc.category);
             setTitle(svc.title);
             setDescription(svc.description ?? "");
-            setPrice(String(svc.priceMin));
             setImageUrl(svc.imageUrl);
+            if (svc.priceMin === svc.priceMax) {
+              setPriceMode("single");
+              setPriceSingle(svc.priceMin.toLocaleString("ko-KR"));
+            } else {
+              setPriceMode("range");
+              setPriceMin(svc.priceMin.toLocaleString("ko-KR"));
+              setPriceMax(svc.priceMax.toLocaleString("ko-KR"));
+            }
           }
         }
       } finally {
@@ -80,12 +102,6 @@ export default function ServiceFormScreen() {
       }
     })();
   }, [isEdit, serviceId, token]);
-
-  /* 가격 입력 — 숫자만, 천단위 콤마 자동 */
-  const handlePriceChange = (text: string) => {
-    const digits = text.replace(/[^0-9]/g, "");
-    setPrice(digits ? Number(digits).toLocaleString("ko-KR") : "");
-  };
 
   const openImagePicker = () => {
     if (Platform.OS !== "web") return;
@@ -128,10 +144,35 @@ export default function ServiceFormScreen() {
   const handleSubmit = async () => {
     setErrorMsg("");
     if (!title.trim()) { setErrorMsg("서비스명을 입력해주세요."); return; }
-    const priceNum = parseInt(price.replace(/,/g, ""), 10);
-    if (!price || isNaN(priceNum) || priceNum < 0) {
-      setErrorMsg("서비스 가격을 올바르게 입력해주세요.");
-      return;
+
+    let finalMin: number;
+    let finalMax: number;
+
+    if (priceMode === "single") {
+      const n = parseNum(priceSingle);
+      if (!priceSingle || isNaN(n) || n < 0) {
+        setErrorMsg("서비스 가격을 올바르게 입력해주세요.");
+        return;
+      }
+      finalMin = n;
+      finalMax = n;
+    } else {
+      const mn = parseNum(priceMin);
+      const mx = parseNum(priceMax);
+      if (!priceMin || isNaN(mn) || mn < 0) {
+        setErrorMsg("최소 가격을 올바르게 입력해주세요.");
+        return;
+      }
+      if (!priceMax || isNaN(mx) || mx < 0) {
+        setErrorMsg("최대 가격을 올바르게 입력해주세요.");
+        return;
+      }
+      if (mn > mx) {
+        setErrorMsg("최소 가격이 최대 가격보다 클 수 없습니다.");
+        return;
+      }
+      finalMin = mn;
+      finalMax = mx;
     }
 
     setSubmitting(true);
@@ -140,8 +181,8 @@ export default function ServiceFormScreen() {
         category,
         title: title.trim(),
         description: description.trim() || null,
-        priceMin: priceNum,
-        priceMax: priceNum,
+        priceMin: finalMin,
+        priceMax: finalMax,
         imageUrl,
       };
       const url = isEdit
@@ -210,20 +251,76 @@ export default function ServiceFormScreen() {
         />
 
         {/* 서비스 가격 */}
-        <Text style={[styles.label, { marginTop: 28 }]}>서비스 가격</Text>
-        <View style={[styles.priceWrap, priceFocused && styles.priceWrapFocused]}>
-          <TextInput
-            style={styles.priceInput}
-            placeholder="금액을 입력해주세요"
-            placeholderTextColor="#BEBFC2"
-            value={price}
-            onChangeText={handlePriceChange}
-            onFocus={() => setPriceFocused(true)}
-            onBlur={() => setPriceFocused(false)}
-            keyboardType="numeric"
-          />
-          {!!price && <Text style={styles.priceUnit}>원</Text>}
+        <View style={styles.labelRow}>
+          <Text style={[styles.label, { marginBottom: 0 }]}>서비스 가격</Text>
+          {/* 단일 / 범위 토글 */}
+          <View style={styles.toggle}>
+            <Pressable
+              style={[styles.toggleBtn, priceMode === "single" && styles.toggleBtnActive]}
+              onPress={() => setPriceMode("single")}
+            >
+              <Text style={[styles.toggleText, priceMode === "single" && styles.toggleTextActive]}>
+                단일
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.toggleBtn, priceMode === "range" && styles.toggleBtnActive]}
+              onPress={() => setPriceMode("range")}
+            >
+              <Text style={[styles.toggleText, priceMode === "range" && styles.toggleTextActive]}>
+                범위
+              </Text>
+            </Pressable>
+          </View>
         </View>
+
+        {priceMode === "single" ? (
+          /* 단일 가격 */
+          <View style={[styles.priceWrap, singleFocused && styles.priceWrapFocused]}>
+            <TextInput
+              style={styles.priceInput}
+              placeholder="금액을 입력해주세요"
+              placeholderTextColor="#BEBFC2"
+              value={priceSingle}
+              onChangeText={(t) => setPriceSingle(fmtNum(t))}
+              onFocus={() => setSingleFocused(true)}
+              onBlur={() => setSingleFocused(false)}
+              keyboardType="numeric"
+            />
+            {!!priceSingle && <Text style={styles.priceUnit}>원</Text>}
+          </View>
+        ) : (
+          /* 범위 가격 */
+          <View style={styles.rangeRow}>
+            <View style={[styles.priceWrap, styles.rangePriceWrap, minFocused && styles.priceWrapFocused]}>
+              <TextInput
+                style={styles.priceInput}
+                placeholder="최소"
+                placeholderTextColor="#BEBFC2"
+                value={priceMin}
+                onChangeText={(t) => setPriceMin(fmtNum(t))}
+                onFocus={() => setMinFocused(true)}
+                onBlur={() => setMinFocused(false)}
+                keyboardType="numeric"
+              />
+              {!!priceMin && <Text style={styles.priceUnit}>원</Text>}
+            </View>
+            <Text style={styles.rangeTilde}>~</Text>
+            <View style={[styles.priceWrap, styles.rangePriceWrap, maxFocused && styles.priceWrapFocused]}>
+              <TextInput
+                style={styles.priceInput}
+                placeholder="최대"
+                placeholderTextColor="#BEBFC2"
+                value={priceMax}
+                onChangeText={(t) => setPriceMax(fmtNum(t))}
+                onFocus={() => setMaxFocused(true)}
+                onBlur={() => setMaxFocused(false)}
+                keyboardType="numeric"
+              />
+              {!!priceMax && <Text style={styles.priceUnit}>원</Text>}
+            </View>
+          </View>
+        )}
 
         {/* 서비스 설명 */}
         <Text style={[styles.label, { marginTop: 28 }]}>서비스 설명</Text>
@@ -242,7 +339,6 @@ export default function ServiceFormScreen() {
         <Text style={[styles.label, { marginTop: 28 }]}>서비스 사진을 추가해주세요</Text>
         <View style={styles.photoRow}>
           {imageUrl ? (
-            /* 선택된 사진 */
             <Pressable style={styles.photoSelected} onPress={openImagePicker} disabled={uploading}>
               <Image source={{ uri: imageUrl }} style={styles.photoPreview} resizeMode="cover" />
               <View style={styles.photoChangeBadge}>
@@ -250,7 +346,6 @@ export default function ServiceFormScreen() {
               </View>
             </Pressable>
           ) : (
-            /* 업로드 박스 */
             <Pressable style={styles.uploadBox} onPress={openImagePicker} disabled={uploading}>
               {uploading ? (
                 <ActivityIndicator color={TEXT_SUB} />
@@ -317,6 +412,31 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
+  /* 라벨 + 토글 가로 배치 */
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+    marginTop: 28,
+  },
+
+  /* 단일 / 범위 토글 */
+  toggle: {
+    flexDirection: "row",
+    backgroundColor: "#F0F1F3",
+    borderRadius: 8,
+    padding: 2,
+  },
+  toggleBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+  toggleBtnActive: { backgroundColor: "#fff" },
+  toggleText: { fontSize: 13, color: TEXT_SUB, fontWeight: "500" },
+  toggleTextActive: { color: PRIMARY, fontWeight: "700" },
+
   /* 서비스명 */
   input: {
     borderWidth: 1,
@@ -329,7 +449,7 @@ const styles = StyleSheet.create({
     outlineStyle: "none" as any,
   },
 
-  /* 서비스 가격 */
+  /* 단일 가격 */
   priceWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -349,6 +469,15 @@ const styles = StyleSheet.create({
     outlineStyle: "none" as any,
   },
   priceUnit: { fontSize: 15, color: TEXT_MAIN, marginLeft: 4 },
+
+  /* 범위 가격 */
+  rangeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  rangePriceWrap: { flex: 1 },
+  rangeTilde: { fontSize: 18, color: TEXT_SUB },
 
   /* 서비스 설명 */
   multiInput: {
