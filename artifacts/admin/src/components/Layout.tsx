@@ -3,8 +3,10 @@ import { useGetDashboardStats, DashboardStats } from "@workspace/api-client-reac
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, Store, Users, UserCircle,
-  CalendarCheck, MessageSquare, LogOut, Scissors
+  CalendarCheck, MessageSquare, LogOut
 } from "lucide-react";
+import logoIcon from "@assets/image_1774114291521.png";
+import logoText from "@assets/Untitled-1_1774114262685.png";
 
 interface NavItem {
   path: string;
@@ -49,11 +51,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         borderRight: "1px solid hsl(var(--sidebar-border))",
       }}>
         {/* Logo */}
-        <div className="h-[60px] flex items-center gap-3 px-5" style={{ borderBottom: "1px solid hsl(var(--sidebar-border))" }}>
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--sidebar-primary))" }}>
-            <Scissors size={14} className="text-white" />
+        <div className="h-[60px] flex items-center gap-2.5 px-4" style={{ borderBottom: "1px solid hsl(var(--sidebar-border))" }}>
+          <img src={logoIcon} alt="수선집" style={{ height: 36, width: 36, objectFit: "contain", flexShrink: 0 }} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+            <img
+              src={logoText}
+              alt="수선집"
+              style={{ height: 18, objectFit: "contain", objectPosition: "left", mixBlendMode: "screen", opacity: 0.9 }}
+            />
+            <span style={{ fontSize: 10, color: "hsl(var(--sidebar-foreground) / 0.45)", letterSpacing: "0.1em", fontWeight: 600 }}>
+              ADMIN
+            </span>
           </div>
-          <span className="text-[15px] font-semibold tracking-tight text-white">수선집 어드민</span>
         </div>
 
         {/* Nav label */}

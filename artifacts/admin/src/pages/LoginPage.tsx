@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Eye, EyeOff, Loader2, Scissors } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import logoIcon from "@assets/image_1774114291521.png";
+import logoText from "@assets/Untitled-1_1774114262685.png";
+
+const GREEN = "142 60% 44%";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -23,31 +27,37 @@ export default function LoginPage() {
     <div
       className="min-h-screen flex items-center justify-center p-4"
       style={{
-        background: "linear-gradient(135deg, hsl(228 32% 8%) 0%, hsl(243 40% 14%) 50%, hsl(228 32% 10%) 100%)",
+        background: "linear-gradient(135deg, hsl(160 30% 6%) 0%, hsl(155 25% 10%) 50%, hsl(160 30% 7%) 100%)",
       }}
     >
-      {/* Background decoration */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full opacity-10" style={{ background: "hsl(243 75% 62%)", filter: "blur(80px)" }} />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full opacity-10" style={{ background: "hsl(243 75% 62%)", filter: "blur(80px)" }} />
+        <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full opacity-15" style={{ background: `hsl(${GREEN})`, filter: "blur(90px)" }} />
+        <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full opacity-10" style={{ background: `hsl(${GREEN})`, filter: "blur(90px)" }} />
       </div>
 
       <div className="w-full max-w-[360px] relative">
-        {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-5 shadow-xl" style={{ background: "linear-gradient(135deg, hsl(243 75% 62%) 0%, hsl(263 70% 58%) 100%)" }}>
-            <Scissors size={26} className="text-white" />
+          <div className="inline-flex items-center gap-3 mb-5">
+            <img src={logoIcon} alt="수선집" style={{ height: 52, width: 52, objectFit: "contain" }} />
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+              <img
+                src={logoText}
+                alt="수선집"
+                style={{ height: 24, objectFit: "contain", objectPosition: "left", mixBlendMode: "screen" }}
+              />
+              <span style={{ fontSize: 11, color: `hsl(${GREEN})`, letterSpacing: "0.14em", fontWeight: 700, marginTop: 2 }}>
+                ADMIN
+              </span>
+            </div>
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">수선집 어드민</h1>
-          <p className="text-sm mt-1.5" style={{ color: "rgba(255,255,255,0.45)" }}>관리자 계정으로 로그인하세요</p>
+          <p className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.4)" }}>관리자 계정으로 로그인하세요</p>
         </div>
 
-        {/* Card */}
         <div
           className="rounded-2xl p-7 shadow-2xl"
           style={{
             background: "rgba(255,255,255,0.05)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            border: "1px solid rgba(255,255,255,0.08)",
             backdropFilter: "blur(20px)",
           }}
         >
@@ -66,7 +76,7 @@ export default function LoginPage() {
                   background: "rgba(255,255,255,0.07)",
                   border: "1px solid rgba(255,255,255,0.12)",
                 }}
-                onFocus={e => { e.target.style.border = "1px solid hsl(243 75% 62% / 0.7)"; e.target.style.boxShadow = "0 0 0 3px hsl(243 75% 62% / 0.15)"; }}
+                onFocus={e => { e.target.style.border = `1px solid hsl(${GREEN} / 0.7)`; e.target.style.boxShadow = `0 0 0 3px hsl(${GREEN} / 0.15)`; }}
                 onBlur={e => { e.target.style.border = "1px solid rgba(255,255,255,0.12)"; e.target.style.boxShadow = "none"; }}
                 required
               />
@@ -86,7 +96,7 @@ export default function LoginPage() {
                     background: "rgba(255,255,255,0.07)",
                     border: "1px solid rgba(255,255,255,0.12)",
                   }}
-                  onFocus={e => { e.target.style.border = "1px solid hsl(243 75% 62% / 0.7)"; e.target.style.boxShadow = "0 0 0 3px hsl(243 75% 62% / 0.15)"; }}
+                  onFocus={e => { e.target.style.border = `1px solid hsl(${GREEN} / 0.7)`; e.target.style.boxShadow = `0 0 0 3px hsl(${GREEN} / 0.15)`; }}
                   onBlur={e => { e.target.style.border = "1px solid rgba(255,255,255,0.12)"; e.target.style.boxShadow = "none"; }}
                   required
                 />
@@ -112,8 +122,8 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full py-3 rounded-xl text-sm font-semibold text-white transition-all mt-2 disabled:opacity-60"
               style={{
-                background: loading ? "hsl(243 75% 55%)" : "linear-gradient(135deg, hsl(243 75% 62%) 0%, hsl(263 70% 58%) 100%)",
-                boxShadow: "0 4px 16px hsl(243 75% 62% / 0.4)",
+                background: loading ? `hsl(${GREEN} / 0.8)` : `linear-gradient(135deg, hsl(${GREEN}) 0%, hsl(152 58% 38%) 100%)`,
+                boxShadow: `0 4px 16px hsl(${GREEN} / 0.35)`,
               }}
             >
               {loading ? (
@@ -126,7 +136,7 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-[11.5px] mt-6" style={{ color: "rgba(255,255,255,0.2)" }}>
+        <p className="text-center text-[11.5px] mt-6" style={{ color: "rgba(255,255,255,0.18)" }}>
           수선집 플랫폼 관리자 전용 · 무단 접근 금지
         </p>
       </div>
