@@ -79,6 +79,8 @@ interface Service {
   priceMax: number;
   imageUrl: string | null;
   estimatedDuration: string | null;
+  avgDays?: number | null;
+  reservationCount?: number;
 }
 
 interface Review {
@@ -263,13 +265,13 @@ function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
             {svc.description}
           </Text>
         ) : null}
-        {svc.estimatedDuration ? (
+        {svc.avgDays != null ? (
           <View style={svcStyles.durationRow}>
             <Feather name="clock" size={11} color="#AAA" />
-            <Text style={svcStyles.durationText}>{svc.estimatedDuration}</Text>
+            <Text style={svcStyles.durationText}>평균 {svc.avgDays}일 소요</Text>
           </View>
         ) : null}
-        <Text style={svcStyles.reviewHint}>리뷰 999+개</Text>
+        <Text style={svcStyles.reviewHint}>예약 {svc.reservationCount ?? 0}건</Text>
       </View>
       <View style={svcStyles.thumb}>
         {svc.imageUrl ? (

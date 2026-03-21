@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { expertsTable, expertServicesTable, expertSchedulesTable, reviewsTable, shopsTable, usersTable, favoritesTable } from "@workspace/db/schema";
+import { expertsTable, expertServicesTable, expertSchedulesTable, reviewsTable, shopsTable, usersTable, favoritesTable, reservationsTable } from "@workspace/db/schema";
 import { eq, and, sql, asc, desc, ilike, or, avg, count } from "drizzle-orm";
 import { optionalAppAuth, requireUserAuth } from "../../middleware/jwt";
 
@@ -147,7 +147,7 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
 
     const userId = (req as any).appUser?.id ?? null;
 
-    const [services, reviews, shop, favCountRow, userFavRow] = await Promise.all([
+    const [services, reviews, shop, favCountRow, userFavRow, reservationStats] = await Promise.all([
       db.select().from(expertServicesTable)
         .where(and(eq(expertServicesTable.expertId, expertId), eq(expertServicesTable.isActive, true)))
         .orderBy(asc(expertServicesTable.category), asc(expertServicesTable.title)),
@@ -178,6 +178,24 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
       userId
         ? db.select({ id: favoritesTable.id }).from(favoritesTable).where(and(eq(favoritesTable.expertId, expertId), eq(favoritesTable.userId, userId))).limit(1)
         : Promise.resolve([]),
+      db.select({
+        serviceTitle: reservationsTable.serviceTitle,
+        reservationCount: sql<number>`COUNT(*)::int`,
+        avgDays: sql<number | null>`
+          ROUND(
+            AVG(
+              CASE WHEN ${reservationsTable.completionDate} IS NOT NULL AND ${reservationsTable.scheduledAt} IS NOT NULL
+                THEN EXTRACT(EPOCH FROM (${reservationsTable.completionDate} - ${reservationsTable.scheduledAt})) / 86400.0
+                ELSE NULL
+              END
+            )::numeric,
+            1
+          )
+        `,
+      })
+        .from(reservationsTable)
+        .where(eq(reservationsTable.expertId, expertId))
+        .groupBy(reservationsTable.serviceTitle),
     ]);
 
     const reviewUserIds = reviews.map(r => r.userId).filter(Boolean) as number[];
@@ -197,6 +215,17 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
       ? new Date().getFullYear() - expert.careerStartYear
       : null;
 
+    const reservationStatsMap: Record<string, { reservationCount: number; avgDays: number | null }> =
+      Object.fromEntries(
+        reservationStats.map(r => [
+          r.serviceTitle,
+          {
+            reservationCount: Number(r.reservationCount),
+            avgDays: r.avgDays != null ? Number(r.avgDays) : null,
+          },
+        ])
+      );
+
     res.json({
       id: expert.id,
       name: expert.name,
@@ -211,11 +240,16 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
       shop,
       favoriteCount: Number(favCountRow[0]?.count ?? 0),
       isFavorited: userFavRow.length > 0,
-      services: services.map(s => ({
-        ...s,
-        createdAt: s.createdAt instanceof Date ? s.createdAt.toISOString() : s.createdAt,
-        updatedAt: s.updatedAt instanceof Date ? s.updatedAt.toISOString() : s.updatedAt,
-      })),
+      services: services.map(s => {
+        const stats = reservationStatsMap[s.title] ?? { reservationCount: 0, avgDays: null };
+        return {
+          ...s,
+          createdAt: s.createdAt instanceof Date ? s.createdAt.toISOString() : s.createdAt,
+          updatedAt: s.updatedAt instanceof Date ? s.updatedAt.toISOString() : s.updatedAt,
+          reservationCount: stats.reservationCount,
+          avgDays: stats.avgDays,
+        };
+      }),
       reviews: reviews.map(r => ({
         ...r,
         userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
