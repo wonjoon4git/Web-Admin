@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -109,6 +110,7 @@ function displaySlot(s: string): string {
 export default function ReservationsScreen() {
   const now = new Date();
   const { token } = useAuth();
+  const tabBarHeight = useBottomTabBarHeight();
 
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -294,7 +296,7 @@ export default function ReservationsScreen() {
         </Pressable>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: tabBarHeight + 24 }]}>
         {/* Dashboard Card */}
         <View style={styles.card}>
           <View style={styles.cardTopRow}>
