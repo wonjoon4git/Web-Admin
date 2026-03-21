@@ -182,30 +182,37 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
     // 예약 확정/취소 시 고객에게 채팅 알림 메시지 전송
     if ((status === "CONFIRMED" || status === "CANCELLED") && reservation.customerId) {
       try {
-        const [chatRoom] = await db.select().from(chatRoomsTable)
+        let [chatRoom] = await db.select().from(chatRoomsTable)
           .where(and(
             eq(chatRoomsTable.userId, reservation.customerId),
             eq(chatRoomsTable.expertId, expertId)
           ));
-        if (chatRoom) {
-          const content = status === "CONFIRMED"
-            ? "[알림] 예약이 확정되었습니다."
-            : "[알림] 전문가에 의해 예약이 취소되었습니다.";
-          await db.insert(messagesTable).values({
-            roomId: chatRoom.id,
-            senderId: null,
-            senderType: "SYSTEM",
-            content,
-            msgType: "NOTIFICATION",
-            metadata: { reservationId: reservation.id, actionLabel: "예약 상세보기" },
-          });
-          await db.update(chatRoomsTable).set({
-            lastMessage: content,
-            lastMessageAt: new Date(),
-            userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
-            updatedAt: new Date(),
-          }).where(eq(chatRoomsTable.id, chatRoom.id));
+        if (!chatRoom) {
+          const [newRoom] = await db.insert(chatRoomsTable).values({
+            userId: reservation.customerId,
+            expertId,
+            userUnreadCount: 0,
+            expertUnreadCount: 0,
+          }).returning();
+          chatRoom = newRoom;
         }
+        const content = status === "CONFIRMED"
+          ? "[알림] 예약이 확정되었습니다."
+          : "[알림] 전문가에 의해 예약이 취소되었습니다.";
+        await db.insert(messagesTable).values({
+          roomId: chatRoom.id,
+          senderId: null,
+          senderType: "SYSTEM",
+          content,
+          msgType: "NOTIFICATION",
+          metadata: { reservationId: reservation.id, actionLabel: "예약 상세보기" },
+        });
+        await db.update(chatRoomsTable).set({
+          lastMessage: content,
+          lastMessageAt: new Date(),
+          userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
+          updatedAt: new Date(),
+        }).where(eq(chatRoomsTable.id, chatRoom.id));
       } catch (chatErr) {
         console.error("채팅 알림 전송 실패:", chatErr);
       }
@@ -523,36 +530,44 @@ router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
     // 단계 변경 시 고객에게 채팅 알림
     if (reservation.customerId) {
       try {
-        const [chatRoom] = await db.select().from(chatRoomsTable)
+        let [chatRoom] = await db.select().from(chatRoomsTable)
           .where(and(
             eq(chatRoomsTable.userId, reservation.customerId),
             eq(chatRoomsTable.expertId, expertId)
           ));
-        if (chatRoom) {
-          const STEP_LABELS: Record<string, string> = {
-            방문전: "방문전",
-            수거완료: "수거완료",
-            수리중: "수리중",
-            수거대기: "수거 대기",
-            수선완료: "수선완료",
-          };
-          const label = STEP_LABELS[repairStep] ?? repairStep;
-          const content = `[알림] 수선 진행 단계가 '${label}'(으)로 변경되었습니다.`;
-          await db.insert(messagesTable).values({
-            roomId: chatRoom.id,
-            senderId: null,
-            senderType: "SYSTEM",
-            content,
-            msgType: "NOTIFICATION",
-            metadata: { reservationId: reservation.id, repairStep, actionLabel: "예약 상세보기" },
-          });
-          await db.update(chatRoomsTable).set({
-            lastMessage: content,
-            lastMessageAt: new Date(),
-            userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
-            updatedAt: new Date(),
-          }).where(eq(chatRoomsTable.id, chatRoom.id));
+        // 채팅방이 없으면 자동 생성
+        if (!chatRoom) {
+          const [newRoom] = await db.insert(chatRoomsTable).values({
+            userId: reservation.customerId,
+            expertId,
+            userUnreadCount: 0,
+            expertUnreadCount: 0,
+          }).returning();
+          chatRoom = newRoom;
         }
+        const STEP_LABELS: Record<string, string> = {
+          방문전: "방문전",
+          수거완료: "수거완료",
+          수리중: "수리중",
+          수거대기: "수거 대기",
+          수선완료: "수선완료",
+        };
+        const label = STEP_LABELS[repairStep] ?? repairStep;
+        const content = `[알림] 수선 진행 단계가 '${label}'(으)로 변경되었습니다.`;
+        await db.insert(messagesTable).values({
+          roomId: chatRoom.id,
+          senderId: null,
+          senderType: "SYSTEM",
+          content,
+          msgType: "NOTIFICATION",
+          metadata: { reservationId: reservation.id, repairStep, actionLabel: "예약 상세보기" },
+        });
+        await db.update(chatRoomsTable).set({
+          lastMessage: content,
+          lastMessageAt: new Date(),
+          userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
+          updatedAt: new Date(),
+        }).where(eq(chatRoomsTable.id, chatRoom.id));
       } catch (chatErr) {
         console.error("채팅 알림 전송 실패:", chatErr);
       }
