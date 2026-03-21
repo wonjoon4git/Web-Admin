@@ -37,18 +37,13 @@ export default function LoginPage() {
 
       <div className="w-full max-w-[360px] relative">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-3 mb-5">
-            <img src={logoIcon} alt="수선집" style={{ height: 52, width: 52, objectFit: "contain" }} />
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-              <img
-                src={logoText}
-                alt="수선집"
-                style={{ height: 24, objectFit: "contain", objectPosition: "left", mixBlendMode: "screen" }}
-              />
-              <span style={{ fontSize: 11, color: `hsl(${GREEN})`, letterSpacing: "0.14em", fontWeight: 700, marginTop: 2 }}>
-                ADMIN
-              </span>
-            </div>
+          <div className="inline-flex items-center gap-4 mb-5">
+            <img src={logoIcon} alt="수선집" style={{ height: 68, width: 68, objectFit: "contain" }} />
+            <img
+              src={logoText}
+              alt="수선집"
+              style={{ height: 32, objectFit: "contain", objectPosition: "left", mixBlendMode: "screen" }}
+            />
           </div>
           <p className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.4)" }}>관리자 계정으로 로그인하세요</p>
         </div>
