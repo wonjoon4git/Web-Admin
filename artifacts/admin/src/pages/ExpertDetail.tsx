@@ -8,7 +8,7 @@ import {
   useUpdateExpertProfile,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle, XCircle, Loader2, Save, Eye, EyeOff, ChevronDown, ChevronUp, Star, Briefcase, Tag, MessageSquare } from "lucide-react";
+import { ArrowLeft, CheckCircle, XCircle, Loader2, Save, Eye, EyeOff, ChevronDown, ChevronUp, Star, Store, User, Wrench, Tag, Briefcase, MessageSquare } from "lucide-react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 
 const SPECIALTIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
