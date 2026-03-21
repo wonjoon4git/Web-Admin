@@ -18,7 +18,7 @@ function AppGate() {
 
   useEffect(() => {
     if (isLoading) return;
-    const inAuthGroup = segments[0] === "login";
+    const inAuthGroup = segments[0] === "login" || segments[0] === "register";
     if (!token && !inAuthGroup) {
       router.replace("/login");
     } else if (token && inAuthGroup) {
@@ -36,6 +36,7 @@ function AppGate() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
       </Stack>
     </>
   );

@@ -114,6 +114,13 @@ export default function LoginScreen() {
                 <Text style={styles.submitText}>로그인</Text>
               )}
             </Pressable>
+
+            <Pressable style={styles.registerLink} onPress={() => router.push("/register")}>
+              <Text style={styles.registerLinkText}>
+                계정이 없으신가요?{" "}
+                <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
+              </Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
@@ -203,4 +210,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  registerLink: { alignItems: "center", paddingVertical: 8 },
+  registerLinkText: { fontSize: 14, color: C.textSecondary },
 });
