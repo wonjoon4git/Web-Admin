@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
   Animated,
   Platform,
 } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -298,18 +298,21 @@ export default function ExpertDetailScreen() {
   const [favoriteLoading, setFavoriteLoading] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
 
-  useEffect(() => {
-    if (!expertId) return;
-    apiFetch<ExpertDetail>(`/experts/${expertId}`)
-      .then((data) => {
-        setExpert(data);
-        setLiked(data.isFavorited ?? false);
-        setFavoriteCount(data.favoriteCount ?? 0);
-        saveRecentExpert(data);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [expertId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!expertId) return;
+      setLoading(true);
+      apiFetch<ExpertDetail>(`/experts/${expertId}`)
+        .then((data) => {
+          setExpert(data);
+          setLiked(data.isFavorited ?? false);
+          setFavoriteCount(data.favoriteCount ?? 0);
+          saveRecentExpert(data);
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    }, [expertId])
+  );
 
   const handleToggleFavorite = async () => {
     if (!token) { router.push("/login"); return; }
