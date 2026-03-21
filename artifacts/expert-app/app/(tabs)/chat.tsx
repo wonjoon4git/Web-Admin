@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -48,9 +48,10 @@ export default function ChatListScreen() {
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const fetchRooms = useCallback(async () => {
-    if (!token) { setLoading(false); return; }
+  const fetchRooms = useCallback(async (silent = false) => {
+    if (!token) { if (!silent) setLoading(false); return; }
     try {
       const res = await fetch(`${BASE_URL}/expert/chat/rooms`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -62,11 +63,20 @@ export default function ChatListScreen() {
     } catch {
       // ignore
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [token, BASE_URL]);
 
-  useEffect(() => { fetchRooms(); }, [fetchRooms]);
+  useEffect(() => {
+    fetchRooms();
+    pollRef.current = setInterval(() => fetchRooms(true), 2000);
+    const onFocus = () => { if (document.visibilityState === "visible") fetchRooms(true); };
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [fetchRooms]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
