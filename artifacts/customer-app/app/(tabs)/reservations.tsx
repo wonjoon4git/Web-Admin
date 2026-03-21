@@ -353,13 +353,15 @@ export default function ReservationsScreen() {
 }
 
 function ReservationCard({ r }: { r: Reservation }) {
-  const isInProgress = r.status === "CONFIRMED";
-  const isCompleted  = r.status === "COMPLETED";
+  const isStepCompleted = r.repairStep === "수선완료";
+  const isInProgress = r.status === "CONFIRMED" && !isStepCompleted;
+  const isCompleted  = r.status === "COMPLETED" || isStepCompleted;
 
   const statusLabel = (() => {
     if (r.status === "PENDING")    return "예약대기";
     if (r.status === "CONFIRMED") {
       switch (r.repairStep) {
+        case "수선완료": return "수선완료";
         case "수거완료": return "수거완료";
         case "수리중":   return "수리중";
         case "수거대기": return "수거 대기";
