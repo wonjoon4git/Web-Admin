@@ -1,13 +1,15 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
   StyleSheet,
+  SectionList,
   FlatList,
   Pressable,
   ActivityIndicator,
   RefreshControl,
   Alert,
+  Image,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +20,8 @@ import Colors from "@/constants/colors";
 import { authFetch } from "@/lib/api";
 
 const C = Colors.light;
+
+const ICON_CHEVRON_RIGHT = require("@/assets/images/icon-chevron-right.png");
 
 type RepairStep =
   | "VISIT_BEFORE"
@@ -54,14 +58,38 @@ const STEPS: RepairStep[] = [
   "DONE",
 ];
 
-function formatDate(dateStr: string): string {
+const DAYS_KR = ["일", "월", "화", "수", "목", "금", "토"];
+
+function toDateKey(dateStr: string): string {
+  const d = new Date(dateStr);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function formatGroupDate(key: string): string {
+  const [, m, d] = key.split("-").map(Number);
+  return `${m}월 ${d}일 요청`;
+}
+
+function formatScheduledAt(dateStr: string): string {
+  const d = new Date(dateStr);
+  const mon = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  const dow = DAYS_KR[d.getDay()];
+  const hour = d.getHours();
+  const min = d.getMinutes();
+  const ampm = hour < 12 ? "오전" : "오후";
+  const h = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+  return `${mon}.${day}(${dow}) ${ampm} ${h}:${String(min).padStart(2, "0")}`;
+}
+
+function formatInProgressDate(dateStr: string): string {
   const d = new Date(dateStr);
   const mon = d.getMonth() + 1;
   const day = d.getDate();
   const hour = d.getHours();
   const min = d.getMinutes();
   const ampm = hour < 12 ? "오전" : "오후";
-  const h = hour > 12 ? hour - 12 : hour;
+  const h = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
   return `${mon}월 ${day}일 ${ampm} ${h}:${String(min).padStart(2, "0")}`;
 }
 
@@ -93,12 +121,7 @@ function StepProgress({ step }: { step: RepairStep | null }) {
             </Text>
           </View>
           {i < STEPS.length - 1 && (
-            <View
-              style={[
-                styles.stepLine,
-                i < idx && { backgroundColor: C.primary },
-              ]}
-            />
+            <View style={[styles.stepLine, i < idx && { backgroundColor: C.primary }]} />
           )}
         </React.Fragment>
       ))}
@@ -106,78 +129,67 @@ function StepProgress({ step }: { step: RepairStep | null }) {
   );
 }
 
-function PendingCard({
-  item,
-  onConfirm,
-  onReject,
-}: {
-  item: Reservation;
-  onConfirm: () => void;
-  onReject: () => void;
-}) {
+function PendingCard({ item }: { item: Reservation }) {
+  const name = item.customer?.name ?? "-";
+  const serviceTitle = item.service?.title ?? "-";
+
   return (
     <Pressable
-      style={styles.card}
+      style={styles.pendingCard}
       onPress={() => router.push(`/reservation/${item.id}` as any)}
     >
-      <View style={styles.cardTop}>
+      {/* 이름 + 아바타 + 화살표 */}
+      <View style={styles.pendingCardTop}>
         <View style={styles.avatarCircle}>
-          <Text style={styles.avatarText}>
-            {getInitial(item.customer?.name ?? "?")}
-          </Text>
+          <Text style={styles.avatarText}>{getInitial(name)}</Text>
         </View>
-        <View style={styles.cardInfo}>
-          <Text style={styles.cardName}>{item.customer?.name ?? "-"}</Text>
-          <Text style={styles.cardService}>{item.service?.title ?? "-"}</Text>
-          <Text style={styles.cardDate}>{formatDate(item.scheduledAt)}</Text>
-        </View>
+        <Text style={styles.pendingCardName}>{name}</Text>
+        <Image source={ICON_CHEVRON_RIGHT} style={styles.iconChevron} resizeMode="contain" />
+      </View>
+
+      {/* 희망 예약일 */}
+      <View style={styles.pendingCardRow}>
+        <Text style={styles.pendingCardLabel}>희망 예약일</Text>
+        <Text style={styles.pendingCardValue}>{formatScheduledAt(item.scheduledAt)}</Text>
+      </View>
+
+      {/* 서비스 + 가격 */}
+      <View style={styles.pendingCardRow}>
+        <Text style={styles.pendingCardService} numberOfLines={1}>
+          {serviceTitle}
+        </Text>
         {item.totalPrice != null && (
-          <Text style={styles.cardPrice}>
+          <Text style={styles.pendingCardPrice}>
             {item.totalPrice.toLocaleString()}원
           </Text>
         )}
-      </View>
-      <View style={styles.cardActions}>
-        <Pressable style={styles.rejectBtn} onPress={onReject}>
-          <Text style={styles.rejectBtnText}>거절</Text>
-        </Pressable>
-        <Pressable style={styles.confirmBtn} onPress={onConfirm}>
-          <Text style={styles.confirmBtnText}>확정</Text>
-        </Pressable>
       </View>
     </Pressable>
   );
 }
 
 function InProgressCard({ item }: { item: Reservation }) {
+  const name = item.customer?.name ?? "-";
   return (
     <Pressable
-      style={styles.card}
+      style={styles.inProgressCard}
       onPress={() => router.push(`/reservation/${item.id}` as any)}
     >
-      <View style={styles.cardTop}>
+      <View style={styles.inProgressTop}>
         <View style={styles.avatarCircle}>
-          <Text style={styles.avatarText}>
-            {getInitial(item.customer?.name ?? "?")}
+          <Text style={styles.avatarText}>{getInitial(name)}</Text>
+        </View>
+        <View style={styles.inProgressInfo}>
+          <Text style={styles.inProgressName}>{name}</Text>
+          <Text style={styles.inProgressService} numberOfLines={1}>
+            {item.service?.title ?? "-"}
+          </Text>
+          <Text style={styles.inProgressDate}>
+            {formatInProgressDate(item.scheduledAt)}
           </Text>
         </View>
-        <View style={styles.cardInfo}>
-          <Text style={styles.cardName}>{item.customer?.name ?? "-"}</Text>
-          <Text style={styles.cardService}>{item.service?.title ?? "-"}</Text>
-          <Text style={styles.cardDate}>{formatDate(item.scheduledAt)}</Text>
-        </View>
-        <View
-          style={[
-            styles.statusBadge,
-            item.repairStep === "DONE" && styles.statusDone,
-          ]}
-        >
-          <Text
-            style={[
-              styles.statusBadgeText,
-              item.repairStep === "DONE" && { color: C.primary },
-            ]}
-          >
+        <View style={[styles.statusBadge, item.repairStep === "DONE" && styles.statusDone]}>
+          <Text style={[styles.statusBadgeText, item.repairStep === "DONE" && { color: C.primary }]}>
             {item.repairStep ? STEP_LABELS[item.repairStep] : "진행 중"}
           </Text>
         </View>
@@ -214,116 +226,103 @@ export default function ReservationsScreen() {
       authFetch<Reservation[]>("/api/app/expert/reservations?status=CONFIRMED"),
   });
 
-  const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: string }) =>
-      authFetch(`/api/app/expert/reservations/${id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status }),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["reservations"] });
-      qc.invalidateQueries({ queryKey: ["expertDashboard"] });
-    },
-    onError: () => Alert.alert("오류", "처리에 실패했습니다."),
-  });
+  const pendingCount = pendingList?.length ?? 0;
 
-  const handleConfirm = (id: number) => {
-    Alert.alert("예약 확정", "이 예약을 확정하시겠어요?", [
-      { text: "취소", style: "cancel" },
-      {
-        text: "확정",
-        onPress: () => statusMutation.mutate({ id, status: "CONFIRMED" }),
-      },
-    ]);
-  };
-
-  const handleReject = (id: number) => {
-    Alert.alert("예약 거절", "이 예약을 거절하시겠어요?", [
-      { text: "취소", style: "cancel" },
-      {
-        text: "거절",
-        style: "destructive",
-        onPress: () => statusMutation.mutate({ id, status: "REJECTED" }),
-      },
-    ]);
-  };
+  const pendingSections = useMemo(() => {
+    if (!pendingList || pendingList.length === 0) return [];
+    const groups: Record<string, Reservation[]> = {};
+    for (const r of pendingList) {
+      const key = toDateKey(r.scheduledAt);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(r);
+    }
+    return Object.entries(groups)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, data]) => ({ title: formatGroupDate(key), data }));
+  }, [pendingList]);
 
   const isLoading = tab === "pending" ? pendingLoading : inProgressLoading;
-  const isRefetching =
-    tab === "pending" ? pendingRefetching : inProgressRefetching;
+  const isRefetching = tab === "pending" ? pendingRefetching : inProgressRefetching;
   const refetch = tab === "pending" ? refetchPending : refetchInProgress;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* 헤더 */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>예약 관리</Text>
       </View>
 
+      {/* 탭바 */}
       <View style={styles.tabBar}>
         <Pressable
           style={[styles.tabItem, tab === "pending" && styles.tabItemActive]}
           onPress={() => setTab("pending")}
         >
-          <Text
-            style={[styles.tabText, tab === "pending" && styles.tabTextActive]}
-          >
+          <Text style={[styles.tabText, tab === "pending" && styles.tabTextActive]}>
             예약 확정 대기
           </Text>
-          {(pendingList?.length ?? 0) > 0 && (
+          {pendingCount > 0 && (
             <View style={styles.tabBadge}>
-              <Text style={styles.tabBadgeText}>{pendingList?.length}</Text>
+              <Text style={styles.tabBadgeText}>{pendingCount}</Text>
             </View>
           )}
         </Pressable>
         <Pressable
-          style={[
-            styles.tabItem,
-            tab === "inprogress" && styles.tabItemActive,
-          ]}
+          style={[styles.tabItem, tab === "inprogress" && styles.tabItemActive]}
           onPress={() => setTab("inprogress")}
         >
-          <Text
-            style={[
-              styles.tabText,
-              tab === "inprogress" && styles.tabTextActive,
-            ]}
-          >
+          <Text style={[styles.tabText, tab === "inprogress" && styles.tabTextActive]}>
             진행 중인 수선
           </Text>
         </Pressable>
       </View>
 
+      {/* 컨텐츠 */}
       {isLoading ? (
         <ActivityIndicator style={{ marginTop: 40 }} color={C.primary} />
+      ) : tab === "pending" ? (
+        pendingSections.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Feather name="inbox" size={40} color={C.textTertiary} />
+            <Text style={styles.emptyText}>대기 중인 예약이 없어요</Text>
+          </View>
+        ) : (
+          <SectionList
+            sections={pendingSections}
+            keyExtractor={(item) => String(item.id)}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
+            refreshControl={
+              <RefreshControl refreshing={pendingRefetching} onRefresh={refetchPending} />
+            }
+            ListHeaderComponent={
+              <Text style={styles.sectionPageTitle}>
+                {pendingCount}건의 예약을 확정해주세요
+              </Text>
+            }
+            renderSectionHeader={({ section }) => (
+              <Text style={styles.dateGroupLabel}>{section.title}</Text>
+            )}
+            renderItem={({ item }) => <PendingCard item={item} />}
+            SectionSeparatorComponent={() => <View style={{ height: 4 }} />}
+            ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+            stickySectionHeadersEnabled={false}
+          />
+        )
       ) : (
         <FlatList
-          data={tab === "pending" ? pendingList : inProgressList}
+          data={inProgressList}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 100 }}
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+            <RefreshControl refreshing={inProgressRefetching} onRefresh={refetchInProgress} />
           }
           ListEmptyComponent={
             <View style={styles.emptyBox}>
               <Feather name="inbox" size={40} color={C.textTertiary} />
-              <Text style={styles.emptyText}>
-                {tab === "pending"
-                  ? "대기 중인 예약이 없어요"
-                  : "진행 중인 수선이 없어요"}
-              </Text>
+              <Text style={styles.emptyText}>진행 중인 수선이 없어요</Text>
             </View>
           }
-          renderItem={({ item }) =>
-            tab === "pending" ? (
-              <PendingCard
-                item={item}
-                onConfirm={() => handleConfirm(item.id)}
-                onReject={() => handleReject(item.id)}
-              />
-            ) : (
-              <InProgressCard item={item} />
-            )
-          }
+          renderItem={({ item }) => <InProgressCard item={item} />}
         />
       )}
     </View>
@@ -331,7 +330,8 @@ export default function ReservationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+  container: { flex: 1, backgroundColor: "#fff" },
+
   header: {
     backgroundColor: "#fff",
     paddingHorizontal: 20,
@@ -344,6 +344,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: C.text,
   },
+
   tabBar: {
     flexDirection: "row",
     backgroundColor: "#fff",
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
   },
@@ -381,81 +382,114 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "Inter_700Bold",
   },
-  card: {
+
+  sectionPageTitle: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+    color: C.text,
+    marginTop: 20,
+    marginBottom: 8,
+    letterSpacing: -0.3,
+  },
+  dateGroupLabel: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: C.primary,
+    marginTop: 16,
+    marginBottom: 10,
+  },
+
+  pendingCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#D3D4D6",
+    padding: 20,
+    gap: 12,
+  },
+  pendingCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  avatarCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: C.primaryBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    color: C.primary,
+  },
+  pendingCardName: {
+    flex: 1,
+    fontSize: 18,
+    fontFamily: "Inter_600SemiBold",
+    color: "#3D3E41",
+  },
+  iconChevron: { width: 16, height: 16, opacity: 0.4 },
+  pendingCardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  pendingCardLabel: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: C.textSecondary,
+  },
+  pendingCardValue: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: C.text,
+  },
+  pendingCardService: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: C.textSecondary,
+    marginRight: 8,
+  },
+  pendingCardPrice: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    color: C.text,
+  },
+
+  inProgressCard: {
     backgroundColor: "#fff",
     borderRadius: 14,
     borderWidth: 1,
     borderColor: C.border,
     overflow: "hidden",
   },
-  cardTop: {
+  inProgressTop: {
     flexDirection: "row",
     alignItems: "center",
     padding: 14,
     gap: 12,
   },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: C.primaryBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-    color: C.primary,
-  },
-  cardInfo: { flex: 1 },
-  cardName: {
+  inProgressInfo: { flex: 1 },
+  inProgressName: {
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
     color: C.text,
     marginBottom: 2,
   },
-  cardService: {
+  inProgressService: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
     color: C.textSecondary,
     marginBottom: 2,
   },
-  cardDate: {
+  inProgressDate: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
     color: C.textTertiary,
-  },
-  cardPrice: {
-    fontSize: 15,
-    fontFamily: "Inter_700Bold",
-    color: C.text,
-  },
-  cardActions: {
-    flexDirection: "row",
-    borderTopWidth: 1,
-    borderTopColor: C.borderLight,
-  },
-  rejectBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: "center",
-    borderRightWidth: 1,
-    borderRightColor: C.borderLight,
-  },
-  rejectBtnText: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: C.textSecondary,
-  },
-  confirmBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  confirmBtnText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: C.primary,
   },
   statusBadge: {
     backgroundColor: C.surfaceSecondary,
@@ -469,6 +503,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     color: C.textSecondary,
   },
+
   stepRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -504,6 +539,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.border,
     marginBottom: 14,
   },
+
   emptyBox: {
     alignItems: "center",
     justifyContent: "center",
