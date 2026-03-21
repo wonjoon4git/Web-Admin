@@ -1,8 +1,15 @@
 import { Tabs } from "expo-router";
-import { Image, Platform, StyleSheet } from "react-native";
+import { Image, Platform, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const PRIMARY = "#2DB25E";
 const INACTIVE = "#999999";
+
+const TAB_ICONS = {
+  reservations: require("../../assets/images/expert-tab-reservations.png"),
+  chat: require("../../assets/images/expert-tab-chat.png"),
+  my: require("../../assets/images/expert-tab-my.png"),
+};
 
 function TabIcon({ source, color }: { source: number; color: string }) {
   return (
@@ -17,28 +24,30 @@ function TabIcon({ source, color }: { source: number; color: string }) {
 
 export default function TabLayout() {
   const isWeb = Platform.OS === "web";
+  const safeAreaInsets = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
-        headerShown: false,
         tabBarActiveTintColor: PRIMARY,
         tabBarInactiveTintColor: INACTIVE,
+        headerShown: false,
         tabBarStyle: {
+          position: "absolute",
           backgroundColor: "#fff",
-          borderTopColor: "#E5E5E5",
-          borderTopWidth: StyleSheet.hairlineWidth,
-          height: isWeb ? 72 : 83,
-          paddingBottom: isWeb ? 12 : 28,
-          paddingTop: 8,
+          borderTopWidth: isWeb ? 1 : 0,
+          borderTopColor: "#E5E7EB",
+          elevation: 0,
+          paddingBottom: safeAreaInsets.bottom,
+          ...(isWeb ? { height: 84 } : {}),
         },
+        tabBarBackground: () =>
+          isWeb ? (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: "#fff" }]} />
+          ) : null,
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: "500",
-          marginTop: 2,
-        },
-        tabBarItemStyle: {
-          overflow: "visible",
         },
       }}
     >
@@ -47,10 +56,7 @@ export default function TabLayout() {
         options={{
           title: "예약관리",
           tabBarIcon: ({ color }) => (
-            <TabIcon
-              source={require("../../assets/images/expert-tab-reservations.png")}
-              color={color}
-            />
+            <TabIcon source={TAB_ICONS.reservations} color={color} />
           ),
         }}
       />
@@ -59,10 +65,7 @@ export default function TabLayout() {
         options={{
           title: "채팅",
           tabBarIcon: ({ color }) => (
-            <TabIcon
-              source={require("../../assets/images/expert-tab-chat.png")}
-              color={color}
-            />
+            <TabIcon source={TAB_ICONS.chat} color={color} />
           ),
         }}
       />
@@ -71,10 +74,7 @@ export default function TabLayout() {
         options={{
           title: "MY",
           tabBarIcon: ({ color }) => (
-            <TabIcon
-              source={require("../../assets/images/expert-tab-my.png")}
-              color={color}
-            />
+            <TabIcon source={TAB_ICONS.my} color={color} />
           ),
         }}
       />
