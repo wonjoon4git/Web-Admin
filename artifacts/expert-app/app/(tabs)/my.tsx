@@ -19,6 +19,7 @@ const TEXT_SUB = "#888888";
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
 const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
+const ICON_LOGO = require("../../assets/images/expert-logo.png");
 const ICON_BELL = require("../../assets/images/expert-icon-bell.png");
 const ICON_REVIEW = require("../../assets/images/my-icon-review.png");
 const ICON_SERVICE = require("../../assets/images/my-icon-service.png");
@@ -86,7 +87,7 @@ export default function MyScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>내 정보</Text>
+        <Image source={ICON_LOGO} style={styles.logo} resizeMode="contain" />
         <Pressable hitSlop={8}>
           <Image source={ICON_BELL} style={styles.bellIcon} resizeMode="contain" />
         </Pressable>
@@ -228,13 +229,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: "#fff",
   },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: TEXT_MAIN,
-    height: 28,
-    lineHeight: 28,
-  },
+  logo: { width: 72, height: 28 },
   bellIcon: { width: 22, height: 22 },
 
   scroll: { paddingBottom: 40 },
