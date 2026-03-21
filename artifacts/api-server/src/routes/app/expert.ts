@@ -64,6 +64,8 @@ router.get("/me", async (req, res) => {
       profileImageUrl: expert.profileImageUrl,
       specialties: expert.specialties,
       serviceCategories: expert.serviceCategories,
+      careerStartYear: expert.careerStartYear ?? null,
+      bio: expert.bio ?? null,
       shop,
       memberships: memberShops,
       createdAt: expert.createdAt instanceof Date ? expert.createdAt.toISOString() : expert.createdAt,
