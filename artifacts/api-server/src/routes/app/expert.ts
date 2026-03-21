@@ -449,8 +449,10 @@ router.get("/reviews", async (req, res) => {
       photos: reviewsTable.photos, createdAt: reviewsTable.createdAt,
       userId: reviewsTable.userId, reservationId: reviewsTable.reservationId,
       userName: usersTable.name,
+      serviceTitle: reservationsTable.serviceTitle,
     }).from(reviewsTable)
       .leftJoin(usersTable, eq(reviewsTable.userId, usersTable.id))
+      .leftJoin(reservationsTable, eq(reviewsTable.reservationId, reservationsTable.id))
       .where(eq(reviewsTable.expertId, expertId))
       .orderBy(desc(reviewsTable.createdAt));
     const disputedIds = reviews.length > 0

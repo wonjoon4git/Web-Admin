@@ -150,7 +150,7 @@ export default function MyScreen() {
         {/* MENU ITEMS */}
         <View style={styles.menuList}>
           {/* 리뷰 관리 */}
-          <Pressable style={styles.menuItem}>
+          <Pressable style={styles.menuItem} onPress={() => router.push("/reviews")}>
             <View style={styles.menuIconWrap}>
               <Image source={ICON_REVIEW} style={styles.menuIcon} resizeMode="contain" />
             </View>
