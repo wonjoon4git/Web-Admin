@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -17,14 +16,12 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
-const TEXT_SUB = "#888888";
+const TEXT_SUB = "#999999";
 const BORDER = "#E0E2E6";
+const BG_UPLOAD = "#F5F6F8";
 const ERROR = "#E53935";
 
-const CATEGORIES = ["의류", "가방", "신발", "시계", "안경", "주얼리", "리폼", "기타"];
-
-const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
-const ICON_CAMERA = require("../assets/images/icon-photo-upload.png");
+const ICON_CAMERA = require("../assets/images/icon-camera-plus.png");
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -34,14 +31,13 @@ export default function ServiceFormScreen() {
   const { serviceId } = useLocalSearchParams<{ serviceId: string }>();
   const isEdit = !!serviceId;
 
-  const [category, setCategory] = useState("의류");
   const [title, setTitle] = useState("");
+  const [price, setPrice] = useState("");
   const [description, setDescription] = useState("");
-  const [priceMin, setPriceMin] = useState("");
-  const [priceMax, setPriceMax] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [category, setCategory] = useState("기타");
 
-  const [catPickerVisible, setCatPickerVisible] = useState(false);
+  const [priceFocused, setPriceFocused] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loadingEdit, setLoadingEdit] = useState(isEdit);
@@ -63,17 +59,19 @@ export default function ServiceFormScreen() {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
-          const data = await res.json() as { services: Array<{
-            id: number; category: string; title: string; description: string | null;
-            priceMin: number; priceMax: number; imageUrl: string | null;
-          }> };
+          const data = await res.json() as {
+            services: Array<{
+              id: number; category: string; title: string;
+              description: string | null; priceMin: number; priceMax: number;
+              imageUrl: string | null;
+            }>;
+          };
           const svc = data.services.find((s) => String(s.id) === serviceId);
           if (svc) {
             setCategory(svc.category);
             setTitle(svc.title);
             setDescription(svc.description ?? "");
-            setPriceMin(String(svc.priceMin));
-            setPriceMax(String(svc.priceMax));
+            setPrice(String(svc.priceMin));
             setImageUrl(svc.imageUrl);
           }
         }
@@ -82,6 +80,12 @@ export default function ServiceFormScreen() {
       }
     })();
   }, [isEdit, serviceId, token]);
+
+  /* 가격 입력 — 숫자만, 천단위 콤마 자동 */
+  const handlePriceChange = (text: string) => {
+    const digits = text.replace(/[^0-9]/g, "");
+    setPrice(digits ? Number(digits).toLocaleString("ko-KR") : "");
+  };
 
   const openImagePicker = () => {
     if (Platform.OS !== "web") return;
@@ -96,28 +100,27 @@ export default function ServiceFormScreen() {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
       setUploading(true);
-      try {
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-          try {
-            const base64 = (ev.target?.result as string).split(",")[1];
-            const res = await fetch(`${BASE_URL}/expert/upload`, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-              body: JSON.stringify({ data: base64, mimeType: file.type }),
-            });
-            if (res.ok) {
-              const { url } = await res.json() as { url: string };
-              setImageUrl(url);
-            }
-          } finally {
-            setUploading(false);
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const base64 = (ev.target?.result as string).split(",")[1];
+          const res = await fetch(`${BASE_URL}/expert/upload`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ data: base64, mimeType: file.type }),
+          });
+          if (res.ok) {
+            const { url } = await res.json() as { url: string };
+            setImageUrl(url);
           }
-        };
-        reader.readAsDataURL(file);
-      } catch {
-        setUploading(false);
-      }
+        } finally {
+          setUploading(false);
+        }
+      };
+      reader.readAsDataURL(file);
     };
     fileInputRef.current.click();
   };
@@ -125,11 +128,11 @@ export default function ServiceFormScreen() {
   const handleSubmit = async () => {
     setErrorMsg("");
     if (!title.trim()) { setErrorMsg("서비스명을 입력해주세요."); return; }
-    const min = parseInt(priceMin.replace(/,/g, ""), 10);
-    const max = parseInt(priceMax.replace(/,/g, ""), 10);
-    if (isNaN(min) || min < 0) { setErrorMsg("최소 가격을 올바르게 입력해주세요."); return; }
-    if (isNaN(max) || max < 0) { setErrorMsg("최대 가격을 올바르게 입력해주세요."); return; }
-    if (min > max) { setErrorMsg("최소 가격이 최대 가격보다 클 수 없습니다."); return; }
+    const priceNum = parseInt(price.replace(/,/g, ""), 10);
+    if (!price || isNaN(priceNum) || priceNum < 0) {
+      setErrorMsg("서비스 가격을 올바르게 입력해주세요.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -137,8 +140,8 @@ export default function ServiceFormScreen() {
         category,
         title: title.trim(),
         description: description.trim() || null,
-        priceMin: min,
-        priceMax: max,
+        priceMin: priceNum,
+        priceMax: priceNum,
         imageUrl,
       };
       const url = isEdit
@@ -146,7 +149,10 @@ export default function ServiceFormScreen() {
         : `${BASE_URL}/expert/services`;
       const res = await fetch(url, {
         method: isEdit ? "PATCH" : "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(body),
       });
       if (!res.ok) {
@@ -174,7 +180,7 @@ export default function ServiceFormScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* HEADER */}
+      {/* HEADER — expert-profile.tsx와 동일한 구조 */}
       <View style={styles.header}>
         <View style={styles.headerSide} />
         <Text style={styles.headerTitle}>{isEdit ? "서비스 수정" : "서비스 추가"}</Text>
@@ -189,96 +195,74 @@ export default function ServiceFormScreen() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* 카테고리 */}
-        <Text style={styles.label}>카테고리</Text>
-        <Pressable style={styles.selectInput} onPress={() => setCatPickerVisible(true)}>
-          <Text style={styles.selectText}>{category}</Text>
-          <Image
-            source={require("../assets/images/expert-icon-chevron-right.png")}
-            style={styles.chevronIcon}
-            resizeMode="contain"
-          />
-        </Pressable>
+        {/* 섹션 제목 */}
+        <Text style={styles.pageTitle}>서비스 정보를 입력해주세요</Text>
 
         {/* 서비스명 */}
-        <Text style={[styles.label, { marginTop: 20 }]}>서비스명</Text>
+        <Text style={styles.label}>서비스명</Text>
         <TextInput
           style={styles.input}
-          placeholder="서비스명을 입력해주세요"
-          placeholderTextColor="#C0C2C6"
+          placeholder="예: 부분 가죽 교체"
+          placeholderTextColor="#BEBFC2"
           value={title}
           onChangeText={setTitle}
           maxLength={60}
         />
 
+        {/* 서비스 가격 */}
+        <Text style={[styles.label, { marginTop: 28 }]}>서비스 가격</Text>
+        <View style={[styles.priceWrap, priceFocused && styles.priceWrapFocused]}>
+          <TextInput
+            style={styles.priceInput}
+            placeholder="금액을 입력해주세요"
+            placeholderTextColor="#BEBFC2"
+            value={price}
+            onChangeText={handlePriceChange}
+            onFocus={() => setPriceFocused(true)}
+            onBlur={() => setPriceFocused(false)}
+            keyboardType="numeric"
+          />
+          {!!price && <Text style={styles.priceUnit}>원</Text>}
+        </View>
+
         {/* 서비스 설명 */}
-        <Text style={[styles.label, { marginTop: 20 }]}>서비스 설명</Text>
+        <Text style={[styles.label, { marginTop: 28 }]}>서비스 설명</Text>
         <TextInput
           style={styles.multiInput}
-          placeholder="서비스 상세 설명을 입력해주세요"
-          placeholderTextColor="#C0C2C6"
+          placeholder={"서비스 내용을 자세히 적어주세요\n(예: 작업 범위, 포함 항목 등)"}
+          placeholderTextColor="#BEBFC2"
           value={description}
           onChangeText={setDescription}
           multiline
-          maxLength={300}
+          maxLength={500}
           textAlignVertical="top"
         />
 
-        {/* 가격 */}
-        <Text style={[styles.label, { marginTop: 20 }]}>가격</Text>
-        <View style={styles.priceRow}>
-          <View style={styles.priceField}>
-            <TextInput
-              style={styles.input}
-              placeholder="최소"
-              placeholderTextColor="#C0C2C6"
-              value={priceMin}
-              onChangeText={setPriceMin}
-              keyboardType="numeric"
-            />
-          </View>
-          <Text style={styles.priceSep}>~</Text>
-          <View style={styles.priceField}>
-            <TextInput
-              style={styles.input}
-              placeholder="최대"
-              placeholderTextColor="#C0C2C6"
-              value={priceMax}
-              onChangeText={setPriceMax}
-              keyboardType="numeric"
-            />
-          </View>
-          <Text style={styles.priceUnit}>원</Text>
-        </View>
-        <Text style={styles.hint}>동일 가격이면 최소/최대를 같게 입력해주세요</Text>
-
-        {/* 대표 사진 */}
-        <Text style={[styles.label, { marginTop: 20 }]}>대표 사진</Text>
-        <Pressable style={styles.imageBox} onPress={openImagePicker} disabled={uploading}>
+        {/* 서비스 사진 */}
+        <Text style={[styles.label, { marginTop: 28 }]}>서비스 사진을 추가해주세요</Text>
+        <View style={styles.photoRow}>
           {imageUrl ? (
-            <>
-              <Image source={{ uri: imageUrl }} style={styles.previewImg} resizeMode="cover" />
-              <Pressable
-                style={styles.changeLabel}
-                onPress={openImagePicker}
-                disabled={uploading}
-              >
-                <Text style={styles.changeLabelText}>사진 변경</Text>
-              </Pressable>
-            </>
+            /* 선택된 사진 */
+            <Pressable style={styles.photoSelected} onPress={openImagePicker} disabled={uploading}>
+              <Image source={{ uri: imageUrl }} style={styles.photoPreview} resizeMode="cover" />
+              <View style={styles.photoChangeBadge}>
+                <Text style={styles.photoChangeBadgeText}>변경</Text>
+              </View>
+            </Pressable>
           ) : (
-            <>
+            /* 업로드 박스 */
+            <Pressable style={styles.uploadBox} onPress={openImagePicker} disabled={uploading}>
               {uploading ? (
                 <ActivityIndicator color={TEXT_SUB} />
               ) : (
                 <>
                   <Image source={ICON_CAMERA} style={styles.cameraIcon} resizeMode="contain" />
-                  <Text style={styles.imageBoxText}>사진 업로드</Text>
+                  <Text style={styles.uploadText}>사진 업로드</Text>
                 </>
               )}
-            </>
+            </Pressable>
           )}
-        </Pressable>
+        </View>
       </ScrollView>
 
       {/* FOOTER */}
@@ -292,45 +276,10 @@ export default function ServiceFormScreen() {
           {submitting ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.submitText}>저장하기</Text>
+            <Text style={styles.submitText}>{isEdit ? "수정하기" : "등록하기"}</Text>
           )}
         </Pressable>
       </View>
-
-      {/* 카테고리 모달 */}
-      <Modal
-        visible={catPickerVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCatPickerVisible(false)}
-      >
-        <Pressable style={styles.modalOverlay} onPress={() => setCatPickerVisible(false)}>
-          <View style={styles.pickerSheet}>
-            <View style={styles.pickerHeader}>
-              <Text style={styles.pickerTitle}>카테고리 선택</Text>
-              <Pressable onPress={() => setCatPickerVisible(false)} hitSlop={12}>
-                <Text style={styles.pickerClose}>✕</Text>
-              </Pressable>
-            </View>
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 300 }}>
-              {CATEGORIES.map((cat) => (
-                <Pressable
-                  key={cat}
-                  style={[styles.catRow, category === cat && styles.catRowSelected]}
-                  onPress={() => {
-                    setCategory(cat);
-                    setCatPickerVisible(false);
-                  }}
-                >
-                  <Text style={[styles.catText, category === cat && styles.catTextSelected]}>
-                    {cat}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
     </View>
   );
 }
@@ -339,6 +288,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
+  /* 헤더 — expert-profile.tsx와 동일 */
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -352,77 +302,100 @@ const styles = StyleSheet.create({
 
   scroll: { flex: 1 },
 
-  label: { fontSize: 15, fontWeight: "700", color: TEXT_MAIN, marginBottom: 10 },
-  hint: { fontSize: 12, color: TEXT_SUB, marginTop: 6 },
-
-  selectInput: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+  pageTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: TEXT_MAIN,
+    marginBottom: 28,
+    marginTop: 4,
   },
-  selectText: { fontSize: 15, color: TEXT_MAIN },
-  chevronIcon: { width: 7, height: 12, tintColor: "#999" },
 
+  label: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: TEXT_MAIN,
+    marginBottom: 12,
+  },
+
+  /* 서비스명 */
   input: {
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    fontSize: 15,
     color: TEXT_MAIN,
     outlineStyle: "none" as any,
   },
+
+  /* 서비스 가격 */
+  priceWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+  },
+  priceWrapFocused: { borderColor: PRIMARY },
+  priceInput: {
+    flex: 1,
+    fontSize: 15,
+    color: TEXT_MAIN,
+    padding: 0,
+    margin: 0,
+    outlineStyle: "none" as any,
+  },
+  priceUnit: { fontSize: 15, color: TEXT_MAIN, marginLeft: 4 },
+
+  /* 서비스 설명 */
   multiInput: {
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 12,
-    padding: 14,
+    padding: 16,
     fontSize: 14,
     color: TEXT_MAIN,
     lineHeight: 22,
-    minHeight: 100,
+    minHeight: 120,
     outlineStyle: "none" as any,
   },
 
-  priceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  priceField: { flex: 1 },
-  priceSep: { fontSize: 16, color: TEXT_SUB },
-  priceUnit: { fontSize: 14, color: TEXT_MAIN, flexShrink: 0 },
-
-  imageBox: {
-    borderWidth: 1,
-    borderColor: BORDER,
+  /* 사진 업로드 */
+  photoRow: { flexDirection: "row", gap: 12 },
+  uploadBox: {
+    width: 90,
+    height: 90,
     borderRadius: 12,
-    height: 140,
+    backgroundColor: BG_UPLOAD,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
-    gap: 8,
+    gap: 6,
   },
-  previewImg: { width: "100%" as any, height: 140 },
-  changeLabel: {
-    position: "absolute",
-    bottom: 8,
-    right: 8,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  changeLabelText: { fontSize: 12, color: "#fff" },
-  cameraIcon: { width: 28, height: 28 },
-  imageBoxText: { fontSize: 13, color: TEXT_SUB },
+  cameraIcon: { width: 32, height: 32 },
+  uploadText: { fontSize: 12, color: TEXT_SUB },
 
+  photoSelected: {
+    width: 90,
+    height: 90,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  photoPreview: { width: 90, height: 90 },
+  photoChangeBadge: {
+    position: "absolute",
+    bottom: 4,
+    right: 4,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  photoChangeBadgeText: { fontSize: 10, color: "#fff" },
+
+  /* FOOTER */
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -438,30 +411,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   submitText: { fontSize: 16, fontWeight: "700", color: "#fff" },
-
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" },
-  pickerSheet: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 32,
-  },
-  pickerHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
-  pickerTitle: { fontSize: 16, fontWeight: "700", color: TEXT_MAIN },
-  pickerClose: { fontSize: 18, color: "#555" },
-  catRow: {
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#EBEBEB",
-  },
-  catRowSelected: { backgroundColor: "#E8F7EE" },
-  catText: { fontSize: 15, color: TEXT_MAIN },
-  catTextSelected: { color: PRIMARY, fontWeight: "700" },
 });
