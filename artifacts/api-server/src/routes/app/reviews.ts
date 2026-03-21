@@ -95,7 +95,7 @@ router.post("/", requireUserAuth, async (req, res) => {
       return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
     }
 
-    if (reservation.status !== "COMPLETED") {
+    if (reservation.status !== "COMPLETED" && reservation.repairStep !== "수선완료") {
       return void res.status(400).json({ error: "완료된 예약에만 리뷰를 작성할 수 있습니다." });
     }
 
