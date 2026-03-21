@@ -441,6 +441,35 @@ router.patch("/business-hours", async (req, res) => {
   }
 });
 
+router.patch("/shop", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const { name, address } = req.body as { name?: string; address?: string };
+    if (!name?.trim() || !address?.trim()) {
+      return void res.status(400).json({ error: "가게 이름과 주소는 필수입니다." });
+    }
+    const [expert] = await db.select({ shopId: expertsTable.shopId }).from(expertsTable).where(eq(expertsTable.id, expertId));
+    if (!expert) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
+
+    if (expert.shopId) {
+      const [updated] = await db.update(shopsTable)
+        .set({ name: name.trim(), address: address.trim(), updatedAt: new Date() })
+        .where(eq(shopsTable.id, expert.shopId))
+        .returning();
+      return void res.json({ id: updated.id, name: updated.name, address: updated.address });
+    } else {
+      const [created] = await db.insert(shopsTable)
+        .values({ name: name.trim(), address: address.trim() })
+        .returning();
+      await db.update(expertsTable).set({ shopId: created.id, updatedAt: new Date() }).where(eq(expertsTable.id, expertId));
+      return void res.json({ id: created.id, name: created.name, address: created.address });
+    }
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 router.get("/reviews", async (req, res) => {
   try {
     const expertId = req.appUser!.id;

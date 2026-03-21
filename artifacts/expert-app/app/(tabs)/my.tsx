@@ -187,7 +187,7 @@ export default function MyScreen() {
           <View style={styles.menuDivider} />
 
           {/* 영업 정보 */}
-          <Pressable style={styles.menuItem}>
+          <Pressable style={styles.menuItem} onPress={() => router.push("/business-info")}>
             <View style={styles.menuIconWrap}>
               <Image source={ICON_LOCATION} style={styles.menuIcon} resizeMode="contain" />
             </View>

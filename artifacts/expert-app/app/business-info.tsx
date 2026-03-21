@@ -1,0 +1,303 @@
+import React, { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/contexts/AuthContext";
+
+const PRIMARY = "#2DB25E";
+const TEXT_MAIN = "#111111";
+const TEXT_SUB = "#888888";
+const BORDER = "#EBEBEB";
+
+const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
+const ICON_ALERT = require("../assets/images/icon-alert-hex.png");
+const ICON_LOCATION = require("../assets/images/my-icon-location.png");
+
+const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+
+interface Shop {
+  id: number;
+  name: string;
+  address: string;
+}
+
+interface DayHours {
+  open: string;
+  close: string;
+  closed: boolean;
+}
+
+interface BusinessHoursJson {
+  weekdays?: DayHours;
+  saturday?: DayHours;
+  sunday?: DayHours;
+  breakTime?: { start: string; end: string; enabled: boolean };
+}
+
+function formatTime(t: string): string {
+  const [hStr, mStr] = t.split(":");
+  const h = parseInt(hStr, 10);
+  const m = parseInt(mStr, 10);
+  const ampm = h < 12 ? "오전" : "오후";
+  const hour = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${ampm} ${hour}:${String(m).padStart(2, "0")}`;
+}
+
+function formatRange(open: string, close: string): string {
+  return `${formatTime(open)} - ${formatTime(close)}`;
+}
+
+export default function BusinessInfoScreen() {
+  const insets = useSafeAreaInsets();
+  const { token } = useAuth();
+
+  const [shop, setShop] = useState<Shop | null>(null);
+  const [hoursJson, setHoursJson] = useState<BusinessHoursJson | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchData = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${BASE_URL}/expert/business-hours`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json() as {
+          schedulingInterval: unknown;
+          businessHoursJson: BusinessHoursJson | null;
+          shop: Shop | null;
+        };
+        setShop(data.shop ?? null);
+        setHoursJson(data.businessHoursJson ?? null);
+      }
+    } catch {
+      // ignore
+    }
+  }, [token]);
+
+  useFocusEffect(
+    useCallback(() => {
+      async function load() {
+        setLoading(true);
+        await fetchData();
+        setLoading(false);
+      }
+      load();
+    }, [fetchData])
+  );
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchData();
+    setRefreshing(false);
+  }, [fetchData]);
+
+  const hasHours = !!(hoursJson?.weekdays || hoursJson?.saturday || hoursJson?.sunday);
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* HEADER — expert-profile.tsx와 동일한 구조 */}
+      <View style={styles.header}>
+        <Pressable
+          style={styles.headerSide}
+          hitSlop={12}
+          onPress={() => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/my"); }}
+        >
+          <Image source={ICON_BACK} style={styles.backIcon} resizeMode="contain" />
+        </Pressable>
+        <Text style={styles.headerTitle}>영업 정보</Text>
+        <View style={styles.headerSide} />
+      </View>
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={PRIMARY} />
+        </View>
+      ) : (
+        <ScrollView
+          style={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />
+          }
+        >
+          {/* ── 가게 정보 ── */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>가게 정보</Text>
+            <Pressable
+              hitSlop={10}
+              onPress={() => router.push(shop ? `/shop-info-form?shopId=${shop.id}` : "/shop-info-form")}
+            >
+              <Text style={styles.sectionAction}>{shop ? "수정" : "추가"}</Text>
+            </Pressable>
+          </View>
+
+          {shop ? (
+            /* 가게 정보 있음 */
+            <View style={styles.shopCard}>
+              <View style={styles.mapPlaceholder}>
+                <Image source={ICON_LOCATION} style={styles.mapPinIcon} resizeMode="contain" />
+              </View>
+              <View style={styles.shopTextWrap}>
+                <Text style={styles.shopName}>{shop.name}</Text>
+                <Text style={styles.shopAddress}>{shop.address}</Text>
+              </View>
+            </View>
+          ) : (
+            /* 빈 상태 */
+            <View style={styles.emptyCard}>
+              <Image source={ICON_ALERT} style={styles.alertIcon} resizeMode="contain" />
+              <Text style={styles.emptyText}>가게 정보를 추가해주세요</Text>
+            </View>
+          )}
+
+          {/* ── 영업시간 ── */}
+          <View style={[styles.sectionHeader, { marginTop: 32 }]}>
+            <Text style={styles.sectionTitle}>영업시간</Text>
+            <Pressable
+              hitSlop={10}
+              onPress={() => router.push("/business-hours-form")}
+            >
+              <Text style={styles.sectionAction}>{hasHours ? "수정" : "추가"}</Text>
+            </Pressable>
+          </View>
+
+          {hasHours ? (
+            /* 영업시간 있음 */
+            <View style={styles.hoursCard}>
+              {hoursJson?.weekdays && (
+                <View style={styles.hoursRow}>
+                  <Text style={styles.hoursDay}>평일</Text>
+                  <Text style={styles.hoursTime}>
+                    {hoursJson.weekdays.closed ? "휴무" : formatRange(hoursJson.weekdays.open, hoursJson.weekdays.close)}
+                  </Text>
+                </View>
+              )}
+              {hoursJson?.saturday && (
+                <View style={styles.hoursRow}>
+                  <Text style={styles.hoursDay}>토요일</Text>
+                  <Text style={styles.hoursTime}>
+                    {hoursJson.saturday.closed ? "휴무" : formatRange(hoursJson.saturday.open, hoursJson.saturday.close)}
+                  </Text>
+                </View>
+              )}
+              {hoursJson?.sunday && (
+                <View style={styles.hoursRow}>
+                  <Text style={styles.hoursDay}>일요일</Text>
+                  <Text style={styles.hoursTime}>
+                    {hoursJson.sunday.closed ? "휴무" : formatRange(hoursJson.sunday.open, hoursJson.sunday.close)}
+                  </Text>
+                </View>
+              )}
+              {hoursJson?.breakTime?.enabled && (
+                <View style={styles.breakCard}>
+                  <Text style={styles.breakLabel}>휴게시간</Text>
+                  <Text style={styles.breakTime}>
+                    {formatRange(hoursJson.breakTime.start, hoursJson.breakTime.end)}
+                  </Text>
+                </View>
+              )}
+            </View>
+          ) : (
+            /* 빈 상태 */
+            <View style={styles.emptyCard}>
+              <Image source={ICON_ALERT} style={styles.alertIcon} resizeMode="contain" />
+              <Text style={styles.emptyText}>영업시간을 추가해주세요</Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#fff" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  headerSide: { width: 32 },
+  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
+
+  scroll: { flex: 1 },
+
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 16,
+  },
+  sectionTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
+  sectionAction: { fontSize: 15, fontWeight: "600", color: PRIMARY },
+
+  /* 빈 상태 */
+  emptyCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F5F6F8",
+    borderRadius: 12,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    gap: 10,
+  },
+  alertIcon: { width: 20, height: 20 },
+  emptyText: { fontSize: 14, color: TEXT_SUB },
+
+  /* 가게 정보 카드 */
+  shopCard: { gap: 14 },
+  mapPlaceholder: {
+    width: "100%",
+    height: 160,
+    backgroundColor: "#E8EBF0",
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mapPinIcon: { width: 40, height: 40, tintColor: "#888" },
+  shopTextWrap: { paddingHorizontal: 4, gap: 4 },
+  shopName: { fontSize: 16, fontWeight: "700", color: TEXT_MAIN },
+  shopAddress: { fontSize: 14, color: TEXT_SUB, lineHeight: 20 },
+
+  /* 영업시간 카드 */
+  hoursCard: { gap: 0 },
+  hoursRow: {
+    flexDirection: "row",
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: BORDER,
+    gap: 16,
+  },
+  hoursDay: { fontSize: 15, fontWeight: "600", color: TEXT_MAIN, width: 56 },
+  hoursTime: { fontSize: 15, color: TEXT_MAIN, flex: 1 },
+
+  breakCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F5F6F8",
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginTop: 12,
+    gap: 12,
+  },
+  breakLabel: { fontSize: 13, fontWeight: "700", color: TEXT_MAIN },
+  breakTime: { fontSize: 13, color: TEXT_MAIN },
+});
