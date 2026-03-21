@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { UnreadCountProvider } from "@/contexts/UnreadCountContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -52,7 +53,9 @@ function AppGate() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <AppGate />
+      <UnreadCountProvider>
+        <AppGate />
+      </UnreadCountProvider>
     </AuthProvider>
   );
 }

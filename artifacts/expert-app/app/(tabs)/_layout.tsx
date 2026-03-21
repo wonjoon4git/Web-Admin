@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { Image, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useUnreadCount } from "@/contexts/UnreadCountContext";
 
 const PRIMARY = "#2DB25E";
 const INACTIVE = "#999999";
@@ -25,6 +26,9 @@ function TabIcon({ source, color }: { source: number; color: string }) {
 export default function TabLayout() {
   const isWeb = Platform.OS === "web";
   const safeAreaInsets = useSafeAreaInsets();
+  const { totalUnread } = useUnreadCount();
+
+  const chatBadge = totalUnread > 0 ? (totalUnread > 99 ? "99+" : totalUnread) : undefined;
 
   return (
     <Tabs
@@ -49,6 +53,15 @@ export default function TabLayout() {
           fontSize: 11,
           fontWeight: "500",
         },
+        tabBarBadgeStyle: {
+          backgroundColor: "#E53935",
+          color: "#fff",
+          fontSize: 10,
+          fontWeight: "700",
+          minWidth: 18,
+          height: 18,
+          lineHeight: 18,
+        },
       }}
     >
       <Tabs.Screen
@@ -67,6 +80,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (
             <TabIcon source={TAB_ICONS.chat} color={color} />
           ),
+          tabBarBadge: chatBadge,
         }}
       />
       <Tabs.Screen
