@@ -499,8 +499,56 @@ router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
     const [reservation] = await db.select().from(reservationsTable)
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
     if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
-    const [updated] = await db.update(reservationsTable).set({ repairStep, updatedAt: new Date() })
+
+    const updateData: Partial<typeof reservationsTable.$inferInsert> & { updatedAt: Date } = {
+      repairStep,
+      updatedAt: new Date(),
+    };
+    if (repairStep === "수선완료") {
+      updateData.status = "COMPLETED";
+    }
+
+    const [updated] = await db.update(reservationsTable).set(updateData)
       .where(eq(reservationsTable.id, reservationId)).returning();
+
+    // 단계 변경 시 고객에게 채팅 알림
+    if (reservation.customerId) {
+      try {
+        const [chatRoom] = await db.select().from(chatRoomsTable)
+          .where(and(
+            eq(chatRoomsTable.userId, reservation.customerId),
+            eq(chatRoomsTable.expertId, expertId)
+          ));
+        if (chatRoom) {
+          const STEP_LABELS: Record<string, string> = {
+            방문전: "방문전",
+            수거완료: "수거완료",
+            수리중: "수리중",
+            수거대기: "수거 대기",
+            수선완료: "수선완료",
+          };
+          const label = STEP_LABELS[repairStep] ?? repairStep;
+          const content = `[알림] 수선 진행 단계가 '${label}'(으)로 변경되었습니다.`;
+          await db.insert(messagesTable).values({
+            roomId: chatRoom.id,
+            senderId: null,
+            senderType: "SYSTEM",
+            content,
+            msgType: "NOTIFICATION",
+            metadata: { reservationId: reservation.id, repairStep },
+          });
+          await db.update(chatRoomsTable).set({
+            lastMessage: content,
+            lastMessageAt: new Date(),
+            userUnreadCount: sql`${chatRoomsTable.userUnreadCount} + 1`,
+            updatedAt: new Date(),
+          }).where(eq(chatRoomsTable.id, chatRoom.id));
+        }
+      } catch (chatErr) {
+        console.error("채팅 알림 전송 실패:", chatErr);
+      }
+    }
+
     res.json(fmtRes(updated as unknown as Record<string, unknown>));
   } catch (err) {
     console.error(err);

@@ -1,0 +1,543 @@
+import React, { useEffect, useState, useCallback } from "react";
+import {
+  View,
+  Text,
+  Image,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  ActivityIndicator,
+  Modal,
+  TextInput,
+  Alert,
+  Platform,
+} from "react-native";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/contexts/AuthContext";
+
+const PRIMARY = "#2DB25E";
+const PRIMARY_LIGHT = "#E8F7EE";
+const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+const REPAIR_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"];
+const STEP_DISPLAY: Record<string, string> = {
+  방문전: "방문전",
+  수거완료: "수거완료",
+  수리중: "수리중",
+  수거대기: "수거 대기",
+  수선완료: "수선완료",
+};
+const PROGRESS_LABELS = ["방문전", "수거완료", "수리중", "수거 대기", "수선완료"];
+
+interface Reservation {
+  id: number;
+  customerName: string;
+  serviceTitle: string;
+  totalPrice: number | null;
+  scheduledAt: string | null;
+  completionDate: string | null;
+  repairStep: string | null;
+  status: string;
+}
+
+function daysLeft(iso: string | null): number | null {
+  if (!iso) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(iso);
+  target.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function formatCompletionDate(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const day = DAYS[d.getDay()];
+  return `${mm}.${dd}(${day})`;
+}
+
+function ProgressBar({ currentStep }: { currentStep: string }) {
+  const idx = REPAIR_STEPS.indexOf(currentStep);
+  return (
+    <View style={prog.container}>
+      <Text style={prog.title}>진행중인 수선은 아래 순서로 진행됩니다.</Text>
+      <View style={prog.row}>
+        {PROGRESS_LABELS.map((label, i) => {
+          const done = i <= idx;
+          const isLast = i === PROGRESS_LABELS.length - 1;
+          return (
+            <View key={label} style={prog.stepWrap}>
+              {i > 0 && (
+                <View style={[prog.line, done && i <= idx && { backgroundColor: PRIMARY }]} />
+              )}
+              <View style={[prog.circle, done ? prog.circleDone : prog.circleEmpty]}>
+                {isLast ? (
+                  <Text style={[prog.circleText, done ? prog.circleTextDone : prog.circleTextEmpty]}>✓</Text>
+                ) : (
+                  <Text style={[prog.circleText, done ? prog.circleTextDone : prog.circleTextEmpty]}>
+                    {i + 1}
+                  </Text>
+                )}
+              </View>
+              <Text style={[prog.stepLabel, done && { color: PRIMARY }]}>{label}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export default function InProgressScreen() {
+  const insets = useSafeAreaInsets();
+  const { token } = useAuth();
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dateModal, setDateModal] = useState<{ id: number; current: string } | null>(null);
+  const [dateInput, setDateInput] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+
+  const fetchReservations = useCallback(async () => {
+    try {
+      const res = await fetch(`${BASE_URL}/expert/reservations?status=CONFIRMED&limit=100`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json() as { reservations: Reservation[] };
+        setReservations(data.reservations);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (token) fetchReservations();
+  }, [token, fetchReservations]);
+
+  const changeStep = async (r: Reservation, direction: "next" | "prev") => {
+    const currentIdx = REPAIR_STEPS.indexOf(r.repairStep ?? "방문전");
+    const newIdx = direction === "next" ? currentIdx + 1 : currentIdx - 1;
+    if (newIdx < 0 || newIdx >= REPAIR_STEPS.length) return;
+    const newStep = REPAIR_STEPS[newIdx];
+    try {
+      const res = await fetch(`${BASE_URL}/expert/reservations/${r.id}/repair-step`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ repairStep: newStep }),
+      });
+      if (res.ok) {
+        await fetchReservations();
+      } else {
+        Alert.alert("오류", "단계 변경에 실패했습니다.");
+      }
+    } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+    }
+  };
+
+  const openDateModal = (r: Reservation) => {
+    const current = r.completionDate
+      ? formatCompletionDate(r.completionDate).slice(0, 5)
+      : "";
+    setDateInput(current);
+    setDateModal({ id: r.id, current });
+  };
+
+  const saveDateModal = async () => {
+    if (!dateModal) return;
+    const parts = dateInput.replace(/[./]/g, "-").split("-");
+    const year = new Date().getFullYear();
+    const parsed = parts.length === 2
+      ? new Date(`${year}-${parts[0].padStart(2, "0")}-${parts[1].padStart(2, "0")}`)
+      : null;
+    if (!parsed || isNaN(parsed.getTime())) {
+      Alert.alert("오류", "날짜를 MM-DD 형식으로 입력해주세요. (예: 01-28)");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/reservations/${dateModal.id}/completion-date`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ completionDate: parsed.toISOString() }),
+      });
+      if (res.ok) {
+        setDateModal(null);
+        await fetchReservations();
+      } else {
+        Alert.alert("오류", "날짜 저장에 실패했습니다.");
+      }
+    } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const currentStepOf = (r: Reservation) => r.repairStep ?? "방문전";
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Pressable
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
+          hitSlop={12}
+          style={styles.backBtn}
+        >
+          <Image
+            source={require("../assets/images/expert-icon-chevron-left.png")}
+            style={styles.backIcon}
+            resizeMode="contain"
+          />
+        </Pressable>
+        <Text style={styles.headerTitle}>진행중인 수선내역</Text>
+        <View style={styles.backBtn} />
+      </View>
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={PRIMARY} />
+        </View>
+      ) : (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}>
+          {reservations.length > 0 && (
+            <ProgressBar currentStep={currentStepOf(reservations[0])} />
+          )}
+
+          {reservations.length === 0 && (
+            <View style={styles.empty}>
+              <Text style={styles.emptyText}>진행 중인 수선이 없습니다.</Text>
+            </View>
+          )}
+
+          {reservations.map((r) => {
+            const step = currentStepOf(r);
+            const stepIdx = REPAIR_STEPS.indexOf(step);
+            const left = daysLeft(r.completionDate);
+            const hasPrev = stepIdx > 0;
+            const hasNext = stepIdx < REPAIR_STEPS.length - 1;
+
+            return (
+              <View key={r.id}>
+                <View style={styles.dateHeaderRow}>
+                  <Text style={styles.completionLabel}>완료 예정일</Text>
+                  {left !== null ? (
+                    <Text style={[styles.daysLeft, left <= 0 && { color: "#E53935" }]}>
+                      {left <= 0 ? "오늘 만료" : `${left}일 남음`}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <View style={styles.card}>
+                  <View style={styles.cardTopRow}>
+                    <View style={styles.avatarRow}>
+                      <View style={styles.avatarWrap}>
+                        <Image
+                          source={require("../assets/images/icon-profile-placeholder.png")}
+                          style={styles.avatar}
+                          resizeMode="cover"
+                        />
+                      </View>
+                      <View>
+                        <Text style={styles.customerName}>{r.customerName}</Text>
+                        <Text style={styles.serviceTitle}>{r.serviceTitle}</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.stepBadge}>{STEP_DISPLAY[step] ?? step}</Text>
+                  </View>
+
+                  <View style={styles.dateRow}>
+                    <View style={styles.dateLeft}>
+                      <Image
+                        source={require("../assets/images/expert-icon-calendar-gray.png")}
+                        style={styles.calIcon}
+                        resizeMode="contain"
+                      />
+                      <Text style={styles.completionDateLabel}>완료예정일</Text>
+                      <Text style={styles.completionDateDot}> · </Text>
+                      {r.completionDate ? (
+                        <Text style={styles.completionDateValue}>
+                          {formatCompletionDate(r.completionDate)}
+                        </Text>
+                      ) : (
+                        <Text style={styles.completionDateEmpty}>입력 필요</Text>
+                      )}
+                    </View>
+                    <Pressable
+                      style={styles.editBtn}
+                      onPress={() => openDateModal(r)}
+                    >
+                      <Text style={styles.editBtnText}>
+                        {r.completionDate ? "수정" : "추가"}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.btnRow}>
+                    <Pressable
+                      style={[styles.prevBtn, !hasPrev && styles.btnDisabled]}
+                      onPress={() => hasPrev && changeStep(r, "prev")}
+                      disabled={!hasPrev}
+                    >
+                      <Text style={[styles.prevBtnText, !hasPrev && styles.btnTextDisabled]}>
+                        이전 단계로 변경
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={[styles.nextBtn, !hasNext && styles.btnDisabled]}
+                      onPress={() => hasNext && changeStep(r, "next")}
+                      disabled={!hasNext}
+                    >
+                      <Text style={[styles.nextBtnText, !hasNext && styles.btnTextDisabledWhite]}>
+                        다음 단계로 변경
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      <Modal
+        visible={!!dateModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDateModal(null)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setDateModal(null)}>
+          <Pressable style={styles.modalBox} onPress={() => {}}>
+            <Text style={styles.modalTitle}>완료 예정일 설정</Text>
+            <Text style={styles.modalHint}>월-일 형식으로 입력하세요 (예: 01-28)</Text>
+            <TextInput
+              style={styles.modalInput}
+              value={dateInput}
+              onChangeText={setDateInput}
+              placeholder="01-28"
+              keyboardType="numeric"
+              maxLength={5}
+              autoFocus
+            />
+            <View style={styles.modalBtnRow}>
+              <Pressable style={styles.modalCancel} onPress={() => setDateModal(null)}>
+                <Text style={styles.modalCancelText}>취소</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.modalConfirm, saving && { opacity: 0.6 }]}
+                onPress={saveDateModal}
+                disabled={saving}
+              >
+                {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalConfirmText}>확인</Text>}
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+const prog = StyleSheet.create({
+  container: {
+    backgroundColor: PRIMARY_LIGHT,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+  },
+  title: { fontSize: 14, fontWeight: "600", color: "#111", marginBottom: 16 },
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  stepWrap: {
+    alignItems: "center",
+    flex: 1,
+    position: "relative",
+  },
+  line: {
+    position: "absolute",
+    top: 12,
+    left: "-50%",
+    right: "50%",
+    height: 2,
+    backgroundColor: "#D0EED9",
+    zIndex: 0,
+    width: "100%",
+  },
+  circle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+    marginBottom: 4,
+  },
+  circleDone: { backgroundColor: PRIMARY },
+  circleEmpty: { backgroundColor: "#D0EED9" },
+  circleText: { fontSize: 10, fontWeight: "700" },
+  circleTextDone: { color: "#fff" },
+  circleTextEmpty: { color: "#999" },
+  stepLabel: { fontSize: 9, color: "#999", textAlign: "center" },
+});
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#fff" },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  backBtn: { width: 32 },
+  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
+
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  empty: { paddingTop: 80, alignItems: "center" },
+  emptyText: { fontSize: 15, color: "#999" },
+
+  scroll: { paddingHorizontal: 20, paddingTop: 8 },
+
+  dateHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+    marginTop: 4,
+  },
+  completionLabel: { fontSize: 14, fontWeight: "500", color: "#333" },
+  daysLeft: { fontSize: 14, fontWeight: "600", color: PRIMARY },
+
+  card: {
+    borderWidth: 1,
+    borderColor: "#E5E5E5",
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+    backgroundColor: "#fff",
+  },
+  cardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  avatarRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  avatarWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    overflow: "hidden",
+    backgroundColor: "#F0F0F0",
+  },
+  avatar: { width: 44, height: 44 },
+  customerName: { fontSize: 15, fontWeight: "600", color: "#111" },
+  serviceTitle: { fontSize: 12, color: "#888", marginTop: 2 },
+  stepBadge: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+    paddingVertical: 2,
+  },
+  dateLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
+  calIcon: { width: 16, height: 16, marginRight: 6, tintColor: "#888" },
+  completionDateLabel: { fontSize: 12, color: "#666" },
+  completionDateDot: { fontSize: 12, color: "#aaa" },
+  completionDateValue: { fontSize: 12, color: "#333" },
+  completionDateEmpty: { fontSize: 12, color: "#aaa" },
+  editBtn: {
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginLeft: 8,
+  },
+  editBtnText: { fontSize: 12, color: "#555" },
+
+  btnRow: { flexDirection: "row", gap: 10 },
+  prevBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff",
+  },
+  prevBtnText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  nextBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  nextBtnText: { fontSize: 13, fontWeight: "700", color: "#fff" },
+  btnDisabled: { opacity: 0.35 },
+  btnTextDisabled: { color: PRIMARY },
+  btnTextDisabledWhite: { color: "#fff" },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalBox: {
+    width: 300,
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    padding: 24,
+  },
+  modalTitle: { fontSize: 16, fontWeight: "700", color: "#111", marginBottom: 6 },
+  modalHint: { fontSize: 12, color: "#999", marginBottom: 14 },
+  modalInput: {
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 16,
+    marginBottom: 18,
+    color: "#111",
+  },
+  modalBtnRow: { flexDirection: "row", gap: 10 },
+  modalCancel: {
+    flex: 1,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalCancelText: { fontSize: 14, color: "#555" },
+  modalConfirm: {
+    flex: 1,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalConfirmText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+});

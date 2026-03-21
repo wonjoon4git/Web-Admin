@@ -144,7 +144,7 @@ export default function ReservationsScreen() {
             </Pressable>
           </View>
           <View style={styles.cardDivider} />
-          <View style={styles.cardRow}>
+          <Pressable style={styles.cardRow} onPress={() => router.push("/in-progress" as never)}>
             <Image
               source={require("../../assets/images/expert-icon-hourglass.png")}
               style={styles.rowIcon}
@@ -152,7 +152,7 @@ export default function ReservationsScreen() {
             />
             <Text style={styles.rowLabel}>수선 진행 중</Text>
             <Text style={styles.rowCount}>{counts.inProgressCount}건</Text>
-          </View>
+          </Pressable>
           <View style={styles.cardRow}>
             <Image
               source={require("../../assets/images/expert-icon-check.png")}
