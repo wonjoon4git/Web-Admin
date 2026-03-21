@@ -1,10 +1,11 @@
 import "@/polyfills";
 import { Stack, SplashScreen, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnreadCountProvider } from "@/contexts/UnreadCountContext";
+import { AppSplash } from "@/components/AppSplash";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -12,6 +13,7 @@ function AppGate() {
   const { token, isLoading } = useAuth();
   const router = useRouter();
   const segments = useSegments();
+  const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -33,7 +35,7 @@ function AppGate() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={token && !splashDone ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" />
@@ -46,6 +48,7 @@ function AppGate() {
         <Stack.Screen name="repair-content/[id]" />
         <Stack.Screen name="chat/[roomId]" />
       </Stack>
+      {token && !splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
     </>
   );
 }
