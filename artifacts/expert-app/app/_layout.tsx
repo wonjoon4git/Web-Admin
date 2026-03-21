@@ -37,6 +37,10 @@ function AppGate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
+        <Stack.Screen name="pending-reservations" />
+        <Stack.Screen name="in-progress" />
+        <Stack.Screen name="completed-repairs" />
+        <Stack.Screen name="reservation/[id]" />
       </Stack>
     </>
   );
