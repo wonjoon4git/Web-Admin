@@ -468,8 +468,18 @@ router.get("/business-hours", async (req, res) => {
     if (!expert) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
     let shop = null;
     if (expert.shopId) {
-      const [s] = await db.select({ id: shopsTable.id, name: shopsTable.name, address: shopsTable.address }).from(shopsTable).where(eq(shopsTable.id, expert.shopId));
-      shop = s ?? null;
+      const [s] = await db.select({ id: shopsTable.id, name: shopsTable.name, address: shopsTable.address, lat: shopsTable.lat, lng: shopsTable.lng }).from(shopsTable).where(eq(shopsTable.id, expert.shopId));
+      if (s) {
+        shop = s;
+        /* lat/lng 없으면 지오코딩 후 저장 (응답 전에 완료) */
+        if (s.lat == null || s.lng == null) {
+          const coords = await geocodeAddress(s.address);
+          if (coords) {
+            await db.update(shopsTable).set({ lat: coords.lat, lng: coords.lng, updatedAt: new Date() }).where(eq(shopsTable.id, s.id));
+            shop = { ...s, lat: coords.lat, lng: coords.lng };
+          }
+        }
+      }
     }
     res.json({ schedulingInterval: expert.schedulingInterval, businessHoursJson: expert.businessHoursJson, shop });
   } catch (err) {
@@ -494,6 +504,18 @@ router.patch("/business-hours", async (req, res) => {
   }
 });
 
+/* 주소 → 위도/경도 (OpenStreetMap Nominatim) */
+async function geocodeAddress(address: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1&countrycodes=kr`;
+    const resp = await fetch(url, { headers: { "User-Agent": "SuSeonJip-App/1.0", "Accept-Language": "ko" } });
+    if (!resp.ok) return null;
+    const data = await resp.json() as Array<{ lat: string; lon: string }>;
+    if (data[0]) return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+  } catch { /* ignore */ }
+  return null;
+}
+
 router.patch("/shop", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
@@ -504,18 +526,21 @@ router.patch("/shop", async (req, res) => {
     const [expert] = await db.select({ shopId: expertsTable.shopId }).from(expertsTable).where(eq(expertsTable.id, expertId));
     if (!expert) return void res.status(404).json({ error: "전문가를 찾을 수 없습니다." });
 
+    const coords = await geocodeAddress(address.trim());
+    const latLng = coords ? { lat: coords.lat, lng: coords.lng } : {};
+
     if (expert.shopId) {
       const [updated] = await db.update(shopsTable)
-        .set({ name: name.trim(), address: address.trim(), updatedAt: new Date() })
+        .set({ name: name.trim(), address: address.trim(), ...latLng, updatedAt: new Date() })
         .where(eq(shopsTable.id, expert.shopId))
         .returning();
-      return void res.json({ id: updated.id, name: updated.name, address: updated.address });
+      return void res.json({ id: updated.id, name: updated.name, address: updated.address, lat: updated.lat, lng: updated.lng });
     } else {
       const [created] = await db.insert(shopsTable)
-        .values({ name: name.trim(), address: address.trim() })
+        .values({ name: name.trim(), address: address.trim(), ...latLng })
         .returning();
       await db.update(expertsTable).set({ shopId: created.id, updatedAt: new Date() }).where(eq(expertsTable.id, expertId));
-      return void res.json({ id: created.id, name: created.name, address: created.address });
+      return void res.json({ id: created.id, name: created.name, address: created.address, lat: created.lat, lng: created.lng });
     }
   } catch (err) {
     console.error(err);

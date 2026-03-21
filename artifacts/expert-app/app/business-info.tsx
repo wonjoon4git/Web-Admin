@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -28,6 +29,8 @@ interface Shop {
   id: number;
   name: string;
   address: string;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 interface DayHours {
@@ -127,7 +130,7 @@ export default function BusinessInfoScreen() {
           hitSlop={12}
           onPress={() => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/my"); }}
         >
-          <Image source={ICON_BACK} style={styles.backIcon} resizeMode="contain" />
+          <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>영업 정보</Text>
         <View style={styles.headerSide} />
@@ -160,8 +163,20 @@ export default function BusinessInfoScreen() {
           {shop ? (
             /* 가게 정보 있음 */
             <View style={styles.shopCard}>
-              <View style={styles.mapPlaceholder}>
-                <Image source={ICON_LOCATION} style={styles.mapPinIcon} resizeMode="contain" />
+              {/* 지도 */}
+              <View style={styles.mapWrap}>
+                {shop.lat && shop.lng && Platform.OS === 'web'
+                  ? React.createElement('iframe', {
+                      src: `https://www.openstreetmap.org/export/embed.html?bbox=${shop.lng - 0.004},${shop.lat - 0.004},${shop.lng + 0.004},${shop.lat + 0.004}&layer=mapnik&marker=${shop.lat},${shop.lng}`,
+                      style: { width: '100%', height: '100%', border: 0, borderRadius: 14 },
+                      title: '가게 위치',
+                    })
+                  : (
+                    <View style={styles.mapPlaceholder}>
+                      <Image source={ICON_LOCATION} style={styles.mapPinIcon} tintColor="#888" resizeMode="contain" />
+                    </View>
+                  )
+                }
               </View>
               <View style={styles.shopTextWrap}>
                 <Text style={styles.shopName}>{shop.name}</Text>
@@ -262,7 +277,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   headerSide: { width: 32 },
-  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  backIcon: { width: 10, height: 18 },
   headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
 
   scroll: { flex: 1 },
@@ -291,15 +306,20 @@ const styles = StyleSheet.create({
 
   /* 가게 정보 카드 */
   shopCard: { gap: 14 },
+  mapWrap: {
+    width: "100%",
+    height: 180,
+    borderRadius: 14,
+    overflow: "hidden",
+  },
   mapPlaceholder: {
     width: "100%",
-    height: 160,
+    height: "100%",
     backgroundColor: "#E8EBF0",
-    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
-  mapPinIcon: { width: 40, height: 40, tintColor: "#888" },
+  mapPinIcon: { width: 40, height: 40 },
   shopTextWrap: { paddingHorizontal: 4, gap: 4 },
   shopName: { fontSize: 16, fontWeight: "700", color: TEXT_MAIN },
   shopAddress: { fontSize: 14, color: TEXT_SUB, lineHeight: 20 },
