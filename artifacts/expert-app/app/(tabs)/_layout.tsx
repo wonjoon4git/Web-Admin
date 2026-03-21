@@ -28,14 +28,17 @@ export default function TabLayout() {
           backgroundColor: "#fff",
           borderTopColor: "#E5E5E5",
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: isWeb ? 60 : 83,
-          paddingBottom: isWeb ? 8 : 28,
+          height: isWeb ? 72 : 83,
+          paddingBottom: isWeb ? 12 : 28,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
           fontSize: 10,
           fontWeight: "500",
           marginTop: 2,
+        },
+        tabBarItemStyle: {
+          overflow: "visible",
         },
       }}
     >
