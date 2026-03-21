@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -49,7 +50,6 @@ export default function ReviewsScreen() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [disputing, setDisputing] = useState<number | null>(null);
 
   const fetchReviews = useCallback(async () => {
     if (!token) return;
@@ -82,33 +82,6 @@ export default function ReviewsScreen() {
     await fetchReviews();
     setRefreshing(false);
   }, [fetchReviews]);
-
-  const handleDispute = async (reviewId: number) => {
-    if (!token) return;
-    setDisputing(reviewId);
-    try {
-      const res = await fetch(`${BASE_URL}/expert/reviews/${reviewId}/dispute`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: "리뷰 검토 요청",
-          content: "해당 리뷰에 대한 검토를 요청합니다.",
-        }),
-      });
-      if (res.ok || res.status === 409) {
-        setReviews((prev) =>
-          prev.map((r) => (r.id === reviewId ? { ...r, hasDispute: true } : r))
-        );
-      }
-    } catch {
-      // ignore
-    } finally {
-      setDisputing(null);
-    }
-  };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -166,21 +139,21 @@ export default function ReviewsScreen() {
                         styles.disputeBtn,
                         review.hasDispute && styles.disputeBtnDone,
                       ]}
-                      onPress={() => !review.hasDispute && handleDispute(review.id)}
-                      disabled={review.hasDispute || disputing === review.id}
+                      onPress={() => {
+                        if (!review.hasDispute) {
+                          router.push(`/review-dispute?reviewId=${review.id}`);
+                        }
+                      }}
+                      disabled={review.hasDispute}
                     >
-                      {disputing === review.id ? (
-                        <ActivityIndicator color={PRIMARY} size="small" />
-                      ) : (
-                        <Text
-                          style={[
-                            styles.disputeBtnText,
-                            review.hasDispute && styles.disputeBtnTextDone,
-                          ]}
-                        >
-                          {review.hasDispute ? "검토 요청됨" : "검토 요청하기"}
-                        </Text>
-                      )}
+                      <Text
+                        style={[
+                          styles.disputeBtnText,
+                          review.hasDispute && styles.disputeBtnTextDone,
+                        ]}
+                      >
+                        {review.hasDispute ? "검토 요청됨" : "검토 요청하기"}
+                      </Text>
                     </Pressable>
                   </View>
 
