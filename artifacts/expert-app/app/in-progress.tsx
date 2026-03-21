@@ -239,6 +239,7 @@ export default function InProgressScreen() {
   const { token } = useAuth();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [calTarget, setCalTarget] = useState<{ id: number; current: Date | null } | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -252,6 +253,10 @@ export default function InProgressScreen() {
       if (res.ok) {
         const data = await res.json() as { reservations: Reservation[] };
         setReservations(data.reservations);
+        setSelectedId((prev) => {
+          if (prev !== null && data.reservations.some((r) => r.id === prev)) return prev;
+          return data.reservations[0]?.id ?? null;
+        });
       }
     } catch {
       // ignore
@@ -314,6 +319,8 @@ export default function InProgressScreen() {
 
   const currentStepOf = (r: Reservation) => r.repairStep ?? "방문전";
 
+  const selectedReservation = reservations.find((r) => r.id === selectedId) ?? reservations[0];
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -341,8 +348,8 @@ export default function InProgressScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}
         >
-          {reservations.length > 0 && (
-            <ProgressBar currentStep={currentStepOf(reservations[0])} />
+          {selectedReservation && (
+            <ProgressBar currentStep={currentStepOf(selectedReservation)} />
           )}
 
           {reservations.length === 0 && (
@@ -357,9 +364,10 @@ export default function InProgressScreen() {
             const left = daysLeft(r.completionDate);
             const hasPrev = stepIdx > 0;
             const hasNext = stepIdx < REPAIR_STEPS.length - 1;
+            const isSelected = r.id === selectedId;
 
             return (
-              <View key={r.id}>
+              <Pressable key={r.id} onPress={() => setSelectedId(r.id)}>
                 <View style={styles.dateHeaderRow}>
                   <Text style={styles.completionLabel}>완료 예정일</Text>
                   {left !== null && (
@@ -369,7 +377,7 @@ export default function InProgressScreen() {
                   )}
                 </View>
 
-                <View style={styles.card}>
+                <View style={[styles.card, isSelected && styles.cardSelected]}>
                   <View style={styles.cardTopRow}>
                     <View style={styles.avatarRow}>
                       <View style={styles.avatarWrap}>
@@ -434,7 +442,7 @@ export default function InProgressScreen() {
                     </Pressable>
                   </View>
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </ScrollView>
@@ -608,6 +616,10 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 20,
     backgroundColor: "#fff",
+  },
+  cardSelected: {
+    borderColor: PRIMARY,
+    borderWidth: 2,
   },
   cardTopRow: {
     flexDirection: "row",
