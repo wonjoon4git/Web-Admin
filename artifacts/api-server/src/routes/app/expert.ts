@@ -129,7 +129,13 @@ router.get("/reservations/:reservationId", async (req, res) => {
     const [reservation] = await db.select().from(reservationsTable)
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
     if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
-    res.json(fmtRes(reservation as unknown as Record<string, unknown>));
+    let customerPhone: string | null = null;
+    if (reservation.customerId) {
+      const [user] = await db.select({ phone: usersTable.phone }).from(usersTable)
+        .where(eq(usersTable.id, reservation.customerId));
+      customerPhone = user?.phone ?? null;
+    }
+    res.json({ ...fmtRes(reservation as unknown as Record<string, unknown>), customerPhone });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
