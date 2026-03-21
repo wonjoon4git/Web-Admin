@@ -1,27 +1,31 @@
-kind = "mobile"
+kind = "web"
 previewPath = "/expert-app/"
 title = "수선집 전문가"
 version = "1.0.0"
 id = "artifacts/expert-app"
-router = "expo-domain"
+router = "path"
 
 [[integratedSkills]]
-name = "expo"
+name = "react-vite"
 version = "1.0.0"
 
 [[services]]
-ensurePreviewReachable = "/status"
-localPort = 23378
-name = "expo"
-paths = ["/expert-app/"]
+name = "web"
+paths = [ "/expert-app/" ]
+localPort = 25297
 
 [services.development]
 run = "pnpm --filter @workspace/expert-app run dev"
 
-[services.env]
-PORT = "23378"
-BASE_PATH = "/expert-app/"
-
 [services.production]
-build = ["pnpm", "--filter", "@workspace/expert-app", "run", "build"]
-run = ["pnpm", "--filter", "@workspace/expert-app", "run", "serve"]
+build = [ "pnpm", "--filter", "@workspace/expert-app", "run", "build" ]
+publicDir = "artifacts/expert-app/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25297"
+BASE_PATH = "/expert-app/"

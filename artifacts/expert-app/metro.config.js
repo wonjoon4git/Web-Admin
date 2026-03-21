@@ -1,3 +1,17 @@
 const { getDefaultConfig } = require("expo/metro-config");
 
-module.exports = getDefaultConfig(__dirname);
+const config = getDefaultConfig(__dirname);
+
+const BASE_PATH = "/customer-app";
+
+config.server = {
+  ...config.server,
+  rewriteRequestUrl: (url) => {
+    if (url.startsWith(BASE_PATH + "/")) {
+      return url.substring(BASE_PATH.length);
+    }
+    return url;
+  },
+};
+
+module.exports = config;

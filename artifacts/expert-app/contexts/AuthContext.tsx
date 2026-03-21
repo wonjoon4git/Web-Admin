@@ -1,84 +1,103 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { getSecureItem, setSecureItem, deleteSecureItem } from "@/lib/secure-storage";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
-const AUTH_TOKEN_KEY = "expert_auth_token";
-const AUTH_EXPERT_KEY = "expert_auth_data";
+const TOKEN_KEY = "expert_auth_token";
+const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
 
-export interface ExpertData {
+interface User {
   id: number;
   name: string;
   email: string;
-  phone: string | null;
-  approvalStatus: string;
-  profileImageUrl: string | null;
-  specialties: string[];
-  serviceCategories: string[];
-  shopId: number | null;
+  role: string;
 }
 
 interface AuthContextType {
   token: string | null;
-  expert: ExpertData | null;
+  user: User | null;
   isLoading: boolean;
-  isApproved: boolean;
-  login: (token: string, expert: ExpertData) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  updateExpert: (expert: ExpertData) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+async function getStoredToken(): Promise<string | null> {
+  if (Platform.OS === "web") {
+    return localStorage.getItem(TOKEN_KEY);
+  }
+  return SecureStore.getItemAsync(TOKEN_KEY);
+}
+
+async function storeToken(token: string): Promise<void> {
+  if (Platform.OS === "web") {
+    localStorage.setItem(TOKEN_KEY, token);
+    return;
+  }
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
+}
+
+async function removeToken(): Promise<void> {
+  if (Platform.OS === "web") {
+    localStorage.removeItem(TOKEN_KEY);
+    return;
+  }
+  await SecureStore.deleteItemAsync(TOKEN_KEY);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
-  const [expert, setExpert] = useState<ExpertData | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-
-  const isApproved = expert?.approvalStatus === "APPROVED";
 
   useEffect(() => {
     (async () => {
       try {
-        const [savedToken, savedExpert] = await Promise.all([
-          getSecureItem(AUTH_TOKEN_KEY),
-          getSecureItem(AUTH_EXPERT_KEY),
-        ]);
-        if (savedToken) {
-          setToken(savedToken);
-          if (savedExpert) setExpert(JSON.parse(savedExpert));
+        const t = await getStoredToken();
+        if (t) {
+          const res = await fetch(`${BASE_URL}/auth/me`, {
+            headers: { Authorization: `Bearer ${t}` },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setToken(t);
+            setUser(data.user);
+          } else {
+            await removeToken();
+          }
         }
-      } catch (e) {
-        console.error("Failed to load auth state", e);
+      } catch {
+        // ignore
       } finally {
         setIsLoading(false);
       }
     })();
   }, []);
 
-  const login = useCallback(async (newToken: string, expertData: ExpertData) => {
-    setToken(newToken);
-    setExpert(expertData);
-    await Promise.all([
-      setSecureItem(AUTH_TOKEN_KEY, newToken),
-      setSecureItem(AUTH_EXPERT_KEY, JSON.stringify(expertData)),
-    ]);
-  }, []);
+  const login = async (email: string, password: string) => {
+    const res = await fetch(`${BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || "로그인에 실패했습니다.");
+    }
+    const data = await res.json();
+    await storeToken(data.token);
+    setToken(data.token);
+    setUser(data.user);
+  };
 
-  const logout = useCallback(async () => {
+  const logout = async () => {
+    await removeToken();
     setToken(null);
-    setExpert(null);
-    await Promise.all([
-      deleteSecureItem(AUTH_TOKEN_KEY),
-      deleteSecureItem(AUTH_EXPERT_KEY),
-    ]);
-  }, []);
-
-  const updateExpert = useCallback(async (expertData: ExpertData) => {
-    setExpert(expertData);
-    await setSecureItem(AUTH_EXPERT_KEY, JSON.stringify(expertData));
-  }, []);
+    setUser(null);
+  };
 
   return (
-    <AuthContext.Provider value={{ token, expert, isLoading, isApproved, login, logout, updateExpert }}>
+    <AuthContext.Provider value={{ token, user, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
@@ -86,6 +105,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  if (!ctx) throw new Error("useAuth must be inside AuthProvider");
   return ctx;
 }

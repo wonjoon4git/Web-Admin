@@ -1,88 +1,47 @@
-import { BlurView } from "expo-blur";
-import { Tabs, Redirect } from "expo-router";
-import React from "react";
-import {
-  Platform,
-  StyleSheet,
-  View,
-  Image,
-  useColorScheme,
-  ActivityIndicator,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Tabs } from "expo-router";
+import { Image, Platform, StyleSheet } from "react-native";
 
-import Colors from "@/constants/colors";
-import { useAuth } from "@/contexts/AuthContext";
-import { ApprovalGate } from "@/components/ApprovalGate";
+const PRIMARY = "#2DB25E";
+const INACTIVE = "#999999";
 
-const TAB_RESERVATIONS = require("@/assets/images/tab-reservations.png");
-const TAB_CHAT = require("@/assets/images/tab-chat.png");
-const TAB_MY = require("@/assets/images/tab-my.png");
+const TAB_ICONS = {
+  reservations: require("../../assets/images/tab-reservations.png"),
+  chat: require("../../assets/images/tab-my.png"),
+  my: require("../../assets/images/tab-my.png"),
+};
+
+function TabIcon({ source, color }: { source: number; color: string }) {
+  return (
+    <Image
+      source={source}
+      tintColor={color}
+      style={{ width: 24, height: 24 }}
+      resizeMode="contain"
+    />
+  );
+}
 
 export default function TabLayout() {
-  const { token, isLoading, isApproved } = useAuth();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
-  const safeAreaInsets = useSafeAreaInsets();
-
-  if (isLoading) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: Colors.light.background,
-        }}
-      >
-        <ActivityIndicator size="large" color={Colors.light.primary} />
-      </View>
-    );
-  }
-
-  if (!token) {
-    return <Redirect href="/login" />;
-  }
-
-  if (!isApproved) {
-    return <ApprovalGate><View /></ApprovalGate>;
-  }
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors.light.primary,
-        tabBarInactiveTintColor: Colors.light.tabIconDefault,
         headerShown: false,
+        tabBarActiveTintColor: PRIMARY,
+        tabBarInactiveTintColor: INACTIVE,
         tabBarStyle: {
-          position: "absolute" as const,
-          backgroundColor: isIOS ? "transparent" : isDark ? "#000" : "#fff",
-          borderTopWidth: isWeb ? 1 : StyleSheet.hairlineWidth,
-          borderTopColor: isDark ? "#333" : "#E5E7EB",
-          elevation: 0,
-          paddingBottom: safeAreaInsets.bottom,
-          ...(isWeb ? { height: 60 + safeAreaInsets.bottom } : {}),
+          backgroundColor: "#fff",
+          borderTopColor: "#E5E5E5",
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: isWeb ? 60 : 83,
+          paddingBottom: isWeb ? 8 : 28,
+          paddingTop: 8,
         },
-        tabBarBackground: () =>
-          isIOS ? (
-            <BlurView
-              intensity={100}
-              tint={isDark ? "dark" : "light"}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: isDark ? "#000" : "#fff" },
-              ]}
-            />
-          ) : null,
         tabBarLabelStyle: {
-          fontFamily: "Inter_500Medium",
-          fontSize: 11,
+          fontSize: 10,
+          fontWeight: "500",
+          marginTop: 2,
         },
       }}
     >
@@ -91,11 +50,7 @@ export default function TabLayout() {
         options={{
           title: "예약관리",
           tabBarIcon: ({ color }) => (
-            <Image
-              source={TAB_RESERVATIONS}
-              style={{ width: 24, height: 24, tintColor: color }}
-              resizeMode="contain"
-            />
+            <TabIcon source={TAB_ICONS.reservations} color={color} />
           ),
         }}
       />
@@ -104,28 +59,16 @@ export default function TabLayout() {
         options={{
           title: "채팅",
           tabBarIcon: ({ color }) => (
-            <Image
-              source={TAB_CHAT}
-              style={{ width: 24, height: 24, tintColor: color }}
-              resizeMode="contain"
-            />
+            <TabIcon source={TAB_ICONS.chat} color={color} />
           ),
         }}
-      />
-      <Tabs.Screen
-        name="services"
-        options={{ href: null }}
       />
       <Tabs.Screen
         name="my"
         options={{
           title: "MY",
           tabBarIcon: ({ color }) => (
-            <Image
-              source={TAB_MY}
-              style={{ width: 24, height: 24, tintColor: color }}
-              resizeMode="contain"
-            />
+            <TabIcon source={TAB_ICONS.my} color={color} />
           ),
         }}
       />
