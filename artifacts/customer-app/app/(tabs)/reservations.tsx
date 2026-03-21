@@ -26,24 +26,15 @@ const PRIMARY = "#2DB25E";
 type TopTab = "예약" | "문의";
 type SubTab = "방문예정" | "방문완료" | "예약취소";
 
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: "예약대기",
-  CONFIRMED: "예약확정",
-  COMPLETED: "방문완료",
-  CANCELLED: "예약취소",
-};
-
-const STATUS_ACTIVE: Record<string, boolean> = {
-  PENDING: false,
-  CONFIRMED: true,
-  COMPLETED: true,
-  CANCELLED: false,
-};
+const REPAIR_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"] as const;
+type RepairStep = (typeof REPAIR_STEPS)[number];
 
 interface Reservation {
   id: number;
   status: string;
+  repairStep: RepairStep | null;
   scheduledAt: string | null;
+  completionDate: string | null;
   shopName: string | null;
   expertName: string | null;
   expertId: number | null;
@@ -63,6 +54,14 @@ interface ChatRoom {
   lastMessageAt: string | null;
   userUnreadCount: number;
   expertProfileImageUrl: string | null;
+}
+
+function fmtDate(s: string | null | undefined): string {
+  if (!s) return "—";
+  const d = new Date(s);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}.${mm}.${dd}`;
 }
 
 function fmtDateTime(s: string | null | undefined): string {
@@ -88,6 +87,68 @@ function fmtChatTime(s: string | null | undefined): string {
   const ampm = hours < 12 ? "오전" : "오후";
   const h = hours % 12 || 12;
   return `${ampm} ${h}:${mins}`;
+}
+
+function getStepIndex(step: RepairStep | null | undefined): number {
+  if (!step) return 0;
+  const idx = REPAIR_STEPS.indexOf(step as RepairStep);
+  return idx === -1 ? 0 : idx;
+}
+
+function RepairProgressBar({ repairStep }: { repairStep: RepairStep | null }) {
+  const currentIdx = getStepIndex(repairStep);
+  const isCompleted = repairStep === "수선완료";
+
+  return (
+    <View style={prog.wrap}>
+      <Text style={prog.title}>진행중인 수선은 아래 순서로 진행됩니다.</Text>
+      <View style={prog.track}>
+        {REPAIR_STEPS.map((step, i) => {
+          const done = i <= currentIdx;
+          const isLast = i === REPAIR_STEPS.length - 1;
+          const isCurrent = i === currentIdx;
+          return (
+            <View key={step} style={prog.stepWrap}>
+              {/* connector line before this circle */}
+              {i > 0 && (
+                <View
+                  style={[
+                    prog.line,
+                    { backgroundColor: done ? PRIMARY : "#D4D4D4" },
+                  ]}
+                />
+              )}
+              {/* circle */}
+              <View
+                style={[
+                  prog.circle,
+                  done
+                    ? { backgroundColor: PRIMARY }
+                    : { backgroundColor: "#D4D4D4" },
+                ]}
+              >
+                {isLast && done ? (
+                  <Feather name="check" size={12} color="#fff" />
+                ) : (
+                  <Text style={prog.circleNum}>{i + 1}</Text>
+                )}
+              </View>
+              {/* label */}
+              <Text
+                style={[
+                  prog.stepLabel,
+                  isCurrent && { color: PRIMARY, fontWeight: "700" },
+                ]}
+                numberOfLines={1}
+              >
+                {step === "수거대기" ? "수거 대기" : step}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
 }
 
 export default function ReservationsScreen() {
@@ -139,9 +200,13 @@ export default function ReservationsScreen() {
     setRefreshing(false);
   }, [fetchReservations, fetchChatRooms]);
 
+  // 방문예정: PENDING (예약 확정 대기)
+  // 방문완료: CONFIRMED (수선 진행중) + COMPLETED (수선 완료)
+  // 예약취소: CANCELLED
   const filtered = reservations.filter((r) => {
-    if (subTab === "방문예정") return r.status === "PENDING" || r.status === "CONFIRMED";
-    if (subTab === "방문완료") return r.status === "COMPLETED";
+    if (subTab === "방문예정") return r.status === "PENDING";
+    if (subTab === "방문완료")
+      return r.status === "CONFIRMED" || r.status === "COMPLETED";
     return r.status === "CANCELLED";
   });
 
@@ -288,9 +353,25 @@ export default function ReservationsScreen() {
 }
 
 function ReservationCard({ r }: { r: Reservation }) {
-  const isActive = STATUS_ACTIVE[r.status] ?? false;
-  const label = STATUS_LABEL[r.status] ?? r.status;
-  const isCompleted = r.status === "COMPLETED";
+  const isInProgress = r.status === "CONFIRMED";
+  const isCompleted  = r.status === "COMPLETED";
+
+  const statusLabel = (() => {
+    if (r.status === "PENDING")    return "예약대기";
+    if (r.status === "CONFIRMED") {
+      switch (r.repairStep) {
+        case "수거완료": return "수거완료";
+        case "수리중":   return "수리중";
+        case "수거대기": return "수거 대기";
+        default:         return "방문전";
+      }
+    }
+    if (r.status === "COMPLETED")  return "수선완료";
+    if (r.status === "CANCELLED")  return "예약취소";
+    return r.status;
+  })();
+
+  const badgeActive = r.status === "CONFIRMED" || r.status === "COMPLETED";
 
   return (
     <Pressable
@@ -299,9 +380,9 @@ function ReservationCard({ r }: { r: Reservation }) {
     >
       {/* Badge row */}
       <View style={styles.cardBadgeRow}>
-        <View style={[styles.statusBadge, isActive ? styles.statusBadgeActive : styles.statusBadgeInactive]}>
-          <Text style={[styles.statusTxt, isActive ? styles.statusTxtActive : styles.statusTxtInactive]}>
-            {label}
+        <View style={[styles.statusBadge, badgeActive ? styles.statusBadgeActive : styles.statusBadgeInactive]}>
+          <Text style={[styles.statusTxt, badgeActive ? styles.statusTxtActive : styles.statusTxtInactive]}>
+            {statusLabel}
           </Text>
         </View>
         <Text style={styles.badgeDot}>·</Text>
@@ -324,36 +405,112 @@ function ReservationCard({ r }: { r: Reservation }) {
         </View>
       </View>
 
-      {/* 방문완료: review button */}
+      {/* In-progress: progress bar + completion date */}
+      {isInProgress && (
+        <View style={styles.progressSection}>
+          <RepairProgressBar repairStep={r.repairStep} />
+          {r.completionDate && (
+            <View style={styles.completionDateRow}>
+              <Feather name="calendar" size={13} color={PRIMARY} />
+              <Text style={styles.completionDateLabel}>수선 완료 예정일</Text>
+              <Text style={styles.completionDateValue}>{fmtDate(r.completionDate)}</Text>
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* Completed: completion date + review button */}
       {isCompleted && (
-        r.hasReview ? (
-          <View style={[styles.reviewBtn, styles.reviewBtnDone]}>
-            <Feather name="check-circle" size={13} color="#AAA" />
-            <Text style={[styles.reviewBtnTxt, styles.reviewBtnDoneTxt]}>리뷰 완료</Text>
-          </View>
-        ) : (
-          <Pressable
-            style={styles.reviewBtn}
-            onPress={(e) => {
-              e.stopPropagation?.();
-              router.push({
-                pathname: "/review",
-                params: {
-                  reservationId: String(r.id),
-                  expertName: r.expertName ?? "",
-                  shopName: r.shopName ?? "",
-                },
-              });
-            }}
-          >
-            <Feather name="edit-2" size={13} color="#555" />
-            <Text style={styles.reviewBtnTxt}>리뷰 작성하기</Text>
-          </Pressable>
-        )
+        <>
+          {r.completionDate && (
+            <View style={[styles.completionDateRow, { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: "#F0F1F3" }]}>
+              <Feather name="calendar" size={13} color="#888" />
+              <Text style={[styles.completionDateLabel, { color: "#888" }]}>수선 완료일</Text>
+              <Text style={[styles.completionDateValue, { color: "#555" }]}>{fmtDate(r.completionDate)}</Text>
+            </View>
+          )}
+          {r.hasReview ? (
+            <View style={[styles.reviewBtn, styles.reviewBtnDone]}>
+              <Feather name="check-circle" size={13} color="#AAA" />
+              <Text style={[styles.reviewBtnTxt, styles.reviewBtnDoneTxt]}>리뷰 완료</Text>
+            </View>
+          ) : (
+            <Pressable
+              style={styles.reviewBtn}
+              onPress={(e) => {
+                e.stopPropagation?.();
+                router.push({
+                  pathname: "/review",
+                  params: {
+                    reservationId: String(r.id),
+                    expertName: r.expertName ?? "",
+                    shopName: r.shopName ?? "",
+                  },
+                });
+              }}
+            >
+              <Feather name="edit-2" size={13} color="#555" />
+              <Text style={styles.reviewBtnTxt}>리뷰 작성하기</Text>
+            </Pressable>
+          )}
+        </>
       )}
     </Pressable>
   );
 }
+
+const prog = StyleSheet.create({
+  wrap: {
+    backgroundColor: "#F0FAF4",
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 14,
+  },
+  title: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#1A1A1A",
+    marginBottom: 14,
+  },
+  track: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  stepWrap: {
+    flex: 1,
+    alignItems: "center",
+    position: "relative",
+  },
+  line: {
+    position: "absolute",
+    top: 13,
+    right: "50%",
+    left: "-50%",
+    height: 2,
+    zIndex: 0,
+  },
+  circle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  circleNum: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#fff",
+  },
+  stepLabel: {
+    fontSize: 10,
+    fontWeight: "500",
+    color: "#999",
+    marginTop: 5,
+    textAlign: "center",
+  },
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
@@ -427,6 +584,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 16,
     marginBottom: 12,
+    marginTop: 8,
     backgroundColor: "#fff",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -461,11 +619,31 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     backgroundColor: "#E4E6EA",
   },
-  avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
   expertInfo: { flex: 1, gap: 2 },
   shopNameTxt: { fontSize: 12, color: "#999" },
   expertNameTxt: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
   datetimeTxt: { fontSize: 13, color: "#777", marginTop: 2 },
+
+  progressSection: {},
+
+  completionDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 10,
+    paddingHorizontal: 2,
+  },
+  completionDateLabel: {
+    fontSize: 12,
+    color: "#444",
+    fontWeight: "500",
+  },
+  completionDateValue: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: PRIMARY,
+    marginLeft: "auto",
+  },
 
   reviewBtn: {
     flexDirection: "row",
@@ -491,11 +669,6 @@ const styles = StyleSheet.create({
   },
   chatAvatar: {},
   chatAvatarImg: { width: 52, height: 52, borderRadius: 26 },
-  chatAvatarPlaceholder: {
-    backgroundColor: "#E4E6EA",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   chatInfo: { flex: 1 },
   chatTop: {
     flexDirection: "row",
