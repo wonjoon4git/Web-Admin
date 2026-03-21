@@ -177,9 +177,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "700",
     color: TEXT_MAIN,
+    height: 28,
+    lineHeight: 28,
   },
   bellIcon: { width: 22, height: 22 },
 
