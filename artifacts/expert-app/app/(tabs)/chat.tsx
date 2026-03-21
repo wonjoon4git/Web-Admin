@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
@@ -42,7 +42,6 @@ function fmtTime(iso: string | null): string {
 }
 
 export default function ChatListScreen() {
-  const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -76,10 +75,14 @@ export default function ChatListScreen() {
   }, [fetchRooms]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>채팅</Text>
-        <Pressable hitSlop={12}>
+        <Image
+          source={require("../../assets/images/expert-logo.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        <Pressable hitSlop={8}>
           <Image
             source={require("../../assets/images/expert-icon-bell.png")}
             style={styles.bellIcon}
@@ -150,7 +153,7 @@ export default function ChatListScreen() {
           )}
         </ScrollView>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -161,11 +164,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingVertical: 14,
+    backgroundColor: "#fff",
   },
-  headerTitle: { fontSize: 22, fontWeight: "700", color: TEXT_MAIN },
-  bellIcon: { width: 24, height: 24 },
+  logo: { width: 72, height: 28 },
+  bellIcon: { width: 22, height: 22 },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 },
   emptyWrap: { alignItems: "center", paddingTop: 80, gap: 10 },
