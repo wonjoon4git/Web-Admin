@@ -1,7 +1,8 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -25,6 +26,7 @@ const ICON_REVIEW = require("../../assets/images/my-icon-review.png");
 const ICON_SERVICE = require("../../assets/images/my-icon-service.png");
 const ICON_LOCATION = require("../../assets/images/my-icon-location.png");
 const ICON_VERIFIED = require("../../assets/images/my-icon-verified.png");
+const ICON_CAMERA = require("../../assets/images/icon-camera-plus.png");
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -43,6 +45,8 @@ export default function MyScreen() {
   const [serviceCount, setServiceCount] = useState<number | null>(null);
   const [shopName, setShopName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -78,10 +82,78 @@ export default function MyScreen() {
     }, [token])
   );
 
+  const openAvatarPicker = () => {
+    if (Platform.OS !== "web") return;
+    if (!fileInputRef.current) {
+      const el = document.createElement("input");
+      el.type = "file";
+      el.accept = "image/*";
+      fileInputRef.current = el;
+    }
+    fileInputRef.current.value = "";
+    fileInputRef.current.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      setAvatarUploading(true);
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const base64 = (ev.target?.result as string).split(",")[1];
+          const uploadRes = await fetch(`${BASE_URL}/expert/upload`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ data: base64, mimeType: file.type }),
+          });
+          if (!uploadRes.ok) return;
+          const { url } = await uploadRes.json() as { url: string };
+          const patchRes = await fetch(`${BASE_URL}/expert/profile`, {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ profileImageUrl: url }),
+          });
+          if (patchRes.ok) {
+            setProfile((prev) => prev ? { ...prev, profileImageUrl: url } : prev);
+          }
+        } finally {
+          setAvatarUploading(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+    fileInputRef.current.click();
+  };
+
   const isRegistered = !!(profile?.careerStartYear);
   const careerYears = profile?.careerStartYear ? CURRENT_YEAR - profile.careerStartYear : null;
   const profileImageUrl = profile?.profileImageUrl ?? null;
   const expertName = profile?.name ?? user?.name ?? "전문가";
+
+  const AvatarSection = () => (
+    <Pressable onPress={openAvatarPicker} style={styles.avatarPressable}>
+      <View style={styles.avatarWrap}>
+        {avatarUploading ? (
+          <View style={[styles.avatarWrap, styles.avatarOverlay]}>
+            <ActivityIndicator color="#fff" />
+          </View>
+        ) : (
+          <Image
+            source={profileImageUrl ? { uri: profileImageUrl } : PLACEHOLDER}
+            style={styles.avatar}
+            resizeMode="cover"
+          />
+        )}
+      </View>
+      <View style={styles.cameraBtn}>
+        <Image source={ICON_CAMERA} style={styles.cameraIcon} resizeMode="contain" tintColor="#fff" />
+      </View>
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -109,13 +181,7 @@ export default function MyScreen() {
                 <Text style={styles.editText}>수정</Text>
               </Pressable>
             </View>
-            <View style={styles.avatarWrap}>
-              <Image
-                source={profileImageUrl ? { uri: profileImageUrl } : PLACEHOLDER}
-                style={styles.avatar}
-                resizeMode="cover"
-              />
-            </View>
+            <AvatarSection />
             {/* 경력 배지 */}
             <View style={styles.careerBadge}>
               <Image source={ICON_VERIFIED} style={styles.verifiedIcon} resizeMode="contain" />
@@ -129,13 +195,7 @@ export default function MyScreen() {
         ) : (
           /* ── 미등록 카드 ── */
           <View style={styles.profileCard}>
-            <View style={styles.avatarWrap}>
-              <Image
-                source={profileImageUrl ? { uri: profileImageUrl } : PLACEHOLDER}
-                style={styles.avatar}
-                resizeMode="cover"
-              />
-            </View>
+            <AvatarSection />
             <Text style={styles.expertName}>{expertName} 전문가</Text>
             <Pressable
               style={styles.registerBtn}
@@ -258,15 +318,37 @@ const styles = StyleSheet.create({
   },
   editText: { fontSize: 14, fontWeight: "600", color: PRIMARY },
 
+  /* 아바타 */
+  avatarPressable: { position: "relative", marginBottom: 4 },
   avatarWrap: {
     width: 80,
     height: 80,
     borderRadius: 40,
     overflow: "hidden",
     backgroundColor: "#E4E6EA",
-    marginBottom: 4,
+  },
+  avatarOverlay: {
+    position: "absolute",
+    top: 0, left: 0,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   avatar: { width: 80, height: 80 },
+  cameraBtn: {
+    position: "absolute",
+    bottom: 0,
+    right: -2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  cameraIcon: { width: 13, height: 13 },
 
   /* 경력 배지 */
   careerBadge: {

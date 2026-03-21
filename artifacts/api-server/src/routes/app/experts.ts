@@ -42,6 +42,8 @@ router.get("/", async (req, res) => {
         serviceCategories: expertsTable.serviceCategories,
         profileImageUrl: expertsTable.profileImageUrl,
         shopId: expertsTable.shopId,
+        careerStartYear: expertsTable.careerStartYear,
+        bio: expertsTable.bio,
         createdAt: expertsTable.createdAt,
       })
       .from(expertsTable)
@@ -112,8 +114,8 @@ router.get("/", async (req, res) => {
       experts: experts.map((e) => {
         const shop = e.shopId ? shopMap[e.shopId] ?? null : null;
         const stats = reviewMap[e.id] ?? { avgRating: null, reviewCount: 0 };
-        const careerYears = e.createdAt
-          ? Math.max(1, now.getFullYear() - new Date(e.createdAt).getFullYear())
+        const careerYears = e.careerStartYear
+          ? now.getFullYear() - e.careerStartYear
           : null;
         return {
           id: e.id,
@@ -126,7 +128,7 @@ router.get("/", async (req, res) => {
           reviewCount: stats.reviewCount,
           serviceTags: serviceTagMap[e.id] ?? [],
           careerYears,
-          bio: (e.specialties ?? []).join(", ") || null,
+          bio: e.bio ?? null,
         };
       }),
     });
@@ -191,8 +193,8 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
       ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
       : null;
 
-    const careerYears = expert.createdAt
-      ? Math.max(1, new Date().getFullYear() - new Date(expert.createdAt).getFullYear())
+    const careerYears = expert.careerStartYear
+      ? new Date().getFullYear() - expert.careerStartYear
       : null;
 
     res.json({
@@ -203,7 +205,7 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
       specialties: expert.specialties,
       serviceCategories: expert.serviceCategories,
       careerYears,
-      bio: (expert.specialties ?? []).join("\n") || null,
+      bio: expert.bio ?? null,
       businessHoursJson: expert.businessHoursJson ?? null,
       schedulingInterval: expert.schedulingInterval ?? null,
       shop,
