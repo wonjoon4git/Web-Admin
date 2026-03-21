@@ -1,11 +1,11 @@
 import { BlurView } from "expo-blur";
 import { Tabs, Redirect } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import React from "react";
 import {
   Platform,
   StyleSheet,
   View,
+  Image,
   useColorScheme,
   ActivityIndicator,
 } from "react-native";
@@ -14,6 +14,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "@/constants/colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApprovalGate } from "@/components/ApprovalGate";
+
+const TAB_RESERVATIONS = require("@/assets/images/tab-reservations.png");
+const TAB_CHAT = require("@/assets/images/tab-chat.png");
+const TAB_MY = require("@/assets/images/tab-my.png");
 
 export default function TabLayout() {
   const { token, isLoading, isApproved } = useAuth();
@@ -87,7 +91,12 @@ export default function TabLayout() {
         options={{
           title: "예약관리",
           tabBarIcon: ({ color }) => (
-            <Feather name="calendar" size={22} color={color} />
+            <Image
+              source={TAB_RESERVATIONS}
+              style={{ width: 24, height: 24 }}
+              resizeMode="contain"
+              tintColor={color}
+            />
           ),
         }}
       />
@@ -100,7 +109,12 @@ export default function TabLayout() {
         options={{
           title: "채팅",
           tabBarIcon: ({ color }) => (
-            <Feather name="message-circle" size={22} color={color} />
+            <Image
+              source={TAB_CHAT}
+              style={{ width: 24, height: 24 }}
+              resizeMode="contain"
+              tintColor={color}
+            />
           ),
         }}
       />
@@ -113,7 +127,12 @@ export default function TabLayout() {
         options={{
           title: "MY",
           tabBarIcon: ({ color }) => (
-            <Feather name="user" size={22} color={color} />
+            <Image
+              source={TAB_MY}
+              style={{ width: 24, height: 24 }}
+              resizeMode="contain"
+              tintColor={color}
+            />
           ),
         }}
       />

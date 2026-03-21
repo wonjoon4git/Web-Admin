@@ -22,6 +22,13 @@ import { authFetch } from "@/lib/api";
 
 const C = Colors.light;
 
+const LOGO = require("@/assets/images/logo.png");
+const ICON_CHEVRON_RIGHT_GREEN = require("@/assets/images/icon-chevron-right-green.png");
+const ICON_HOURGLASS = require("@/assets/images/icon-hourglass.png");
+const ICON_CHECK_DONE = require("@/assets/images/icon-check-done.png");
+const ICON_CHEVRON_LEFT = require("@/assets/images/icon-chevron-left.png");
+const ICON_CHEVRON_RIGHT = require("@/assets/images/icon-chevron-right.png");
+
 interface DashboardStats {
   pendingCount: number;
   inProgressCount: number;
@@ -45,7 +52,7 @@ function toDateStr(d: Date): string {
   ].join("-");
 }
 
-function generateTimeSlots(interval = 60): string[] {
+function generateTimeSlots(interval = 30): string[] {
   const slots: string[] = [];
   for (let h = 9; h <= 18; h++) {
     for (let m = 0; m < 60; m += interval) {
@@ -148,12 +155,7 @@ export default function HomeScreen() {
     >
       {/* 헤더 */}
       <View style={styles.header}>
-        <Image
-          source={require("@/assets/images/logo.png")}
-          style={styles.logoImg}
-          resizeMode="contain"
-          tintColor={C.text}
-        />
+        <Image source={LOGO} style={styles.logoImg} resizeMode="contain" />
         <Pressable style={styles.bellBtn} onPress={() => {}}>
           <Feather name="bell" size={22} color={C.text} />
         </Pressable>
@@ -169,15 +171,17 @@ export default function HomeScreen() {
             style={styles.pendingRow}
             onPress={() => router.push("/(tabs)/reservations" as any)}
           >
-            <View style={styles.pendingLeft}>
-              <Text style={styles.pendingCountText}>
-                신규 예약대기{" "}
-                <Text style={styles.pendingCountNum}>{pendingCount}건</Text>
-              </Text>
-            </View>
+            <Text style={styles.pendingCountText}>
+              신규 예약대기{" "}
+              <Text style={styles.pendingCountNum}>{pendingCount}건</Text>
+            </Text>
             <View style={styles.pendingRight}>
               <Text style={styles.pendingCheckText}>확인하기</Text>
-              <Feather name="chevron-right" size={14} color={C.primary} />
+              <Image
+                source={ICON_CHEVRON_RIGHT_GREEN}
+                style={styles.iconSmall}
+                resizeMode="contain"
+              />
             </View>
           </Pressable>
 
@@ -185,9 +189,11 @@ export default function HomeScreen() {
 
           {/* 수선 진행 중 */}
           <View style={styles.statRow}>
-            <View style={styles.statIconWrap}>
-              <Feather name="clock" size={18} color={C.warning} />
-            </View>
+            <Image
+              source={ICON_HOURGLASS}
+              style={styles.statIcon}
+              resizeMode="contain"
+            />
             <Text style={styles.statLabel}>수선 진행 중</Text>
             <Text style={styles.statValue}>
               {stats?.inProgressCount ?? 0}건
@@ -198,9 +204,11 @@ export default function HomeScreen() {
 
           {/* 수선 완료 */}
           <View style={styles.statRow}>
-            <View style={[styles.statIconWrap, styles.statIconComplete]}>
-              <Feather name="check" size={14} color="#fff" />
-            </View>
+            <Image
+              source={ICON_CHECK_DONE}
+              style={styles.statIcon}
+              resizeMode="contain"
+            />
             <Text style={styles.statLabel}>수선 완료</Text>
             <Text style={styles.statValue}>
               {stats?.completedCount ?? 0}건
@@ -217,18 +225,26 @@ export default function HomeScreen() {
         <View style={styles.calHeader}>
           <Pressable
             onPress={() => setCalendarMonth(new Date(calYear, calMon - 1, 1))}
-            hitSlop={8}
+            hitSlop={12}
           >
-            <Feather name="chevron-left" size={20} color={C.text} />
+            <Image
+              source={ICON_CHEVRON_LEFT}
+              style={styles.iconNav}
+              resizeMode="contain"
+            />
           </Pressable>
           <Text style={styles.calMonthText}>
             {calYear}년 {calMon + 1}월
           </Text>
           <Pressable
             onPress={() => setCalendarMonth(new Date(calYear, calMon + 1, 1))}
-            hitSlop={8}
+            hitSlop={12}
           >
-            <Feather name="chevron-right" size={20} color={C.text} />
+            <Image
+              source={ICON_CHEVRON_RIGHT}
+              style={styles.iconNav}
+              resizeMode="contain"
+            />
           </Pressable>
         </View>
 
@@ -316,12 +332,7 @@ export default function HomeScreen() {
                           style={[styles.slotBtn, active && styles.slotBtnActive]}
                           onPress={() => toggleSlot(slot)}
                         >
-                          <Text
-                            style={[
-                              styles.slotText,
-                              active && styles.slotTextActive,
-                            ]}
-                          >
+                          <Text style={[styles.slotText, active && styles.slotTextActive]}>
                             {formatSlot(slot)}
                           </Text>
                         </Pressable>
@@ -343,12 +354,7 @@ export default function HomeScreen() {
                           style={[styles.slotBtn, active && styles.slotBtnActive]}
                           onPress={() => toggleSlot(slot)}
                         >
-                          <Text
-                            style={[
-                              styles.slotText,
-                              active && styles.slotTextActive,
-                            ]}
-                          >
+                          <Text style={[styles.slotText, active && styles.slotTextActive]}>
                             {formatSlot(slot)}
                           </Text>
                         </Pressable>
@@ -378,10 +384,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: C.border,
   },
-  logoImg: {
-    width: 90,
-    height: 30,
-  },
+  logoImg: { width: 90, height: 30 },
   bellBtn: { padding: 4 },
 
   statsCard: {
@@ -400,7 +403,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  pendingLeft: { flexDirection: "row", alignItems: "center" },
   pendingCountText: {
     fontSize: 15,
     fontFamily: "Inter_500Medium",
@@ -410,18 +412,19 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: C.primary,
   },
-  pendingRight: { flexDirection: "row", alignItems: "center", gap: 2 },
+  pendingRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   pendingCheckText: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
     color: C.primary,
   },
+  iconSmall: { width: 14, height: 14 },
 
   statsDivider: { height: 1, backgroundColor: C.border },
   statRowDivider: {
     height: 1,
     backgroundColor: C.borderLight,
-    marginLeft: 52,
+    marginLeft: 60,
   },
 
   statRow: {
@@ -431,17 +434,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     gap: 12,
   },
-  statIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: C.warningBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  statIconComplete: {
-    backgroundColor: C.primary,
-  },
+  statIcon: { width: 32, height: 32 },
   statLabel: {
     flex: 1,
     fontSize: 14,
@@ -471,6 +464,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingHorizontal: 4,
   },
+  iconNav: { width: 20, height: 20 },
   calMonthText: {
     fontSize: 16,
     fontFamily: "Inter_700Bold",
@@ -499,10 +493,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   calDaySelected: { backgroundColor: C.primary },
-  calDayToday: {
-    borderWidth: 1.5,
-    borderColor: C.primary,
-  },
+  calDayToday: { borderWidth: 1.5, borderColor: C.primary },
   calDayNum: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
