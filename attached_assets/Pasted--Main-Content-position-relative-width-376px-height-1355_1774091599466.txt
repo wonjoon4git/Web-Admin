@@ -1,0 +1,4654 @@
+/* Main Content */
+
+position: relative;
+width: 376px;
+height: 1355px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+
+
+/* StatusBar / iPhone 13 */
+
+position: absolute;
+width: 376px;
+height: 44px;
+left: 0px;
+top: 0px;
+
+
+
+/* Notch */
+
+position: absolute;
+width: nanpx;
+height: nanpx;
+left: calc(50% - nanpx/2 + nanpx);
+top: -2px;
+
+
+
+/* Notch */
+
+position: absolute;
+visibility: hidden;
+width: 164px;
+height: 32px;
+left: calc(50% - 164px/2);
+top: -2px;
+
+background: #000000;
+
+
+/* Left Side */
+
+position: absolute;
+width: 54px;
+height: 21px;
+left: 25px;
+top: 14px;
+
+
+
+/* _StatusBar-time */
+
+position: absolute;
+width: 54px;
+height: 21px;
+left: calc(50% - 54px/2 - 136px);
+top: 14px;
+
+border-radius: 24px;
+
+
+/* 9:41 */
+
+position: absolute;
+width: 54px;
+height: 20px;
+left: 0px;
+top: 1px;
+
+/* Default/Bold/Body */
+font-family: 'SF Pro Text';
+font-style: normal;
+font-weight: 600;
+font-size: 17px;
+line-height: 22px;
+/* or 129% */
+text-align: center;
+letter-spacing: -0.408px;
+
+color: #000000;
+
+
+
+/* Right Side */
+
+position: absolute;
+width: 77.4px;
+height: 13px;
+left: 274px;
+top: 19px;
+
+
+
+/* Battery */
+
+position: absolute;
+left: 86.17%;
+right: 6.54%;
+top: 43.18%;
+bottom: 27.27%;
+
+
+
+/* Outline */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 25px;
+height: 13px;
+left: calc(50% - 25px/2 + 148.5px);
+top: 19px;
+
+mix-blend-mode: normal;
+opacity: 0.35;
+border: 1.05509px solid #000000;
+border-radius: 4px;
+
+
+/* Battery End */
+
+position: absolute;
+width: 1.4px;
+height: 4.22px;
+left: calc(50% - 1.4px/2 + 162.7px);
+top: 24px;
+
+background: #000000;
+mix-blend-mode: normal;
+opacity: 0.4;
+
+
+/* Fill */
+
+position: absolute;
+width: 21px;
+height: 9px;
+left: calc(50% - 21px/2 + 148.5px);
+top: 21px;
+
+background: #000000;
+border-radius: 2px;
+
+
+/* Wifi */
+
+position: absolute;
+left: 79.79%;
+right: 15.69%;
+top: 45.45%;
+bottom: 27.27%;
+
+background: #000000;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 17px;
+height: 5.39px;
+left: calc(50% - 17px/2 + 120.5px);
+top: 20px;
+
+background: #DADADA;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 11.07px;
+height: 4.13px;
+left: calc(50% - 11.07px/2 + 120.54px);
+top: 24.08px;
+
+background: #DADADA;
+
+
+/* Wifi-path */
+
+position: absolute;
+width: 5.15px;
+height: 3.83px;
+left: calc(50% - 5.15px/2 + 120.57px);
+top: 28.17px;
+
+background: #DADADA;
+
+
+/* Icon / Mobile Signal */
+
+position: absolute;
+width: 18px;
+height: 12px;
+left: calc(50% - 18px/2 + 95px);
+top: 20px;
+
+background: #000000;
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 19px 0px;
+gap: 20px;
+
+position: absolute;
+width: 327px;
+height: 332px;
+left: calc(50% - 327px/2 + 0.5px);
+top: 442px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: flex-start;
+padding: 0px;
+
+width: 327px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* ic / Chevron */
+
+margin: 0 auto;
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* space */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* shape */
+
+position: absolute;
+left: 33.33%;
+right: 32.84%;
+top: 20.83%;
+bottom: 19.06%;
+
+/* Greyscale/200 */
+background: #D3D4D6;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* 타이틀 */
+
+margin: 0 auto;
+width: 120px;
+height: 24px;
+
+/* Body Large 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 24px;
+/* identical to box height, or 133% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* ic / Chevron */
+
+margin: 0 auto;
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* space */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* shape */
+
+position: absolute;
+left: 33.33%;
+right: 32.84%;
+top: 20.83%;
+bottom: 19.06%;
+
+/* Greyscale/400 */
+background: #A1A3A6;
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+
+width: 327px;
+height: 250px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: flex-start;
+padding: 0px;
+
+width: 327px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* 요일 */
+
+width: 46.71px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* Container요일39865 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 0px;
+top: 0px;
+
+background: #FFFFFF;
+
+
+/* 타이틀 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 0px;
+bottom: 0px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+color: #FB4F5E;
+
+
+
+/* 요일 */
+
+width: 46.71px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* Container요일39865 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 46.71px;
+top: 0px;
+
+background: #FFFFFF;
+
+
+/* 타이틀 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 46.71px;
+bottom: 0px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+
+/* 요일 */
+
+width: 46.71px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 1;
+
+
+/* Container요일39865 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 93.43px;
+top: 0px;
+
+background: #FFFFFF;
+
+
+/* 타이틀 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 93.43px;
+bottom: 0px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+
+/* 요일 */
+
+width: 46.71px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 1;
+
+
+/* Container요일39865 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 140.14px;
+top: 0px;
+
+background: #FFFFFF;
+
+
+/* 타이틀 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 140.14px;
+bottom: 0px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+
+/* 요일 */
+
+width: 46.71px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 1;
+
+
+/* Container요일39865 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 186.86px;
+top: 0px;
+
+background: #FFFFFF;
+
+
+/* 타이틀 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 186.86px;
+bottom: 0px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+
+/* 요일 */
+
+width: 46.71px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 1;
+
+
+/* Container요일39865 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 233.57px;
+top: 0px;
+
+background: #FFFFFF;
+
+
+/* 타이틀 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 233.57px;
+bottom: 0px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+
+/* 요일 */
+
+width: 46.71px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 1;
+
+
+/* Container요일39865 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 280.29px;
+top: 0px;
+
+background: #FFFFFF;
+
+
+/* 타이틀 */
+
+position: absolute;
+width: 46.71px;
+height: 30px;
+left: 280.29px;
+bottom: 0px;
+
+/* Body Base 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 16px;
+line-height: 22px;
+/* or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+color: #0A77FB;
+
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: flex-end;
+align-items: center;
+padding: 0px;
+
+width: 327px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 47.86px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* 타이틀 */
+
+width: 8px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 47.86px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* 타이틀 */
+
+width: 10px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 47.86px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* 타이틀 */
+
+width: 10px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+
+width: 327px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 11px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 10px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 10px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 9px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 10px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 10px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 17px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+
+width: 327px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 15px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 17px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 17px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 18px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 17px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/300 */
+color: #BEBFC1;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 17px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 16px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+
+width: 327px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 17px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 18px;
+height: 22px;
+
+/* Body Base 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Mint/600 */
+color: #13A664;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 20px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 18px;
+height: 22px;
+
+/* Body Base 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 19px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 20px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 20px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+
+width: 327px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 20px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 20px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 19px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 20px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 20px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 20px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Date */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 0px 16px;
+gap: 10px;
+
+width: 46.71px;
+height: 44px;
+
+background: #FFFFFF;
+border-radius: 6px;
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 1;
+
+
+/* 타이틀 */
+
+width: 17px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/700 */
+color: #3D3E41;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Header Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 16px 24px;
+gap: 86px;
+
+position: absolute;
+width: 375px;
+height: 56px;
+left: 0px;
+top: 44px;
+
+
+
+/* Frame 13834181 */
+
+margin: 0 auto;
+width: 61px;
+height: 26px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Group 1000014785 */
+
+position: absolute;
+width: 54.47px;
+height: 23.31px;
+left: 1.98px;
+top: 1.47px;
+
+
+
+/* Group */
+
+position: absolute;
+left: 3.25%;
+right: 7.46%;
+top: 5.66%;
+bottom: 4.7%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 7.6%;
+right: 72.43%;
+top: 10.77%;
+bottom: 57.1%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 44.18%;
+right: 39.68%;
+top: 62.69%;
+bottom: 9.21%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 3.25%;
+right: 48.42%;
+top: 20.38%;
+bottom: 21.78%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 85.49%;
+right: 7.46%;
+top: 5.67%;
+bottom: 42.08%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 48.14%;
+right: 16.99%;
+top: 5.66%;
+bottom: 42.08%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Vector */
+
+position: absolute;
+left: 73.84%;
+right: 10.08%;
+top: 62.85%;
+bottom: 4.7%;
+
+/* Greyscale/900 */
+background: #131415;
+
+
+/* Discount Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 12px;
+
+margin: 0 auto;
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* blob-discount */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Discount Icon */
+
+position: absolute;
+width: 18px;
+height: 21px;
+left: 3px;
+top: 1.5px;
+
+
+
+/* Rectangle 2353 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 18px;
+height: 18px;
+left: 3px;
+top: 1.5px;
+
+/* Greyscale/700 */
+border: 1.6px solid #3D3E41;
+
+
+/* Ellipse 784 */
+
+position: absolute;
+width: 5px;
+height: 2px;
+left: calc(50% - 5px/2);
+top: 20.5px;
+
+/* Greyscale/700 */
+background: #3D3E41;
+
+
+/* Time Slots Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 20px;
+
+position: absolute;
+width: 328px;
+height: 372px;
+left: calc(50% - 328px/2);
+top: 849px;
+
+
+
+/* Afternoon Slots Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 12px;
+
+width: 328px;
+height: 126px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* 오전 */
+
+width: 328px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/600 */
+color: #535559;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Afternoon Slots Rows Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 8px;
+
+width: 328px;
+height: 92px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Afternoon Slots Row 1 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 328px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+/* Greyscale/200 */
+border: 1px solid #D3D4D6;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/800 */
+color: #262729;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Afternoon Slots Row 3 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 328px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Afternoon Slots Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 12px;
+
+width: 328px;
+height: 226px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* 오전 */
+
+width: 328px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/600 */
+color: #535559;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Afternoon Slots Rows Container */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 8px;
+
+width: 328px;
+height: 192px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Afternoon Slots Row 1 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 328px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+/* Greyscale/200 */
+border: 1px solid #D3D4D6;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/800 */
+color: #262729;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+/* Greyscale/200 */
+border: 1px solid #D3D4D6;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* txt */
+
+width: 41px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/800 */
+color: #262729;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Afternoon Slots Row 3 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 328px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+margin: 0 auto;
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+margin: 0 auto;
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+margin: 0 auto;
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+margin: 0 auto;
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Afternoon Slots Row 4 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 328px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+margin: 0 auto;
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+margin: 0 auto;
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+margin: 0 auto;
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+margin: 0 auto;
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Afternoon Slots Row 5 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 328px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Chip/Oval/Outlined/Medium */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px 12px;
+gap: 2px;
+
+width: 76px;
+height: 42px;
+
+/* Mint/600 */
+background: #13A664;
+border-radius: 8px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* txt */
+
+width: 78px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+display: flex;
+align-items: center;
+text-align: center;
+letter-spacing: -0.01em;
+
+/* Greyscale/White */
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Frame 13834193 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 20px 0px 24px;
+gap: 7px;
+
+position: absolute;
+width: 328px;
+height: 253px;
+left: 24px;
+top: 113px;
+
+/* Greyscale/50 */
+background: #F3F3F4;
+border-radius: 12px;
+
+
+/* Category Description */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 16px 20px 24px;
+gap: 10px;
+
+width: 328px;
+height: 62px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Category Label */
+
+width: 206px;
+height: 28px;
+
+/* H2 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 20px;
+line-height: 28px;
+/* identical to box height, or 140% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* Frame 13834095 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 72px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* 확인하기 */
+
+width: 48px;
+height: 20px;
+
+/* Body Small 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+letter-spacing: -0.01em;
+
+/* Mint/600 */
+color: #13A664;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Frame */
+
+width: 20px;
+height: 20px;
+
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+/* Mint/600 */
+border: 1.5px solid #13A664;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Frame 13834194 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px 20px;
+gap: 12px;
+
+width: 328px;
+height: 140px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Product Info */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 16px 24px 16px 16px;
+gap: 8px;
+
+width: 288px;
+height: 64px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Frame 13834191 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+margin: 0 auto;
+width: 126px;
+height: 32px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* ic */
+
+width: 32px;
+height: 32px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 21.75%;
+right: 21.74%;
+top: 10.63%;
+bottom: 10.62%;
+
+background: #D0D6DE;
+
+
+/* Vector */
+
+position: absolute;
+left: 26.51%;
+right: 26.51%;
+top: 24.12%;
+bottom: 10.63%;
+
+/* Mint/400 */
+background: #38CA89;
+
+
+/* Group */
+
+position: absolute;
+left: 18.62%;
+right: 18.62%;
+top: 4.38%;
+bottom: 4.37%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 18.62%;
+right: 18.62%;
+top: 4.38%;
+bottom: 89.37%;
+
+background: #6E4944;
+
+
+/* Vector */
+
+position: absolute;
+left: 18.62%;
+right: 18.62%;
+top: 89.37%;
+bottom: 4.38%;
+
+background: #6E4944;
+
+
+/* Search Placeholder */
+
+width: 86px;
+height: 24px;
+
+/* Body Large 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 18px;
+line-height: 24px;
+/* identical to box height, or 133% */
+letter-spacing: -0.01em;
+
+/* Greyscale/800 */
+color: #262729;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Search Placeholder */
+
+margin: 0 auto;
+width: 28px;
+height: 24px;
+
+/* Body Large 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 24px;
+/* identical to box height, or 133% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Product Info */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 16px 24px 16px 16px;
+gap: 8px;
+
+width: 288px;
+height: 64px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Frame 13834191 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+margin: 0 auto;
+width: 106px;
+height: 32px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* ic */
+
+width: 32px;
+height: 32px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.75%;
+right: 8.75%;
+top: 8.75%;
+bottom: 8.75%;
+
+/* Mint/500 */
+background: #22BB76;
+
+
+/* Vector */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* Group */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 25.81%;
+right: 25.81%;
+top: 33.29%;
+bottom: 33.29%;
+
+background: #FFFFFF;
+
+
+/* Search Placeholder */
+
+width: 66px;
+height: 24px;
+
+/* Body Large 600 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 18px;
+line-height: 24px;
+/* identical to box height, or 133% */
+letter-spacing: -0.01em;
+
+/* Greyscale/800 */
+color: #262729;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Search Placeholder */
+
+margin: 0 auto;
+width: 28px;
+height: 24px;
+
+/* Body Large 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 24px;
+/* identical to box height, or 133% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Frame 13834192 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 0px;
+gap: 115px;
+
+position: absolute;
+width: 328px;
+height: 31px;
+left: calc(50% - 328px/2);
+top: 794px;
+
+
+
+/* 오전 */
+
+width: 149px;
+height: 22px;
+
+/* Body Base 500 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+letter-spacing: -0.01em;
+
+/* Greyscale/600 */
+color: #535559;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Controls */
+
+width: 51px;
+height: 31px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Mask */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: rgba(120, 120, 128, 0.16);
+
+
+/* Mask */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: rgba(120, 120, 128, 0.16);
+
+
+/* knob */
+
+position: absolute;
+width: 27px;
+height: 27px;
+left: calc(50% - 27px/2 - 10px);
+top: calc(50% - 27px/2);
+
+background: #FFFFFF;
+border: 0.5px solid rgba(0, 0, 0, 0.04);
+box-shadow: 0px 3px 8px rgba(0, 0, 0, 0.15), 0px 3px 1px rgba(0, 0, 0, 0.06);
+
+
+/* Category Description */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 32px 20px 16px;
+gap: 10px;
+
+position: absolute;
+width: 375px;
+height: 76px;
+left: 1px;
+top: 366px;
+
+
+
+/* Category Label */
+
+width: 335px;
+height: 28px;
+
+/* H2 700 */
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 20px;
+line-height: 28px;
+/* identical to box height, or 140% */
+letter-spacing: -0.01em;
+
+/* Greyscale/900 */
+color: #131415;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* Bottom */
+
+position: absolute;
+width: 375px;
+height: 94px;
+left: 1px;
+bottom: 0px;
+
+
+
+/* Home Indicator */
+
+position: absolute;
+width: 375px;
+height: 34px;
+left: calc(50% - 375px/2 + 0.5px);
+bottom: 0px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+
+
+/* Home Indicator */
+
+position: absolute;
+width: 139px;
+height: 5px;
+left: calc(50% - 139px/2);
+bottom: 8px;
+
+/* Grays/Black */
+background: #000000;
+border-radius: 100px;
+transform: matrix(-1, 0, 0, 1, 0, 0);
+
+
+/* Bottom Menu */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px 16px;
+
+position: absolute;
+width: 375px;
+height: 60px;
+left: 1px;
+top: 1261px;
+
+/* Greyscale/White */
+background: #FFFFFF;
+/* Greyscale/200 */
+border-top: 1px solid #D3D4D6;
+
+
+/* Menu04 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 114.33px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* ic-mylist */
+
+width: 30px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Subtract */
+
+position: absolute;
+width: 19px;
+height: 22px;
+left: calc(50% - 19px/2 + 0.5px);
+top: 3px;
+
+/* Mint/600 */
+background: #13A664;
+
+
+/* Vector */
+
+position: absolute;
+left: 20%;
+right: 16.67%;
+top: 10%;
+bottom: 16.67%;
+
+background: #D9D9D9;
+
+
+/* Vector (Stroke) */
+
+position: absolute;
+left: 50%;
+right: 13.33%;
+top: 6.67%;
+bottom: 60%;
+
+background: #000001;
+
+
+/* My Repairs Text */
+
+width: 44px;
+height: 10px;
+
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 700;
+font-size: 10px;
+line-height: 100%;
+/* identical to box height, or 10px */
+text-align: center;
+
+/* Mint/600 */
+color: #13A664;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Menu-home */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 114.33px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* ic-chat-line */
+
+width: 30px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Group 1000014767 */
+
+position: absolute;
+width: 25.69px;
+height: 25.68px;
+left: 3px;
+top: 1px;
+
+
+
+/* Ellipse 14 */
+
+position: absolute;
+left: 23.33%;
+right: 16.36%;
+top: 3.34%;
+bottom: 36.35%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+transform: matrix(-0.97, -0.22, -0.22, 0.97, 0, 0);
+
+
+/* Subtract */
+
+position: absolute;
+left: 10%;
+right: 44.15%;
+top: 43.33%;
+bottom: 11.05%;
+
+/* Greyscale/500 */
+background: #6F7277;
+
+
+/* Subtract */
+
+position: absolute;
+left: 10%;
+right: 43.35%;
+top: 42.28%;
+bottom: 11.05%;
+
+/* Icons Color/Icons Color */
+background: #292929;
+
+
+/* Ellipse 794 */
+
+position: absolute;
+left: 13.33%;
+right: 46.67%;
+top: 45.61%;
+bottom: 14.39%;
+
+/* Icons Color/Icons Color */
+border: 2px solid #292929;
+
+
+/* Ellipse 14 */
+
+position: absolute;
+left: 23.33%;
+right: 16.36%;
+top: 2.27%;
+bottom: 37.41%;
+
+/* Icons Color/Icons Color */
+border: 2px solid #292929;
+transform: matrix(-0.97, -0.22, -0.22, 0.97, 0, 0);
+
+
+/* Rectangle 2383 */
+
+position: absolute;
+left: 30%;
+right: 36.67%;
+top: 38.95%;
+bottom: 34.39%;
+
+background: #D9D9D9;
+
+
+/* 채팅 */
+
+width: 44px;
+height: 10px;
+
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 10px;
+line-height: 100%;
+/* identical to box height, or 10px */
+text-align: center;
+
+/* Greyscale/500 */
+color: #6F7277;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Menu-home */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 114.33px;
+height: 44px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 1;
+
+
+/* ic-my-line */
+
+width: 30px;
+height: 30px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Group */
+
+position: absolute;
+left: 18.31%;
+right: 18.31%;
+top: 16.67%;
+bottom: 16.67%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 33.34%;
+right: 33.33%;
+top: 16.67%;
+bottom: 50%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* Vector */
+
+position: absolute;
+left: 18.31%;
+right: 18.31%;
+top: 60.21%;
+bottom: 16.67%;
+
+/* Greyscale/500 */
+border: 2px solid #6F7277;
+
+
+/* My Text */
+
+width: 44px;
+height: 10px;
+
+font-family: 'Pretendard';
+font-style: normal;
+font-weight: 600;
+font-size: 10px;
+line-height: 100%;
+/* identical to box height, or 10px */
+text-align: center;
+
+/* Greyscale/500 */
+color: #6F7277;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
