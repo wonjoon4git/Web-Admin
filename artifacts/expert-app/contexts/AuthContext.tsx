@@ -3,21 +3,22 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
 const TOKEN_KEY = "expert_auth_token";
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
+const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
-interface User {
+interface Expert {
   id: number;
   name: string;
   email: string;
-  role: string;
+  phone: string | null;
+  approvalStatus: string;
 }
 
 interface AuthContextType {
   token: string | null;
-  user: User | null;
+  user: Expert | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, phone: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -48,7 +49,7 @@ async function removeToken(): Promise<void> {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<Expert | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -56,13 +57,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const t = await getStoredToken();
         if (t) {
-          const res = await fetch(`${BASE_URL}/auth/me`, {
+          const res = await fetch(`${BASE_URL}/expert/me`, {
             headers: { Authorization: `Bearer ${t}` },
           });
           if (res.ok) {
-            const data = await res.json();
+            const data = await res.json() as Expert;
             setToken(t);
-            setUser(data.user);
+            setUser(data);
           } else {
             await removeToken();
           }
@@ -76,35 +77,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const res = await fetch(`${BASE_URL}/auth/login`, {
+    const res = await fetch(`${BASE_URL}/auth/expert/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || "로그인에 실패했습니다.");
+      const err = await res.json().catch(() => ({})) as { error?: string };
+      throw new Error(err.error || "로그인에 실패했습니다.");
     }
-    const data = await res.json();
+    const data = await res.json() as { token: string; expert: Expert };
     await storeToken(data.token);
     setToken(data.token);
-    setUser(data.user);
+    setUser(data.expert);
   };
 
-  const register = async (name: string, email: string, password: string) => {
-    const res = await fetch(`${BASE_URL}/auth/register`, {
+  const register = async (name: string, email: string, phone: string, password: string) => {
+    const res = await fetch(`${BASE_URL}/auth/expert/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, phone, password }),
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error((err as { message?: string }).message || "회원가입에 실패했습니다.");
+      const err = await res.json().catch(() => ({})) as { error?: string };
+      throw new Error(err.error || "회원가입에 실패했습니다.");
     }
-    const data = await res.json() as { token: string; user: User };
+    const data = await res.json() as { token: string; expert: Expert };
     await storeToken(data.token);
     setToken(data.token);
-    setUser(data.user);
+    setUser(data.expert);
   };
 
   const logout = async () => {

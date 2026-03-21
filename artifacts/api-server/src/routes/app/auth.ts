@@ -68,6 +68,44 @@ router.post("/login", async (req, res) => {
   }
 });
 
+router.post("/expert/register", async (req, res) => {
+  try {
+    const { name, email, phone, password } = req.body as { name: string; email: string; phone?: string; password: string };
+    if (!name || !email || !password) {
+      return void res.status(400).json({ error: "이름, 이메일, 비밀번호는 필수입니다." });
+    }
+
+    const [existing] = await db.select({ id: expertsTable.id }).from(expertsTable).where(eq(expertsTable.email, email));
+    if (existing) {
+      return void res.status(409).json({ error: "이미 등록된 이메일입니다." });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const [expert] = await db.insert(expertsTable).values({
+      name,
+      email,
+      phone: phone ?? null,
+      passwordHash,
+      approvalStatus: "PENDING",
+    }).returning();
+
+    const token = signToken({ id: expert.id, role: "expert", email: expert.email });
+    return void res.status(201).json({
+      token,
+      expert: {
+        id: expert.id,
+        name: expert.name,
+        email: expert.email,
+        phone: expert.phone,
+        approvalStatus: expert.approvalStatus,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 router.post("/expert/login", async (req, res) => {
   try {
     const { email, password } = req.body;

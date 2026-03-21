@@ -23,12 +23,13 @@ export default function RegisterScreen() {
   const { register } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
-    if (!name.trim() || !email.trim() || !password.trim()) {
+    if (!name.trim() || !email.trim() || !phone.trim() || !password.trim()) {
       Alert.alert("알림", "모든 항목을 입력해주세요.");
       return;
     }
@@ -38,7 +39,7 @@ export default function RegisterScreen() {
     }
     setLoading(true);
     try {
-      await register(name.trim(), email.trim(), password);
+      await register(name.trim(), email.trim(), phone.trim(), password);
       router.replace("/(tabs)");
     } catch (e: unknown) {
       Alert.alert("회원가입 실패", e instanceof Error ? e.message : "다시 시도해주세요.");
@@ -83,6 +84,15 @@ export default function RegisterScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             textContentType="emailAddress"
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="전화번호"
+            placeholderTextColor={C.textTertiary}
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            textContentType="telephoneNumber"
           />
           <TextInput
             style={styles.input}
