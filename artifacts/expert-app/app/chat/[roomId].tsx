@@ -176,7 +176,7 @@ export default function ExpertChatRoomScreen() {
           style={styles.backBtn}
         >
           <Image
-            source={require("../../assets/images/expert-icon-chevron-left.png")}
+            source={require("../../assets/images/icon-chat-back.png")}
             style={styles.backIcon}
             resizeMode="contain"
           />
@@ -190,14 +190,14 @@ export default function ExpertChatRoomScreen() {
             onPress={() => router.push(`/reservation/${room.reservationId}`)}
           >
             <Image
-              source={require("../../assets/images/icon-inquiry.png")}
+              source={require("../../assets/images/icon-chat-reservation.png")}
               style={styles.reservationBtnIcon}
               resizeMode="contain"
             />
             <Text style={styles.reservationBtnText}>예약 내역 확인</Text>
           </Pressable>
         ) : (
-          <View style={styles.backBtn} />
+          <View style={styles.headerRight} />
         )}
       </View>
 
@@ -250,14 +250,16 @@ export default function ExpertChatRoomScreen() {
                         resizeMode="cover"
                       />
                     </View>
-                    {msg.msgType === "IMAGE" ? (
-                      <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
-                    ) : (
-                      <View style={styles.bubbleTheirs}>
-                        <Text style={styles.bubbleTheirsText}>{msg.content}</Text>
-                      </View>
-                    )}
-                    <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                    <View style={styles.leftBubbleCol}>
+                      {msg.msgType === "IMAGE" ? (
+                        <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                      ) : (
+                        <View style={styles.bubbleTheirs}>
+                          <Text style={styles.bubbleTheirsText}>{msg.content}</Text>
+                        </View>
+                      )}
+                      <Text style={styles.timeTextLeft}>{fmtTime(msg.createdAt)}</Text>
+                    </View>
                   </View>
                 )}
               </View>
@@ -268,7 +270,7 @@ export default function ExpertChatRoomScreen() {
       )}
 
       {/* INPUT BAR */}
-      <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <TextInput
           style={styles.textInput}
           placeholder="내용을 입력하세요"
@@ -278,7 +280,7 @@ export default function ExpertChatRoomScreen() {
           multiline
           maxLength={500}
         />
-        <Pressable onPress={openImagePicker} hitSlop={8} disabled={uploading || sending}>
+        <Pressable onPress={openImagePicker} hitSlop={8} disabled={uploading || sending} style={styles.inputIconBtn}>
           {uploading ? (
             <ActivityIndicator size="small" color={PRIMARY} />
           ) : (
@@ -293,10 +295,10 @@ export default function ExpertChatRoomScreen() {
           onPress={sendMessage}
           hitSlop={8}
           disabled={!input.trim() || sending || uploading}
-          style={[styles.sendBtn, (!input.trim() || sending) && styles.sendBtnDisabled]}
+          style={styles.inputIconBtn}
         >
           {sending ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={PRIMARY} />
           ) : (
             <Image
               source={require("../../assets/images/icon-chat-send.png")}
@@ -317,21 +319,24 @@ function SystemBubble({ msg }: { msg: Message }) {
     <View style={styles.systemRow}>
       <View style={styles.systemIcon}>
         <Image
-          source={require("../../assets/images/expert-icon-bell.png")}
+          source={require("../../assets/images/icon-chat-system.png")}
           style={styles.systemIconImg}
           resizeMode="contain"
         />
       </View>
-      <View style={styles.systemBody}>
-        <Text style={styles.systemText}>{msg.content}</Text>
-        {reservationId && (
-          <Pressable
-            style={styles.systemBtn}
-            onPress={() => router.push(`/reservation/${reservationId}`)}
-          >
-            <Text style={styles.systemBtnText}>{label}</Text>
-          </Pressable>
-        )}
+      <View style={styles.systemBodyWrap}>
+        <View style={styles.systemBody}>
+          <Text style={styles.systemText}>{msg.content}</Text>
+          {reservationId && (
+            <Pressable
+              style={styles.systemBtn}
+              onPress={() => router.push(`/reservation/${reservationId}`)}
+            >
+              <Text style={styles.systemBtnText}>{label}</Text>
+            </Pressable>
+          )}
+        </View>
+        <Text style={styles.timeTextSystem}>{fmtTime(msg.createdAt)}</Text>
       </View>
     </View>
   );
@@ -345,76 +350,70 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 14,
     backgroundColor: "#fff",
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: BORDER,
   },
-  backBtn: { width: 32, alignItems: "flex-start" },
-  backIcon: { width: 10, height: 18 },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: "#111", textAlign: "center" },
+  backBtn: { width: 36, alignItems: "flex-start", justifyContent: "center" },
+  backIcon: { width: 9, height: 16 },
+  headerTitle: { flex: 1, fontSize: 17, fontWeight: "700", color: "#111", textAlign: "center" },
+  headerRight: { width: 36 },
 
   reservationBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: PRIMARY,
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  reservationBtnIcon: { width: 16, height: 16 },
+  reservationBtnIcon: { width: 18, height: 18 },
   reservationBtnText: { fontSize: 12, fontWeight: "600", color: PRIMARY },
 
   msgScroll: { flex: 1 },
-  msgContent: { paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
+  msgContent: { paddingHorizontal: 16, paddingVertical: 16, gap: 4 },
 
-  dateSep: { alignItems: "center", marginVertical: 12 },
-  dateSepText: {
-    fontSize: 12,
-    color: "#999",
-    backgroundColor: "#E4E6EA",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    overflow: "hidden",
-  },
+  dateSep: { alignItems: "center", marginVertical: 14 },
+  dateSepText: { fontSize: 12, color: "#AAAAAA" },
 
-  systemRow: { flexDirection: "row", gap: 8, marginVertical: 6, maxWidth: "88%" },
+  systemRow: { flexDirection: "row", gap: 8, marginVertical: 6, alignItems: "flex-start" },
   systemIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: PRIMARY,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
     marginTop: 2,
   },
-  systemIconImg: { width: 18, height: 18 },
+  systemIconImg: { width: 20, height: 20 },
+  systemBodyWrap: { flex: 1, gap: 4, maxWidth: "80%" },
   systemBody: {
-    flex: 1,
     backgroundColor: "#fff",
     borderRadius: 14,
-    borderBottomLeftRadius: 4,
-    padding: 12,
-    gap: 10,
+    borderTopLeftRadius: 4,
+    padding: 14,
+    gap: 12,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
     elevation: 1,
   },
-  systemText: { fontSize: 14, color: "#111", lineHeight: 20 },
+  systemText: { fontSize: 14, color: "#111", lineHeight: 22 },
   systemBtn: {
     borderWidth: 1.5,
     borderColor: PRIMARY,
     borderRadius: 8,
-    paddingVertical: 8,
+    paddingVertical: 9,
     alignItems: "center",
   },
-  systemBtnText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  systemBtnText: { fontSize: 14, fontWeight: "600", color: PRIMARY },
+  timeTextSystem: { fontSize: 11, color: "#AAAAAA", alignSelf: "flex-end" },
 
   rowRight: {
     flexDirection: "row",
@@ -425,72 +424,65 @@ const styles = StyleSheet.create({
   },
   rowLeft: {
     flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 6,
+    alignItems: "flex-start",
+    gap: 8,
     marginVertical: 2,
   },
+  leftBubbleCol: { gap: 4 },
 
   bubbleMine: {
     backgroundColor: PRIMARY,
     borderRadius: 18,
     borderBottomRightRadius: 4,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    maxWidth: "70%",
+    paddingVertical: 11,
+    maxWidth: 240,
   },
-  bubbleMineText: { fontSize: 14, color: "#fff", lineHeight: 20 },
+  bubbleMineText: { fontSize: 14, color: "#fff", lineHeight: 21 },
   bubbleTheirs: {
     backgroundColor: "#fff",
     borderRadius: 18,
-    borderBottomLeftRadius: 4,
+    borderTopLeftRadius: 4,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    maxWidth: "70%",
+    paddingVertical: 11,
+    maxWidth: 240,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,
     elevation: 1,
   },
-  bubbleTheirsText: { fontSize: 14, color: "#111", lineHeight: 20 },
+  bubbleTheirsText: { fontSize: 14, color: "#111", lineHeight: 21 },
 
-  timeText: { fontSize: 10, color: "#AAAAAA", marginBottom: 4, flexShrink: 0 },
-  msgAvatar: { width: 34, height: 34, flexShrink: 0 },
-  msgAvatarImg: { width: 34, height: 34, borderRadius: 17 },
+  timeText: { fontSize: 11, color: "#AAAAAA", marginBottom: 4, flexShrink: 0 },
+  timeTextLeft: { fontSize: 11, color: "#AAAAAA" },
+  msgAvatar: { width: 36, height: 36, flexShrink: 0, marginTop: 2 },
+  msgAvatarImg: { width: 36, height: 36, borderRadius: 18 },
   chatImage: { width: 180, height: 180, borderRadius: 12, backgroundColor: "#E4E6EA" },
 
   inputBar: {
     flexDirection: "row",
-    alignItems: "flex-end",
-    paddingHorizontal: 14,
+    alignItems: "center",
+    paddingHorizontal: 16,
     paddingTop: 10,
     backgroundColor: "#fff",
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: BORDER,
-    gap: 10,
+    gap: 12,
   },
   textInput: {
     flex: 1,
-    minHeight: 40,
-    maxHeight: 100,
-    borderRadius: 20,
+    minHeight: 44,
+    maxHeight: 120,
+    borderRadius: 22,
     backgroundColor: "#F5F6F8",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
     fontSize: 14,
     color: "#111",
     outlineStyle: "none" as any,
   },
-  inputIcon: { width: 26, height: 26, marginBottom: 8 },
-  sendBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: PRIMARY,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 2,
-  },
-  sendBtnDisabled: { backgroundColor: "#D0D0D0" },
-  sendIcon: { width: 18, height: 18 },
+  inputIconBtn: { alignItems: "center", justifyContent: "center" },
+  inputIcon: { width: 26, height: 26 },
+  sendIcon: { width: 24, height: 24 },
 });
