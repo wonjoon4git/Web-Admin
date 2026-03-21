@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Dimensions,
   Image,
   Pressable,
   ScrollView,
@@ -17,6 +18,9 @@ import { useAuth } from "@/contexts/AuthContext";
 const PRIMARY = "#2DB25E";
 const SUNDAY_COLOR = "#E53935";
 const SATURDAY_COLOR = "#1565C0";
+
+/* 3열 그리드: 양쪽 패딩(20×2=40) + 열 사이 gap(8×2=16) 제외 */
+const SLOT_WIDTH = (Dimensions.get("window").width - 56) / 3;
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -563,7 +567,7 @@ const styles = StyleSheet.create({
   },
   slotsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   slot: {
-    width: "31%", height: 44, borderRadius: 10,
+    width: SLOT_WIDTH, height: 44, borderRadius: 10,
     alignItems: "center", justifyContent: "center",
   },
   slotActive: { backgroundColor: PRIMARY },
