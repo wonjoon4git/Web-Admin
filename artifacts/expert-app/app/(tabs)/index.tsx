@@ -1,93 +1,255 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  Text,
+  ActivityIndicator,
   Image,
-  ScrollView,
   Pressable,
-  Switch,
+  ScrollView,
   StyleSheet,
-  Platform,
+  Switch,
+  Text,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const SUNDAY_COLOR = "#E53935";
 const SATURDAY_COLOR = "#1565C0";
 
-const MORNING_SLOTS = ["9:00", "9:30", "10:00", "10:30", "11:00", "11:30"];
-const AFTERNOON_SLOTS = [
-  "12:00", "12:30", "1:00", "1:30",
-  "2:00", "2:30", "3:00", "3:30",
-  "4:00", "4:30", "5:00", "5:30",
-  "6:00",
-];
+const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
-const DEFAULT_AVAILABLE = new Set([
-  "9:00", "9:30", "10:00", "10:30", "11:00", "11:30",
-  "1:00", "1:30", "3:00", "3:30", "5:00", "5:30",
-]);
-
+/* ─────────────────── Types ─────────────────── */
 interface DashboardCounts {
   pendingCount: number;
   inProgressCount: number;
   completedCount: number;
 }
 
+interface BusinessConfig {
+  schedulingInterval: number | null;
+  businessHoursJson: Record<string, unknown> | null;
+}
+
+interface DaySchedule {
+  isHoliday: boolean;
+  availableSlots: string[] | null;
+}
+
+/* ─────────────────── Helpers ─────────────────── */
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function toDateKey(y: number, m: number, d: number): string {
+  return `${y}-${pad2(m + 1)}-${pad2(d)}`;
+}
+
+type DayHours = { open?: string | null; close?: string | null; closed?: boolean };
+
+function getBusinessHours(
+  bh: Record<string, unknown>,
+  weekday: number   // 0 = Sun … 6 = Sat
+): DayHours | null {
+  if (weekday === 0) return (bh.sunday as DayHours) ?? null;
+  if (weekday === 6) return (bh.saturday as DayHours) ?? null;
+  const idx = weekday; // 1=Mon … 5=Fri
+  if (bh.weekdayMode === "different") {
+    const keys = ["", "monday", "tuesday", "wednesday", "thursday", "friday"];
+    return (bh[keys[idx]] as DayHours) ?? null;
+  }
+  return (bh.weekdays as DayHours) ?? null;
+}
+
+function computeDefaultSlots(
+  y: number, m: number, d: number,
+  config: BusinessConfig
+): string[] {
+  if (!config.businessHoursJson || !config.schedulingInterval) return [];
+
+  const bh = config.businessHoursJson;
+  const weekday = new Date(y, m, d).getDay();
+  const dh = getBusinessHours(bh, weekday);
+
+  if (!dh || dh.closed || !dh.open || !dh.close) return [];
+
+  const toMin = (t: string) => {
+    const [h, mn] = t.split(":").map(Number);
+    return h * 60 + mn;
+  };
+
+  const openMin = toMin(dh.open);
+  const closeMin = toMin(dh.close);
+  const interval = config.schedulingInterval;
+
+  let breakStart = -1, breakEnd = -1;
+  const bt = bh.breakTime as { enabled?: boolean; start?: string; end?: string } | undefined;
+  if (bt?.enabled && bt.start && bt.end) {
+    breakStart = toMin(bt.start);
+    breakEnd = toMin(bt.end);
+  }
+
+  const slots: string[] = [];
+  for (let t = openMin; t <= closeMin; t += interval) {
+    if (breakStart >= 0 && t >= breakStart && t < breakEnd) continue;
+    slots.push(`${pad2(Math.floor(t / 60))}:${pad2(t % 60)}`);
+  }
+  return slots;
+}
+
+function displaySlot(s: string): string {
+  const h = parseInt(s.split(":")[0], 10);
+  const mn = parseInt(s.split(":")[1], 10);
+  const ampm = h < 12 ? "오전" : "오후";
+  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${ampm} ${h12}:${pad2(mn)}`;
+}
+
+/* ─────────────────── Screen ─────────────────── */
 export default function ReservationsScreen() {
   const now = new Date();
+  const { token } = useAuth();
+
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
   const [selectedDay, setSelectedDay] = useState(now.getDate());
-  const [isHoliday, setIsHoliday] = useState(false);
-  const [availableSlots, setAvailableSlots] = useState<Set<string>>(new Set(DEFAULT_AVAILABLE));
-  const [counts, setCounts] = useState<DashboardCounts>({ pendingCount: 0, inProgressCount: 0, completedCount: 0 });
-  const { token } = useAuth();
-  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
-  useEffect(() => {
+  const [counts, setCounts] = useState<DashboardCounts>({ pendingCount: 0, inProgressCount: 0, completedCount: 0 });
+  const [businessConfig, setBusinessConfig] = useState<BusinessConfig | null>(null);
+  const [daySchedule, setDaySchedule] = useState<DaySchedule | null>(null);
+  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const [configLoaded, setConfigLoaded] = useState(false);
+
+  /* Dashboard counts — reload on focus */
+  useFocusEffect(useCallback(() => {
     if (!token) return;
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch(`${BASE_URL}/expert/dashboard`, {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (res.ok) setCounts(await res.json() as DashboardCounts);
+      } catch { /* ignore */ }
+    })();
+  }, [token]));
+
+  /* Business config — load once */
+  useEffect(() => {
+    if (!token) return;
+    void (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/expert/business-hours`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         if (res.ok) {
-          const data = await res.json() as DashboardCounts;
-          setCounts(data);
+          const data = await res.json() as BusinessConfig;
+          setBusinessConfig(data);
         }
-      } catch {
-        // ignore
+      } catch { /* ignore */ } finally {
+        setConfigLoaded(true);
       }
     })();
   }, [token]);
 
+  /* Schedule — reload when date changes */
+  useEffect(() => {
+    if (!token) return;
+    const dateKey = toDateKey(year, month, selectedDay);
+    setScheduleLoading(true);
+    setDaySchedule(null);
+    void (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/expert/schedule/${dateKey}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json() as {
+            isHoliday?: boolean;
+            availableSlots?: string[] | null;
+            defaultConfig?: BusinessConfig;
+          };
+          /* Use defaultConfig from schedule endpoint if config not yet loaded */
+          if (data.defaultConfig && !businessConfig) {
+            setBusinessConfig(data.defaultConfig);
+            setConfigLoaded(true);
+          }
+          setDaySchedule({
+            isHoliday: data.isHoliday ?? false,
+            availableSlots: data.availableSlots ?? null,
+          });
+        }
+      } catch { /* ignore */ } finally {
+        setScheduleLoading(false);
+      }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year, month, selectedDay, token]);
+
+  /* ── Derived state ── */
+  const dateKey = toDateKey(year, month, selectedDay);
+  const defaultSlots = businessConfig
+    ? computeDefaultSlots(year, month, selectedDay, businessConfig)
+    : [];
+  const isStructurallyClosedDay = configLoaded && defaultSlots.length === 0;
+  const isHoliday = daySchedule?.isHoliday ?? false;
+
+  /* Effective available slots */
+  const effectiveSet = new Set(
+    daySchedule?.availableSlots != null
+      ? daySchedule.availableSlots
+      : defaultSlots
+  );
+
+  const morningSlots = defaultSlots.filter(s => parseInt(s.split(":")[0], 10) < 12);
+  const afternoonSlots = defaultSlots.filter(s => parseInt(s.split(":")[0], 10) >= 12);
+
+  /* ── Slot & holiday toggles ── */
+  const saveSchedule = (update: Partial<DaySchedule>) => {
+    void fetch(`${BASE_URL}/expert/schedule/${dateKey}`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(update),
+    });
+  };
+
+  const toggleHoliday = (val: boolean) => {
+    const updated: DaySchedule = { isHoliday: val, availableSlots: daySchedule?.availableSlots ?? null };
+    setDaySchedule(updated);
+    saveSchedule({ isHoliday: val });
+  };
+
+  const toggleSlot = (slot: string) => {
+    const current: string[] =
+      daySchedule?.availableSlots != null ? daySchedule.availableSlots : defaultSlots;
+
+    let next: string[];
+    if (current.includes(slot)) {
+      /* block this slot */
+      next = current.filter(s => s !== slot);
+    } else {
+      /* unblock — reinsert in original order */
+      const reopened = new Set([...current, slot]);
+      next = defaultSlots.filter(s => reopened.has(s));
+    }
+
+    const updated: DaySchedule = { isHoliday: daySchedule?.isHoliday ?? false, availableSlots: next };
+    setDaySchedule(updated);
+    saveSchedule({ availableSlots: next });
+  };
+
+  /* ── Calendar ── */
   const firstWeekDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const prevMonth = () => {
-    if (month === 0) { setYear(y => y - 1); setMonth(11); }
-    else setMonth(m => m - 1);
-    setSelectedDay(1);
-  };
-  const nextMonth = () => {
-    if (month === 11) { setYear(y => y + 1); setMonth(0); }
-    else setMonth(m => m + 1);
-    setSelectedDay(1);
-  };
-
   const isToday = (d: number) =>
     d === now.getDate() && month === now.getMonth() && year === now.getFullYear();
 
-  const toggleSlot = (slot: string) => {
-    setAvailableSlots(prev => {
-      const next = new Set(prev);
-      if (next.has(slot)) next.delete(slot);
-      else next.add(slot);
-      return next;
-    });
+  const prevMonth = () => {
+    if (month === 0) { setYear(y => y - 1); setMonth(11); } else setMonth(m => m - 1);
+    setSelectedDay(1);
+  };
+  const nextMonth = () => {
+    if (month === 11) { setYear(y => y + 1); setMonth(0); } else setMonth(m => m + 1);
+    setSelectedDay(1);
   };
 
   const calendarCells: (number | null)[] = [
@@ -95,27 +257,26 @@ export default function ReservationsScreen() {
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ];
   while (calendarCells.length % 7 !== 0) calendarCells.push(null);
-
   const weeks: (number | null)[][] = [];
-  for (let i = 0; i < calendarCells.length; i += 7) {
-    weeks.push(calendarCells.slice(i, i + 7));
-  }
+  for (let i = 0; i < calendarCells.length; i += 7) weeks.push(calendarCells.slice(i, i + 7));
 
-  const renderSlot = (time: string) => {
-    const active = availableSlots.has(time);
+  /* ── Slot renderer ── */
+  const renderSlot = (slot: string) => {
+    const active = effectiveSet.has(slot);
     return (
       <Pressable
-        key={time}
-        onPress={() => toggleSlot(time)}
+        key={slot}
+        onPress={() => toggleSlot(slot)}
         style={[styles.slot, active ? styles.slotActive : styles.slotInactive]}
       >
         <Text style={[styles.slotText, active ? styles.slotTextActive : styles.slotTextInactive]}>
-          {time}
+          {displaySlot(slot)}
         </Text>
       </Pressable>
     );
   };
 
+  /* ── Render ── */
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
@@ -134,10 +295,12 @@ export default function ReservationsScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        {/* Dashboard Card */}
         <View style={styles.card}>
           <View style={styles.cardTopRow}>
             <Text style={styles.cardTitle}>
-              신규 예약대기 <Text style={styles.cardCount}>{counts.pendingCount}건</Text>
+              신규 예약대기{" "}
+              <Text style={styles.cardCount}>{counts.pendingCount}건</Text>
             </Text>
             <Pressable onPress={() => router.push("/pending-reservations" as never)}>
               <Text style={styles.confirmText}>확인하기 {">"}</Text>
@@ -166,6 +329,7 @@ export default function ReservationsScreen() {
 
         <Text style={styles.sectionTitle}>일정을 설정해 주세요</Text>
 
+        {/* Calendar */}
         <View style={styles.calendarBox}>
           <View style={styles.monthNav}>
             <Pressable onPress={prevMonth} hitSlop={12}>
@@ -214,19 +378,18 @@ export default function ReservationsScreen() {
                     style={styles.dayCell}
                     onPress={() => setSelectedDay(day)}
                   >
-                    <View style={[
-                      styles.dayInner,
-                      selected && styles.daySelected,
-                    ]}>
+                    <View style={[styles.dayInner, selected && styles.daySelected]}>
                       <Text style={[
                         styles.dayText,
                         !selected && isSun && { color: SUNDAY_COLOR },
                         !selected && isSat && { color: SATURDAY_COLOR },
+                        todayMark && !selected && styles.dayTextToday,
                         selected && styles.dayTextSelected,
                       ]}>
                         {day}
                       </Text>
                     </View>
+                    {todayMark && !selected && <View style={styles.todayDot} />}
                   </Pressable>
                 );
               })}
@@ -234,28 +397,59 @@ export default function ReservationsScreen() {
           ))}
         </View>
 
-        <View style={styles.toggleRow}>
-          <Text style={styles.toggleLabel}>해당일을 휴무일로 지정</Text>
-          <Switch
-            value={isHoliday}
-            onValueChange={setIsHoliday}
-            trackColor={{ false: "#D9D9D9", true: PRIMARY }}
-            thumbColor="#ffffff"
-            ios_backgroundColor="#D9D9D9"
-          />
-        </View>
-
-        {!isHoliday && (
-          <View style={styles.slotsSection}>
-            <Text style={styles.periodLabel}>오전</Text>
-            <View style={styles.slotsGrid}>
-              {MORNING_SLOTS.map(renderSlot)}
-            </View>
-            <Text style={[styles.periodLabel, { marginTop: 14 }]}>오후</Text>
-            <View style={styles.slotsGrid}>
-              {AFTERNOON_SLOTS.map(renderSlot)}
-            </View>
+        {/* Below calendar */}
+        {scheduleLoading || !configLoaded ? (
+          <ActivityIndicator color={PRIMARY} style={{ marginTop: 28 }} />
+        ) : isStructurallyClosedDay ? (
+          /* 영업시간상 영업 안 하는 날 */
+          <View style={styles.closedBox}>
+            <Text style={styles.closedEmoji}>🚪</Text>
+            <Text style={styles.closedTitle}>이날은 영업하지 않는 날이에요</Text>
+            <Text style={styles.closedSub}>영업시간 설정에서 요일 정보를 변경하세요</Text>
           </View>
+        ) : (
+          <>
+            {/* 휴무일 토글 */}
+            <View style={styles.toggleRow}>
+              <View>
+                <Text style={styles.toggleLabel}>해당일을 휴무일로 지정</Text>
+                {isHoliday && (
+                  <Text style={styles.toggleSub}>이날은 예약을 받지 않아요</Text>
+                )}
+              </View>
+              <Switch
+                value={isHoliday}
+                onValueChange={toggleHoliday}
+                trackColor={{ false: "#D9D9D9", true: PRIMARY }}
+                thumbColor="#ffffff"
+                ios_backgroundColor="#D9D9D9"
+              />
+            </View>
+
+            {!isHoliday && (
+              <View style={styles.slotsSection}>
+                <Text style={styles.slotsHint}>
+                  초록 슬롯을 눌러 예약을 차단할 수 있어요
+                </Text>
+                {morningSlots.length > 0 && (
+                  <>
+                    <Text style={styles.periodLabel}>오전</Text>
+                    <View style={styles.slotsGrid}>
+                      {morningSlots.map(renderSlot)}
+                    </View>
+                  </>
+                )}
+                {afternoonSlots.length > 0 && (
+                  <>
+                    <Text style={[styles.periodLabel, { marginTop: 16 }]}>오후</Text>
+                    <View style={styles.slotsGrid}>
+                      {afternoonSlots.map(renderSlot)}
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -276,8 +470,9 @@ const styles = StyleSheet.create({
   logo: { width: 72, height: 28 },
   bellIcon: { width: 22, height: 22 },
 
-  scroll: { paddingBottom: 32 },
+  scroll: { paddingBottom: 40 },
 
+  /* Dashboard card */
   card: {
     marginHorizontal: 20,
     marginTop: 4,
@@ -296,124 +491,82 @@ const styles = StyleSheet.create({
   cardCount: { fontWeight: "700" },
   confirmText: { fontSize: 13, color: PRIMARY, fontWeight: "500" },
   cardDivider: { height: 1, backgroundColor: "#E0E0E0", marginBottom: 12 },
-  cardRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-  },
+  cardRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
   rowIcon: { width: 28, height: 28, marginRight: 10 },
   rowLabel: { flex: 1, fontSize: 15, color: "#333" },
   rowCount: { fontSize: 15, fontWeight: "700", color: "#111" },
 
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#111",
-    marginHorizontal: 20,
-    marginBottom: 16,
+    fontSize: 20, fontWeight: "700", color: "#111",
+    marginHorizontal: 20, marginBottom: 16,
   },
 
-  calendarBox: {
-    marginHorizontal: 20,
-    marginBottom: 8,
-  },
+  /* Calendar */
+  calendarBox: { marginHorizontal: 20, marginBottom: 8 },
   monthNav: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-    gap: 20,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    marginBottom: 16, gap: 20,
   },
   navArrow: { width: 8, height: 14, tintColor: "#BDBDBD" },
   monthLabel: { fontSize: 15, fontWeight: "600", color: "#111" },
-
-  weekHeader: {
-    flexDirection: "row",
-    marginBottom: 4,
-  },
+  weekHeader: { flexDirection: "row", marginBottom: 4 },
   weekDayLabel: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 13,
-    fontWeight: "500",
-    color: "#666",
+    flex: 1, textAlign: "center",
+    fontSize: 13, fontWeight: "500", color: "#666",
   },
-
-  weekRow: {
-    flexDirection: "row",
-  },
+  weekRow: { flexDirection: "row" },
   dayCell: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    flex: 1, alignItems: "center", justifyContent: "center",
     paddingVertical: 4,
   },
   dayInner: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 34, height: 34,
+    alignItems: "center", justifyContent: "center",
     borderRadius: 17,
   },
-  daySelected: {
-    backgroundColor: PRIMARY,
-  },
-  dayText: {
-    fontSize: 14,
-    color: "#111",
-    fontWeight: "400",
-  },
-  dayTextSelected: {
-    color: "#fff",
-    fontWeight: "600",
+  daySelected: { backgroundColor: PRIMARY },
+  dayText: { fontSize: 14, color: "#111", fontWeight: "400" },
+  dayTextToday: { color: PRIMARY, fontWeight: "700" },
+  dayTextSelected: { color: "#fff", fontWeight: "600" },
+  todayDot: {
+    width: 4, height: 4, borderRadius: 2, backgroundColor: PRIMARY,
+    marginTop: 2,
   },
 
+  /* Closed day */
+  closedBox: {
+    marginHorizontal: 20, marginTop: 20, padding: 24,
+    backgroundColor: "#F5F6F8", borderRadius: 14,
+    alignItems: "center", gap: 6,
+  },
+  closedEmoji: { fontSize: 28 },
+  closedTitle: { fontSize: 15, fontWeight: "600", color: "#333" },
+  closedSub: { fontSize: 13, color: "#999", textAlign: "center" },
+
+  /* Holiday toggle */
   toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row", alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: 20,
-    paddingVertical: 16,
-    borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
-    marginTop: 8,
+    marginHorizontal: 20, paddingVertical: 16,
+    borderTopWidth: 1, borderTopColor: "#F0F0F0", marginTop: 8,
   },
-  toggleLabel: { fontSize: 15, color: "#111" },
+  toggleLabel: { fontSize: 15, color: "#111", fontWeight: "500" },
+  toggleSub: { fontSize: 12, color: "#999", marginTop: 2 },
 
-  slotsSection: {
-    paddingHorizontal: 20,
-    marginTop: 4,
-  },
+  /* Slots */
+  slotsSection: { paddingHorizontal: 20, marginTop: 8 },
+  slotsHint: { fontSize: 12, color: "#AAAAAA", marginBottom: 14 },
   periodLabel: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "#666",
-    marginBottom: 10,
+    fontSize: 14, fontWeight: "600", color: "#555", marginBottom: 10,
   },
-  slotsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
+  slotsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   slot: {
-    width: "22%",
-    height: 44,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
+    width: "31%", height: 44, borderRadius: 10,
+    alignItems: "center", justifyContent: "center",
   },
-  slotActive: {
-    backgroundColor: PRIMARY,
-  },
-  slotInactive: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-  },
-  slotText: {
-    fontSize: 14,
-    fontWeight: "500",
-  },
+  slotActive: { backgroundColor: PRIMARY },
+  slotInactive: { backgroundColor: "#F0F1F3" },
+  slotText: { fontSize: 13, fontWeight: "500" },
   slotTextActive: { color: "#fff" },
-  slotTextInactive: { color: "#999" },
+  slotTextInactive: { color: "#AAAAAA" },
 });
