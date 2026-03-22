@@ -402,7 +402,9 @@ export default function InProgressScreen() {
                       </View>
                       <View>
                         <Text style={styles.customerName}>{r.customerName}</Text>
-                        <Text style={styles.serviceTitle}>{r.serviceTitle}</Text>
+                        <Pressable onPress={() => router.push(`/reservation/${r.id}`)}>
+                          <Text style={[styles.serviceTitle, styles.serviceTitleLink]}>{r.serviceTitle}</Text>
+                        </Pressable>
                       </View>
                     </View>
                     <Text style={styles.stepBadge}>{STEP_DISPLAY[step] ?? step}</Text>
@@ -666,6 +668,7 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44 },
   customerName: { fontSize: 15, fontWeight: "600", color: "#111" },
   serviceTitle: { fontSize: 12, color: "#888", marginTop: 2 },
+  serviceTitleLink: { color: "#2DB25E", textDecorationLine: "underline" },
   stepBadge: { fontSize: 13, fontWeight: "600", color: PRIMARY },
 
   visitRow: {
