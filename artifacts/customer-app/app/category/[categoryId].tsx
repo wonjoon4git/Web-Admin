@@ -33,10 +33,10 @@ function getImageUrl(path: string | null | undefined): string | null {
 
 const ALL_CATEGORIES = [
   { id: "bags", label: "가방" },
-  { id: "clothing", label: "의류" },
-  { id: "shoes", label: "신발" },
-  { id: "glasses", label: "안경" },
   { id: "watches", label: "시계" },
+  { id: "shoes", label: "신발" },
+  { id: "clothing", label: "의류" },
+  { id: "glasses", label: "안경" },
   { id: "jewelry", label: "주얼리" },
   { id: "reform", label: "리폼" },
 ];

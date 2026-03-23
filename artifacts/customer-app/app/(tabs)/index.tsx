@@ -28,7 +28,7 @@ const BG_GRAY = "#F3F3F4";
 const HERO_BG = "#E1FFF2";
 const GRAD_START = "#DBFFEF";
 
-const REVIEW_CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"];
+const REVIEW_CATEGORIES = ["가방", "시계", "신발", "의류", "안경", "주얼리", "리폼"];
 
 const REPAIR_CATEGORIES = [
   {
