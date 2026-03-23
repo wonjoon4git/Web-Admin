@@ -32,14 +32,14 @@ const REVIEW_CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "�
 
 const REPAIR_CATEGORIES = [
   {
-    id: "clothing",
-    label: "의류",
-    image: require("../../assets/images/cat-clothing.png"),
-  },
-  {
     id: "bags",
     label: "가방",
     image: require("../../assets/images/cat-bag.png"),
+  },
+  {
+    id: "watches",
+    label: "시계",
+    image: require("../../assets/images/cat-watch.png"),
   },
   {
     id: "shoes",
@@ -47,14 +47,14 @@ const REPAIR_CATEGORIES = [
     image: require("../../assets/images/cat-shoes.png"),
   },
   {
+    id: "clothing",
+    label: "의류",
+    image: require("../../assets/images/cat-clothing.png"),
+  },
+  {
     id: "glasses",
     label: "안경",
     image: require("../../assets/images/cat-glasses.png"),
-  },
-  {
-    id: "watches",
-    label: "시계",
-    image: require("../../assets/images/cat-watch.png"),
   },
   {
     id: "jewelry",
