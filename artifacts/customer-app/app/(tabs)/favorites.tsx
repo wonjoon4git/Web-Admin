@@ -255,7 +255,7 @@ export default function FavoritesScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />
         }
-        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 60 }]}
+        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 100 }]}
       >
         {loading ? (
           <ActivityIndicator color={PRIMARY} style={{ marginTop: 60 }} />
