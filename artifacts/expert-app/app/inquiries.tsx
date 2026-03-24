@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -13,9 +14,11 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
+
+const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
@@ -34,6 +37,7 @@ interface Inquiry {
 }
 
 export default function InquiriesScreen() {
+  const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,14 +119,21 @@ export default function InquiriesScreen() {
   }
 
   return (
-    <SafeAreaView style={s.container} edges={["top"]}>
-      {/* 헤더 */}
+    <View style={[s.container, { paddingTop: insets.top }]}>
+      {/* HEADER — reviews.tsx와 동일한 구조 */}
       <View style={s.header}>
-        <Pressable hitSlop={10} onPress={() => router.back()} style={s.backBtn}>
-          <Text style={s.backText}>{"<"}</Text>
+        <Pressable
+          style={s.headerSide}
+          hitSlop={12}
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/(tabs)/my");
+          }}
+        >
+          <Image source={ICON_BACK} style={s.backIcon} resizeMode="contain" />
         </Pressable>
         <Text style={s.headerTitle}>문의 내역</Text>
-        <Pressable style={s.newBtn} onPress={openNew}>
+        <Pressable style={[s.headerSide, s.newBtn]} onPress={openNew}>
           <Text style={s.newBtnText}>+ 새 문의</Text>
         </Pressable>
       </View>
@@ -262,31 +273,26 @@ export default function InquiriesScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
 
+  /* 헤더 — reviews.tsx와 동일 */
   header: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BORDER,
   },
-  backBtn: { marginRight: 8, padding: 4 },
-  backText: { fontSize: 20, color: TEXT_MAIN, fontWeight: "600" },
-  headerTitle: { flex: 1, fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
-  newBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: PRIMARY,
-  },
-  newBtnText: { fontSize: 13, fontWeight: "700", color: "#fff" },
+  headerSide: { width: 40 },
+  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
+  newBtn: { alignItems: "flex-end" },
+  newBtnText: { fontSize: 13, fontWeight: "700", color: PRIMARY },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
   emptyText: { fontSize: 15, color: TEXT_SUB },
