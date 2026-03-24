@@ -91,7 +91,10 @@ router.get("/", async (req, res) => {
             count: sql<number>`COUNT(*)::int`,
           })
           .from(reviewsTable)
-          .where(sql`${reviewsTable.shopId} IN (${idList})`)
+          .where(and(
+            sql`${reviewsTable.shopId} IN (${idList})`,
+            sql`${reviewsTable.id} NOT IN (SELECT review_id FROM review_disputes WHERE status = 'HIDDEN')`,
+          ))
           .groupBy(reviewsTable.shopId),
         category
           ? db
@@ -169,7 +172,10 @@ router.get("/:shopId", async (req, res) => {
       db.select({
         avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
         count: sql<number>`count(*)`,
-      }).from(reviewsTable).where(eq(reviewsTable.shopId, shopId)),
+      }).from(reviewsTable).where(and(
+        eq(reviewsTable.shopId, shopId),
+        sql`${reviewsTable.id} NOT IN (SELECT review_id FROM review_disputes WHERE status = 'HIDDEN')`,
+      )),
       db.select({ cnt: sql<number>`count(*)` })
         .from(favoritesTable).where(eq(favoritesTable.shopId, shopId)),
     ]);
@@ -229,7 +235,8 @@ router.get("/:shopId/reviews", async (req, res) => {
       .where(and(eq(shopsTable.id, shopId), eq(shopsTable.isPublic, true)));
     if (!shop) return void res.status(404).json({ error: "업장을 찾을 수 없습니다." });
 
-    const whereClause = eq(reviewsTable.shopId, shopId);
+    const hiddenFilter = sql`${reviewsTable.id} NOT IN (SELECT review_id FROM review_disputes WHERE status = 'HIDDEN')`;
+    const whereClause = and(eq(reviewsTable.shopId, shopId), hiddenFilter);
     const [reviews, countResult] = await Promise.all([
       db.select().from(reviewsTable).where(whereClause)
         .orderBy(desc(reviewsTable.createdAt)).limit(limit).offset(offset),

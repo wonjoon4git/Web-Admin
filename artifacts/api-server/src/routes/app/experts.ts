@@ -72,7 +72,10 @@ router.get("/", async (req, res) => {
           reviewCount: sql<number>`COUNT(*)`,
         })
         .from(reviewsTable)
-        .where(sql`${reviewsTable.expertId} IN (${sql.join(expertIds.map((id) => sql`${id}`), sql`, `)})`)
+        .where(and(
+          sql`${reviewsTable.expertId} IN (${sql.join(expertIds.map((id) => sql`${id}`), sql`, `)})`,
+          sql`${reviewsTable.id} NOT IN (SELECT review_id FROM review_disputes WHERE status = 'HIDDEN')`,
+        ))
         .groupBy(reviewsTable.expertId),
       db
         .select({
@@ -159,7 +162,10 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
         createdAt: reviewsTable.createdAt,
         photos: reviewsTable.photos,
       }).from(reviewsTable)
-        .where(eq(reviewsTable.expertId, expertId))
+        .where(and(
+          eq(reviewsTable.expertId, expertId),
+          sql`${reviewsTable.id} NOT IN (SELECT review_id FROM review_disputes WHERE status = 'HIDDEN')`,
+        ))
         .orderBy(desc(reviewsTable.createdAt))
         .limit(50),
       expert.shopId

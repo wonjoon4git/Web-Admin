@@ -11,7 +11,10 @@ router.get("/recent", async (req, res) => {
     const limit = Math.min(Number(req.query.limit) || 10, 50);
     const category = req.query.category as string | undefined;
 
-    const conditions: SQL[] = [eq(shopsTable.isPublic, true)];
+    const conditions: SQL[] = [
+      eq(shopsTable.isPublic, true),
+      sql`${reviewsTable.id} NOT IN (SELECT review_id FROM review_disputes WHERE status = 'HIDDEN')`,
+    ];
     if (category) {
       conditions.push(
         sql`EXISTS (
