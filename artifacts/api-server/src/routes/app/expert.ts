@@ -939,4 +939,26 @@ router.patch("/notifications/:id/read", async (req, res) => {
   }
 });
 
+/* ─── 문의하기 ─── */
+router.post("/inquiries", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const expert = await db.select({ name: expertsTable.name }).from(expertsTable).where(eq(expertsTable.id, expertId)).then(r => r[0]);
+    const { title, content } = req.body as { title: string; content: string };
+    if (!title?.trim() || !content?.trim()) return void res.status(400).json({ error: "제목과 내용을 입력해주세요." });
+    const [inq] = await db.insert(inquiriesTable).values({
+      type: "INQUIRY",
+      status: "OPEN",
+      title: title.trim(),
+      content: content.trim(),
+      reporterId: expertId,
+      reporterName: expert?.name ?? "전문가",
+    }).returning();
+    return void res.status(201).json(inq);
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 export default router;

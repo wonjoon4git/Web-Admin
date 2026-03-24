@@ -2,11 +2,16 @@ import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,6 +47,12 @@ interface ExpertProfile {
 export default function MyScreen() {
   const { token, user, logout } = useAuth();
   const { unreadCount } = useNotifications();
+  const [inquiryVisible, setInquiryVisible] = useState(false);
+  const [inquiryTitle, setInquiryTitle] = useState("");
+  const [inquiryContent, setInquiryContent] = useState("");
+  const [inquirySending, setInquirySending] = useState(false);
+  const [inquiryDone, setInquiryDone] = useState(false);
+  const [inquiryError, setInquiryError] = useState("");
   const [profile, setProfile] = useState<ExpertProfile | null>(null);
   const [reviewCount, setReviewCount] = useState<number | null>(null);
   const [serviceCount, setServiceCount] = useState<number | null>(null);
@@ -157,22 +168,125 @@ export default function MyScreen() {
     </Pressable>
   );
 
+  async function sendInquiry() {
+    if (!inquiryTitle.trim() || !inquiryContent.trim()) {
+      setInquiryError("제목과 내용을 모두 입력해주세요.");
+      return;
+    }
+    setInquirySending(true);
+    setInquiryError("");
+    try {
+      const res = await fetch(`${BASE_URL}/expert/inquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ title: inquiryTitle.trim(), content: inquiryContent.trim() }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setInquiryError((err as any).error || "전송에 실패했습니다.");
+      } else {
+        setInquiryDone(true);
+      }
+    } catch {
+      setInquiryError("네트워크 오류가 발생했습니다.");
+    } finally {
+      setInquirySending(false);
+    }
+  }
+
+  function closeInquiry() {
+    setInquiryVisible(false);
+    setInquiryTitle("");
+    setInquiryContent("");
+    setInquiryError("");
+    setInquiryDone(false);
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* HEADER */}
       <View style={styles.header}>
         <Image source={ICON_LOGO} style={styles.logo} resizeMode="contain" />
-        <Pressable hitSlop={8} onPress={() => router.push("/notifications" as never)}>
-          <View>
-            <Image source={ICON_BELL} style={styles.bellIcon} resizeMode="contain" />
-            {unreadCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : String(unreadCount)}</Text>
-              </View>
-            )}
-          </View>
-        </Pressable>
+        <View style={styles.headerRight}>
+          <Pressable
+            hitSlop={8}
+            onPress={() => { setInquiryVisible(true); setInquiryDone(false); }}
+            style={styles.inquiryBtn}
+          >
+            <Text style={styles.inquiryBtnText}>문의</Text>
+          </Pressable>
+          <Pressable hitSlop={8} onPress={() => router.push("/notifications" as never)}>
+            <View>
+              <Image source={ICON_BELL} style={styles.bellIcon} resizeMode="contain" />
+              {unreadCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : String(unreadCount)}</Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+        </View>
       </View>
+
+      {/* 문의하기 모달 */}
+      <Modal visible={inquiryVisible} transparent animationType="fade" onRequestClose={closeInquiry}>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <View style={styles.modalOverlay}>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ width: "100%" }}>
+              <TouchableWithoutFeedback>
+                <View style={styles.modalCard}>
+                  <Text style={styles.modalTitle}>관리자에게 문의</Text>
+                  {inquiryDone ? (
+                    <>
+                      <Text style={styles.doneText}>문의가 접수되었습니다.{"\n"}빠른 시일 내에 답변 드리겠습니다.</Text>
+                      <Pressable style={styles.submitBtn} onPress={closeInquiry}>
+                        <Text style={styles.submitBtnText}>닫기</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.inputLabel}>제목</Text>
+                      <TextInput
+                        style={styles.textInput}
+                        placeholder="문의 제목을 입력해주세요"
+                        placeholderTextColor="#AAAAAA"
+                        value={inquiryTitle}
+                        onChangeText={setInquiryTitle}
+                        maxLength={100}
+                        returnKeyType="next"
+                      />
+                      <Text style={styles.inputLabel}>내용</Text>
+                      <TextInput
+                        style={[styles.textInput, styles.textArea]}
+                        placeholder="문의 내용을 자세히 입력해주세요"
+                        placeholderTextColor="#AAAAAA"
+                        value={inquiryContent}
+                        onChangeText={setInquiryContent}
+                        multiline
+                        numberOfLines={5}
+                        textAlignVertical="top"
+                        maxLength={1000}
+                      />
+                      {!!inquiryError && <Text style={styles.errorText}>{inquiryError}</Text>}
+                      <View style={styles.modalBtns}>
+                        <Pressable style={styles.cancelBtn} onPress={closeInquiry} disabled={inquirySending}>
+                          <Text style={styles.cancelBtnText}>취소</Text>
+                        </Pressable>
+                        <Pressable style={[styles.submitBtn, { flex: 1 }]} onPress={sendInquiry} disabled={inquirySending}>
+                          {inquirySending
+                            ? <ActivityIndicator color="#fff" size="small" />
+                            : <Text style={styles.submitBtnText}>문의 보내기</Text>
+                          }
+                        </Pressable>
+                      </View>
+                    </>
+                  )}
+                </View>
+              </TouchableWithoutFeedback>
+            </KeyboardAvoidingView>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
@@ -299,6 +413,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   logo: { width: 72, height: 28 },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
+  inquiryBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: PRIMARY,
+  },
+  inquiryBtnText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+
   bellIcon: { width: 22, height: 22 },
   badge: {
     position: "absolute",
@@ -448,4 +572,53 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   logoutText: { fontSize: 15, fontWeight: "600", color: "#888" },
+
+  /* 문의 모달 */
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
+  modalCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 24,
+    width: "100%",
+    gap: 10,
+  },
+  modalTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN, marginBottom: 4 },
+  inputLabel: { fontSize: 13, fontWeight: "600", color: TEXT_SUB, marginTop: 4 },
+  textInput: {
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: TEXT_MAIN,
+    backgroundColor: "#FAFAFA",
+  },
+  textArea: { height: 110, paddingTop: 10 },
+  errorText: { fontSize: 12, color: "#E53935" },
+  doneText: { fontSize: 15, color: TEXT_MAIN, textAlign: "center", lineHeight: 24, marginVertical: 12 },
+  modalBtns: { flexDirection: "row", gap: 10, marginTop: 6 },
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: BORDER,
+    alignItems: "center",
+  },
+  cancelBtnText: { fontSize: 15, fontWeight: "600", color: TEXT_SUB },
+  submitBtn: {
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  submitBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
 });
