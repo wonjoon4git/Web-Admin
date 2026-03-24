@@ -113,7 +113,7 @@ export default function NotificationsScreen() {
             else router.replace("/(tabs)/my");
           }}
         >
-          <Image source={ICON_BACK} style={styles.backIcon} resizeMode="contain" />
+          <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>알림</Text>
         {unreadCount > 0 ? (
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   headerSide: { width: 56 },
-  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  backIcon: { width: 10, height: 18 },
   headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
   readAllBtn: { fontSize: 13, color: PRIMARY, fontWeight: "600" },
   item: {

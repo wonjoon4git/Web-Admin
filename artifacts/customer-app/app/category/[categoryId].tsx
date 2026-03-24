@@ -435,7 +435,7 @@ export default function CategoryShopsScreen() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Pressable onPress={() => router.back()} hitSlop={12}>
-            <Image source={ICON_BACK} style={{ width: 10, height: 18, tintColor: "#222" }} resizeMode="contain" />
+            <Image source={ICON_BACK} style={{ width: 10, height: 18 }} tintColor="#222" resizeMode="contain" />
           </Pressable>
           <Text style={styles.headerTitle}>수선/수리</Text>
         </View>

@@ -234,7 +234,7 @@ export default function ReservationsScreen() {
       {/* HEADER */}
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={12}>
-          <Image source={ICON_BACK} style={{ width: 10, height: 18, tintColor: "#222" }} resizeMode="contain" />
+          <Image source={ICON_BACK} style={{ width: 10, height: 18 }} tintColor="#222" resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>마이수선</Text>
         <View style={styles.headerRight} />

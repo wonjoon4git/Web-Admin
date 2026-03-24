@@ -102,7 +102,7 @@ export default function ReviewsScreen() {
             else router.replace("/(tabs)/my");
           }}
         >
-          <Image source={ICON_BACK} style={styles.backIcon} resizeMode="contain" />
+          <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>리뷰 관리</Text>
         <View style={styles.headerSide} />
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   headerSide: { width: 32 },
-  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  backIcon: { width: 10, height: 18 },
   headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center" },

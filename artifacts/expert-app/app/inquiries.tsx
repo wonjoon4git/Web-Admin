@@ -130,7 +130,7 @@ export default function InquiriesScreen() {
             else router.replace("/(tabs)/my");
           }}
         >
-          <Image source={ICON_BACK} style={s.backIcon} resizeMode="contain" />
+          <Image source={ICON_BACK} style={s.backIcon} tintColor="#222" resizeMode="contain" />
         </Pressable>
         <Text style={s.headerTitle}>문의 내역</Text>
         <Pressable style={[s.headerSide, s.newBtn]} onPress={openNew}>
@@ -289,7 +289,7 @@ const s = StyleSheet.create({
     paddingVertical: 14,
   },
   headerSide: { width: 40 },
-  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  backIcon: { width: 10, height: 18 },
   headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
   newBtn: { alignItems: "flex-end" },
   newBtnText: { fontSize: 13, fontWeight: "700", color: PRIMARY },

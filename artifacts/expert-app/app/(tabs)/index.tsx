@@ -352,6 +352,7 @@ export default function ReservationsScreen() {
               <Image
                 source={require("../../assets/images/expert-icon-chevron-left.png")}
                 style={styles.navArrow}
+                tintColor="#BDBDBD"
                 resizeMode="contain"
               />
             </Pressable>
@@ -360,6 +361,7 @@ export default function ReservationsScreen() {
               <Image
                 source={require("../../assets/images/expert-icon-chevron-right.png")}
                 style={styles.navArrow}
+                tintColor="#BDBDBD"
                 resizeMode="contain"
               />
             </Pressable>
@@ -536,7 +538,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center",
     marginBottom: 16, gap: 20,
   },
-  navArrow: { width: 8, height: 14, tintColor: "#BDBDBD" },
+  navArrow: { width: 8, height: 14 },
   monthLabel: { fontSize: 15, fontWeight: "600", color: "#111" },
   weekHeader: { flexDirection: "row", marginBottom: 4 },
   weekDayLabel: {

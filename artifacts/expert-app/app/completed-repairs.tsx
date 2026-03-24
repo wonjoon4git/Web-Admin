@@ -127,6 +127,7 @@ export default function CompletedRepairsScreen() {
           <Image
             source={require("../assets/images/expert-icon-chevron-left.png")}
             style={styles.backIcon}
+            tintColor="#222"
             resizeMode="contain"
           />
         </Pressable>
@@ -171,6 +172,7 @@ export default function CompletedRepairsScreen() {
                         <Image
                           source={require("../assets/images/expert-icon-chevron-right.png")}
                           style={styles.chevron}
+                          tintColor="#CCCCCC"
                           resizeMode="contain"
                         />
                       </View>
@@ -207,7 +209,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   backBtn: { width: 32 },
-  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  backIcon: { width: 10, height: 18 },
   headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -264,7 +266,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#111",
   },
-  chevron: { width: 7, height: 12, tintColor: "#CCCCCC" },
+  chevron: { width: 7, height: 12 },
 
   detailRow: {
     flexDirection: "row",

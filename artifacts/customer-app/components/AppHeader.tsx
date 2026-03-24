@@ -16,7 +16,7 @@ export function AppHeader({ title, onBack, right, titleLeft }: AppHeaderProps) {
       <View style={styles.side}>
         {onBack ? (
           <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn}>
-            <Image source={ICON_BACK} style={styles.backIcon} resizeMode="contain" />
+            <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
           </Pressable>
         ) : null}
       </View>
@@ -56,7 +56,6 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 10,
     height: 18,
-    tintColor: "#222",
   },
   title: {
     flex: 1,

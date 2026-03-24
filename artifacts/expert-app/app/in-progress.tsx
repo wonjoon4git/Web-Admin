@@ -136,6 +136,7 @@ function CalendarPicker({
               <Image
                 source={require("../assets/images/icon-x.png")}
                 style={cal.closeIcon}
+                tintColor="#333"
                 resizeMode="contain"
               />
             </Pressable>
@@ -148,6 +149,7 @@ function CalendarPicker({
               <Image
                 source={require("../assets/images/expert-icon-chevron-left.png")}
                 style={cal.navArrow}
+                tintColor="#555"
                 resizeMode="contain"
               />
             </Pressable>
@@ -156,6 +158,7 @@ function CalendarPicker({
               <Image
                 source={require("../assets/images/expert-icon-chevron-right.png")}
                 style={cal.navArrow}
+                tintColor="#555"
                 resizeMode="contain"
               />
             </Pressable>
@@ -345,6 +348,7 @@ export default function InProgressScreen() {
           <Image
             source={require("../assets/images/expert-icon-chevron-left.png")}
             style={styles.backIcon}
+            tintColor="#222"
             resizeMode="contain"
           />
         </Pressable>
@@ -415,6 +419,7 @@ export default function InProgressScreen() {
                       <Image
                         source={require("../assets/images/expert-icon-calendar-gray.png")}
                         style={styles.calIcon}
+                        tintColor="#888"
                         resizeMode="contain"
                       />
                       <Text style={styles.completionDateLabel}>방문예정일</Text>
@@ -430,6 +435,7 @@ export default function InProgressScreen() {
                       <Image
                         source={require("../assets/images/expert-icon-calendar-gray.png")}
                         style={styles.calIcon}
+                        tintColor="#888"
                         resizeMode="contain"
                       />
                       <Text style={styles.completionDateLabel}>완료예정일</Text>
@@ -510,7 +516,7 @@ const cal = StyleSheet.create({
   },
   headerSide: { width: 28, alignItems: "flex-end" },
   headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
-  closeIcon: { width: 18, height: 18, tintColor: "#333" },
+  closeIcon: { width: 18, height: 18 },
 
   mainTitle: { fontSize: 20, fontWeight: "700", color: "#111", marginBottom: 24 },
 
@@ -521,7 +527,7 @@ const cal = StyleSheet.create({
     gap: 24,
     marginBottom: 20,
   },
-  navArrow: { width: 8, height: 14, tintColor: "#555" },
+  navArrow: { width: 8, height: 14 },
   monthLabel: { fontSize: 16, fontWeight: "600", color: "#111" },
 
   weekRow: {
@@ -620,7 +626,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   backBtn: { width: 32 },
-  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  backIcon: { width: 10, height: 18 },
   headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -683,7 +689,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   dateLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
-  calIcon: { width: 16, height: 16, marginRight: 6, tintColor: "#888" },
+  calIcon: { width: 16, height: 16, marginRight: 6 },
   completionDateLabel: { fontSize: 12, color: "#666" },
   completionDateDot: { fontSize: 12, color: "#aaa" },
   completionDateValue: { fontSize: 12, color: "#333" },

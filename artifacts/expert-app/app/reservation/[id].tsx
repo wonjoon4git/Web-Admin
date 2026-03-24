@@ -113,6 +113,7 @@ export default function ReservationDetailScreen() {
           <Image
             source={require("../../assets/images/icon-x.png")}
             style={styles.closeIcon}
+            tintColor="#222"
             resizeMode="contain"
           />
         </Pressable>
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
   },
   headerSide: { width: 28, alignItems: "flex-end" },
   headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
-  closeIcon: { width: 18, height: 18, tintColor: "#222" },
+  closeIcon: { width: 18, height: 18 },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   errorText: { fontSize: 15, color: "#999" },

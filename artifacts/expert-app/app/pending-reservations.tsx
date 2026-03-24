@@ -102,6 +102,7 @@ export default function PendingReservationsScreen() {
           <Image
             source={require("../assets/images/expert-icon-chevron-left.png")}
             style={styles.backIcon}
+            tintColor="#222"
             resizeMode="contain"
           />
         </Pressable>
@@ -147,6 +148,7 @@ export default function PendingReservationsScreen() {
                       <Image
                         source={require("../assets/images/expert-icon-chevron-right.png")}
                         style={styles.chevron}
+                        tintColor="#BDBDBD"
                         resizeMode="contain"
                       />
                     </View>
@@ -184,7 +186,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0,
   },
   backBtn: { width: 32 },
-  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  backIcon: { width: 10, height: 18 },
   headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
 
   scroll: { paddingHorizontal: 20, paddingBottom: 40 },
@@ -234,7 +236,7 @@ const styles = StyleSheet.create({
   },
   avatar: { width: 40, height: 40 },
   customerName: { fontSize: 16, fontWeight: "600", color: "#111" },
-  chevron: { width: 7, height: 13, tintColor: "#BDBDBD" },
+  chevron: { width: 7, height: 13 },
 
   cardDivider: { height: 1, backgroundColor: "#F0F0F0", marginBottom: 12 },
 
