@@ -939,6 +939,25 @@ router.patch("/notifications/:id/read", async (req, res) => {
   }
 });
 
+router.delete("/notifications/:id", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const id = Number(req.params.id);
+    await db
+      .delete(expertNotificationsTable)
+      .where(
+        and(
+          eq(expertNotificationsTable.id, id),
+          eq(expertNotificationsTable.expertId, expertId)
+        )
+      );
+    return void res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 /* ─── 문의 내역 조회 ─── */
 router.get("/inquiries", async (req, res) => {
   try {

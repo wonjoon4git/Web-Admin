@@ -25,6 +25,7 @@ interface NotificationContextValue {
   fetchNotifications: () => Promise<void>;
   markRead: (id: number) => Promise<void>;
   markAllRead: () => Promise<void>;
+  deleteNotification: (id: number) => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextValue>({
@@ -34,6 +35,7 @@ const NotificationContext = createContext<NotificationContextValue>({
   fetchNotifications: async () => {},
   markRead: async () => {},
   markAllRead: async () => {},
+  deleteNotification: async () => {},
 });
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
@@ -90,6 +92,21 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     } catch {}
   }, [token]);
 
+  const deleteNotification = useCallback(async (id: number) => {
+    if (!token) return;
+    try {
+      await fetch(`${BASE_URL}/expert/notifications/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setNotifications((prev) => {
+        const next = prev.filter((n) => n.id !== id);
+        setUnreadCount(next.filter((n) => !n.isRead).length);
+        return next;
+      });
+    } catch {}
+  }, [token]);
+
   useEffect(() => {
     if (!token) {
       setNotifications([]);
@@ -125,7 +142,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   return (
     <NotificationContext.Provider
-      value={{ unreadCount, notifications, isLoading, fetchNotifications, markRead, markAllRead }}
+      value={{ unreadCount, notifications, isLoading, fetchNotifications, markRead, markAllRead, deleteNotification }}
     >
       {children}
     </NotificationContext.Provider>

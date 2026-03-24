@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useRef } from "react";
 import {
   FlatList,
   Image,
@@ -7,7 +7,9 @@ import {
   Text,
   View,
   ActivityIndicator,
+  Animated,
 } from "react-native";
+import Swipeable from "react-native-gesture-handler/Swipeable";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
@@ -74,9 +76,56 @@ function NotificationItem({
   );
 }
 
+function SwipeableNotificationItem({
+  item,
+  onPress,
+  onDelete,
+}: {
+  item: ExpertNotification;
+  onPress: (item: ExpertNotification) => void;
+  onDelete: (id: number) => void;
+}) {
+  const swipeRef = useRef<Swipeable>(null);
+
+  function renderRightActions(
+    _progress: Animated.AnimatedInterpolation<number>,
+    dragX: Animated.AnimatedInterpolation<number>
+  ) {
+    const scale = dragX.interpolate({
+      inputRange: [-80, 0],
+      outputRange: [1, 0.8],
+      extrapolate: "clamp",
+    });
+    return (
+      <Pressable
+        style={styles.deleteAction}
+        onPress={() => {
+          swipeRef.current?.close();
+          onDelete(item.id);
+        }}
+      >
+        <Animated.Text style={[styles.deleteActionText, { transform: [{ scale }] }]}>
+          삭제
+        </Animated.Text>
+      </Pressable>
+    );
+  }
+
+  return (
+    <Swipeable
+      ref={swipeRef}
+      renderRightActions={renderRightActions}
+      rightThreshold={40}
+      overshootRight={false}
+    >
+      <NotificationItem item={item} onPress={onPress} />
+    </Swipeable>
+  );
+}
+
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
-  const { notifications, isLoading, fetchNotifications, markRead, markAllRead, unreadCount } =
+  const { notifications, isLoading, fetchNotifications, markRead, markAllRead, unreadCount, deleteNotification } =
     useNotifications();
 
   useFocusEffect(
@@ -103,7 +152,6 @@ export default function NotificationsScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* HEADER — reviews.tsx와 동일한 구조 */}
       <View style={styles.header}>
         <Pressable
           style={styles.headerSide}
@@ -139,7 +187,11 @@ export default function NotificationsScreen() {
           data={notifications}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
-            <NotificationItem item={item} onPress={handlePress} />
+            <SwipeableNotificationItem
+              item={item}
+              onPress={handlePress}
+              onDelete={deleteNotification}
+            />
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
@@ -151,7 +203,6 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
-  /* 헤더 — reviews.tsx와 동일 */
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -203,4 +254,15 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   emptyEmoji: { fontSize: 48 },
   emptyText: { fontSize: 15, color: TEXT_SUB },
+  deleteAction: {
+    backgroundColor: BADGE_RED,
+    justifyContent: "center",
+    alignItems: "center",
+    width: 80,
+  },
+  deleteActionText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
 });
