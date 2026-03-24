@@ -12,6 +12,7 @@ import {
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { apiFetch } from "@/lib/api";
@@ -19,6 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
+const ICON_BACK = require("../../assets/images/icon-chevron-left.png");
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 const PRIMARY = "#2DB25E";
@@ -231,8 +233,8 @@ export default function ReservationsScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* HEADER */}
       <View style={styles.header}>
-        <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={8}>
-          <PngIcon name="arrow-left" size={22} color="#1A1A1A" />
+        <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={12}>
+          <Image source={ICON_BACK} style={{ width: 10, height: 18, tintColor: "#222" }} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>마이수선</Text>
         <View style={styles.headerRight} />

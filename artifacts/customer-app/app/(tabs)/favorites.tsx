@@ -15,6 +15,7 @@ import {
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +24,7 @@ import { haversineKm, formatDistance } from "@/lib/distance";
 const PRIMARY = "#2DB25E";
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
+const ICON_BACK = require("../../assets/images/icon-chevron-left.png");
 function getImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
@@ -180,8 +182,8 @@ export default function FavoritesScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* HEADER */}
       <View style={styles.header}>
-        <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={8}>
-          <PngIcon name="arrow-left" size={22} color="#1A1A1A" />
+        <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={12}>
+          <Image source={ICON_BACK} style={{ width: 10, height: 18, tintColor: "#222" }} resizeMode="contain" />
         </Pressable>
 
         {searching ? (

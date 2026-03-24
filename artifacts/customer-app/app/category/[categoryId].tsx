@@ -25,6 +25,7 @@ import ShopExpertsSheet from "@/components/ShopExpertsSheet";
 const C = Colors.light;
 const PRIMARY = "#2DB25E";
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+const ICON_BACK = require("../../assets/images/icon-chevron-left.png");
 function getImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
@@ -433,8 +434,8 @@ export default function CategoryShopsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <PngIcon name="arrow-left" size={22} color="#1A1A1A" />
+          <Pressable onPress={() => router.back()} hitSlop={12}>
+            <Image source={ICON_BACK} style={{ width: 10, height: 18, tintColor: "#222" }} resizeMode="contain" />
           </Pressable>
           <Text style={styles.headerTitle}>수선/수리</Text>
         </View>
