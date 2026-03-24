@@ -939,6 +939,22 @@ router.patch("/notifications/:id/read", async (req, res) => {
   }
 });
 
+/* ─── 문의 내역 조회 ─── */
+router.get("/inquiries", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const list = await db
+      .select()
+      .from(inquiriesTable)
+      .where(and(eq(inquiriesTable.reporterId, expertId), eq(inquiriesTable.type, "INQUIRY")))
+      .orderBy(desc(inquiriesTable.createdAt));
+    return void res.json({ inquiries: list });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 /* ─── 문의하기 ─── */
 router.post("/inquiries", async (req, res) => {
   try {

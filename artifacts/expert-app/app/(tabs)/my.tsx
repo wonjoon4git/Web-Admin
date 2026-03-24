@@ -2,16 +2,10 @@ import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
-  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -47,12 +41,6 @@ interface ExpertProfile {
 export default function MyScreen() {
   const { token, user, logout } = useAuth();
   const { unreadCount } = useNotifications();
-  const [inquiryVisible, setInquiryVisible] = useState(false);
-  const [inquiryTitle, setInquiryTitle] = useState("");
-  const [inquiryContent, setInquiryContent] = useState("");
-  const [inquirySending, setInquirySending] = useState(false);
-  const [inquiryDone, setInquiryDone] = useState(false);
-  const [inquiryError, setInquiryError] = useState("");
   const [profile, setProfile] = useState<ExpertProfile | null>(null);
   const [reviewCount, setReviewCount] = useState<number | null>(null);
   const [serviceCount, setServiceCount] = useState<number | null>(null);
@@ -168,40 +156,6 @@ export default function MyScreen() {
     </Pressable>
   );
 
-  async function sendInquiry() {
-    if (!inquiryTitle.trim() || !inquiryContent.trim()) {
-      setInquiryError("제목과 내용을 모두 입력해주세요.");
-      return;
-    }
-    setInquirySending(true);
-    setInquiryError("");
-    try {
-      const res = await fetch(`${BASE_URL}/expert/inquiries`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ title: inquiryTitle.trim(), content: inquiryContent.trim() }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        setInquiryError((err as any).error || "전송에 실패했습니다.");
-      } else {
-        setInquiryDone(true);
-      }
-    } catch {
-      setInquiryError("네트워크 오류가 발생했습니다.");
-    } finally {
-      setInquirySending(false);
-    }
-  }
-
-  function closeInquiry() {
-    setInquiryVisible(false);
-    setInquiryTitle("");
-    setInquiryContent("");
-    setInquiryError("");
-    setInquiryDone(false);
-  }
-
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* HEADER */}
@@ -210,7 +164,7 @@ export default function MyScreen() {
         <View style={styles.headerRight}>
           <Pressable
             hitSlop={8}
-            onPress={() => { setInquiryVisible(true); setInquiryDone(false); }}
+            onPress={() => router.push("/inquiries" as never)}
             style={styles.inquiryBtn}
           >
             <Text style={styles.inquiryBtnText}>문의</Text>
@@ -227,66 +181,6 @@ export default function MyScreen() {
           </Pressable>
         </View>
       </View>
-
-      {/* 문의하기 모달 */}
-      <Modal visible={inquiryVisible} transparent animationType="fade" onRequestClose={closeInquiry}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View style={styles.modalOverlay}>
-            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ width: "100%" }}>
-              <TouchableWithoutFeedback>
-                <View style={styles.modalCard}>
-                  <Text style={styles.modalTitle}>관리자에게 문의</Text>
-                  {inquiryDone ? (
-                    <>
-                      <Text style={styles.doneText}>문의가 접수되었습니다.{"\n"}빠른 시일 내에 답변 드리겠습니다.</Text>
-                      <Pressable style={styles.submitBtn} onPress={closeInquiry}>
-                        <Text style={styles.submitBtnText}>닫기</Text>
-                      </Pressable>
-                    </>
-                  ) : (
-                    <>
-                      <Text style={styles.inputLabel}>제목</Text>
-                      <TextInput
-                        style={styles.textInput}
-                        placeholder="문의 제목을 입력해주세요"
-                        placeholderTextColor="#AAAAAA"
-                        value={inquiryTitle}
-                        onChangeText={setInquiryTitle}
-                        maxLength={100}
-                        returnKeyType="next"
-                      />
-                      <Text style={styles.inputLabel}>내용</Text>
-                      <TextInput
-                        style={[styles.textInput, styles.textArea]}
-                        placeholder="문의 내용을 자세히 입력해주세요"
-                        placeholderTextColor="#AAAAAA"
-                        value={inquiryContent}
-                        onChangeText={setInquiryContent}
-                        multiline
-                        numberOfLines={5}
-                        textAlignVertical="top"
-                        maxLength={1000}
-                      />
-                      {!!inquiryError && <Text style={styles.errorText}>{inquiryError}</Text>}
-                      <View style={styles.modalBtns}>
-                        <Pressable style={styles.cancelBtn} onPress={closeInquiry} disabled={inquirySending}>
-                          <Text style={styles.cancelBtnText}>취소</Text>
-                        </Pressable>
-                        <Pressable style={[styles.submitBtn, { flex: 1 }]} onPress={sendInquiry} disabled={inquirySending}>
-                          {inquirySending
-                            ? <ActivityIndicator color="#fff" size="small" />
-                            : <Text style={styles.submitBtnText}>문의 보내기</Text>
-                          }
-                        </Pressable>
-                      </View>
-                    </>
-                  )}
-                </View>
-              </TouchableWithoutFeedback>
-            </KeyboardAvoidingView>
-          </View>
-        </TouchableWithoutFeedback>
-      </Modal>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
