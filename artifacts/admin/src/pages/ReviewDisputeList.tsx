@@ -135,28 +135,43 @@ function DetailModal({ dispute, onClose, onStatusChange }: {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>닫기</Button>
-          {dispute.status === "PENDING" && (
-            <>
+        <div className="px-6 py-4 border-t flex items-center justify-between">
+          <div>
+            {(dispute.status === "REJECTED" || dispute.status === "HIDDEN") && (
               <Button
-                variant="outline"
-                className="border-red-300 text-red-600 hover:bg-red-50"
-                onClick={() => handleStatusChange("REJECTED")}
+                variant="ghost"
+                className="text-muted-foreground text-xs"
+                onClick={() => handleStatusChange("PENDING")}
                 disabled={changingTo !== null}
               >
-                {changingTo === "REJECTED" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : null}
-                반려
+                {changingTo === "PENDING" ? <Loader2 size={13} className="animate-spin mr-1" /> : null}
+                대기로 되돌리기
               </Button>
-              <Button
-                onClick={() => handleStatusChange("HIDDEN")}
-                disabled={changingTo !== null}
-              >
-                {changingTo === "HIDDEN" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : null}
-                숨김처리
-              </Button>
-            </>
-          )}
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>닫기</Button>
+            {dispute.status === "PENDING" && (
+              <>
+                <Button
+                  variant="outline"
+                  className="border-red-300 text-red-600 hover:bg-red-50"
+                  onClick={() => handleStatusChange("REJECTED")}
+                  disabled={changingTo !== null}
+                >
+                  {changingTo === "REJECTED" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : null}
+                  반려
+                </Button>
+                <Button
+                  onClick={() => handleStatusChange("HIDDEN")}
+                  disabled={changingTo !== null}
+                >
+                  {changingTo === "HIDDEN" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : null}
+                  숨김처리
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
