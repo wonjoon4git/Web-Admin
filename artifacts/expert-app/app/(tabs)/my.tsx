@@ -415,13 +415,13 @@ const styles = StyleSheet.create({
   logo: { width: 72, height: 28 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
   inquiryBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: PRIMARY,
   },
-  inquiryBtnText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  inquiryBtnText: { fontSize: 11, fontWeight: "600", color: PRIMARY },
 
   bellIcon: { width: 22, height: 22 },
   badge: {
