@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { reviewsTable, reservationsTable, expertServicesTable, shopsTable, usersTable } from "@workspace/db/schema";
 import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
+import { createNotification } from "../../notificationHelper";
 
 const router = Router();
 
@@ -117,6 +118,20 @@ router.post("/", requireUserAuth, async (req, res) => {
       content: content ?? null,
       photos: photosArray.length > 0 ? photosArray : null,
     }).returning();
+
+    // 전문가 앱 실시간 알림
+    if (reservation.expertId) {
+      const [userRow] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId));
+      const userName = userRow?.name ?? "이용자";
+      const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+      createNotification({
+        expertId: reservation.expertId,
+        type: "NEW_REVIEW",
+        title: "새 리뷰가 작성됐어요",
+        body: `${userName}님 ${stars}${content ? ` · ${content.slice(0, 20)}` : ""}`,
+        relatedId: review.id,
+      }).catch(console.error);
+    }
 
     res.status(201).json({
       ...review,

@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { chatRoomsTable, messagesTable, expertsTable, shopsTable, reservationsTable, reviewsTable } from "@workspace/db/schema";
+import { chatRoomsTable, messagesTable, expertsTable, shopsTable, reservationsTable, reviewsTable, usersTable } from "@workspace/db/schema";
 import { eq, and, desc, asc, notExists } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
+import { createNotification } from "../../notificationHelper";
 
 const router = Router();
 
@@ -160,6 +161,20 @@ router.post("/rooms/:roomId/messages", async (req, res) => {
       expertUnreadCount: (room.expertUnreadCount ?? 0) + 1,
       updatedAt: new Date(),
     }).where(eq(chatRoomsTable.id, roomId));
+
+    // 전문가 앱 실시간 알림 (이용자가 보낸 메시지일 때만)
+    {
+      const [userRow] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId));
+      const userName = userRow?.name ?? "이용자";
+      const preview = msgType === "IMAGE" ? "[사진]" : content.trim().slice(0, 30);
+      createNotification({
+        expertId: room.expertId,
+        type: "NEW_MESSAGE",
+        title: `${userName}`,
+        body: preview,
+        relatedId: roomId,
+      }).catch(console.error);
+    }
 
     res.status(201).json(fmtMsg(message as Record<string, unknown>));
   } catch (err) {

@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNotifications } from "@/contexts/NotificationContext";
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
@@ -40,6 +41,7 @@ interface ExpertProfile {
 
 export default function MyScreen() {
   const { token, user, logout } = useAuth();
+  const { unreadCount } = useNotifications();
   const [profile, setProfile] = useState<ExpertProfile | null>(null);
   const [reviewCount, setReviewCount] = useState<number | null>(null);
   const [serviceCount, setServiceCount] = useState<number | null>(null);
@@ -160,8 +162,15 @@ export default function MyScreen() {
       {/* HEADER */}
       <View style={styles.header}>
         <Image source={ICON_LOGO} style={styles.logo} resizeMode="contain" />
-        <Pressable hitSlop={8}>
-          <Image source={ICON_BELL} style={styles.bellIcon} resizeMode="contain" />
+        <Pressable hitSlop={8} onPress={() => router.push("/notifications" as never)}>
+          <View>
+            <Image source={ICON_BELL} style={styles.bellIcon} resizeMode="contain" />
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : String(unreadCount)}</Text>
+              </View>
+            )}
+          </View>
         </Pressable>
       </View>
 
@@ -291,6 +300,19 @@ const styles = StyleSheet.create({
   },
   logo: { width: 72, height: 28 },
   bellIcon: { width: 22, height: 22 },
+  badge: {
+    position: "absolute",
+    top: -5,
+    right: -6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#FF3B30",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  badgeText: { fontSize: 10, color: "#fff", fontWeight: "700" },
 
   scroll: { paddingBottom: 40 },
 

@@ -12,6 +12,7 @@ import {
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNotifications } from "@/contexts/NotificationContext";
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
@@ -43,6 +44,7 @@ function fmtTime(iso: string | null): string {
 
 export default function ChatListScreen() {
   const { token } = useAuth();
+  const { unreadCount } = useNotifications();
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
@@ -92,12 +94,19 @@ export default function ChatListScreen() {
           style={styles.logo}
           resizeMode="contain"
         />
-        <Pressable hitSlop={8}>
-          <Image
-            source={require("../../assets/images/expert-icon-bell.png")}
-            style={styles.bellIcon}
-            resizeMode="contain"
-          />
+        <Pressable hitSlop={8} onPress={() => router.push("/notifications" as never)}>
+          <View>
+            <Image
+              source={require("../../assets/images/expert-icon-bell.png")}
+              style={styles.bellIcon}
+              resizeMode="contain"
+            />
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : String(unreadCount)}</Text>
+              </View>
+            )}
+          </View>
         </Pressable>
       </View>
 
@@ -179,6 +188,19 @@ const styles = StyleSheet.create({
   },
   logo: { width: 72, height: 28 },
   bellIcon: { width: 22, height: 22 },
+  badge: {
+    position: "absolute",
+    top: -5,
+    right: -6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#FF3B30",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  badgeText: { fontSize: 10, color: "#fff", fontWeight: "700" },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 },
   emptyWrap: { alignItems: "center", paddingTop: 80, gap: 10 },

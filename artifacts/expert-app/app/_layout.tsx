@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnreadCountProvider } from "@/contexts/UnreadCountContext";
+import { NotificationProvider } from "@/contexts/NotificationContext";
 import { AppSplash } from "@/components/AppSplash";
 
 SplashScreen.preventAutoHideAsync();
@@ -47,6 +48,7 @@ function AppGate() {
         <Stack.Screen name="repair-result/[id]" />
         <Stack.Screen name="repair-content/[id]" />
         <Stack.Screen name="chat/[roomId]" />
+        <Stack.Screen name="notifications" />
       </Stack>
       {token && !splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
     </>
@@ -56,9 +58,11 @@ function AppGate() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <UnreadCountProvider>
-        <AppGate />
-      </UnreadCountProvider>
+      <NotificationProvider>
+        <UnreadCountProvider>
+          <AppGate />
+        </UnreadCountProvider>
+      </NotificationProvider>
     </AuthProvider>
   );
 }

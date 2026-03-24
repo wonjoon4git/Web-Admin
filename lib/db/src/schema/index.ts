@@ -243,6 +243,17 @@ export const expertSchedulesTable = pgTable("expert_schedules", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const expertNotificationsTable = pgTable("expert_notifications", {
+  id: serial("id").primaryKey(),
+  expertId: integer("expert_id").notNull().references(() => expertsTable.id),
+  type: text("type").notNull(), // NEW_RESERVATION | RESERVATION_CANCELED | NEW_MESSAGE | NEW_REVIEW
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  relatedId: integer("related_id"),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const reviewDisputesTable = pgTable("review_disputes", {
   id: serial("id").primaryKey(),
   reviewId: integer("review_id").notNull().references(() => reviewsTable.id),

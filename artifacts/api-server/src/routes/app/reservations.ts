@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { reservationsTable, usersTable, expertsTable, shopsTable, chatRoomsTable, messagesTable } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
+import { createNotification } from "../../notificationHelper";
 
 function fmtScheduledAt(d: Date): string {
   const days = ["일", "월", "화", "수", "목", "금", "토"];
@@ -117,6 +118,17 @@ router.post("/", requireUserAuth, async (req, res) => {
       console.error("채팅 알림 생성 실패:", chatErr);
     }
 
+    // 전문가 앱 실시간 알림
+    if (reservation.expertId) {
+      createNotification({
+        expertId: reservation.expertId,
+        type: "NEW_RESERVATION",
+        title: "새 예약 요청",
+        body: `${user.name}님이 ${serviceTitle} 예약을 요청했습니다.`,
+        relatedId: reservation.id,
+      }).catch(console.error);
+    }
+
     res.status(201).json(fmtRes(reservation));
   } catch (err) {
     console.error(err);
@@ -217,6 +229,17 @@ router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
       }
     } catch (chatErr) {
       console.error("취소 알림 생성 실패:", chatErr);
+    }
+
+    // 전문가 앱 실시간 알림
+    if (reservation.expertId) {
+      createNotification({
+        expertId: reservation.expertId,
+        type: "RESERVATION_CANCELED",
+        title: "예약 취소",
+        body: `${reservation.customerName}님이 ${reservation.serviceTitle} 예약을 취소했습니다.`,
+        relatedId: reservationId,
+      }).catch(console.error);
     }
 
     res.json(fmtRes(updated));

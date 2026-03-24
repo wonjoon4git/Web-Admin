@@ -9,10 +9,10 @@ import {
   expertsTable, shopsTable, reservationsTable, inquiriesTable,
   expertServicesTable, membershipsTable, chatRoomsTable, messagesTable,
   expertSchedulesTable, reviewDisputesTable, reviewsTable, usersTable,
-  serviceTemplatesTable,
+  serviceTemplatesTable, expertNotificationsTable,
 } from "@workspace/db/schema";
 
-import { eq, and, sql, asc, desc } from "drizzle-orm";
+import { eq, and, sql, asc, desc, not } from "drizzle-orm";
 import { requireExpertAuth } from "../../middleware/jwt";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -842,5 +842,101 @@ function fmtRes(r: Record<string, unknown>) {
     updatedAt: r.updatedAt instanceof Date ? r.updatedAt.toISOString() : r.updatedAt,
   };
 }
+
+/* ====== 알림 ====== */
+
+router.get("/notifications", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const page = Number(req.query.page) || 1;
+    const limit = Math.min(Number(req.query.limit) || 30, 100);
+    const offset = (page - 1) * limit;
+
+    const [notifications, countResult] = await Promise.all([
+      db
+        .select()
+        .from(expertNotificationsTable)
+        .where(eq(expertNotificationsTable.expertId, expertId))
+        .orderBy(desc(expertNotificationsTable.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(expertNotificationsTable)
+        .where(eq(expertNotificationsTable.expertId, expertId)),
+    ]);
+
+    res.json({
+      notifications: notifications.map((n) => ({
+        ...n,
+        createdAt: n.createdAt instanceof Date ? n.createdAt.toISOString() : n.createdAt,
+      })),
+      total: Number(countResult[0]?.count ?? 0),
+      page,
+      limit,
+    });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/notifications/unread-count", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const [result] = await db
+      .select({ count: sql<number>`COUNT(*)::int` })
+      .from(expertNotificationsTable)
+      .where(
+        and(
+          eq(expertNotificationsTable.expertId, expertId),
+          not(eq(expertNotificationsTable.isRead, true))
+        )
+      );
+    return void res.json({ count: Number(result?.count ?? 0) });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/notifications/read-all", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    await db
+      .update(expertNotificationsTable)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(expertNotificationsTable.expertId, expertId),
+          not(eq(expertNotificationsTable.isRead, true))
+        )
+      );
+    return void res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/notifications/:id/read", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const id = Number(req.params.id);
+    await db
+      .update(expertNotificationsTable)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(expertNotificationsTable.id, id),
+          eq(expertNotificationsTable.expertId, expertId)
+        )
+      );
+    return void res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
 
 export default router;

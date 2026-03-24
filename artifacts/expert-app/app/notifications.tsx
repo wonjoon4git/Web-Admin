@@ -1,0 +1,194 @@
+import React, { useCallback, useEffect } from "react";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  ActivityIndicator,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router, useFocusEffect } from "expo-router";
+import { useNotifications, ExpertNotification } from "@/contexts/NotificationContext";
+
+const PRIMARY = "#2DB25E";
+const TEXT_MAIN = "#111111";
+const TEXT_SUB = "#888888";
+const BORDER = "#EBEBEB";
+const BADGE_RED = "#FF3B30";
+
+const TYPE_META: Record<
+  ExpertNotification["type"],
+  { emoji: string; color: string }
+> = {
+  NEW_RESERVATION: { emoji: "📅", color: "#2DB25E" },
+  RESERVATION_CANCELED: { emoji: "❌", color: "#FF3B30" },
+  NEW_MESSAGE: { emoji: "💬", color: "#007AFF" },
+  NEW_REVIEW: { emoji: "⭐", color: "#FF9500" },
+};
+
+function timeAgo(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return "방금 전";
+  if (min < 60) return `${min}분 전`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h}시간 전`;
+  const d = Math.floor(h / 24);
+  return `${d}일 전`;
+}
+
+function NotificationItem({
+  item,
+  onPress,
+}: {
+  item: ExpertNotification;
+  onPress: (item: ExpertNotification) => void;
+}) {
+  const meta = TYPE_META[item.type] ?? { emoji: "🔔", color: PRIMARY };
+  return (
+    <Pressable
+      style={[styles.item, !item.isRead && styles.itemUnread]}
+      onPress={() => onPress(item)}
+    >
+      <View style={[styles.iconCircle, { backgroundColor: meta.color + "18" }]}>
+        <Text style={styles.emoji}>{meta.emoji}</Text>
+      </View>
+      <View style={styles.itemContent}>
+        <View style={styles.itemRow}>
+          <Text style={styles.itemTitle} numberOfLines={1}>
+            {item.title}
+          </Text>
+          <Text style={styles.itemTime}>{timeAgo(item.createdAt)}</Text>
+        </View>
+        <Text style={styles.itemBody} numberOfLines={2}>
+          {item.body}
+        </Text>
+      </View>
+      {!item.isRead && <View style={styles.unreadDot} />}
+    </Pressable>
+  );
+}
+
+export default function NotificationsScreen() {
+  const insets = useSafeAreaInsets();
+  const { notifications, isLoading, fetchNotifications, markRead, markAllRead, unreadCount } =
+    useNotifications();
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchNotifications();
+    }, [fetchNotifications])
+  );
+
+  function handlePress(item: ExpertNotification) {
+    markRead(item.id);
+    switch (item.type) {
+      case "NEW_RESERVATION":
+      case "RESERVATION_CANCELED":
+        if (item.relatedId) router.push(`/reservation/${item.relatedId}` as any);
+        break;
+      case "NEW_MESSAGE":
+        if (item.relatedId) router.push(`/chat/${item.relatedId}` as any);
+        break;
+      case "NEW_REVIEW":
+        router.push("/(tabs)/in-progress" as any);
+        break;
+    }
+  }
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+          <Text style={styles.backArrow}>←</Text>
+        </Pressable>
+        <Text style={styles.headerTitle}>알림</Text>
+        {unreadCount > 0 ? (
+          <Pressable onPress={markAllRead} hitSlop={8}>
+            <Text style={styles.readAllBtn}>모두 읽기</Text>
+          </Pressable>
+        ) : (
+          <View style={{ width: 56 }} />
+        )}
+      </View>
+
+      {isLoading && notifications.length === 0 ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={PRIMARY} />
+        </View>
+      ) : notifications.length === 0 ? (
+        <View style={styles.center}>
+          <Text style={styles.emptyEmoji}>🔔</Text>
+          <Text style={styles.emptyText}>아직 알림이 없어요</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={notifications}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item }) => (
+            <NotificationItem item={item} onPress={handlePress} />
+          )}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
+  backBtn: { width: 32, alignItems: "flex-start" },
+  backArrow: { fontSize: 22, color: TEXT_MAIN },
+  headerTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
+  readAllBtn: { fontSize: 13, color: PRIMARY, fontWeight: "600" },
+  item: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: "#FFFFFF",
+  },
+  itemUnread: { backgroundColor: "#F7FDF9" },
+  iconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  emoji: { fontSize: 20 },
+  itemContent: { flex: 1 },
+  itemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 3,
+  },
+  itemTitle: { fontSize: 14, fontWeight: "700", color: TEXT_MAIN, flex: 1, marginRight: 8 },
+  itemTime: { fontSize: 12, color: TEXT_SUB },
+  itemBody: { fontSize: 13, color: "#555555", lineHeight: 18 },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: BADGE_RED,
+    marginLeft: 10,
+    alignSelf: "flex-start",
+    marginTop: 4,
+  },
+  separator: { height: 1, backgroundColor: BORDER, marginLeft: 76 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
+  emptyEmoji: { fontSize: 48 },
+  emptyText: { fontSize: 15, color: TEXT_SUB },
+});
