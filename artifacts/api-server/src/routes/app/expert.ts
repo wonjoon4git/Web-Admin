@@ -562,13 +562,20 @@ router.get("/reviews", async (req, res) => {
       .leftJoin(reservationsTable, eq(reviewsTable.reservationId, reservationsTable.id))
       .where(eq(reviewsTable.expertId, expertId))
       .orderBy(desc(reviewsTable.createdAt));
-    const disputedIds = reviews.length > 0
-      ? (await db.select({ reviewId: reviewDisputesTable.reviewId }).from(reviewDisputesTable)
-          .where(and(eq(reviewDisputesTable.expertId, expertId)))).map(d => d.reviewId)
-      : [];
+    const disputeMap: Record<number, string> = {};
+    if (reviews.length > 0) {
+      const disputes = await db
+        .select({ reviewId: reviewDisputesTable.reviewId, status: reviewDisputesTable.status })
+        .from(reviewDisputesTable)
+        .where(eq(reviewDisputesTable.expertId, expertId));
+      for (const d of disputes) disputeMap[d.reviewId] = d.status;
+    }
     res.json({
       reviews: reviews.map(r => ({
-        ...r, createdAt: r.createdAt.toISOString(), hasDispute: disputedIds.includes(r.id),
+        ...r,
+        createdAt: r.createdAt.toISOString(),
+        hasDispute: r.id in disputeMap,
+        disputeStatus: disputeMap[r.id] ?? null,
       })),
     });
   } catch (err) {

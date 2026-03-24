@@ -33,7 +33,14 @@ interface Review {
   userName: string | null;
   serviceTitle: string | null;
   hasDispute: boolean;
+  disputeStatus: string | null;
 }
+
+const DISPUTE_LABEL: Record<string, { text: string; color: string; border: string }> = {
+  PENDING:  { text: "검토 요청됨",  color: "#888888", border: "#CCCCCC" },
+  REJECTED: { text: "반려됨",       color: "#E53935", border: "#E53935" },
+  HIDDEN:   { text: "숨김처리됨",   color: "#2DB25E", border: "#2DB25E" },
+};
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -134,27 +141,28 @@ export default function ReviewsScreen() {
                       <Image source={ICON_STAR} style={styles.starIcon} resizeMode="contain" />
                       <Text style={styles.ratingText}>{Number(review.rating).toFixed(1)}</Text>
                     </View>
-                    <Pressable
-                      style={[
+                    {review.hasDispute && review.disputeStatus ? (
+                      <View style={[
                         styles.disputeBtn,
-                        review.hasDispute && styles.disputeBtnDone,
-                      ]}
-                      onPress={() => {
-                        if (!review.hasDispute) {
-                          router.push(`/review-dispute?reviewId=${review.id}`);
-                        }
-                      }}
-                      disabled={review.hasDispute}
-                    >
-                      <Text
-                        style={[
+                        {
+                          borderColor: DISPUTE_LABEL[review.disputeStatus]?.border ?? "#CCCCCC",
+                        },
+                      ]}>
+                        <Text style={[
                           styles.disputeBtnText,
-                          review.hasDispute && styles.disputeBtnTextDone,
-                        ]}
+                          { color: DISPUTE_LABEL[review.disputeStatus]?.color ?? "#888888" },
+                        ]}>
+                          {DISPUTE_LABEL[review.disputeStatus]?.text ?? "검토 요청됨"}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Pressable
+                        style={styles.disputeBtn}
+                        onPress={() => router.push(`/review-dispute?reviewId=${review.id}`)}
                       >
-                        {review.hasDispute ? "검토 요청됨" : "검토 요청하기"}
-                      </Text>
-                    </Pressable>
+                        <Text style={styles.disputeBtnText}>검토 요청하기</Text>
+                      </Pressable>
+                    )}
                   </View>
 
                   {/* 사진 */}

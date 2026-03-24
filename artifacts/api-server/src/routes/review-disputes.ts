@@ -83,7 +83,7 @@ router.patch("/:id/status", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const { status } = req.body;
-    if (!["PENDING", "REVIEWED", "RESOLVED"].includes(status)) {
+    if (!["PENDING", "REJECTED", "HIDDEN"].includes(status)) {
       return void res.status(400).json({ error: "유효하지 않은 상태값입니다." });
     }
     const [updated] = await db

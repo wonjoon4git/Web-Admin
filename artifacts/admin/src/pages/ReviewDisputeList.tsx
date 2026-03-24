@@ -3,7 +3,7 @@ import { Search, X, ChevronDown, ChevronUp, ChevronsUpDown, Loader2, Image as Im
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 
-type Status = "" | "PENDING" | "REVIEWED" | "RESOLVED";
+type Status = "" | "PENDING" | "REJECTED" | "HIDDEN";
 type SortKey = "createdAt" | "status" | "expertName";
 type SortDir = "asc" | "desc";
 
@@ -26,13 +26,8 @@ interface Dispute {
 
 const STATUS_META: Record<string, { label: string; bg: string; color: string }> = {
   PENDING:  { label: "검토 대기",  bg: "hsl(32 95% 48% / 0.12)", color: "hsl(32 80% 35%)" },
-  REVIEWED: { label: "검토 중",    bg: "hsl(213 94% 58% / 0.12)", color: "hsl(213 80% 38%)" },
-  RESOLVED: { label: "처리 완료",  bg: "hsl(220 14% 90%)", color: "hsl(220 14% 45%)" },
-};
-
-const NEXT_STATUS: Record<string, { status: string; label: string }> = {
-  PENDING:  { status: "REVIEWED", label: "검토 시작" },
-  REVIEWED: { status: "RESOLVED", label: "처리 완료로 변경" },
+  REJECTED: { label: "반려됨",     bg: "hsl(0 84% 58% / 0.1)",   color: "hsl(0 70% 44%)" },
+  HIDDEN:   { label: "숨김처리됨", bg: "hsl(142 60% 44% / 0.1)", color: "hsl(142 60% 32%)" },
 };
 
 function StarRating({ rating }: { rating: number | null }) {
@@ -57,16 +52,14 @@ function DetailModal({ dispute, onClose, onStatusChange }: {
   onClose: () => void;
   onStatusChange: (id: number, status: string) => Promise<void>;
 }) {
-  const [changing, setChanging] = useState(false);
-  const nextAction = NEXT_STATUS[dispute.status];
+  const [changingTo, setChangingTo] = useState<string | null>(null);
 
-  const handleStatusChange = async () => {
-    if (!nextAction) return;
-    setChanging(true);
+  const handleStatusChange = async (toStatus: string) => {
+    setChangingTo(toStatus);
     try {
-      await onStatusChange(dispute.id, nextAction.status);
+      await onStatusChange(dispute.id, toStatus);
     } finally {
-      setChanging(false);
+      setChangingTo(null);
     }
   };
 
@@ -144,11 +137,25 @@ function DetailModal({ dispute, onClose, onStatusChange }: {
         {/* Footer */}
         <div className="px-6 py-4 border-t flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>닫기</Button>
-          {nextAction && (
-            <Button onClick={handleStatusChange} disabled={changing}>
-              {changing ? <Loader2 size={14} className="animate-spin mr-1.5" /> : null}
-              {nextAction.label}
-            </Button>
+          {dispute.status === "PENDING" && (
+            <>
+              <Button
+                variant="outline"
+                className="border-red-300 text-red-600 hover:bg-red-50"
+                onClick={() => handleStatusChange("REJECTED")}
+                disabled={changingTo !== null}
+              >
+                {changingTo === "REJECTED" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : null}
+                반려
+              </Button>
+              <Button
+                onClick={() => handleStatusChange("HIDDEN")}
+                disabled={changingTo !== null}
+              >
+                {changingTo === "HIDDEN" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : null}
+                숨김처리
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -219,7 +226,7 @@ export default function ReviewDisputeList() {
 
   const totalPages = Math.max(1, Math.ceil(total / LIMIT));
 
-  const statusCounts: Record<string, number> = { PENDING: 0, REVIEWED: 0, RESOLVED: 0 };
+  const statusCounts: Record<string, number> = { PENDING: 0, REJECTED: 0, HIDDEN: 0 };
   disputes.forEach(d => { if (statusCounts[d.status] !== undefined) statusCounts[d.status]++; });
 
   return (
@@ -240,7 +247,7 @@ export default function ReviewDisputeList() {
 
         {/* Status filter */}
         <div className="flex items-center gap-1.5">
-          {(["", "PENDING", "REVIEWED", "RESOLVED"] as const).map(s => (
+          {(["", "PENDING", "REJECTED", "HIDDEN"] as const).map(s => (
             <button
               key={s}
               onClick={() => { setStatus(s); setPage(1); }}
@@ -271,8 +278,8 @@ export default function ReviewDisputeList() {
         <span>총 {total}건</span>
         <span>|</span>
         <span className="text-amber-600 font-medium">대기 {statusCounts.PENDING}건</span>
-        <span>검토중 {statusCounts.REVIEWED}건</span>
-        <span>완료 {statusCounts.RESOLVED}건</span>
+        <span className="text-red-500">반려 {statusCounts.REJECTED}건</span>
+        <span className="text-green-600">숨김처리 {statusCounts.HIDDEN}건</span>
       </div>
 
       {/* Table */}
