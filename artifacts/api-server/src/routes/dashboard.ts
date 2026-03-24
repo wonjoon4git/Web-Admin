@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { shopsTable, expertsTable, reservationsTable, inquiriesTable, usersTable } from "@workspace/db/schema";
 import { eq, sql, gte } from "drizzle-orm";
+import { reviewDisputesTable } from "@workspace/db/schema";
 
 const router = Router();
 
@@ -14,6 +15,7 @@ router.get("/stats", async (req, res) => {
       pendingExpertsResult,
       newReservationsResult,
       openInquiriesResult,
+      pendingDisputesResult,
       totalShopsResult,
       publicShopsResult,
       totalExpertsResult,
@@ -24,6 +26,7 @@ router.get("/stats", async (req, res) => {
       db.select({ count: sql<number>`count(*)` }).from(expertsTable).where(eq(expertsTable.approvalStatus, "PENDING")),
       db.select({ count: sql<number>`count(*)` }).from(reservationsTable).where(eq(reservationsTable.status, "PENDING")),
       db.select({ count: sql<number>`count(*)` }).from(inquiriesTable).where(eq(inquiriesTable.status, "OPEN")),
+      db.select({ count: sql<number>`count(*)` }).from(reviewDisputesTable).where(eq(reviewDisputesTable.status, "PENDING")),
       db.select({ count: sql<number>`count(*)` }).from(shopsTable),
       db.select({ count: sql<number>`count(*)` }).from(shopsTable).where(eq(shopsTable.isPublic, true)),
       db.select({ count: sql<number>`count(*)` }).from(expertsTable),
@@ -36,6 +39,7 @@ router.get("/stats", async (req, res) => {
       pendingExperts: Number(pendingExpertsResult[0]?.count || 0),
       newReservations: Number(newReservationsResult[0]?.count || 0),
       openInquiries: Number(openInquiriesResult[0]?.count || 0),
+      pendingDisputes: Number(pendingDisputesResult[0]?.count || 0),
       totalShops: Number(totalShopsResult[0]?.count || 0),
       publicShops: Number(publicShopsResult[0]?.count || 0),
       totalExperts: Number(totalExpertsResult[0]?.count || 0),

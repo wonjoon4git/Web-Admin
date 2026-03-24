@@ -19,6 +19,7 @@ export interface DashboardStats {
   pendingMemberships: number;
   newReservations: number;
   openInquiries: number;
+  pendingDisputes: number;
   totalShops: number;
   publicShops: number;
   totalExperts: number;
