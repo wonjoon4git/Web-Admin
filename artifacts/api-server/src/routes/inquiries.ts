@@ -91,6 +91,16 @@ router.patch("/:inquiryId/memo", async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.patch("/:inquiryId/reply", async (req, res) => {
+  try {
+    const { adminReply } = req.body;
+    const [i] = await db.update(inquiriesTable).set({ adminReply, updatedAt: new Date() })
+      .where(eq(inquiriesTable.id, Number(req.params.inquiryId))).returning();
+    if (!i) return void res.status(404).json({ error: "Inquiry not found" });
+    res.json(fmt(i));
+  } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
+});
+
 function fmt(i: any) {
   return {
     ...i,

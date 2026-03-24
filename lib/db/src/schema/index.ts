@@ -93,6 +93,7 @@ export const inquiriesTable = pgTable("inquiries", {
   targetType: text("target_type"),
   targetId: integer("target_id"),
   adminMemo: text("admin_memo"),
+  adminReply: text("admin_reply"),
   relatedReservationId: integer("related_reservation_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

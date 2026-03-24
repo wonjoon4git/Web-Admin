@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useListInquiries, useGetInquiry, useResolveInquiry, useUpdateInquiryMemo } from "@workspace/api-client-react";
-import { Search, X, Loader2, Save, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
+import { Search, X, Loader2, Save, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
 
 type Status = "" | "OPEN" | "RESOLVED";
 type Type   = "" | "INQUIRY" | "REPORT";
@@ -41,6 +41,7 @@ function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; s
 function DetailModal({ inquiryId, onClose }: { inquiryId: number; onClose: () => void }) {
   const { data, isLoading } = useGetInquiry(inquiryId);
   const [memo, setMemo] = useState(data?.adminMemo || "");
+  const [reply, setReply] = useState(data?.adminReply || "");
   const qc = useQueryClient();
 
   const invalidate = () => {
@@ -51,8 +52,22 @@ function DetailModal({ inquiryId, onClose }: { inquiryId: number; onClose: () =>
 
   const { mutate: resolve, isPending: resolving } = useResolveInquiry({ mutation: { onSuccess: invalidate } });
   const { mutate: saveMemo, isPending: savingMemo } = useUpdateInquiryMemo({ mutation: { onSuccess: invalidate } });
+  const { mutate: saveReply, isPending: savingReply } = useMutation({
+    mutationFn: async (adminReply: string) => {
+      const res = await fetch(`/api/inquiries/${inquiryId}/reply`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ adminReply }),
+      });
+      if (!res.ok) throw new Error("Failed to save reply");
+      return res.json();
+    },
+    onSuccess: invalidate,
+  });
 
   if (data && memo === "" && data.adminMemo) setMemo(data.adminMemo);
+  if (data && reply === "" && data.adminReply) setReply(data.adminReply);
 
   const st = statusStyles[data?.status ?? ""];
   const tp = typeStyles[data?.type ?? ""];
@@ -89,10 +104,29 @@ function DetailModal({ inquiryId, onClose }: { inquiryId: number; onClose: () =>
                 <p>{new Date(data.createdAt).toLocaleString("ko-KR")}</p>
               </div>
             </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-2">운영자 메모</p>
+            <div className="rounded-xl p-4 space-y-2" style={{ background: "hsl(var(--primary) / 0.06)", border: "1px solid hsl(var(--primary) / 0.2)" }}>
+              <p className="text-[11px] font-semibold uppercase tracking-wide mb-1 flex items-center gap-1.5" style={{ color: "hsl(var(--primary))" }}>
+                <MessageSquare size={12} />답변 (사용자에게 표시)
+              </p>
               <textarea
                 rows={3}
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-background resize-none outline-none transition-shadow"
+                style={{ border: "1px solid hsl(var(--primary) / 0.3)" }}
+                placeholder="사용자에게 전달할 답변을 입력하세요..."
+                value={reply}
+                onChange={e => setReply(e.target.value)}
+                onFocus={e => { e.target.style.borderColor = "hsl(var(--primary) / 0.7)"; e.target.style.boxShadow = "0 0 0 3px hsl(var(--primary) / 0.12)"; }}
+                onBlur={e => { e.target.style.borderColor = "hsl(var(--primary) / 0.3)"; e.target.style.boxShadow = "none"; }}
+              />
+              <Button size="sm" className="gap-2 rounded-xl"
+                onClick={() => saveReply(reply)} disabled={savingReply}>
+                {savingReply ? <Loader2 size={12} className="animate-spin" /> : <MessageSquare size={12} />}답변 저장
+              </Button>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-2">운영자 내부 메모</p>
+              <textarea
+                rows={2}
                 className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-background resize-none outline-none transition-shadow"
                 style={{ border: "1px solid hsl(var(--border))" }}
                 placeholder="내부 메모..."
