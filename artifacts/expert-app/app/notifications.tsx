@@ -1,15 +1,19 @@
 import React, { useCallback, useEffect } from "react";
 import {
   FlatList,
+  Image,
   Pressable,
   StyleSheet,
   Text,
   View,
   ActivityIndicator,
 } from "react-native";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { useNotifications, ExpertNotification } from "@/contexts/NotificationContext";
+
+const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -99,18 +103,25 @@ export default function NotificationsScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
+      {/* HEADER — reviews.tsx와 동일한 구조 */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
-          <Text style={styles.backArrow}>←</Text>
+        <Pressable
+          style={styles.headerSide}
+          hitSlop={12}
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/(tabs)/my");
+          }}
+        >
+          <Image source={ICON_BACK} style={styles.backIcon} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>알림</Text>
         {unreadCount > 0 ? (
-          <Pressable onPress={markAllRead} hitSlop={8}>
+          <Pressable style={styles.headerSide} onPress={markAllRead} hitSlop={8}>
             <Text style={styles.readAllBtn}>모두 읽기</Text>
           </Pressable>
         ) : (
-          <View style={{ width: 56 }} />
+          <View style={styles.headerSide} />
         )}
       </View>
 
@@ -140,16 +151,17 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
+  /* 헤더 — reviews.tsx와 동일 */
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  backBtn: { width: 32, alignItems: "flex-start" },
-  backArrow: { fontSize: 22, color: TEXT_MAIN },
-  headerTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
+  headerSide: { width: 56 },
+  backIcon: { width: 10, height: 18, tintColor: "#222" },
+  headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
   readAllBtn: { fontSize: 13, color: PRIMARY, fontWeight: "600" },
   item: {
     flexDirection: "row",
