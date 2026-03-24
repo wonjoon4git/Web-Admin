@@ -342,8 +342,8 @@ export default function MyScreen() {
               <Text style={styles.menuTitle}>리뷰 관리</Text>
               <Text style={styles.menuSub}>리뷰 확인 및 수정 요청</Text>
             </View>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
+            <View style={styles.menuBadge}>
+              <Text style={styles.menuBadgeText}>
                 {reviewCount !== null ? `${reviewCount}개` : "—"}
               </Text>
             </View>
@@ -360,8 +360,8 @@ export default function MyScreen() {
               <Text style={styles.menuTitle}>제공 서비스 관리</Text>
               <Text style={styles.menuSub}>서비스 추가 및 수정</Text>
             </View>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
+            <View style={styles.menuBadge}>
+              <Text style={styles.menuBadgeText}>
                 {serviceCount !== null ? `${serviceCount}개` : "—"}
               </Text>
             </View>
@@ -378,8 +378,8 @@ export default function MyScreen() {
               <Text style={styles.menuTitle}>영업 정보</Text>
               <Text style={styles.menuSub}>위치·영업시간 설정</Text>
             </View>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
+            <View style={styles.menuBadge}>
+              <Text style={styles.menuBadgeText}>
                 {shopName ? shopName : "추가하기"}
               </Text>
             </View>
@@ -551,14 +551,14 @@ const styles = StyleSheet.create({
   menuInfo: { flex: 1, gap: 3 },
   menuTitle: { fontSize: 16, fontWeight: "700", color: TEXT_MAIN },
   menuSub: { fontSize: 13, color: TEXT_SUB },
-  badge: {
+  menuBadge: {
     backgroundColor: "#E8F7EE",
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 5,
     flexShrink: 0,
   },
-  badgeText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  menuBadgeText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
   menuDivider: { height: StyleSheet.hairlineWidth, backgroundColor: BORDER },
 
   /* 로그아웃 */

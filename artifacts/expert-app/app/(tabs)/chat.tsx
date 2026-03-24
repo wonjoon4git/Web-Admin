@@ -159,8 +159,8 @@ export default function ChatListScreen() {
                       {room.lastMessage ?? "대화를 시작해보세요"}
                     </Text>
                     {room.expertUnreadCount > 0 && (
-                      <View style={styles.badge}>
-                        <Text style={styles.badgeText}>
+                      <View style={styles.unreadBadge}>
+                        <Text style={styles.unreadBadgeText}>
                           {room.expertUnreadCount > 9 ? "9+" : room.expertUnreadCount}
                         </Text>
                       </View>
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   lastMsg: { fontSize: 13, color: TEXT_SUB, flex: 1 },
-  badge: {
+  unreadBadge: {
     minWidth: 22,
     height: 22,
     borderRadius: 11,
@@ -256,5 +256,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     flexShrink: 0,
   },
-  badgeText: { fontSize: 11, fontWeight: "700", color: "#fff" },
+  unreadBadgeText: { fontSize: 11, fontWeight: "700", color: "#fff" },
 });
