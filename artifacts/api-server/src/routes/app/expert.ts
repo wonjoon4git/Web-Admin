@@ -14,6 +14,7 @@ import {
 
 import { eq, and, sql, asc, desc, not } from "drizzle-orm";
 import { requireExpertAuth } from "../../middleware/jwt";
+import { addSseClient, removeSseClient } from "../../wsManager";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -844,6 +845,28 @@ function fmtRes(r: Record<string, unknown>) {
 }
 
 /* ====== 알림 ====== */
+
+router.get("/notifications/stream", (req, res) => {
+  const expertId = req.appUser!.id;
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  addSseClient(expertId, res);
+  res.write(`data: ${JSON.stringify({ type: "CONNECTED", expertId })}\n\n`);
+
+  const heartbeat = setInterval(() => {
+    res.write(": heartbeat\n\n");
+  }, 25000);
+
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    removeSseClient(expertId, res);
+  });
+});
 
 router.get("/notifications", async (req, res) => {
   try {

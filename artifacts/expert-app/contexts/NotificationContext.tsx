@@ -39,14 +39,21 @@ const NotificationContext = createContext<NotificationContextValue>({
 });
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
-const WS_URL = `wss://${process.env.EXPO_PUBLIC_DOMAIN}/ws/expert`;
+
+const RECONNECT_BASE_MS = 2000;
+const RECONNECT_MAX_MS = 30000;
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
   const [notifications, setNotifications] = useState<ExpertNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  const wsRef = useRef<WebSocket | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
 
   const fetchNotifications = useCallback(async () => {
     if (!token) return;
@@ -107,38 +114,93 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     } catch {}
   }, [token]);
 
+  const connectSse = useCallback((currentToken: string) => {
+    if (!isMountedRef.current) return;
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    const run = async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/expert/notifications/stream`, {
+          headers: { Authorization: `Bearer ${currentToken}` },
+          signal: controller.signal,
+        });
+
+        if (!res.ok || !res.body) throw new Error(`SSE error: ${res.status}`);
+
+        reconnectAttemptsRef.current = 0;
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              try {
+                const msg = JSON.parse(line.slice(6));
+                if (msg.type === "NOTIFICATION") {
+                  const notif: ExpertNotification = msg.data;
+                  setNotifications((prev) => [notif, ...prev]);
+                  setUnreadCount((prev) => prev + 1);
+                }
+              } catch {}
+            }
+          }
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        if (!isMountedRef.current) return;
+        if (!tokenRef.current) return;
+
+        const attempts = reconnectAttemptsRef.current;
+        const delay = Math.min(RECONNECT_BASE_MS * Math.pow(1.5, attempts), RECONNECT_MAX_MS);
+        reconnectAttemptsRef.current += 1;
+
+        reconnectTimerRef.current = setTimeout(() => {
+          if (isMountedRef.current && tokenRef.current) {
+            connectSse(tokenRef.current);
+          }
+        }, delay);
+      }
+    };
+
+    void run();
+  }, []);
+
   useEffect(() => {
+    isMountedRef.current = true;
+
     if (!token) {
       setNotifications([]);
       setUnreadCount(0);
-      wsRef.current?.close();
-      wsRef.current = null;
+      abortRef.current?.abort();
+      abortRef.current = null;
       return;
     }
 
     fetchNotifications();
-
-    const ws = new WebSocket(`${WS_URL}?token=${token}`);
-    wsRef.current = ws;
-
-    ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data as string);
-        if (msg.type === "NOTIFICATION") {
-          const notif: ExpertNotification = msg.data;
-          setNotifications((prev) => [notif, ...prev]);
-          setUnreadCount((prev) => prev + 1);
-        }
-      } catch {}
-    };
-
-    ws.onerror = () => {};
-    ws.onclose = () => {};
+    reconnectAttemptsRef.current = 0;
+    connectSse(token);
 
     return () => {
-      ws.close();
+      isMountedRef.current = false;
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      abortRef.current?.abort();
+      abortRef.current = null;
     };
-  }, [token, fetchNotifications]);
+  }, [token, fetchNotifications, connectSse]);
 
   return (
     <NotificationContext.Provider
