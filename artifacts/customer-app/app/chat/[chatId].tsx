@@ -547,10 +547,14 @@ function PriceOfferBubble({
             <Pressable style={offerStyles.rejectBtn} onPress={onReject}>
               <Text style={offerStyles.rejectBtnTxt}>거절</Text>
             </Pressable>
-            {canCounter && (
+            {canCounter ? (
               <Pressable style={offerStyles.counterBtn} onPress={onCounter}>
                 <Text style={offerStyles.counterBtnTxt}>역제안</Text>
               </Pressable>
+            ) : (
+              <View style={offerStyles.maxRoundsNote}>
+                <Text style={offerStyles.maxRoundsNoteTxt}>협상 횟수 초과</Text>
+              </View>
             )}
             <Pressable style={offerStyles.acceptBtn} onPress={onAccept}>
               <Text style={offerStyles.acceptBtnTxt}>수락</Text>
@@ -662,6 +666,13 @@ const offerStyles = StyleSheet.create({
     alignItems: "center",
   },
   acceptBtnTxt: { fontSize: 13, fontWeight: "600", color: "#fff" },
+  maxRoundsNote: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 9,
+  },
+  maxRoundsNoteTxt: { fontSize: 11, color: "#AAA", textAlign: "center" },
   time: { fontSize: 10, color: "#AAA", alignSelf: "flex-end" },
 });
 
