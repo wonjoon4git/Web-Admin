@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -67,10 +67,6 @@ function isSameDay(a: string, b: string): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString();
 }
 
-function fmtAmount(n: number): string {
-  return n.toLocaleString("ko-KR") + "원";
-}
-
 export default function ExpertChatRoomScreen() {
   const insets = useSafeAreaInsets();
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
@@ -130,6 +126,19 @@ export default function ExpertChatRoomScreen() {
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 80);
     }
   }, [messages.length]);
+
+  const latestOfferMessageIds = useMemo(() => {
+    const latest: Record<number, number> = {};
+    for (const msg of messages) {
+      if (msg.msgType === "PRICE_OFFER" && msg.metadata?.offerId != null) {
+        const oid = msg.metadata.offerId;
+        if (latest[oid] == null || msg.id > latest[oid]) {
+          latest[oid] = msg.id;
+        }
+      }
+    }
+    return new Set(Object.values(latest));
+  }, [messages]);
 
   const sendMessage = async () => {
     const text = input.trim();
@@ -215,6 +224,16 @@ export default function ExpertChatRoomScreen() {
   const acceptOffer = async (offerId: number) => {
     try {
       await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${offerId}/accept`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await fetchMessages(true);
+    } catch {}
+  };
+
+  const rejectOffer = async (offerId: number) => {
+    try {
+      await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${offerId}/reject`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -308,6 +327,7 @@ export default function ExpertChatRoomScreen() {
             const isSystem = msg.senderType === "SYSTEM" || msg.msgType === "SYSTEM" || msg.msgType === "NOTIFICATION";
             const isPriceOffer = msg.msgType === "PRICE_OFFER";
             const isMine = msg.senderType === "EXPERT";
+            const isLatestOfferMsg = isPriceOffer && latestOfferMessageIds.has(msg.id);
 
             return (
               <View key={msg.id}>
@@ -323,8 +343,10 @@ export default function ExpertChatRoomScreen() {
                   <PriceOfferBubble
                     msg={msg}
                     isExpert={true}
-                    onAccept={() => msg.metadata?.offerId && acceptOffer(msg.metadata.offerId)}
-                    onCounter={() => msg.metadata?.offerId && openCounterModal(msg.metadata.offerId)}
+                    isLatest={isLatestOfferMsg}
+                    onAccept={() => msg.metadata?.offerId != null && acceptOffer(msg.metadata.offerId)}
+                    onCounter={() => msg.metadata?.offerId != null && openCounterModal(msg.metadata.offerId)}
+                    onReject={() => msg.metadata?.offerId != null && rejectOffer(msg.metadata.offerId)}
                   />
                 ) : isMine ? (
                   <View style={styles.rowRight}>
@@ -477,13 +499,17 @@ export default function ExpertChatRoomScreen() {
 function PriceOfferBubble({
   msg,
   isExpert,
+  isLatest,
   onAccept,
   onCounter,
+  onReject,
 }: {
   msg: Message;
   isExpert: boolean;
+  isLatest: boolean;
   onAccept: () => void;
   onCounter: () => void;
+  onReject: () => void;
 }) {
   const meta = msg.metadata as OfferMeta | null;
   if (!meta) return null;
@@ -491,34 +517,43 @@ function PriceOfferBubble({
   const { expertAmount, userAmount, description, status, currentRound, maxRounds, proposedBy } = meta;
 
   const isAccepted = status === "ACCEPTED";
+  const isExpired = status === "EXPIRED";
   const isPending = status === "PENDING";
 
-  const canTakeAction = isExpert
-    ? isPending && proposedBy === "USER"
-    : isPending && proposedBy === "EXPERT";
-
+  const canTakeAction = isLatest && isExpert && isPending && proposedBy === "USER";
   const canCounter = canTakeAction && currentRound < maxRounds;
 
   const displayAmount = proposedBy === "USER" && userAmount != null ? userAmount : expertAmount;
-  const proposerLabel = proposedBy === "EXPERT" ? "전문가 제안" : "이용자 역제안";
-  const roundLabel = maxRounds > 1 ? ` (${currentRound}/${maxRounds} 라운드)` : "";
+
+  let headerLabel = "";
+  if (isAccepted) headerLabel = "협상 완료";
+  else if (isExpired) headerLabel = "협상 종료";
+  else if (proposedBy === "EXPERT") headerLabel = `전문가 제안 (${currentRound}/${maxRounds} 라운드)`;
+  else headerLabel = `이용자 역제안 (${currentRound}/${maxRounds} 라운드)`;
 
   return (
     <View style={offerStyles.wrap}>
-      <View style={offerStyles.icon}>
+      <View style={[offerStyles.icon, isAccepted && offerStyles.iconAccepted, isExpired && offerStyles.iconExpired]}>
         <Text style={offerStyles.iconTxt}>₩</Text>
       </View>
-      <View style={offerStyles.body}>
-        <View style={offerStyles.header}>
-          <Text style={offerStyles.label}>{proposerLabel}{roundLabel}</Text>
+      <View style={[offerStyles.body, isAccepted && offerStyles.bodyAccepted, isExpired && offerStyles.bodyExpired]}>
+        <View style={offerStyles.headerRow}>
+          <Text style={offerStyles.label}>{headerLabel}</Text>
           {isAccepted && (
             <View style={offerStyles.acceptedBadge}>
               <Text style={offerStyles.acceptedBadgeTxt}>수락됨</Text>
             </View>
           )}
+          {isExpired && (
+            <View style={offerStyles.expiredBadge}>
+              <Text style={offerStyles.expiredBadgeTxt}>협상 종료</Text>
+            </View>
+          )}
         </View>
 
-        <Text style={offerStyles.amount}>{displayAmount.toLocaleString("ko-KR")}원</Text>
+        <Text style={[offerStyles.amount, isExpired && offerStyles.amountExpired]}>
+          {displayAmount.toLocaleString("ko-KR")}원
+        </Text>
 
         {description ? <Text style={offerStyles.desc}>{description}</Text> : null}
 
@@ -528,6 +563,9 @@ function PriceOfferBubble({
 
         {canTakeAction && (
           <View style={offerStyles.actionRow}>
+            <Pressable style={offerStyles.rejectBtn} onPress={onReject}>
+              <Text style={offerStyles.rejectBtnTxt}>거절</Text>
+            </Pressable>
             {canCounter && (
               <Pressable style={offerStyles.counterBtn} onPress={onCounter}>
                 <Text style={offerStyles.counterBtnTxt}>역제안</Text>
@@ -539,7 +577,7 @@ function PriceOfferBubble({
           </View>
         )}
 
-        <Text style={offerStyles.time}>{new Date(msg.createdAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</Text>
+        <Text style={offerStyles.time}>{fmtTime(msg.createdAt)}</Text>
       </View>
     </View>
   );
@@ -593,6 +631,8 @@ const offerStyles = StyleSheet.create({
     flexShrink: 0,
     marginTop: 2,
   },
+  iconAccepted: { backgroundColor: PRIMARY },
+  iconExpired: { backgroundColor: "#AAA" },
   iconTxt: { fontSize: 18, fontWeight: "700", color: "#fff" },
   body: {
     flex: 1,
@@ -609,14 +649,28 @@ const offerStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#FFE5B4",
   },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  bodyAccepted: { borderColor: "#B7EDD0" },
+  bodyExpired: { borderColor: "#E4E6EA", backgroundColor: "#F8F9FA" },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: { fontSize: 12, fontWeight: "600", color: "#888" },
   acceptedBadge: { backgroundColor: "#E8F9EE", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   acceptedBadgeTxt: { fontSize: 11, fontWeight: "700", color: PRIMARY },
+  expiredBadge: { backgroundColor: "#F0F0F0", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  expiredBadgeTxt: { fontSize: 11, fontWeight: "700", color: "#888" },
   amount: { fontSize: 22, fontWeight: "800", color: "#1A1A1A" },
+  amountExpired: { color: "#AAA", textDecorationLine: "line-through" },
   desc: { fontSize: 13, color: "#555", lineHeight: 19 },
   subAmount: { fontSize: 13, color: "#888", fontStyle: "italic" },
-  actionRow: { flexDirection: "row", gap: 8, marginTop: 4 },
+  actionRow: { flexDirection: "row", gap: 6, marginTop: 4 },
+  rejectBtn: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderColor: "#FF4444",
+    borderRadius: 8,
+    paddingVertical: 9,
+    alignItems: "center",
+  },
+  rejectBtnTxt: { fontSize: 13, fontWeight: "600", color: "#FF4444" },
   counterBtn: {
     flex: 1,
     borderWidth: 1.5,
@@ -625,7 +679,7 @@ const offerStyles = StyleSheet.create({
     paddingVertical: 9,
     alignItems: "center",
   },
-  counterBtnTxt: { fontSize: 14, fontWeight: "600", color: PRIMARY },
+  counterBtnTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
   acceptBtn: {
     flex: 1,
     backgroundColor: PRIMARY,
@@ -633,7 +687,7 @@ const offerStyles = StyleSheet.create({
     paddingVertical: 9,
     alignItems: "center",
   },
-  acceptBtnTxt: { fontSize: 14, fontWeight: "600", color: "#fff" },
+  acceptBtnTxt: { fontSize: 13, fontWeight: "600", color: "#fff" },
   time: { fontSize: 11, color: "#AAAAAA", alignSelf: "flex-end" },
 });
 
@@ -784,7 +838,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 14,
     color: "#111",
-    outlineStyle: "none" as any,
   },
   inputIconBtn: { alignItems: "center", justifyContent: "center" },
   inputIcon: { width: 26, height: 26 },
@@ -812,7 +865,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 15,
     color: "#1A1A1A",
-    outlineStyle: "none" as any,
   },
   modalSubmitBtn: {
     backgroundColor: PRIMARY,
