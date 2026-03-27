@@ -255,6 +255,23 @@ export const expertNotificationsTable = pgTable("expert_notifications", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const priceOffersTable = pgTable("price_offers", {
+  id: serial("id").primaryKey(),
+  chatRoomId: integer("chat_room_id").notNull().references(() => chatRoomsTable.id),
+  expertId: integer("expert_id").notNull().references(() => expertsTable.id),
+  userId: integer("user_id").notNull().references(() => usersTable.id),
+  status: text("status").notNull().default("PENDING"),
+  expertAmount: integer("expert_amount").notNull(),
+  userAmount: integer("user_amount"),
+  currentRound: integer("current_round").notNull().default(1),
+  maxRounds: integer("max_rounds").notNull().default(2),
+  proposedBy: text("proposed_by").notNull().default("EXPERT"),
+  description: text("description"),
+  messageId: integer("message_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const reviewDisputesTable = pgTable("review_disputes", {
   id: serial("id").primaryKey(),
   reviewId: integer("review_id").notNull().references(() => reviewsTable.id),

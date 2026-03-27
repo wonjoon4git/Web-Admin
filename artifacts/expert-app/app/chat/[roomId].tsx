@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -28,6 +29,17 @@ interface ChatRoom {
   expertUnreadCount: number;
 }
 
+interface OfferMeta {
+  offerId: number;
+  expertAmount: number;
+  userAmount: number | null;
+  description: string | null;
+  status: string;
+  currentRound: number;
+  maxRounds: number;
+  proposedBy: string;
+}
+
 interface Message {
   id: number;
   roomId: number;
@@ -35,7 +47,7 @@ interface Message {
   senderType: string;
   content: string;
   msgType: string;
-  metadata: { reservationId?: number; actionLabel?: string } | null;
+  metadata: (OfferMeta & { reservationId?: number; actionLabel?: string }) | null;
   createdAt: string;
 }
 
@@ -55,6 +67,10 @@ function isSameDay(a: string, b: string): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString();
 }
 
+function fmtAmount(n: number): string {
+  return n.toLocaleString("ko-KR") + "원";
+}
+
 export default function ExpertChatRoomScreen() {
   const insets = useSafeAreaInsets();
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
@@ -67,6 +83,16 @@ export default function ExpertChatRoomScreen() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  const [offerModalVisible, setOfferModalVisible] = useState(false);
+  const [offerAmountStr, setOfferAmountStr] = useState("");
+  const [offerDesc, setOfferDesc] = useState("");
+  const [offerSubmitting, setOfferSubmitting] = useState(false);
+
+  const [counterModalVisible, setCounterModalVisible] = useState(false);
+  const [counterOfferId, setCounterOfferId] = useState<number | null>(null);
+  const [counterAmountStr, setCounterAmountStr] = useState("");
+  const [counterSubmitting, setCounterSubmitting] = useState(false);
 
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -165,6 +191,63 @@ export default function ExpertChatRoomScreen() {
     fileInputRef.current.click();
   };
 
+  const submitOffer = async () => {
+    const amount = parseInt(offerAmountStr.replace(/[^0-9]/g, ""), 10);
+    if (!amount || amount <= 0) return;
+    setOfferSubmitting(true);
+    try {
+      await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ amount, description: offerDesc.trim() || undefined }),
+      });
+      setOfferModalVisible(false);
+      setOfferAmountStr("");
+      setOfferDesc("");
+      await fetchMessages(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    } catch {
+    } finally {
+      setOfferSubmitting(false);
+    }
+  };
+
+  const acceptOffer = async (offerId: number) => {
+    try {
+      await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${offerId}/accept`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await fetchMessages(true);
+    } catch {}
+  };
+
+  const openCounterModal = (offerId: number) => {
+    setCounterOfferId(offerId);
+    setCounterAmountStr("");
+    setCounterModalVisible(true);
+  };
+
+  const submitCounter = async () => {
+    if (!counterOfferId) return;
+    const amount = parseInt(counterAmountStr.replace(/[^0-9]/g, ""), 10);
+    if (!amount || amount <= 0) return;
+    setCounterSubmitting(true);
+    try {
+      await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${counterOfferId}/counter`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      });
+      setCounterModalVisible(false);
+      setCounterOfferId(null);
+      await fetchMessages(true);
+    } catch {
+    } finally {
+      setCounterSubmitting(false);
+    }
+  };
+
   const headerName = room?.userName ? `${room.userName} 님` : "이용자";
 
   return (
@@ -223,6 +306,7 @@ export default function ExpertChatRoomScreen() {
             const prev = messages[idx - 1];
             const showDate = !prev || !isSameDay(prev.createdAt, msg.createdAt);
             const isSystem = msg.senderType === "SYSTEM" || msg.msgType === "SYSTEM" || msg.msgType === "NOTIFICATION";
+            const isPriceOffer = msg.msgType === "PRICE_OFFER";
             const isMine = msg.senderType === "EXPERT";
 
             return (
@@ -235,6 +319,13 @@ export default function ExpertChatRoomScreen() {
 
                 {isSystem ? (
                   <SystemBubble msg={msg} />
+                ) : isPriceOffer ? (
+                  <PriceOfferBubble
+                    msg={msg}
+                    isExpert={true}
+                    onAccept={() => msg.metadata?.offerId && acceptOffer(msg.metadata.offerId)}
+                    onCounter={() => msg.metadata?.offerId && openCounterModal(msg.metadata.offerId)}
+                  />
                 ) : isMine ? (
                   <View style={styles.rowRight}>
                     <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
@@ -276,6 +367,13 @@ export default function ExpertChatRoomScreen() {
 
       {/* INPUT BAR */}
       <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+        <Pressable
+          onPress={() => setOfferModalVisible(true)}
+          hitSlop={8}
+          style={styles.offerBtn}
+        >
+          <Text style={styles.offerBtnText}>금액 제안</Text>
+        </Pressable>
         <TextInput
           style={styles.textInput}
           placeholder="내용을 입력하세요"
@@ -313,7 +411,137 @@ export default function ExpertChatRoomScreen() {
           )}
         </Pressable>
       </View>
+
+      {/* OFFER MODAL */}
+      <Modal visible={offerModalVisible} transparent animationType="slide" onRequestClose={() => setOfferModalVisible(false)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setOfferModalVisible(false)}>
+          <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
+            <Text style={styles.modalTitle}>금액 제안</Text>
+            <Text style={styles.modalLabel}>제안 금액 (원)</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="예: 15000"
+              placeholderTextColor="#AAA"
+              keyboardType="numeric"
+              value={offerAmountStr}
+              onChangeText={setOfferAmountStr}
+            />
+            <Text style={styles.modalLabel}>설명 (선택)</Text>
+            <TextInput
+              style={[styles.modalInput, { height: 72 }]}
+              placeholder="수선 내용, 소재, 주의사항 등"
+              placeholderTextColor="#AAA"
+              multiline
+              value={offerDesc}
+              onChangeText={setOfferDesc}
+            />
+            <Pressable
+              style={[styles.modalSubmitBtn, (!offerAmountStr || offerSubmitting) && styles.modalSubmitBtnDisabled]}
+              onPress={submitOffer}
+              disabled={!offerAmountStr || offerSubmitting}
+            >
+              {offerSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalSubmitTxt}>제안 보내기</Text>}
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* COUNTER MODAL */}
+      <Modal visible={counterModalVisible} transparent animationType="slide" onRequestClose={() => setCounterModalVisible(false)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
+          <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
+            <Text style={styles.modalTitle}>역제안 금액</Text>
+            <Text style={styles.modalLabel}>새로운 제안 금액 (원)</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="예: 12000"
+              placeholderTextColor="#AAA"
+              keyboardType="numeric"
+              value={counterAmountStr}
+              onChangeText={setCounterAmountStr}
+            />
+            <Pressable
+              style={[styles.modalSubmitBtn, (!counterAmountStr || counterSubmitting) && styles.modalSubmitBtnDisabled]}
+              onPress={submitCounter}
+              disabled={!counterAmountStr || counterSubmitting}
+            >
+              {counterSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalSubmitTxt}>역제안 보내기</Text>}
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
+  );
+}
+
+function PriceOfferBubble({
+  msg,
+  isExpert,
+  onAccept,
+  onCounter,
+}: {
+  msg: Message;
+  isExpert: boolean;
+  onAccept: () => void;
+  onCounter: () => void;
+}) {
+  const meta = msg.metadata as OfferMeta | null;
+  if (!meta) return null;
+
+  const { expertAmount, userAmount, description, status, currentRound, maxRounds, proposedBy } = meta;
+
+  const isAccepted = status === "ACCEPTED";
+  const isPending = status === "PENDING";
+
+  const canTakeAction = isExpert
+    ? isPending && proposedBy === "USER"
+    : isPending && proposedBy === "EXPERT";
+
+  const canCounter = canTakeAction && currentRound < maxRounds;
+
+  const displayAmount = proposedBy === "USER" && userAmount != null ? userAmount : expertAmount;
+  const proposerLabel = proposedBy === "EXPERT" ? "전문가 제안" : "이용자 역제안";
+  const roundLabel = maxRounds > 1 ? ` (${currentRound}/${maxRounds} 라운드)` : "";
+
+  return (
+    <View style={offerStyles.wrap}>
+      <View style={offerStyles.icon}>
+        <Text style={offerStyles.iconTxt}>₩</Text>
+      </View>
+      <View style={offerStyles.body}>
+        <View style={offerStyles.header}>
+          <Text style={offerStyles.label}>{proposerLabel}{roundLabel}</Text>
+          {isAccepted && (
+            <View style={offerStyles.acceptedBadge}>
+              <Text style={offerStyles.acceptedBadgeTxt}>수락됨</Text>
+            </View>
+          )}
+        </View>
+
+        <Text style={offerStyles.amount}>{displayAmount.toLocaleString("ko-KR")}원</Text>
+
+        {description ? <Text style={offerStyles.desc}>{description}</Text> : null}
+
+        {isExpert && userAmount != null && proposedBy === "USER" && (
+          <Text style={offerStyles.subAmount}>이용자 역제안: {userAmount.toLocaleString("ko-KR")}원</Text>
+        )}
+
+        {canTakeAction && (
+          <View style={offerStyles.actionRow}>
+            {canCounter && (
+              <Pressable style={offerStyles.counterBtn} onPress={onCounter}>
+                <Text style={offerStyles.counterBtnTxt}>역제안</Text>
+              </Pressable>
+            )}
+            <Pressable style={offerStyles.acceptBtn} onPress={onAccept}>
+              <Text style={offerStyles.acceptBtnTxt}>수락</Text>
+            </Pressable>
+          </View>
+        )}
+
+        <Text style={offerStyles.time}>{new Date(msg.createdAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -346,6 +574,68 @@ function SystemBubble({ msg }: { msg: Message }) {
     </View>
   );
 }
+
+const offerStyles = StyleSheet.create({
+  wrap: {
+    flexDirection: "row",
+    gap: 8,
+    marginVertical: 6,
+    alignItems: "flex-start",
+    maxWidth: "88%",
+  },
+  icon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#FF8C00",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 2,
+  },
+  iconTxt: { fontSize: 18, fontWeight: "700", color: "#fff" },
+  body: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    borderTopLeftRadius: 4,
+    padding: 14,
+    gap: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: "#FFE5B4",
+  },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  label: { fontSize: 12, fontWeight: "600", color: "#888" },
+  acceptedBadge: { backgroundColor: "#E8F9EE", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  acceptedBadgeTxt: { fontSize: 11, fontWeight: "700", color: PRIMARY },
+  amount: { fontSize: 22, fontWeight: "800", color: "#1A1A1A" },
+  desc: { fontSize: 13, color: "#555", lineHeight: 19 },
+  subAmount: { fontSize: 13, color: "#888", fontStyle: "italic" },
+  actionRow: { flexDirection: "row", gap: 8, marginTop: 4 },
+  counterBtn: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderColor: PRIMARY,
+    borderRadius: 8,
+    paddingVertical: 9,
+    alignItems: "center",
+  },
+  counterBtnTxt: { fontSize: 14, fontWeight: "600", color: PRIMARY },
+  acceptBtn: {
+    flex: 1,
+    backgroundColor: PRIMARY,
+    borderRadius: 8,
+    paddingVertical: 9,
+    alignItems: "center",
+  },
+  acceptBtnTxt: { fontSize: 14, fontWeight: "600", color: "#fff" },
+  time: { fontSize: 11, color: "#AAAAAA", alignSelf: "flex-end" },
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
@@ -468,13 +758,22 @@ const styles = StyleSheet.create({
   inputBar: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingTop: 10,
     backgroundColor: "#fff",
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: BORDER,
-    gap: 12,
+    gap: 8,
   },
+  offerBtn: {
+    borderWidth: 1.5,
+    borderColor: "#FF8C00",
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    flexShrink: 0,
+  },
+  offerBtnText: { fontSize: 12, fontWeight: "700", color: "#FF8C00" },
   textInput: {
     flex: 1,
     minHeight: 44,
@@ -490,4 +789,38 @@ const styles = StyleSheet.create({
   inputIconBtn: { alignItems: "center", justifyContent: "center" },
   inputIcon: { width: 26, height: 26 },
   sendIcon: { width: 24, height: 24 },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 24,
+    gap: 12,
+  },
+  modalTitle: { fontSize: 18, fontWeight: "700", color: "#1A1A1A", marginBottom: 4 },
+  modalLabel: { fontSize: 13, fontWeight: "600", color: "#555" },
+  modalInput: {
+    borderWidth: 1,
+    borderColor: "#E4E6EA",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
+  },
+  modalSubmitBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 4,
+  },
+  modalSubmitBtnDisabled: { backgroundColor: "#C8EDD8" },
+  modalSubmitTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
 });

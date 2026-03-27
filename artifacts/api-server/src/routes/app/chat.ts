@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { chatRoomsTable, messagesTable, expertsTable, shopsTable, reservationsTable, reviewsTable, usersTable } from "@workspace/db/schema";
-import { eq, and, desc, asc, notExists } from "drizzle-orm";
+import { chatRoomsTable, messagesTable, expertsTable, shopsTable, reservationsTable, reviewsTable, usersTable, priceOffersTable } from "@workspace/db/schema";
+import { eq, and, desc, asc, notExists, sql } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 import { createNotification } from "../../notificationHelper";
 
@@ -195,6 +195,118 @@ router.patch("/rooms/:roomId/read", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+/* ─── 금액 제안 수락/역제안 (고객측) ─── */
+
+router.patch("/rooms/:roomId/offer/:offerId/accept", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const roomId = Number(req.params.roomId);
+    const offerId = Number(req.params.offerId);
+
+    const [room] = await db.select().from(chatRoomsTable)
+      .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+
+    const [offer] = await db.select().from(priceOffersTable)
+      .where(and(eq(priceOffersTable.id, offerId), eq(priceOffersTable.chatRoomId, roomId), eq(priceOffersTable.userId, userId)));
+    if (!offer) return void res.status(404).json({ error: "제안을 찾을 수 없습니다." });
+    if (offer.status !== "PENDING" || offer.proposedBy !== "EXPERT") return void res.status(400).json({ error: "수락할 수 없는 상태입니다." });
+
+    await db.update(priceOffersTable).set({ status: "ACCEPTED", updatedAt: new Date() })
+      .where(eq(priceOffersTable.id, offerId));
+
+    if (offer.messageId) {
+      await db.update(messagesTable).set({
+        metadata: {
+          offerId: offer.id,
+          expertAmount: offer.expertAmount,
+          userAmount: offer.userAmount,
+          description: offer.description,
+          status: "ACCEPTED",
+          currentRound: offer.currentRound,
+          maxRounds: offer.maxRounds,
+          proposedBy: offer.proposedBy,
+        },
+      }).where(eq(messagesTable.id, offer.messageId));
+    }
+
+    const finalAmount = offer.expertAmount;
+    await db.insert(messagesTable).values({
+      roomId,
+      senderId: null,
+      senderType: "SYSTEM",
+      content: `[알림] 고객이 금액 제안을 수락했습니다. 최종 금액: ${finalAmount.toLocaleString()}원`,
+      msgType: "NOTIFICATION",
+      metadata: { reservationId: null },
+    });
+
+    await db.update(chatRoomsTable).set({
+      lastMessage: `금액 협의 완료: ${finalAmount.toLocaleString()}원`,
+      lastMessageAt: new Date(),
+      expertUnreadCount: sql`${chatRoomsTable.expertUnreadCount} + 1`,
+      updatedAt: new Date(),
+    }).where(eq(chatRoomsTable.id, roomId));
+
+    return void res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/rooms/:roomId/offer/:offerId/counter", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const roomId = Number(req.params.roomId);
+    const offerId = Number(req.params.offerId);
+    const { amount } = req.body;
+    if (!amount || amount <= 0) return void res.status(400).json({ error: "금액을 입력해주세요." });
+
+    const [room] = await db.select().from(chatRoomsTable)
+      .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+
+    const [offer] = await db.select().from(priceOffersTable)
+      .where(and(eq(priceOffersTable.id, offerId), eq(priceOffersTable.chatRoomId, roomId), eq(priceOffersTable.userId, userId)));
+    if (!offer) return void res.status(404).json({ error: "제안을 찾을 수 없습니다." });
+    if (offer.status !== "PENDING" || offer.proposedBy !== "EXPERT") return void res.status(400).json({ error: "역제안할 수 없는 상태입니다." });
+    if (offer.currentRound >= offer.maxRounds) return void res.status(400).json({ error: "더 이상 역제안할 수 없습니다." });
+
+    await db.update(priceOffersTable).set({
+      userAmount: amount,
+      proposedBy: "USER",
+      updatedAt: new Date(),
+    }).where(eq(priceOffersTable.id, offerId));
+
+    const newMeta = {
+      offerId: offer.id,
+      expertAmount: offer.expertAmount,
+      userAmount: amount,
+      description: offer.description,
+      status: "PENDING",
+      currentRound: offer.currentRound,
+      maxRounds: offer.maxRounds,
+      proposedBy: "USER",
+    };
+    if (offer.messageId) {
+      await db.update(messagesTable).set({ metadata: newMeta })
+        .where(eq(messagesTable.id, offer.messageId));
+    }
+
+    await db.update(chatRoomsTable).set({
+      lastMessage: `금액 역제안: ${amount.toLocaleString()}원`,
+      lastMessageAt: new Date(),
+      expertUnreadCount: sql`${chatRoomsTable.expertUnreadCount} + 1`,
+      updatedAt: new Date(),
+    }).where(eq(chatRoomsTable.id, roomId));
+
+    return void res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 
