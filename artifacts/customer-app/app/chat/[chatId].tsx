@@ -76,6 +76,7 @@ interface QuoteRequestMeta {
   priceMax: number;
   serviceImageUrl: string | null;
   photoCount: number;
+  photoUrls?: string[];
 }
 
 interface Message {
@@ -508,14 +509,12 @@ export default function ChatRoomScreen() {
 
 function QuoteRequestCard({ msg }: { msg: Message }) {
   const meta = msg.metadata as QuoteRequestMeta | null;
+  const [lightboxUrl, setLightboxUrl] = React.useState<string | null>(null);
   const CATEGORY_LABELS: Record<string, string> = {
-    clothing: "의류",
-    shoes: "신발",
-    bag: "가방",
-    accessory: "악세서리",
-    etc: "기타",
+    clothing: "의류", shoes: "신발", bag: "가방", accessory: "악세서리", etc: "기타",
   };
   const categoryLabel = meta?.category ? (CATEGORY_LABELS[meta.category] ?? meta.category) : null;
+  const hasPhotos = meta?.photoUrls && meta.photoUrls.length > 0;
 
   return (
     <View style={qrStyles.card}>
@@ -534,31 +533,23 @@ function QuoteRequestCard({ msg }: { msg: Message }) {
       <View style={qrStyles.cardBody}>
         {meta?.serviceImageUrl ? (
           <View style={qrStyles.serviceRow}>
-            <Image
-              source={{ uri: meta.serviceImageUrl }}
-              style={qrStyles.serviceThumb}
-              resizeMode="cover"
-            />
+            <Image source={{ uri: meta.serviceImageUrl }} style={qrStyles.serviceThumb} resizeMode="cover" />
             <View style={qrStyles.serviceInfo}>
               <Text style={qrStyles.serviceTitle} numberOfLines={2}>{meta.serviceTitle}</Text>
               <Text style={qrStyles.servicePrice}>
-                {meta.priceType === "QUOTE"
-                  ? "전문가 견적 후 확정"
-                  : meta.priceMin === meta.priceMax
-                    ? `${meta.priceMin.toLocaleString("ko-KR")}원`
-                    : `${meta.priceMin.toLocaleString("ko-KR")}원~`}
+                {meta.priceType === "QUOTE" ? "전문가 견적 후 확정"
+                  : meta.priceMin === meta.priceMax ? `${meta.priceMin.toLocaleString("ko-KR")}원`
+                  : `${meta.priceMin.toLocaleString("ko-KR")}원~`}
               </Text>
             </View>
           </View>
         ) : (
-          <View>
+          <View style={{ gap: 4 }}>
             <Text style={qrStyles.serviceTitle}>{meta?.serviceTitle ?? "서비스"}</Text>
             <Text style={qrStyles.servicePrice}>
-              {meta?.priceType === "QUOTE"
-                ? "전문가 견적 후 확정"
-                : meta && meta.priceMin === meta.priceMax
-                  ? `${meta.priceMin.toLocaleString("ko-KR")}원`
-                  : meta ? `${meta.priceMin.toLocaleString("ko-KR")}원~` : ""}
+              {meta?.priceType === "QUOTE" ? "전문가 견적 후 확정"
+                : meta && meta.priceMin === meta.priceMax ? `${meta.priceMin.toLocaleString("ko-KR")}원`
+                : meta ? `${meta.priceMin.toLocaleString("ko-KR")}원~` : ""}
             </Text>
           </View>
         )}
@@ -570,17 +561,35 @@ function QuoteRequestCard({ msg }: { msg: Message }) {
           <Text style={qrStyles.descTxt}>{msg.content}</Text>
         </View>
 
-        {meta && meta.photoCount > 0 && (
-          <View style={qrStyles.photoRow}>
+        {hasPhotos ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={qrStyles.photoScroll}>
+            <View style={qrStyles.photoThumbRow}>
+              {(meta!.photoUrls ?? []).map((url, i) => (
+                <Pressable key={i} onPress={() => setLightboxUrl(getPhotoUrl(url))}>
+                  <Image source={{ uri: getPhotoUrl(url) }} style={qrStyles.photoThumb} resizeMode="cover" />
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+        ) : meta && meta.photoCount > 0 ? (
+          <View style={qrStyles.photoCountRow}>
             <Feather name="camera" size={13} color="#888" />
             <Text style={qrStyles.photoTxt}>사진 {meta.photoCount}장 첨부됨</Text>
           </View>
-        )}
+        ) : null}
       </View>
 
       <View style={qrStyles.cardFooter}>
         <Text style={qrStyles.time}>{fmtTime(msg.createdAt)}</Text>
       </View>
+
+      {lightboxUrl && (
+        <Modal visible transparent onRequestClose={() => setLightboxUrl(null)}>
+          <Pressable style={qrStyles.lightboxOverlay} onPress={() => setLightboxUrl(null)}>
+            <Image source={{ uri: lightboxUrl }} style={qrStyles.lightboxImage} resizeMode="contain" />
+          </Pressable>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -632,7 +641,7 @@ const qrStyles = StyleSheet.create({
   divider: { height: 1, backgroundColor: "#F0F1F3" },
   descBox: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   descTxt: { flex: 1, fontSize: 14, color: "#333", lineHeight: 20 },
-  photoRow: {
+  photoCountRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -642,6 +651,24 @@ const qrStyles = StyleSheet.create({
     paddingVertical: 7,
   },
   photoTxt: { fontSize: 12, color: "#888" },
+  photoScroll: { marginHorizontal: -4 },
+  photoThumbRow: { flexDirection: "row", gap: 8, paddingHorizontal: 4, paddingVertical: 2 },
+  photoThumb: {
+    width: 80,
+    height: 80,
+    borderRadius: 10,
+    backgroundColor: "#E4E6EA",
+  },
+  lightboxOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lightboxImage: {
+    width: "100%",
+    height: "80%",
+  },
   cardFooter: {
     paddingHorizontal: 16,
     paddingBottom: 10,

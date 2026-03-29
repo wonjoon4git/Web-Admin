@@ -32,7 +32,7 @@ const PHOTO_H = Math.round(SCREEN_W * 0.7);
 async function uploadPhoto(file: File): Promise<string> {
   const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
     "/storage/uploads/request-url",
-    { method: "POST", body: JSON.stringify({ fileName: file.name, contentType: file.type }) },
+    { method: "POST", body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }) },
   );
   await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
   return objectPath;
@@ -185,7 +185,18 @@ export default function ServiceDetailScreen() {
       });
       const roomId = roomData.id;
 
-      /* 2. 견적 요청 메시지 전송 (QUOTE_REQUEST 타입 + 메타데이터) */
+      /* 2. 사진 먼저 업로드하여 URL 수집 */
+      const photoUrls: string[] = [];
+      for (const file of quotePhotos) {
+        try {
+          const objectPath = await uploadPhoto(file);
+          photoUrls.push(objectPath);
+        } catch {
+          /* 사진 업로드 실패 시 무시 */
+        }
+      }
+
+      /* 3. 견적 요청 메시지 전송 (QUOTE_REQUEST 타입 + 메타데이터, photoUrls 포함) */
       const quoteMetadata = {
         serviceId: service.id,
         serviceTitle: service.title,
@@ -195,6 +206,7 @@ export default function ServiceDetailScreen() {
         priceMax: service.priceMax,
         serviceImageUrl: service.imageUrl ?? null,
         photoCount: quotePhotos.length,
+        photoUrls,
       };
       await apiFetch(`/chat/rooms/${roomId}/messages`, {
         method: "POST",
@@ -204,19 +216,6 @@ export default function ServiceDetailScreen() {
           metadata: quoteMetadata,
         }),
       });
-
-      /* 3. 사진 업로드 후 전송 */
-      for (const file of quotePhotos) {
-        try {
-          const objectPath = await uploadPhoto(file);
-          await apiFetch(`/chat/rooms/${roomId}/messages`, {
-            method: "POST",
-            body: JSON.stringify({ content: objectPath, msgType: "IMAGE" }),
-          });
-        } catch {
-          /* 사진 전송 실패 시 무시하고 계속 */
-        }
-      }
 
       /* 4. 장바구니에 추가 */
       addItem({

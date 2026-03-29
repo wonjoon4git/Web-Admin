@@ -22,6 +22,13 @@ const BORDER = "#EBEBEB";
 const BG = "#F5F6F8";
 const POLL_MS = 1500;
 
+function getPhotoUrl(objectPath: string): string {
+  if (objectPath.startsWith("http")) return objectPath;
+  const domain = process.env.EXPO_PUBLIC_DOMAIN ?? "";
+  if (domain) return `https://${domain}/api/app/storage${objectPath}`;
+  return objectPath;
+}
+
 interface ChatRoom {
   id: number;
   userId: number;
@@ -57,6 +64,7 @@ interface QuoteRequestMeta {
   priceMax: number;
   serviceImageUrl: string | null;
   photoCount: number;
+  photoUrls?: string[];
 }
 
 interface Message {
@@ -570,10 +578,12 @@ export default function ExpertChatRoomScreen() {
 
 function QuoteRequestCard({ msg, onWriteOffer }: { msg: Message; onWriteOffer: () => void }) {
   const meta = msg.metadata as QuoteRequestMeta | null;
+  const [lightboxUrl, setLightboxUrl] = React.useState<string | null>(null);
   const CATEGORY_LABELS: Record<string, string> = {
     clothing: "의류", shoes: "신발", bag: "가방", accessory: "악세서리", etc: "기타",
   };
   const categoryLabel = meta?.category ? (CATEGORY_LABELS[meta.category] ?? meta.category) : null;
+  const hasPhotos = meta?.photoUrls && meta.photoUrls.length > 0;
 
   return (
     <View style={qrStyles.card}>
@@ -622,12 +632,22 @@ function QuoteRequestCard({ msg, onWriteOffer }: { msg: Message; onWriteOffer: (
           <Text style={qrStyles.descTxt}>{msg.content}</Text>
         </View>
 
-        {meta && meta.photoCount > 0 && (
-          <View style={qrStyles.photoRow}>
+        {hasPhotos ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={qrStyles.photoScroll}>
+            <View style={qrStyles.photoThumbRow}>
+              {(meta!.photoUrls ?? []).map((url, i) => (
+                <Pressable key={i} onPress={() => setLightboxUrl(getPhotoUrl(url))}>
+                  <Image source={{ uri: getPhotoUrl(url) }} style={qrStyles.photoThumb} resizeMode="cover" />
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+        ) : meta && meta.photoCount > 0 ? (
+          <View style={qrStyles.photoCountRow}>
             <Feather name="camera" size={13} color="#888" />
             <Text style={qrStyles.photoTxt}>사진 {meta.photoCount}장 첨부됨</Text>
           </View>
-        )}
+        ) : null}
 
         <Pressable style={qrStyles.writeOfferBtn} onPress={onWriteOffer}>
           <Feather name="tag" size={14} color="#fff" />
@@ -638,6 +658,14 @@ function QuoteRequestCard({ msg, onWriteOffer }: { msg: Message; onWriteOffer: (
       <View style={qrStyles.cardFooter}>
         <Text style={qrStyles.time}>{fmtTime(msg.createdAt)}</Text>
       </View>
+
+      {lightboxUrl && (
+        <Modal visible transparent onRequestClose={() => setLightboxUrl(null)}>
+          <Pressable style={qrStyles.lightboxOverlay} onPress={() => setLightboxUrl(null)}>
+            <Image source={{ uri: lightboxUrl }} style={qrStyles.lightboxImage} resizeMode="contain" />
+          </Pressable>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -689,7 +717,7 @@ const qrStyles = StyleSheet.create({
   divider: { height: 1, backgroundColor: "#F0F1F3" },
   descBox: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   descTxt: { flex: 1, fontSize: 14, color: "#333", lineHeight: 20 },
-  photoRow: {
+  photoCountRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -699,6 +727,24 @@ const qrStyles = StyleSheet.create({
     paddingVertical: 7,
   },
   photoTxt: { fontSize: 12, color: "#888" },
+  photoScroll: { marginHorizontal: -4 },
+  photoThumbRow: { flexDirection: "row", gap: 8, paddingHorizontal: 4, paddingVertical: 2 },
+  photoThumb: {
+    width: 80,
+    height: 80,
+    borderRadius: 10,
+    backgroundColor: "#E4E6EA",
+  },
+  lightboxOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lightboxImage: {
+    width: "100%",
+    height: "80%",
+  },
   writeOfferBtn: {
     flexDirection: "row",
     alignItems: "center",
