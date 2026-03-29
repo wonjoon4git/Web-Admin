@@ -68,7 +68,7 @@ export default function ServiceDetailScreen() {
     serviceId: string;
     expertId: string;
   }>();
-  const { addItem, hasItem } = useCart();
+  const { addItem, hasItem, itemCount } = useCart();
   const { token } = useAuth();
 
   const [service, setService] = useState<ServiceDetail | null>(null);
@@ -137,7 +137,6 @@ export default function ServiceDetailScreen() {
     });
     setTimeout(() => {
       setAdding(false);
-      router.push("/cart");
     }, 300);
   };
 
@@ -295,6 +294,11 @@ export default function ServiceDetailScreen() {
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={() => router.push("/cart")}>
             <PngIcon name="cart" size={20} color="#fff" />
+            {itemCount > 0 && (
+              <View style={styles.cartBadge}>
+                <Text style={styles.cartBadgeTxt}>{itemCount > 9 ? "9+" : itemCount}</Text>
+              </View>
+            )}
           </Pressable>
         </View>
       </View>
@@ -571,6 +575,14 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   overlayRight: { flexDirection: "row", gap: 8 },
+  cartBadge: {
+    position: "absolute", top: 2, right: 2,
+    minWidth: 16, height: 16, borderRadius: 8,
+    backgroundColor: "#FF3B5C",
+    alignItems: "center", justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  cartBadgeTxt: { color: "#fff", fontSize: 10, fontWeight: "700", lineHeight: 14 },
 
   photo: { width: SCREEN_W, backgroundColor: "#E8EAED" },
   photoImg: { width: "100%", height: "100%" },
