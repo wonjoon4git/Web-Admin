@@ -13,11 +13,10 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { PngIcon } from "@/components/PngIcon";
+import { TabHeader } from "@/components/TabHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNotification } from "@/contexts/NotificationContext";
-import { useCart } from "@/contexts/CartContext";
 import Colors from "@/constants/colors";
 
 const C = Colors.light;
@@ -93,43 +92,16 @@ function formatDate(iso: string): string {
   return `${yy}.${mm}.${dd}`;
 }
 
-interface PrimaryAddress {
-  id: number;
-  label: string;
-  address: string;
-  isPrimary: boolean;
-}
-
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
-  const { itemCount } = useCart();
-  const { unreadCount } = useNotification();
   const { width: rawWidth } = useWindowDimensions();
   const width = Math.min(rawWidth, 393);
   const [refreshing, setRefreshing] = useState(false);
   const [reviewCat, setReviewCat] = useState("의류");
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [primaryAddress, setPrimaryAddress] = useState<PrimaryAddress | null>(null);
   const [serviceTab, setServiceTab] = useState<"repair" | "laundry">("repair");
-
-  const fetchPrimaryAddress = useCallback(async () => {
-    if (!token) return;
-    try {
-      const data = await apiFetch<{ addresses: PrimaryAddress[] }>("/my/addresses");
-      const primary = data.addresses.find((a) => a.isPrimary) || data.addresses[0] || null;
-      setPrimaryAddress(primary);
-    } catch {
-      setPrimaryAddress(null);
-    }
-  }, [token]);
-
-  useFocusEffect(
-    useCallback(() => {
-      fetchPrimaryAddress();
-    }, [fetchPrimaryAddress])
-  );
 
   const fetchReviews = useCallback(async (category: string) => {
     setReviewsLoading(true);
@@ -151,9 +123,9 @@ export default function HomeScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([fetchReviews(reviewCat), fetchPrimaryAddress()]);
+    await fetchReviews(reviewCat);
     setRefreshing(false);
-  }, [fetchReviews, fetchPrimaryAddress, reviewCat]);
+  }, [fetchReviews, reviewCat]);
 
   const pad = 16;
   const gap = 11;
@@ -174,37 +146,7 @@ export default function HomeScreen() {
       />
 
       {/* Header */}
-      <View style={styles.header}>
-        <Pressable style={styles.addressRow} onPress={() => router.push("/my/addresses")}>
-          <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]} numberOfLines={1}>
-            {primaryAddress ? primaryAddress.address : "주소를 설정해주세요"}
-          </Text>
-          <Image
-            source={require("../../assets/images/icon-chevron-down.png")}
-            tintColor={TEXT_DARK}
-            style={{ width: 16, height: 16 }}
-            resizeMode="contain"
-          />
-        </Pressable>
-        <View style={styles.headerRight}>
-          <Pressable hitSlop={8} onPress={() => router.push("/chat/list")} style={{ position: "relative" }}>
-            <PngIcon name="bell" size={20} color={TEXT_DARK} />
-            {unreadCount > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
-              </View>
-            )}
-          </Pressable>
-          <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
-            <PngIcon name="cart" size={20} color={TEXT_DARK} />
-            {itemCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{itemCount}</Text>
-              </View>
-            )}
-          </Pressable>
-        </View>
-      </View>
+      <TabHeader title="수선집" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -431,46 +373,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG_GRAY },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    height: 52,
-    backgroundColor: HERO_BG,
-  },
-  addressRow: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: 220 },
-  addressText: { fontSize: 16, fontWeight: "500", color: TEXT_DARK, flex: 1 },
-  addressTextPlaceholder: { color: "#AAA", fontWeight: "400" },
-  headerRight: { flexDirection: "row", gap: 18, alignItems: "center" },
-  iconBtn: { position: "relative" },
-  bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#FF3B30",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  bellBadgeTxt: { fontSize: 9, fontWeight: "700", color: "#fff" },
-  badge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#FF3B30",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  badgeText: { color: "#fff", fontSize: 9, fontWeight: "700" },
 
   heroSection: {
     backgroundColor: HERO_BG,
