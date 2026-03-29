@@ -77,6 +77,7 @@ interface Service {
   description: string | null;
   priceMin: number;
   priceMax: number;
+  priceType?: string;
   imageUrl: string | null;
   estimatedDuration: string | null;
   avgDays?: number | null;
@@ -250,16 +251,31 @@ function ReviewCard({
 }
 
 function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
-  const priceText =
-    svc.priceMin === svc.priceMax
+  const isQuote = svc.priceType === "QUOTE";
+  const priceText = isQuote
+    ? "견적 후 확정"
+    : svc.priceMin === svc.priceMax
       ? `${svc.priceMin.toLocaleString()}원`
       : `${svc.priceMin.toLocaleString()}원~`;
 
   return (
     <Pressable style={svcStyles.card} onPress={onPress}>
       <View style={svcStyles.left}>
-        <Text style={svcStyles.title}>{svc.title}</Text>
-        <Text style={svcStyles.price}>{priceText}</Text>
+        <View style={svcStyles.titleRow}>
+          <Text style={svcStyles.title} numberOfLines={2}>{svc.title}</Text>
+        </View>
+        <View style={svcStyles.priceBadgeRow}>
+          {isQuote ? (
+            <View style={svcStyles.quoteBadge}>
+              <Text style={svcStyles.quoteBadgeTxt}>견적요청</Text>
+            </View>
+          ) : (
+            <View style={svcStyles.fixedBadge}>
+              <Text style={svcStyles.fixedBadgeTxt}>정찰제</Text>
+            </View>
+          )}
+          <Text style={[svcStyles.price, isQuote && svcStyles.priceQuote]}>{priceText}</Text>
+        </View>
         {svc.description ? (
           <Text style={svcStyles.desc} numberOfLines={3}>
             {svc.description}
@@ -620,8 +636,15 @@ const svcStyles = StyleSheet.create({
     borderBottomColor: "#F2F3F5",
   },
   left: { flex: 1, gap: 4 },
-  title: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
-  price: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
+  titleRow: { flexDirection: "row", alignItems: "center" },
+  title: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  priceBadgeRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
+  quoteBadge: { backgroundColor: "#E8F0FE", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+  quoteBadgeTxt: { fontSize: 11, fontWeight: "700", color: "#1565C0" },
+  fixedBadge: { backgroundColor: "#E8F7EE", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+  fixedBadgeTxt: { fontSize: 11, fontWeight: "700", color: "#2DB25E" },
+  price: { fontSize: 14, fontWeight: "600", color: "#1A1A1A" },
+  priceQuote: { color: "#1565C0" },
   desc: { fontSize: 13, color: "#777", lineHeight: 19 },
   durationRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   durationText: { fontSize: 12, color: "#AAA" },
