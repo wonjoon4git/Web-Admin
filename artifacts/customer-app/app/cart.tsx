@@ -7,13 +7,14 @@ import {
   Pressable,
   Image,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCart, CartItem } from "@/contexts/CartContext";
+import { useCart, CartItem, QuoteState } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import ScheduleSheet from "@/components/ScheduleSheet";
 import BookingConfirmSheet from "@/components/BookingConfirmSheet";
@@ -26,7 +27,8 @@ type Tab = (typeof TABS)[number];
 
 interface QuoteInfo {
   serviceId: number;
-  status: string;
+  quoteState: QuoteState;
+  status: string | null;
   amount: number | null;
   chatRoomId: number | null;
   offerId: number | null;
@@ -53,13 +55,13 @@ export default function CartScreen() {
       const ids = quoteItems.map(i => i.serviceId).join(",");
       const data = await apiFetch<{ quotes: QuoteInfo[] }>(`/chat/quotes?serviceIds=${ids}`);
       for (const q of data.quotes) {
-        if (q.status === "ACCEPTED" && q.amount != null) {
-          updateItemQuote(q.serviceId, "ACCEPTED", q.amount);
-        } else if (q.status === "REJECTED" || q.status === "EXPIRED") {
-          updateItemQuote(q.serviceId, "EXPIRED");
-        } else if (q.status === "PENDING" || q.status === "COUNTER_OFFERED") {
-          updateItemQuote(q.serviceId, "PENDING");
-        }
+        updateItemQuote(
+          q.serviceId,
+          q.quoteState,
+          q.amount,
+          q.chatRoomId,
+          q.offerId,
+        );
       }
     } catch { /* ignore */ }
   }, [token, quoteItems, updateItemQuote]);
@@ -82,7 +84,7 @@ export default function CartScreen() {
   );
 
   const hasUnresolvedQuotes = useMemo(
-    () => quoteItems.some(i => i.quoteStatus !== "ACCEPTED"),
+    () => quoteItems.some(i => i.quoteStatus !== "ACCEPTED" && i.quoteStatus !== "EXPIRED"),
     [quoteItems],
   );
 
@@ -103,11 +105,10 @@ export default function CartScreen() {
 
   const handleBooking = () => {
     if (!token) {
-      if (typeof window !== "undefined") {
-        if (window.confirm("로그인이 필요합니다. 로그인 화면으로 이동할까요?")) {
-          router.push("/login");
-        }
-      }
+      Alert.alert("로그인 필요", "로그인이 필요합니다. 로그인 화면으로 이동할까요?", [
+        { text: "취소", style: "cancel" },
+        { text: "이동", onPress: () => router.push("/login") },
+      ]);
       return;
     }
     if (items.length === 0) return;
@@ -115,10 +116,10 @@ export default function CartScreen() {
   };
 
   const handleRemove = (serviceId: number, title: string) => {
-    const confirmed = typeof window !== "undefined"
-      ? window.confirm(`"${title}"을(를) 장바구니에서 삭제할까요?`)
-      : true;
-    if (confirmed) removeItem(serviceId);
+    Alert.alert("삭제", `"${title}"을(를) 장바구니에서 삭제할까요?`, [
+      { text: "취소", style: "cancel" },
+      { text: "삭제", style: "destructive", onPress: () => removeItem(serviceId) },
+    ]);
   };
 
   const handleOpenChat = async (item: CartItem) => {
@@ -240,15 +241,19 @@ export default function CartScreen() {
                             <View style={styles.quoteBadgeRow}>
                               {item.quoteStatus === "ACCEPTED" ? (
                                 <View style={[styles.quoteBadge, styles.quoteBadgeAccepted]}>
-                                  <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtAccepted]}>견적 확정</Text>
+                                  <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtAccepted]}>견적 수락</Text>
                                 </View>
                               ) : item.quoteStatus === "EXPIRED" ? (
                                 <View style={[styles.quoteBadge, styles.quoteBadgeExpired]}>
                                   <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtExpired]}>견적 만료</Text>
                                 </View>
+                              ) : item.quoteStatus === "NEGOTIATING" ? (
+                                <View style={[styles.quoteBadge, styles.quoteBadgeNegotiating]}>
+                                  <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtNegotiating]}>견적 협의중</Text>
+                                </View>
                               ) : (
                                 <View style={[styles.quoteBadge, styles.quoteBadgePending]}>
-                                  <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtPending]}>견적 대기중</Text>
+                                  <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtPending]}>견적 요청중</Text>
                                 </View>
                               )}
                             </View>
@@ -496,10 +501,12 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   quoteBadgePending: { backgroundColor: "#FFF3E0" },
+  quoteBadgeNegotiating: { backgroundColor: "#E8F0FE" },
   quoteBadgeAccepted: { backgroundColor: "#E8F5E9" },
   quoteBadgeExpired: { backgroundColor: "#F5F5F5" },
   quoteBadgeTxt: { fontSize: 12, fontWeight: "600" },
   quoteBadgeTxtPending: { color: "#E67E22" },
+  quoteBadgeTxtNegotiating: { color: "#1565C0" },
   quoteBadgeTxtAccepted: { color: PRIMARY },
   quoteBadgeTxtExpired: { color: "#999" },
 

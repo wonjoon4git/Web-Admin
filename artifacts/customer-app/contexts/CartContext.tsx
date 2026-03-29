@@ -6,6 +6,8 @@ export interface CartItemOption {
   price: number;
 }
 
+export type QuoteState = "REQUESTED" | "NEGOTIATING" | "ACCEPTED" | "EXPIRED" | null;
+
 export interface CartItem {
   serviceId: number;
   serviceTitle: string;
@@ -19,15 +21,17 @@ export interface CartItem {
   shopName: string | null;
   imageUrl?: string | null;
   options: CartItemOption[];
-  quoteStatus?: "PENDING" | "ACCEPTED" | "EXPIRED" | null;
+  quoteStatus?: QuoteState;
   quotedPrice?: number | null;
+  chatRoomId?: number | null;
+  offerId?: number | null;
 }
 
 interface CartContextType {
   items: CartItem[];
   addItem: (item: CartItem) => void;
   removeItem: (serviceId: number) => void;
-  updateItemQuote: (serviceId: number, quoteStatus: CartItem["quoteStatus"], quotedPrice?: number | null) => void;
+  updateItemQuote: (serviceId: number, quoteState: QuoteState, quotedPrice?: number | null, chatRoomId?: number | null, offerId?: number | null) => void;
   clearCart: () => void;
   hasItem: (serviceId: number) => boolean;
   itemCount: number;
@@ -79,11 +83,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateItemQuote = useCallback(
-    (serviceId: number, quoteStatus: CartItem["quoteStatus"], quotedPrice?: number | null) => {
+    (serviceId: number, quoteState: QuoteState, quotedPrice?: number | null, chatRoomId?: number | null, offerId?: number | null) => {
       setItems((prev) => {
         const next = prev.map((i) =>
           i.serviceId === serviceId
-            ? { ...i, quoteStatus, quotedPrice: quotedPrice ?? i.quotedPrice }
+            ? {
+                ...i,
+                quoteStatus: quoteState,
+                quotedPrice: quotedPrice ?? i.quotedPrice,
+                chatRoomId: chatRoomId !== undefined ? chatRoomId : i.chatRoomId,
+                offerId: offerId !== undefined ? offerId : i.offerId,
+              }
             : i
         );
         persist(next);

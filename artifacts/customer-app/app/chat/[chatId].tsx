@@ -226,7 +226,7 @@ export default function ChatRoomScreen() {
       const meta = res?.offer?.metadata;
       if (meta?.serviceId != null) {
         const finalAmount = meta.expertAmount;
-        updateItemQuote(meta.serviceId, "ACCEPTED", finalAmount);
+        updateItemQuote(meta.serviceId, "ACCEPTED", finalAmount, Number(chatId), offerId);
       }
     } catch {}
   };

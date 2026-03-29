@@ -226,9 +226,23 @@ router.get("/quotes", async (req, res) => {
 
     const quotes = serviceIds.map(sid => {
       const offer = latestByService[sid];
-      if (!offer) return { serviceId: sid, status: null, amount: null, chatRoomId: null, offerId: null };
-      const amount = offer.status === "ACCEPTED" ? (offer.userAmount ?? offer.expertAmount) : null;
-      return { serviceId: sid, status: offer.status, amount, chatRoomId: offer.chatRoomId, offerId: offer.id };
+      if (!offer) return { serviceId: sid, quoteState: "REQUESTED" as const, status: null, amount: null, chatRoomId: null, offerId: null };
+
+      let quoteState: "REQUESTED" | "NEGOTIATING" | "ACCEPTED" | "EXPIRED";
+      if (offer.status === "ACCEPTED") {
+        quoteState = "ACCEPTED";
+      } else if (offer.status === "REJECTED" || offer.status === "EXPIRED") {
+        quoteState = "EXPIRED";
+      } else if (offer.currentRound != null && offer.currentRound > 1) {
+        quoteState = "NEGOTIATING";
+      } else if (offer.proposedBy === "EXPERT") {
+        quoteState = "NEGOTIATING";
+      } else {
+        quoteState = "REQUESTED";
+      }
+
+      const amount = offer.status === "ACCEPTED" ? offer.expertAmount : null;
+      return { serviceId: sid, quoteState, status: offer.status, amount, chatRoomId: offer.chatRoomId, offerId: offer.id };
     });
 
     return void res.json({ quotes });

@@ -104,7 +104,7 @@ export default function ServiceDetailScreen() {
         title: service.options[idx].title,
         price: service.options[idx].price,
       })),
-      quoteStatus: isQuote ? "PENDING" : null,
+      quoteStatus: isQuote ? ("REQUESTED" as const) : null,
       quotedPrice: null,
     });
     setTimeout(() => {
