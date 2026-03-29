@@ -442,13 +442,6 @@ export default function ExpertChatRoomScreen() {
 
       {/* INPUT BAR */}
       <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-        <Pressable
-          onPress={openOfferModal}
-          hitSlop={8}
-          style={styles.offerBtn}
-        >
-          <Text style={styles.offerBtnText}>금액 제안</Text>
-        </Pressable>
         <TextInput
           style={styles.textInput}
           placeholder="내용을 입력하세요"
@@ -1060,15 +1053,6 @@ const styles = StyleSheet.create({
     borderTopColor: BORDER,
     gap: 8,
   },
-  offerBtn: {
-    borderWidth: 1.5,
-    borderColor: "#FF8C00",
-    borderRadius: 16,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    flexShrink: 0,
-  },
-  offerBtnText: { fontSize: 12, fontWeight: "700", color: "#FF8C00" },
   textInput: {
     flex: 1,
     minHeight: 44,
