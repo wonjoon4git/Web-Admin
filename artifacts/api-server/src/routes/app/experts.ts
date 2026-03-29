@@ -161,6 +161,7 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
         userId: reviewsTable.userId,
         createdAt: reviewsTable.createdAt,
         photos: reviewsTable.photos,
+        paidAmount: reviewsTable.paidAmount,
       }).from(reviewsTable)
         .where(and(
           eq(reviewsTable.expertId, expertId),

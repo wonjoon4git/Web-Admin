@@ -34,6 +34,7 @@ router.get("/recent", async (req, res) => {
         rating: reviewsTable.rating,
         content: reviewsTable.content,
         photos: reviewsTable.photos,
+        paidAmount: reviewsTable.paidAmount,
         createdAt: reviewsTable.createdAt,
         userId: reviewsTable.userId,
         shopId: reviewsTable.shopId,
@@ -62,6 +63,7 @@ router.get("/recent", async (req, res) => {
         rating: r.rating,
         content: r.content,
         photos: r.photos ?? [],
+        paidAmount: r.paidAmount ?? null,
         userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
         shopName: r.shopName,
         shopCategories: r.shopCategories,
@@ -78,7 +80,7 @@ router.get("/recent", async (req, res) => {
 router.post("/", requireUserAuth, async (req, res) => {
   try {
     const userId = req.appUser!.id;
-    const { reservationId, rating, content, photos } = req.body;
+    const { reservationId, rating, content, photos, paidAmount } = req.body;
 
     if (!reservationId || !rating) {
       return void res.status(400).json({ error: "예약 ID와 별점은 필수입니다." });
@@ -117,6 +119,7 @@ router.post("/", requireUserAuth, async (req, res) => {
       rating,
       content: content ?? null,
       photos: photosArray.length > 0 ? photosArray : null,
+      paidAmount: typeof paidAmount === "number" && paidAmount > 0 ? paidAmount : null,
     }).returning();
 
     // 전문가 앱 실시간 알림

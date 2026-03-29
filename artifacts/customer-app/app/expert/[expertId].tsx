@@ -91,6 +91,7 @@ interface Review {
   userName: string;
   createdAt: string;
   photos: string[] | null;
+  paidAmount: number | null;
 }
 
 interface ExpertDetail {
@@ -218,6 +219,12 @@ function ReviewCard({
           <Text style={revStyles.ratingText}>{review.rating.toFixed(1)}</Text>
         </View>
       </View>
+      {review.paidAmount != null && (
+        <View style={revStyles.paidRow}>
+          <Feather name="tag" size={12} color="#888" />
+          <Text style={revStyles.paidText}>결제금액 {review.paidAmount.toLocaleString()}원</Text>
+        </View>
+      )}
       {review.content ? (
         <Text style={revStyles.content}>{review.content}</Text>
       ) : null}
@@ -256,7 +263,7 @@ function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
     ? "견적 후 확정"
     : svc.priceMin === svc.priceMax
       ? `${svc.priceMin.toLocaleString()}원`
-      : `${svc.priceMin.toLocaleString()}원~`;
+      : `${svc.priceMin.toLocaleString()}원~${svc.priceMax.toLocaleString()}원`;
 
   return (
     <Pressable style={svcStyles.card} onPress={onPress}>
@@ -679,6 +686,8 @@ const revStyles = StyleSheet.create({
     backgroundColor: "#EAF6EE",
   },
   tagText: { fontSize: 12, color: PRIMARY, fontWeight: "500" },
+  paidRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  paidText: { fontSize: 12, color: "#888" },
   photoRow: { gap: 8 },
   photo: { width: 90, height: 90, borderRadius: 8, backgroundColor: "#E4E6EA" },
 });

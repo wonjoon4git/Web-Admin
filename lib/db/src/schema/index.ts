@@ -120,6 +120,7 @@ export const reviewsTable = pgTable("reviews", {
   rating: integer("rating").notNull().default(5),
   content: text("content"),
   photos: text("photos").array(),
+  paidAmount: integer("paid_amount"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

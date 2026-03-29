@@ -77,6 +77,7 @@ export default function ReviewScreen() {
   });
   const [comment, setComment] = useState("");
   const [photos, setPhotos] = useState<{ uri: string; objectPath?: string }[]>([]);
+  const [paidAmountText, setPaidAmountText] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const setRating = (key: string, val: number) =>
@@ -128,6 +129,7 @@ export default function ReviewScreen() {
         }
       }
 
+      const parsedAmount = parseInt(paidAmountText.replace(/[^0-9]/g, ""), 10);
       await apiFetch("/reviews", {
         method: "POST",
         body: JSON.stringify({
@@ -139,6 +141,7 @@ export default function ReviewScreen() {
           ratingRepair: ratings.repair,
           ratingPrice: ratings.price,
           ratingService: ratings.service,
+          paidAmount: !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount : undefined,
         }),
       });
 
@@ -227,6 +230,31 @@ export default function ReviewScreen() {
             </Text>
             /500
           </Text>
+        </View>
+
+        {/* PAID AMOUNT */}
+        <View style={styles.section}>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>실제 결제 금액</Text>
+            <Text style={styles.optional}>(선택)</Text>
+          </View>
+          <View style={styles.amountRow}>
+            <TextInput
+              style={styles.amountInput}
+              placeholder="금액을 입력해주세요"
+              placeholderTextColor="#C0C2C6"
+              value={paidAmountText}
+              onChangeText={(t) => setPaidAmountText(t.replace(/[^0-9]/g, ""))}
+              keyboardType="number-pad"
+              maxLength={9}
+            />
+            <Text style={styles.amountUnit}>원</Text>
+          </View>
+          {paidAmountText.length > 0 && (
+            <Text style={styles.amountPreview}>
+              {parseInt(paidAmountText, 10).toLocaleString()}원
+            </Text>
+          )}
         </View>
 
         {/* PHOTOS */}
@@ -366,6 +394,25 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8F9FA",
   },
   addPhotoTxt: { fontSize: 11, color: "#999" },
+
+  amountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  amountInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
+  },
+  amountUnit: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
+  amountPreview: { fontSize: 13, color: "#2DB25E", marginTop: 6, fontWeight: "600" },
 
   footer: {
     paddingHorizontal: 20,
