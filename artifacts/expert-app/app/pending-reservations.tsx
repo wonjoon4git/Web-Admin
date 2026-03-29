@@ -164,8 +164,18 @@ export default function PendingReservationsScreen() {
                       <Text style={styles.infoLabel}>희망 예약일</Text>
                       <Text style={styles.infoValue}>{formatScheduledAt(r.scheduledAt)}</Text>
                     </View>
-                    <View style={styles.infoRow}>
-                      <Text style={styles.infoLabel}>{r.serviceTitle}</Text>
+                    <View style={styles.serviceSection}>
+                      <Text style={styles.infoLabel}>요청 서비스</Text>
+                      <View style={styles.serviceTagsRow}>
+                        {r.serviceTitle.split(", ").filter(Boolean).map((s, i) => (
+                          <View key={i} style={styles.serviceTag}>
+                            <Text style={styles.serviceTagText}>{s}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                    <View style={[styles.infoRow, { marginTop: 4 }]}>
+                      <Text style={styles.totalLabel}>합계</Text>
                       <Text style={styles.infoPrice}>{formatPrice(r.totalPrice)}</Text>
                     </View>
                   </Pressable>
@@ -253,7 +263,18 @@ const styles = StyleSheet.create({
   },
   infoLabel: { fontSize: 13, color: "#666" },
   infoValue: { fontSize: 13, color: "#333" },
-  infoPrice: { fontSize: 13, fontWeight: "600", color: "#111" },
+  infoPrice: { fontSize: 13, fontWeight: "700", color: "#111" },
+  totalLabel: { fontSize: 13, fontWeight: "600", color: "#555" },
+
+  serviceSection: { marginBottom: 8 },
+  serviceTagsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
+  serviceTag: {
+    backgroundColor: "#F3F4F6",
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  serviceTagText: { fontSize: 12, fontWeight: "500", color: "#333" },
 
   empty: { paddingTop: 60, alignItems: "center" },
   emptyText: { fontSize: 15, color: "#999" },

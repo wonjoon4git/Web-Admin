@@ -159,13 +159,15 @@ export default function ReservationDetailScreen() {
                 />
                 <Text style={styles.sectionTitle}>요청 서비스</Text>
               </View>
-              <View style={styles.serviceRow}>
-                <Text style={styles.serviceLabel}>{reservation.serviceTitle}</Text>
-                <Text style={styles.servicePrice}>{formatPrice(reservation.totalPrice)}</Text>
-              </View>
+              {reservation.serviceTitle.split(", ").filter(Boolean).map((item, i) => (
+                <View key={i} style={styles.serviceItemRow}>
+                  <View style={styles.serviceDot} />
+                  <Text style={styles.serviceLabel}>{item}</Text>
+                </View>
+              ))}
               <View style={styles.divider} />
               <View style={styles.serviceRow}>
-                <Text style={styles.totalLabel}>가격</Text>
+                <Text style={styles.totalLabel}>합계</Text>
                 <Text style={styles.totalPrice}>{formatPrice(reservation.totalPrice)}</Text>
               </View>
             </View>
@@ -262,8 +264,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
-  serviceLabel: { fontSize: 14, color: "#333", flex: 1, marginRight: 8 },
-  servicePrice: { fontSize: 14, color: "#333" },
+  serviceItemRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 6,
+  },
+  serviceDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#2DB25E",
+    flexShrink: 0,
+  },
+  serviceLabel: { fontSize: 14, color: "#333", flex: 1 },
   divider: { height: 1, backgroundColor: "#F0F0F0", marginVertical: 10 },
   totalLabel: { fontSize: 14, fontWeight: "600", color: "#111" },
   totalPrice: { fontSize: 15, fontWeight: "700", color: "#111" },
