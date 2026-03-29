@@ -65,7 +65,7 @@ router.post("/", requireUserAuth, async (req, res) => {
           eq(priceOffersTable.expertId, expertId),
           eq(priceOffersTable.status, "ACCEPTED"),
         ));
-      if (acceptedOffer?.expertAmount != null) {
+      if (acceptedOffer?.expertAmount != null && resolvedTotalPrice === null) {
         resolvedTotalPrice = acceptedOffer.expertAmount;
       }
     }

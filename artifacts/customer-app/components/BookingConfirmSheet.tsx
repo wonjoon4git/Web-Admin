@@ -100,9 +100,7 @@ export default function BookingConfirmSheet({
       for (const group of expertGroups) {
         const allOptions = group.items.flatMap((i) => i.options.map((o) => o.title));
         const quoteItems = group.items.filter((i) => i.priceType === "QUOTE");
-        const offerId = (group.items.length === 1 && quoteItems.length === 1)
-          ? (quoteItems[0].offerId ?? null)
-          : null;
+        const offerId = quoteItems.length === 1 ? (quoteItems[0].offerId ?? null) : null;
         await apiFetch("/reservations", {
           method: "POST",
           body: JSON.stringify({
