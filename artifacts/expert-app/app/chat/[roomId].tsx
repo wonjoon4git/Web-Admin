@@ -15,6 +15,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { Feather } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
@@ -47,6 +48,17 @@ interface QuoteService {
   category: string;
 }
 
+interface QuoteRequestMeta {
+  serviceId: number;
+  serviceTitle: string;
+  category: string;
+  priceType: string;
+  priceMin: number;
+  priceMax: number;
+  serviceImageUrl: string | null;
+  photoCount: number;
+}
+
 interface Message {
   id: number;
   roomId: number;
@@ -54,7 +66,7 @@ interface Message {
   senderType: string;
   content: string;
   msgType: string;
-  metadata: (OfferMeta & { reservationId?: number; actionLabel?: string }) | null;
+  metadata: (OfferMeta & { reservationId?: number; actionLabel?: string }) | QuoteRequestMeta | null;
   createdAt: string;
 }
 
@@ -209,10 +221,10 @@ export default function ExpertChatRoomScreen() {
     fileInputRef.current.click();
   };
 
-  const openOfferModal = () => {
+  const openOfferModal = (prefillServiceId?: number) => {
     setOfferAmountStr("");
     setOfferDesc("");
-    setSelectedServiceId(null);
+    setSelectedServiceId(prefillServiceId ?? null);
     setOfferModalVisible(true);
     void (async () => {
       try {
@@ -354,6 +366,7 @@ export default function ExpertChatRoomScreen() {
             const showDate = !prev || !isSameDay(prev.createdAt, msg.createdAt);
             const isSystem = msg.senderType === "SYSTEM" || msg.msgType === "SYSTEM" || msg.msgType === "NOTIFICATION";
             const isPriceOffer = msg.msgType === "PRICE_OFFER";
+            const isQuoteRequest = msg.msgType === "QUOTE_REQUEST";
             const isMine = msg.senderType === "EXPERT";
             const isLatestOfferMsg = isPriceOffer && latestOfferMessageIds.has(msg.id);
 
@@ -361,20 +374,32 @@ export default function ExpertChatRoomScreen() {
               <View key={msg.id}>
                 {showDate && (
                   <View style={styles.dateSep}>
-                    <Text style={styles.dateSepText}>{fmtDate(msg.createdAt)}</Text>
+                    <View style={styles.dateSepLine} />
+                    <View style={styles.dateSepPill}>
+                      <Text style={styles.dateSepText}>{fmtDate(msg.createdAt)}</Text>
+                    </View>
+                    <View style={styles.dateSepLine} />
                   </View>
                 )}
 
                 {isSystem ? (
                   <SystemBubble msg={msg} />
+                ) : isQuoteRequest ? (
+                  <QuoteRequestCard
+                    msg={msg}
+                    onWriteOffer={() => {
+                      const m = msg.metadata as QuoteRequestMeta | null;
+                      openOfferModal(m?.serviceId);
+                    }}
+                  />
                 ) : isPriceOffer ? (
                   <PriceOfferBubble
                     msg={msg}
                     isExpert={true}
                     isLatest={isLatestOfferMsg}
-                    onAccept={() => msg.metadata?.offerId != null && acceptOffer(msg.metadata.offerId)}
-                    onCounter={() => msg.metadata?.offerId != null && openCounterModal(msg.metadata.offerId)}
-                    onReject={() => msg.metadata?.offerId != null && rejectOffer(msg.metadata.offerId)}
+                    onAccept={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) acceptOffer(m.offerId); }}
+                    onCounter={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) openCounterModal(m.offerId); }}
+                    onReject={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) rejectOffer(m.offerId); }}
                   />
                 ) : isMine ? (
                   <View style={styles.rowRight}>
@@ -549,6 +574,156 @@ export default function ExpertChatRoomScreen() {
     </KeyboardAvoidingView>
   );
 }
+
+function QuoteRequestCard({ msg, onWriteOffer }: { msg: Message; onWriteOffer: () => void }) {
+  const meta = msg.metadata as QuoteRequestMeta | null;
+  const CATEGORY_LABELS: Record<string, string> = {
+    clothing: "의류", shoes: "신발", bag: "가방", accessory: "악세서리", etc: "기타",
+  };
+  const categoryLabel = meta?.category ? (CATEGORY_LABELS[meta.category] ?? meta.category) : null;
+
+  return (
+    <View style={qrStyles.card}>
+      <View style={qrStyles.cardHeader}>
+        <View style={qrStyles.cardHeaderLeft}>
+          <Feather name="clipboard" size={13} color="#7C3AED" />
+          <Text style={qrStyles.cardHeaderLabel}>견적 요청</Text>
+        </View>
+        {categoryLabel && (
+          <View style={qrStyles.categoryPill}>
+            <Text style={qrStyles.categoryPillTxt}>{categoryLabel}</Text>
+          </View>
+        )}
+      </View>
+
+      <View style={qrStyles.cardBody}>
+        {meta?.serviceImageUrl ? (
+          <View style={qrStyles.serviceRow}>
+            <Image source={{ uri: meta.serviceImageUrl }} style={qrStyles.serviceThumb} resizeMode="cover" />
+            <View style={qrStyles.serviceInfo}>
+              <Text style={qrStyles.serviceTitle} numberOfLines={2}>{meta.serviceTitle}</Text>
+              <Text style={qrStyles.servicePrice}>
+                {meta.priceType === "QUOTE"
+                  ? "전문가 견적 후 확정"
+                  : meta.priceMin === meta.priceMax
+                    ? `${meta.priceMin.toLocaleString("ko-KR")}원`
+                    : `${meta.priceMin.toLocaleString("ko-KR")}원~`}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View style={{ gap: 4 }}>
+            <Text style={qrStyles.serviceTitle}>{meta?.serviceTitle ?? "서비스"}</Text>
+            <Text style={qrStyles.servicePrice}>
+              {meta?.priceType === "QUOTE" ? "전문가 견적 후 확정"
+                : meta && meta.priceMin === meta.priceMax ? `${meta.priceMin.toLocaleString("ko-KR")}원`
+                : meta ? `${meta.priceMin.toLocaleString("ko-KR")}원~` : ""}
+            </Text>
+          </View>
+        )}
+
+        <View style={qrStyles.divider} />
+
+        <View style={qrStyles.descBox}>
+          <Feather name="message-square" size={13} color="#7C3AED" style={{ marginTop: 1 }} />
+          <Text style={qrStyles.descTxt}>{msg.content}</Text>
+        </View>
+
+        {meta && meta.photoCount > 0 && (
+          <View style={qrStyles.photoRow}>
+            <Feather name="camera" size={13} color="#888" />
+            <Text style={qrStyles.photoTxt}>사진 {meta.photoCount}장 첨부됨</Text>
+          </View>
+        )}
+
+        <Pressable style={qrStyles.writeOfferBtn} onPress={onWriteOffer}>
+          <Feather name="tag" size={14} color="#fff" />
+          <Text style={qrStyles.writeOfferBtnTxt}>견적 작성하기</Text>
+        </Pressable>
+      </View>
+
+      <View style={qrStyles.cardFooter}>
+        <Text style={qrStyles.time}>{fmtTime(msg.createdAt)}</Text>
+      </View>
+    </View>
+  );
+}
+
+const qrStyles = StyleSheet.create({
+  card: {
+    marginVertical: 8,
+    marginHorizontal: 4,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.09,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F5F0FF",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E4D9FF",
+  },
+  cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
+  cardHeaderLabel: { fontSize: 12, fontWeight: "700", color: "#7C3AED" },
+  categoryPill: {
+    backgroundColor: "#EDE9FE",
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  categoryPillTxt: { fontSize: 11, fontWeight: "700", color: "#7C3AED" },
+  cardBody: { padding: 16, gap: 12 },
+  serviceRow: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  serviceThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 10,
+    backgroundColor: "#E4E6EA",
+    flexShrink: 0,
+  },
+  serviceInfo: { flex: 1, gap: 4 },
+  serviceTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", lineHeight: 20 },
+  servicePrice: { fontSize: 12, color: "#7C3AED", fontWeight: "600" },
+  divider: { height: 1, backgroundColor: "#F0F1F3" },
+  descBox: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  descTxt: { flex: 1, fontSize: 14, color: "#333", lineHeight: 20 },
+  photoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#F8F9FA",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  photoTxt: { fontSize: 12, color: "#888" },
+  writeOfferBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#7C3AED",
+    borderRadius: 10,
+    paddingVertical: 11,
+    marginTop: 4,
+  },
+  writeOfferBtnTxt: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  cardFooter: {
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    alignItems: "flex-end",
+  },
+  time: { fontSize: 10, color: "#BBB" },
+});
 
 function PriceOfferBubble({
   msg,
@@ -779,8 +954,20 @@ const styles = StyleSheet.create({
   msgScroll: { flex: 1 },
   msgContent: { paddingHorizontal: 16, paddingVertical: 16, gap: 4 },
 
-  dateSep: { alignItems: "center", marginVertical: 14 },
-  dateSepText: { fontSize: 12, color: "#AAAAAA" },
+  dateSep: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 14,
+    gap: 8,
+  },
+  dateSepLine: { flex: 1, height: 1, backgroundColor: "#E4E6EA" },
+  dateSepPill: {
+    backgroundColor: "#EFEFEF",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  dateSepText: { fontSize: 11, fontWeight: "600", color: "#888" },
 
   systemRow: { flexDirection: "row", gap: 8, marginVertical: 6, alignItems: "flex-start" },
   systemIcon: {
