@@ -249,7 +249,9 @@ function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paym
               </View>
               <Text style={[prog.stepLabel, done && { color: PRIMARY }]}>{label}</Text>
               {isCollectionStep && paymentSubLabel && (
-                <Text style={prog.paySubLabel}>{paymentSubLabel}</Text>
+                <Text style={paymentStatus === "HELD" ? prog.paySubLabelHeld : prog.paySubLabel}>
+                  {paymentSubLabel}
+                </Text>
               )}
             </View>
           );
@@ -712,7 +714,8 @@ const prog = StyleSheet.create({
   circleTextDone: { color: "#fff" },
   circleTextEmpty: { color: "#999" },
   stepLabel: { fontSize: 9, color: "#999", textAlign: "center" },
-  paySubLabel: { fontSize: 9, fontWeight: "700", color: PRIMARY, textAlign: "center", marginTop: 2 },
+  paySubLabel: { fontSize: 9, fontWeight: "700", color: "#F7931A", textAlign: "center", marginTop: 2 },
+  paySubLabelHeld: { fontSize: 9, fontWeight: "700", color: PRIMARY, textAlign: "center", marginTop: 2 },
 });
 
 const styles = StyleSheet.create({
