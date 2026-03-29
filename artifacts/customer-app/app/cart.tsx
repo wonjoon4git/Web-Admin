@@ -167,6 +167,10 @@ export default function CartScreen() {
         method: "POST",
         body: JSON.stringify({ expertId: item.expertId }),
       });
+      // chatRoomId를 cart item에 즉시 저장 (폴링 대기 없이 삭제 알림에 사용)
+      if (!item.chatRoomId) {
+        updateItemQuote(item.serviceId, item.quoteStatus ?? null, item.quotedPrice, data.id, item.offerId);
+      }
       router.push(`/chat/${data.id}`);
     } catch {
       /* ignore */

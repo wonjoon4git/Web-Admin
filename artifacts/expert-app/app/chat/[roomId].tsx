@@ -59,6 +59,7 @@ interface QuoteRequestMeta {
   serviceImageUrl: string | null;
   photoCount: number;
   photoUrls?: string[];
+  cancelled?: boolean;
 }
 
 interface Message {
@@ -575,7 +576,12 @@ function QuoteRequestCard({ msg, onWriteOffer, quoteSent }: { msg: Message; onWr
           </View>
         ) : null}
 
-        {quoteSent ? (
+        {meta?.cancelled ? (
+          <View style={[qrStyles.writeOfferBtn, { backgroundColor: "#EF4444" }]}>
+            <Feather name="x-circle" size={14} color="#fff" />
+            <Text style={qrStyles.writeOfferBtnTxt}>이용자가 견적 요청을 취소했습니다</Text>
+          </View>
+        ) : quoteSent ? (
           <View style={[qrStyles.writeOfferBtn, { backgroundColor: "#9CA3AF" }]}>
             <Feather name="check" size={14} color="#fff" />
             <Text style={qrStyles.writeOfferBtnTxt}>견적 전송 완료</Text>

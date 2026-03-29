@@ -232,14 +232,33 @@ router.get("/quotes", async (req, res) => {
       }
     }
 
+    // 견적 미발송 서비스: QUOTE_REQUEST 메시지에서 chatRoomId 조회
+    const noOfferSids = serviceIds.filter(sid => !latestByService[sid]);
+    const qrRoomMap: Record<number, number> = {};
+    if (noOfferSids.length > 0) {
+      const qrMsgs = await db.select({ roomId: messagesTable.roomId, metadata: messagesTable.metadata })
+        .from(messagesTable)
+        .innerJoin(chatRoomsTable, eq(chatRoomsTable.id, messagesTable.roomId))
+        .where(and(
+          eq(chatRoomsTable.userId, userId),
+          eq(messagesTable.msgType, "QUOTE_REQUEST"),
+          sql`(${messagesTable.metadata}->>'serviceId')::integer = ANY(ARRAY[${sql.join(noOfferSids.map(id => sql`${id}`), sql`, `)}]::integer[])`,
+        ))
+        .orderBy(desc(messagesTable.createdAt));
+      for (const m of qrMsgs) {
+        const sid = (m.metadata as { serviceId?: number } | null)?.serviceId;
+        if (sid != null && !qrRoomMap[sid]) qrRoomMap[sid] = m.roomId;
+      }
+    }
+
     const quotes = serviceIds.map(sid => {
       const offer = latestByService[sid];
-      if (!offer) return { serviceId: sid, quoteState: "REQUESTED" as const, status: null, amount: null, chatRoomId: null, offerId: null };
+      if (!offer) return { serviceId: sid, quoteState: "REQUESTED" as const, status: null, amount: null, chatRoomId: qrRoomMap[sid] ?? null, offerId: null };
 
       let quoteState: "REQUESTED" | "NEGOTIATING" | "ACCEPTED" | "EXPIRED";
       if (offer.status === "ACCEPTED") {
         quoteState = "ACCEPTED";
-      } else if (offer.status === "REJECTED" || offer.status === "EXPIRED") {
+      } else if (offer.status === "REJECTED" || offer.status === "EXPIRED" || offer.status === "CANCELLED") {
         quoteState = "EXPIRED";
       } else if (offer.proposedBy === "EXPERT" || offer.proposedBy === "USER" || (offer.currentRound != null && offer.currentRound > 1)) {
         quoteState = "NEGOTIATING";
