@@ -317,12 +317,14 @@ export default function ReservationDetailScreen() {
         </View>
 
         {/* 수선 진행 현황 (CONFIRMED 이상) */}
-        {(reservation.status === "CONFIRMED" || reservation.status === "COMPLETED") && reservation.repairStep && (
+        {(reservation.status === "CONFIRMED" || reservation.status === "COMPLETED") && (
           <View style={styles.section}>
-            <RepairProgressBar step={reservation.repairStep} />
-            {reservation.completionDate && reservation.status === "COMPLETED" && (
+            <RepairProgressBar step={reservation.repairStep ?? "방문전"} />
+            {reservation.completionDate && (
               <View style={[styles.infoRow, { marginTop: 10 }]}>
-                <Text style={styles.infoLabel}>완료일</Text>
+                <Text style={styles.infoLabel}>
+                  {reservation.status === "COMPLETED" ? "완료일" : "완료 예정일"}
+                </Text>
                 <Text style={[styles.infoValue, { color: PRIMARY, fontWeight: "600" }]}>
                   {fmtDate(reservation.completionDate)}
                 </Text>
