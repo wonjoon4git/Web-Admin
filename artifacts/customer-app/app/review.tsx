@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -62,13 +63,18 @@ export default function ReviewScreen() {
     expertName,
     expertProfileImageUrl,
     shopName,
+    totalPrice,
   } = useLocalSearchParams<{
     reservationId?: string;
     expertId?: string;
     expertName?: string;
     expertProfileImageUrl?: string;
     shopName?: string;
+    totalPrice?: string;
   }>();
+
+  const parsedTotalPrice = totalPrice ? Number(totalPrice) : null;
+  const hasTotalPrice = parsedTotalPrice != null && !isNaN(parsedTotalPrice) && parsedTotalPrice > 0;
 
   const [ratings, setRatings] = useState<Record<string, number>>({
     repair: 0,
@@ -77,7 +83,7 @@ export default function ReviewScreen() {
   });
   const [comment, setComment] = useState("");
   const [photos, setPhotos] = useState<{ uri: string; objectPath?: string }[]>([]);
-  const [paidAmountText, setPaidAmountText] = useState("");
+  const [showPrice, setShowPrice] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const setRating = (key: string, val: number) =>
@@ -129,7 +135,6 @@ export default function ReviewScreen() {
         }
       }
 
-      const parsedAmount = parseInt(paidAmountText.replace(/[^0-9]/g, ""), 10);
       await apiFetch("/reviews", {
         method: "POST",
         body: JSON.stringify({
@@ -141,7 +146,7 @@ export default function ReviewScreen() {
           ratingRepair: ratings.repair,
           ratingPrice: ratings.price,
           ratingService: ratings.service,
-          paidAmount: !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount : undefined,
+          paidAmount: hasTotalPrice && showPrice ? parsedTotalPrice : undefined,
         }),
       });
 
@@ -232,30 +237,31 @@ export default function ReviewScreen() {
           </Text>
         </View>
 
-        {/* PAID AMOUNT */}
-        <View style={styles.section}>
-          <View style={styles.sectionTitleRow}>
-            <Text style={styles.sectionTitle}>실제 결제 금액</Text>
-            <Text style={styles.optional}>(선택)</Text>
+        {/* PAID AMOUNT TOGGLE */}
+        {hasTotalPrice && (
+          <View style={styles.section}>
+            <View style={styles.priceToggleCard}>
+              <View style={styles.priceToggleLeft}>
+                <Feather name="tag" size={15} color="#555" />
+                <View>
+                  <Text style={styles.priceToggleLabel}>결제금액</Text>
+                  <Text style={styles.priceToggleAmount}>
+                    {parsedTotalPrice!.toLocaleString()}원
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.priceToggleRight}>
+                <Text style={styles.priceToggleHint}>{showPrice ? "공개" : "비공개"}</Text>
+                <Switch
+                  value={showPrice}
+                  onValueChange={setShowPrice}
+                  trackColor={{ false: "#E0E2E6", true: "#A8E6C1" }}
+                  thumbColor={showPrice ? PRIMARY : "#fff"}
+                />
+              </View>
+            </View>
           </View>
-          <View style={styles.amountRow}>
-            <TextInput
-              style={styles.amountInput}
-              placeholder="금액을 입력해주세요"
-              placeholderTextColor="#C0C2C6"
-              value={paidAmountText}
-              onChangeText={(t) => setPaidAmountText(t.replace(/[^0-9]/g, ""))}
-              keyboardType="number-pad"
-              maxLength={9}
-            />
-            <Text style={styles.amountUnit}>원</Text>
-          </View>
-          {paidAmountText.length > 0 && (
-            <Text style={styles.amountPreview}>
-              {parseInt(paidAmountText, 10).toLocaleString()}원
-            </Text>
-          )}
-        </View>
+        )}
 
         {/* PHOTOS */}
         <View style={styles.section}>
@@ -366,6 +372,23 @@ const styles = StyleSheet.create({
   },
   charCount: { fontSize: 12, color: "#AAA", textAlign: "right", marginTop: 6 },
 
+  priceToggleCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F8FAF9",
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: "#E8EDE9",
+  },
+  priceToggleLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
+  priceToggleLabel: { fontSize: 12, color: "#888", marginBottom: 2 },
+  priceToggleAmount: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  priceToggleRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  priceToggleHint: { fontSize: 13, color: "#888" },
+
   photoRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   photoThumb: { width: 80, height: 80, borderRadius: 10, overflow: "visible" },
   photoThumbImg: { width: 80, height: 80, borderRadius: 10 },
@@ -394,25 +417,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8F9FA",
   },
   addPhotoTxt: { fontSize: 11, color: "#999" },
-
-  amountRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  amountInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#E0E2E6",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: "#1A1A1A",
-    outlineStyle: "none" as any,
-  },
-  amountUnit: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
-  amountPreview: { fontSize: 13, color: "#2DB25E", marginTop: 6, fontWeight: "600" },
 
   footer: {
     paddingHorizontal: 20,

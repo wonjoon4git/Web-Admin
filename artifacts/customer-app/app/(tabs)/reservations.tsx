@@ -45,6 +45,7 @@ interface Reservation {
   customerName: string;
   customerPhone: string | null;
   hasReview: boolean;
+  totalPrice: number | null;
 }
 
 interface ChatRoom {
@@ -449,6 +450,7 @@ function ReservationCard({ r }: { r: Reservation }) {
                     reservationId: String(r.id),
                     expertName: r.expertName ?? "",
                     shopName: r.shopName ?? "",
+                    totalPrice: r.totalPrice != null ? String(r.totalPrice) : "",
                   },
                 });
               }}
