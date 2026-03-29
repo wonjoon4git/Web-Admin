@@ -1,15 +1,13 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
   ActivityIndicator,
-  Animated,
   Image,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { router } from "expo-router";
@@ -20,11 +18,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { haversineKm, formatDistance } from "@/lib/distance";
+import { TabHeader } from "@/components/TabHeader";
 
 const PRIMARY = "#2DB25E";
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
-const ICON_BACK = require("../../assets/images/icon-chevron-left.png");
 function getImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
@@ -72,9 +70,6 @@ export default function FavoritesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<ServiceTab>("수선/수리");
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchAnim = useRef(new Animated.Value(0)).current;
   const [userLat, setUserLat] = useState<number | null>(null);
   const [userLng, setUserLng] = useState<number | null>(null);
 
@@ -122,18 +117,6 @@ export default function FavoritesScreen() {
     }
   }, [fetchFavorites]);
 
-  const openSearch = () => {
-    setSearching(true);
-    Animated.spring(searchAnim, { toValue: 1, useNativeDriver: false, tension: 80, friction: 10 }).start();
-  };
-
-  const closeSearch = () => {
-    setSearchQuery("");
-    Animated.spring(searchAnim, { toValue: 0, useNativeDriver: false, tension: 80, friction: 10 }).start(() =>
-      setSearching(false),
-    );
-  };
-
   const shopFavs = favorites.filter((f) => f.shopId && f.shop);
   const expertFavs = favorites.filter((f) => f.expertId && f.expert);
 
@@ -149,22 +132,13 @@ export default function FavoritesScreen() {
 
     if (selectedCat && !cats.includes(selectedCat)) return false;
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const nameMatch = shop.name.toLowerCase().includes(q);
-      const tagMatch = (shop.serviceTags ?? []).some((t) => t.toLowerCase().includes(q));
-      if (!nameMatch && !tagMatch) return false;
-    }
-
     return true;
   });
 
   if (!token) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>찜</Text>
-        </View>
+        <TabHeader title="찜" />
         <View style={styles.center}>
           <PngIcon name="heart-outline" size={48} color="#CCC" />
           <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
@@ -181,34 +155,7 @@ export default function FavoritesScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* HEADER */}
-      <View style={styles.header}>
-        <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={12}>
-          <Image source={ICON_BACK} style={{ width: 10, height: 18 }} tintColor="#222" resizeMode="contain" />
-        </Pressable>
-
-        {searching ? (
-          <Animated.View style={[styles.searchBarInline, { opacity: searchAnim }]}>
-            <PngIcon name="search-gray" size={15} color="#AAA" />
-            <TextInput
-              autoFocus
-              style={styles.searchInput}
-              placeholder="검색"
-              placeholderTextColor="#AAA"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-            <Pressable onPress={closeSearch} hitSlop={8}>
-              <PngIcon name="x" size={16} color="#AAA" />
-            </Pressable>
-          </Animated.View>
-        ) : (
-          <Text style={styles.headerTitle}>찜</Text>
-        )}
-
-        <Pressable style={styles.searchBtn} onPress={openSearch} hitSlop={8}>
-          <PngIcon name="search-gray" size={20} color="#1A1A1A" />
-        </Pressable>
-      </View>
+      <TabHeader title="찜" />
 
       {/* SERVICE TABS */}
       <View style={styles.tabRow}>

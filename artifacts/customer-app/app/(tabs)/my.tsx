@@ -13,10 +13,8 @@ import { router } from "expo-router";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNotification } from "@/contexts/NotificationContext";
 import { apiFetch } from "@/lib/api";
-
-const LOGO = require("../../assets/images/icon-susunjip-logo.png");
+import { TabHeader } from "@/components/TabHeader";
 
 const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
@@ -58,7 +56,6 @@ function photoUrl(path: string): string {
 export default function MyScreen() {
   const insets = useSafeAreaInsets();
   const { token, user, logout } = useAuth();
-  const { unreadCount } = useNotification();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewTotal, setReviewTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -89,22 +86,7 @@ export default function MyScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* HEADER */}
-      <View style={styles.header}>
-        <Image source={LOGO} style={styles.logo} resizeMode="contain" />
-        <View style={styles.headerIcons}>
-          <Pressable hitSlop={8} onPress={() => router.push("/search")}>
-            <PngIcon name="search-gray" size={20} color="#1A1A1A" />
-          </Pressable>
-          <Pressable hitSlop={8} onPress={() => router.push("/chat/list")} style={{ position: "relative" }}>
-            <PngIcon name="bell" size={20} color="#1A1A1A" />
-            {unreadCount > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
-              </View>
-            )}
-          </Pressable>
-        </View>
-      </View>
+      <TabHeader title="MY" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}

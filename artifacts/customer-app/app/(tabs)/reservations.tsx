@@ -14,13 +14,13 @@ import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { TabHeader } from "@/components/TabHeader";
 
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
-const ICON_BACK = require("../../assets/images/icon-chevron-left.png");
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 const PRIMARY = "#2DB25E";
@@ -216,9 +216,7 @@ export default function ReservationsScreen() {
   if (!token) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>마이수선</Text>
-        </View>
+        <TabHeader title="마이수선" />
         <View style={styles.center}>
           <Feather name="calendar" size={48} color="#CCC" />
           <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
@@ -233,13 +231,7 @@ export default function ReservationsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* HEADER */}
-      <View style={styles.header}>
-        <Pressable style={styles.backBtn} onPress={() => router.back()} hitSlop={12}>
-          <Image source={ICON_BACK} style={{ width: 10, height: 18 }} tintColor="#222" resizeMode="contain" />
-        </Pressable>
-        <Text style={styles.headerTitle}>마이수선</Text>
-        <View style={styles.headerRight} />
-      </View>
+      <TabHeader title="마이수선" />
 
       {/* TOP TABS */}
       <View style={styles.tabRow}>
