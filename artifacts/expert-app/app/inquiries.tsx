@@ -133,8 +133,8 @@ export default function InquiriesScreen() {
           <Image source={ICON_BACK} style={s.backIcon} tintColor="#222" resizeMode="contain" />
         </Pressable>
         <Text style={s.headerTitle}>문의 내역</Text>
-        <Pressable style={[s.headerSide, s.newBtn]} onPress={openNew}>
-          <Text style={s.newBtnText}>+ 새 문의</Text>
+        <Pressable style={s.newBtn} onPress={openNew}>
+          <Text style={s.newBtnText} numberOfLines={1}>+ 새문의</Text>
         </Pressable>
       </View>
 
@@ -284,15 +284,14 @@ const s = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   headerSide: { width: 40 },
   backIcon: { width: 10, height: 18 },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
+  headerTitle: { flex: 1, fontSize: 16, fontWeight: "600", color: TEXT_MAIN, textAlign: "center" },
   newBtn: { alignItems: "flex-end" },
-  newBtnText: { fontSize: 13, fontWeight: "700", color: PRIMARY },
+  newBtnText: { fontSize: 12, fontWeight: "700", color: PRIMARY },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
   emptyText: { fontSize: 15, color: TEXT_SUB },
