@@ -65,8 +65,11 @@ export default function CartScreen() {
   }, [token, quoteItems, updateItemQuote]);
 
   useEffect(() => {
+    if (quoteItems.length === 0) return;
     fetchQuoteStatuses();
-  }, [fetchQuoteStatuses]);
+    const timer = setInterval(fetchQuoteStatuses, 10000);
+    return () => clearInterval(timer);
+  }, [fetchQuoteStatuses, quoteItems.length]);
 
   const total = useMemo(
     () => items.reduce((sum, i) => {
@@ -125,11 +128,11 @@ export default function CartScreen() {
     }
     setOpeningChatFor(item.serviceId);
     try {
-      const data = await apiFetch<{ chatRoom: { id: number } }>("/chat/rooms", {
+      const data = await apiFetch<{ id: number }>("/chat/rooms", {
         method: "POST",
         body: JSON.stringify({ expertId: item.expertId }),
       });
-      router.push(`/chat/${data.chatRoom.id}`);
+      router.push(`/chat/${data.id}`);
     } catch {
       /* ignore */
     } finally {

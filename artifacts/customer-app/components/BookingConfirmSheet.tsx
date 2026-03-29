@@ -22,6 +22,13 @@ import { apiFetch } from "@/lib/api";
 const PRIMARY = "#2DB25E";
 const SCREEN_H = Dimensions.get("window").height;
 
+function itemEffectivePrice(item: CartItem): number {
+  if (item.priceType === "QUOTE") {
+    return item.quotedPrice ?? 0;
+  }
+  return item.price;
+}
+
 interface Props {
   visible: boolean;
   scheduledAt: string | null;
@@ -64,12 +71,12 @@ export default function BookingConfirmSheet({
       expertName: groupItems[0].expertName,
       expertProfileImageUrl: groupItems[0].expertProfileImageUrl,
       items: groupItems,
-      subtotal: groupItems.reduce((s, i) => s + i.price, 0),
+      subtotal: groupItems.reduce((s, i) => s + itemEffectivePrice(i), 0),
     }));
   }, [items]);
 
   const total = useMemo(
-    () => items.reduce((s, i) => s + i.price, 0),
+    () => items.reduce((s, i) => s + itemEffectivePrice(i), 0),
     [items],
   );
 
@@ -219,9 +226,13 @@ export default function BookingConfirmSheet({
                       >
                         <View style={styles.itemRow}>
                           <Text style={styles.itemName}>{item.serviceTitle}</Text>
-                          <Text style={styles.itemBasePrice}>
-                            {item.basePrice.toLocaleString()}원
-                          </Text>
+                          {item.priceType === "QUOTE" ? (
+                            <Text style={styles.itemQuoteBadge}>견적확정</Text>
+                          ) : (
+                            <Text style={styles.itemBasePrice}>
+                              {item.basePrice.toLocaleString()}원
+                            </Text>
+                          )}
                         </View>
                         {item.options.map((opt, oi) => (
                           <View key={oi} style={styles.itemRow}>
@@ -234,7 +245,7 @@ export default function BookingConfirmSheet({
                         <View style={styles.itemPriceRow}>
                           <Text style={styles.itemPriceLabel}>가격</Text>
                           <Text style={styles.itemPriceValue}>
-                            {item.price.toLocaleString()}원
+                            {itemEffectivePrice(item).toLocaleString()}원
                           </Text>
                         </View>
                       </View>
@@ -433,6 +444,7 @@ const styles = StyleSheet.create({
   },
   itemName: { fontSize: 14, fontWeight: "600", color: "#1A1A1A", flex: 1 },
   itemBasePrice: { fontSize: 14, color: "#555" },
+  itemQuoteBadge: { fontSize: 12, fontWeight: "600", color: "#2DB25E", backgroundColor: "#E8F5E9", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   optionName: { fontSize: 13, color: "#888", flex: 1 },
   optionPrice: { fontSize: 13, color: "#777" },
   itemPriceRow: {

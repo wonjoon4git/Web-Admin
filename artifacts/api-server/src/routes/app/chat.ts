@@ -212,7 +212,7 @@ router.get("/quotes", async (req, res) => {
     const offers = await db.select().from(priceOffersTable)
       .where(and(
         eq(priceOffersTable.userId, userId),
-        inArray(priceOffersTable.serviceId as any, serviceIds as any),
+        sql`${priceOffersTable.serviceId} = ANY(ARRAY[${sql.join(serviceIds.map(id => sql`${id}`), sql`, `)}]::integer[])`,
       ))
       .orderBy(desc(priceOffersTable.createdAt));
 
