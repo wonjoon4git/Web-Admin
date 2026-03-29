@@ -304,12 +304,11 @@ export default function ExpertChatRoomScreen() {
             const isQuoteRequest = msg.msgType === "QUOTE_REQUEST";
             const isMine = msg.senderType === "EXPERT";
 
-            // 이 견적요청 이후에 전문가가 보낸 첫 번째 오퍼 메시지 탐색
+            // 이 견적요청 이후 최신 PRICE_OFFER 메시지 탐색 (이용자 수락/역제안/거절 포함)
             const qrServiceId = isQuoteRequest ? (msg.metadata as { serviceId?: number } | null)?.serviceId : undefined;
             const sentOfferMsg = isQuoteRequest
-              ? (messages.find(m =>
+              ? ([...messages].reverse().find(m =>
                   m.msgType === "PRICE_OFFER" &&
-                  m.senderType === "EXPERT" &&
                   new Date(m.createdAt) > new Date(msg.createdAt) &&
                   (qrServiceId == null || (m.metadata as { serviceId?: number } | null)?.serviceId === qrServiceId),
                 ) ?? null)
@@ -586,8 +585,15 @@ function QuoteRequestCard({ msg, onWriteOffer, sentOffer }: { msg: Message; onWr
         ) : sentOffer ? (
           <View style={qrStyles.sentOfferRow}>
             <View style={qrStyles.sentOfferLeft}>
-              <Feather name="check-circle" size={14} color="#2DB25E" />
-              <Text style={qrStyles.sentOfferTxt}>견적 전달완료</Text>
+              {offerMeta?.status === "ACCEPTED" ? (
+                <><Feather name="check-circle" size={14} color="#2DB25E" /><Text style={[qrStyles.sentOfferTxt, { color: "#2DB25E" }]}>이용자 수락됨</Text></>
+              ) : offerMeta?.status === "REJECTED" ? (
+                <><Feather name="x-circle" size={14} color="#EF4444" /><Text style={[qrStyles.sentOfferTxt, { color: "#EF4444" }]}>이용자 거절</Text></>
+              ) : offerMeta?.proposedBy === "USER" ? (
+                <><Feather name="refresh-cw" size={14} color="#D97706" /><Text style={[qrStyles.sentOfferTxt, { color: "#D97706" }]}>역제안 받음</Text></>
+              ) : (
+                <><Feather name="check-circle" size={14} color="#2DB25E" /><Text style={qrStyles.sentOfferTxt}>견적 전달완료</Text></>
+              )}
             </View>
             <Pressable style={qrStyles.detailBtn} onPress={() => setShowOfferDetail(true)}>
               <Text style={qrStyles.detailBtnTxt}>상세보기</Text>
