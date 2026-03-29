@@ -17,8 +17,9 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNotification } from "@/contexts/NotificationContext";
+import { useCart } from "@/contexts/CartContext";
 import { haversineKm, formatDistance } from "@/lib/distance";
-import { TabHeader } from "@/components/TabHeader";
 
 const PRIMARY = "#2DB25E";
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
@@ -61,9 +62,14 @@ interface FavoriteShop {
   } | null;
 }
 
+const TEXT_DARK = "#131415";
+const HERO_BG = "#E1FFF2";
+
 export default function FavoritesScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { unreadCount } = useNotification();
+  const { itemCount } = useCart();
 
   const [favorites, setFavorites] = useState<FavoriteShop[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,6 +78,7 @@ export default function FavoritesScreen() {
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
   const [userLat, setUserLat] = useState<number | null>(null);
   const [userLng, setUserLng] = useState<number | null>(null);
+  const [primaryAddress, setPrimaryAddress] = useState<string | null>(null);
 
   const fetchFavorites = useCallback(async () => {
     if (!token) { setFavorites([]); setLoading(false); return; }
@@ -88,11 +95,14 @@ export default function FavoritesScreen() {
   const fetchUserLocation = useCallback(async () => {
     if (!token) return;
     try {
-      const data = await apiFetch<{ addresses: { lat: number | null; lng: number | null; isPrimary: boolean }[] }>("/my/addresses");
-      const primary = (data.addresses || []).find((a) => a.isPrimary);
-      if (primary?.lat != null && primary?.lng != null) {
-        setUserLat(primary.lat);
-        setUserLng(primary.lng);
+      const data = await apiFetch<{ addresses: { address: string; lat: number | null; lng: number | null; isPrimary: boolean }[] }>("/my/addresses");
+      const primary = (data.addresses || []).find((a) => a.isPrimary) || data.addresses?.[0] || null;
+      if (primary) {
+        setPrimaryAddress(primary.address || null);
+        if (primary.lat != null && primary.lng != null) {
+          setUserLat(primary.lat);
+          setUserLng(primary.lng);
+        }
       }
     } catch {}
   }, [token]);
@@ -135,10 +145,44 @@ export default function FavoritesScreen() {
     return true;
   });
 
+  const AddressHeader = (
+    <View style={styles.favHeader}>
+      <Pressable style={styles.addressRow} onPress={() => router.push("/my/addresses")}>
+        <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]} numberOfLines={1}>
+          {primaryAddress ?? "주소를 설정해주세요"}
+        </Text>
+        <Image
+          source={require("../../assets/images/icon-chevron-down.png")}
+          tintColor={TEXT_DARK}
+          style={{ width: 16, height: 16 }}
+          resizeMode="contain"
+        />
+      </Pressable>
+      <View style={styles.headerRight}>
+        <Pressable hitSlop={8} onPress={() => router.push("/chat/list")} style={{ position: "relative" }}>
+          <PngIcon name="bell" size={20} color={TEXT_DARK} />
+          {unreadCount > 0 && (
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+            </View>
+          )}
+        </Pressable>
+        <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
+          <PngIcon name="cart" size={20} color={TEXT_DARK} />
+          {itemCount > 0 && (
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeTxt}>{itemCount > 9 ? "9+" : itemCount}</Text>
+            </View>
+          )}
+        </Pressable>
+      </View>
+    </View>
+  );
+
   if (!token) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
-        <TabHeader title="찜" />
+        {AddressHeader}
         <View style={styles.center}>
           <PngIcon name="heart-outline" size={48} color="#CCC" />
           <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
@@ -154,8 +198,7 @@ export default function FavoritesScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      {/* HEADER */}
-      <TabHeader title="찜" />
+      {AddressHeader}
 
       {/* SERVICE TABS */}
       <View style={styles.tabRow}>
@@ -362,6 +405,34 @@ function ExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
+
+  /* Address header (same as home screen) */
+  favHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    height: 52,
+    backgroundColor: HERO_BG,
+  },
+  addressRow: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: 220 },
+  addressText: { fontSize: 16, fontWeight: "500", color: TEXT_DARK, flex: 1 },
+  addressTextPlaceholder: { color: "#AAA", fontWeight: "400" },
+  headerRight: { flexDirection: "row", gap: 18, alignItems: "center" },
+  iconBtn: { position: "relative" },
+  bellBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    backgroundColor: "#FF3B30",
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  bellBadgeTxt: { fontSize: 9, fontWeight: "700", color: "#fff" },
 
   /* Header */
   header: {
