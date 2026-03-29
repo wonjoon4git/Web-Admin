@@ -97,20 +97,20 @@ export default function BookingConfirmSheet({
     }
     setLoading(true);
     try {
-      for (const item of items) {
-        const effectivePrice = itemEffectivePrice(item);
+      for (const group of expertGroups) {
+        const allOptions = group.items.flatMap((i) => i.options.map((o) => o.title));
+        const quoteItems = group.items.filter((i) => i.priceType === "QUOTE");
+        const offerId = quoteItems.length === 1 ? (quoteItems[0].offerId ?? null) : null;
         await apiFetch("/reservations", {
           method: "POST",
           body: JSON.stringify({
-            expertId: item.expertId,
-            shopId: item.shopId,
-            serviceTitle: item.serviceTitle,
+            expertId: group.expertId,
+            shopId: group.items[0].shopId,
+            serviceTitle: group.items.map((i) => i.serviceTitle).join(", "),
             scheduledAt: scheduledAtISO ?? new Date().toISOString(),
-            note: item.options.length > 0
-              ? item.options.map((o) => o.title).join(", ")
-              : null,
-            totalPrice: effectivePrice > 0 ? effectivePrice : null,
-            offerId: item.priceType === "QUOTE" ? (item.offerId ?? null) : null,
+            note: allOptions.length > 0 ? allOptions.join(", ") : null,
+            totalPrice: group.subtotal > 0 ? group.subtotal : null,
+            offerId,
           }),
         });
       }
