@@ -9,6 +9,9 @@ import {
   ActivityIndicator,
   Modal,
   Alert,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -261,6 +264,128 @@ function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paym
   );
 }
 
+function formatPrice(n: number): string {
+  return n.toLocaleString("ko-KR") + "원";
+}
+
+function PaymentRequestModal({
+  visible,
+  reservation,
+  onClose,
+  onConfirm,
+  loading,
+}: {
+  visible: boolean;
+  reservation: Reservation | null;
+  onClose: () => void;
+  onConfirm: (extraAmount: number, extraReason: string) => void;
+  loading: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  const [extraAmountText, setExtraAmountText] = useState("");
+  const [extraReason, setExtraReason] = useState("");
+
+  useEffect(() => {
+    if (visible) {
+      setExtraAmountText("");
+      setExtraReason("");
+    }
+  }, [visible]);
+
+  const basePrice = reservation?.totalPrice ?? 0;
+  const extraAmount = parseInt(extraAmountText.replace(/[^0-9]/g, ""), 10) || 0;
+  const totalAmount = basePrice + extraAmount;
+  const needsReason = extraAmount > 0;
+  const canSubmit = !loading && (!needsReason || extraReason.trim().length > 0);
+
+  const handleAmountChange = (text: string) => {
+    const digits = text.replace(/[^0-9]/g, "");
+    setExtraAmountText(digits ? parseInt(digits, 10).toLocaleString("ko-KR") : "");
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <Pressable style={pm.overlay} onPress={onClose} />
+        <View style={[pm.sheet, { paddingBottom: insets.bottom + 24 }]}>
+          <View style={pm.dragBar} />
+
+          <View style={pm.header}>
+            <Text style={pm.headerTitle}>결제 요청 금액</Text>
+            <Pressable onPress={onClose} hitSlop={12}>
+              <Image
+                source={require("../assets/images/icon-x.png")}
+                style={pm.closeIcon}
+                tintColor="#333"
+                resizeMode="contain"
+              />
+            </Pressable>
+          </View>
+
+          <View style={pm.row}>
+            <Text style={pm.rowLabel}>기본 금액</Text>
+            <Text style={pm.rowValue}>{formatPrice(basePrice)}</Text>
+          </View>
+
+          <View style={pm.divider} />
+
+          <View style={pm.inputGroup}>
+            <Text style={pm.inputLabel}>추가 금액 <Text style={pm.optional}>(선택)</Text></Text>
+            <View style={pm.inputWrap}>
+              <TextInput
+                style={pm.input}
+                value={extraAmountText}
+                onChangeText={handleAmountChange}
+                keyboardType="numeric"
+                placeholder="0"
+                placeholderTextColor="#CCC"
+              />
+              <Text style={pm.inputSuffix}>원</Text>
+            </View>
+          </View>
+
+          {needsReason && (
+            <View style={pm.inputGroup}>
+              <Text style={pm.inputLabel}>추가 사유 <Text style={pm.required}>*</Text></Text>
+              <TextInput
+                style={[pm.input, pm.reasonInput]}
+                value={extraReason}
+                onChangeText={setExtraReason}
+                placeholder="추가 금액 발생 사유를 입력해주세요"
+                placeholderTextColor="#CCC"
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+              />
+            </View>
+          )}
+
+          <View style={pm.divider} />
+
+          <View style={[pm.row, pm.totalRow]}>
+            <Text style={pm.totalLabel}>최종 결제 금액</Text>
+            <Text style={pm.totalValue}>{formatPrice(totalAmount)}</Text>
+          </View>
+
+          <Pressable
+            style={[pm.confirmBtn, !canSubmit && pm.confirmBtnDisabled]}
+            onPress={() => canSubmit && onConfirm(extraAmount, extraReason.trim())}
+            disabled={!canSubmit}
+          >
+            {loading
+              ? <ActivityIndicator color="#fff" />
+              : <Text style={pm.confirmBtnText}>결제 요청 보내기</Text>
+            }
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
 export default function InProgressScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
@@ -270,6 +395,7 @@ export default function InProgressScreen() {
   const [calTarget, setCalTarget] = useState<{ id: number; current: Date | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState<number | null>(null);
+  const [paymentModalTarget, setPaymentModalTarget] = useState<Reservation | null>(null);
 
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -345,15 +471,21 @@ export default function InProgressScreen() {
     }
   };
 
-  const handlePaymentRequest = async (r: Reservation) => {
+  const handlePaymentRequest = async (r: Reservation, extraAmount: number, extraReason: string) => {
     setPaymentLoading(r.id);
     try {
+      const body: Record<string, unknown> = {};
+      if (extraAmount > 0) {
+        body.extraAmount = extraAmount;
+        body.extraReason = extraReason;
+      }
       const res = await fetch(`${BASE_URL}/expert/reservations/${r.id}/payment-request`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify(body),
       });
       if (res.ok) {
+        setPaymentModalTarget(null);
         await fetchReservations();
       } else {
         const d = await res.json() as { error?: string };
@@ -539,14 +671,10 @@ export default function InProgressScreen() {
                     <View style={styles.paymentSection}>
                       {r.paymentRequestStatus == null && (
                         <Pressable
-                          style={[styles.payRequestBtn, paymentLoading === r.id && { opacity: 0.6 }]}
-                          onPress={() => handlePaymentRequest(r)}
-                          disabled={paymentLoading === r.id}
+                          style={styles.payRequestBtn}
+                          onPress={() => setPaymentModalTarget(r)}
                         >
-                          {paymentLoading === r.id
-                            ? <ActivityIndicator color="#fff" size="small" />
-                            : <Text style={styles.payRequestBtnText}>결제 요청 보내기</Text>
-                          }
+                          <Text style={styles.payRequestBtnText}>결제 요청 보내기</Text>
                         </Pressable>
                       )}
                       {r.paymentRequestStatus === "PENDING" && (
@@ -591,6 +719,18 @@ export default function InProgressScreen() {
         onClose={() => setCalTarget(null)}
         onConfirm={handleConfirmDate}
         saving={saving}
+      />
+
+      <PaymentRequestModal
+        visible={!!paymentModalTarget}
+        reservation={paymentModalTarget}
+        onClose={() => setPaymentModalTarget(null)}
+        onConfirm={(extraAmount, extraReason) => {
+          if (paymentModalTarget) {
+            handlePaymentRequest(paymentModalTarget, extraAmount, extraReason);
+          }
+        }}
+        loading={paymentModalTarget !== null && paymentLoading === paymentModalTarget.id}
       />
     </View>
   );
@@ -880,4 +1020,91 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   payReleasedChipText: { fontSize: 13, color: "#888" },
+});
+
+const pm = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.3)",
+  },
+  sheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+  },
+  dragBar: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#DDD",
+    alignSelf: "center",
+    marginBottom: 20,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 24,
+  },
+  headerTitle: { fontSize: 18, fontWeight: "700", color: "#111" },
+  closeIcon: { width: 18, height: 18 },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+  },
+  rowLabel: { fontSize: 14, color: "#666" },
+  rowValue: { fontSize: 16, fontWeight: "600", color: "#111" },
+
+  totalRow: { paddingVertical: 16 },
+  totalLabel: { fontSize: 15, fontWeight: "700", color: "#111" },
+  totalValue: { fontSize: 20, fontWeight: "800", color: PRIMARY },
+
+  divider: { height: 1, backgroundColor: "#F0F0F0", marginVertical: 4 },
+
+  inputGroup: { marginBottom: 16 },
+  inputLabel: { fontSize: 13, fontWeight: "600", color: "#444", marginBottom: 8 },
+  optional: { fontSize: 12, fontWeight: "400", color: "#999" },
+  required: { color: "#E53935" },
+  inputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    height: 48,
+    backgroundColor: "#FAFAFA",
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    color: "#111",
+    height: 48,
+  },
+  inputSuffix: { fontSize: 14, color: "#666", marginLeft: 4 },
+  reasonInput: {
+    height: 80,
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    backgroundColor: "#FAFAFA",
+  },
+
+  confirmBtn: {
+    height: 54,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 8,
+  },
+  confirmBtnDisabled: { opacity: 0.4 },
+  confirmBtnText: { fontSize: 16, fontWeight: "700", color: "#fff" },
 });
