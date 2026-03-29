@@ -84,7 +84,7 @@ export default function CartScreen() {
   );
 
   const hasUnresolvedQuotes = useMemo(
-    () => quoteItems.some(i => i.quoteStatus !== "ACCEPTED" && i.quoteStatus !== "EXPIRED"),
+    () => quoteItems.some(i => i.quoteStatus !== "ACCEPTED"),
     [quoteItems],
   );
 

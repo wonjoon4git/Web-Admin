@@ -85,17 +85,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const updateItemQuote = useCallback(
     (serviceId: number, quoteState: QuoteState, quotedPrice?: number | null, chatRoomId?: number | null, offerId?: number | null) => {
       setItems((prev) => {
-        const next = prev.map((i) =>
-          i.serviceId === serviceId
-            ? {
-                ...i,
-                quoteStatus: quoteState,
-                quotedPrice: quotedPrice ?? i.quotedPrice,
-                chatRoomId: chatRoomId !== undefined ? chatRoomId : i.chatRoomId,
-                offerId: offerId !== undefined ? offerId : i.offerId,
-              }
-            : i
-        );
+        const next = prev.map((i) => {
+          if (i.serviceId !== serviceId) return i;
+          return {
+            ...i,
+            quoteStatus: quoteState,
+            quotedPrice: quoteState === "ACCEPTED" ? (quotedPrice ?? i.quotedPrice) : null,
+            chatRoomId: chatRoomId !== undefined ? chatRoomId : i.chatRoomId,
+            offerId: offerId !== undefined ? offerId : i.offerId,
+          };
+        });
         persist(next);
         return next;
       });

@@ -814,7 +814,19 @@ router.post("/chat/rooms/:roomId/offer", async (req, res) => {
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.expertId, expertId)));
     if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
 
-    const resolvedServiceId: number | null = (serviceId && Number.isFinite(Number(serviceId))) ? Number(serviceId) : null;
+    let resolvedServiceId: number | null = (serviceId && Number.isFinite(Number(serviceId))) ? Number(serviceId) : null;
+
+    if (resolvedServiceId !== null) {
+      const [svc] = await db.select({ id: expertServicesTable.id })
+        .from(expertServicesTable)
+        .where(and(
+          eq(expertServicesTable.id, resolvedServiceId),
+          eq(expertServicesTable.expertId, expertId),
+        ));
+      if (!svc) {
+        resolvedServiceId = null;
+      }
+    }
 
     const offerMeta = {
       offerId: 0,
