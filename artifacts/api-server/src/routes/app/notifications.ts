@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { chatRoomsTable, userNotificationsTable } from "@workspace/db/schema";
+import { userNotificationsTable } from "@workspace/db/schema";
 import { eq, sql, desc, and } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
@@ -20,19 +20,6 @@ router.get("/unread-count", requireUserAuth, async (req, res) => {
   }
 });
 
-router.post("/mark-read", requireUserAuth, async (req, res) => {
-  try {
-    const userId = req.appUser!.id;
-    await db
-      .update(chatRoomsTable)
-      .set({ userUnreadCount: 0 })
-      .where(eq(chatRoomsTable.userId, userId));
-    return void res.json({ ok: true });
-  } catch (err) {
-    console.error(err);
-    return void res.status(500).json({ error: "서버 오류" });
-  }
-});
 
 router.get("/list", requireUserAuth, async (req, res) => {
   try {
