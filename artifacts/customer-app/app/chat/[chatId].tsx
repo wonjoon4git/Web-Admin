@@ -76,6 +76,7 @@ interface QuoteRequestMeta {
   serviceImageUrl: string | null;
   photoCount: number;
   photoUrls?: string[];
+  cancelled?: boolean;
 }
 
 interface Message {
@@ -553,20 +554,26 @@ function QuoteRequestCard({ msg }: { msg: Message }) {
   const hasPhotos = meta?.photoUrls && meta.photoUrls.length > 0;
 
   return (
-    <View style={qrStyles.card}>
-      <View style={qrStyles.cardHeader}>
+    <View style={[qrStyles.card, meta?.cancelled && qrStyles.cardCancelled]}>
+      <View style={[qrStyles.cardHeader, meta?.cancelled && qrStyles.cardHeaderCancelledBg]}>
         <View style={qrStyles.cardHeaderLeft}>
-          <Feather name="clipboard" size={13} color="#7C3AED" />
-          <Text style={qrStyles.cardHeaderLabel}>견적 요청</Text>
+          <Feather name="clipboard" size={13} color={meta?.cancelled ? "#999" : "#7C3AED"} />
+          <Text style={[qrStyles.cardHeaderLabel, meta?.cancelled && qrStyles.cardHeaderLabelCancelled]}>
+            견적 요청
+          </Text>
         </View>
-        {categoryLabel && (
+        {meta?.cancelled ? (
+          <View style={qrStyles.cancelledPill}>
+            <Text style={qrStyles.cancelledPillTxt}>견적요청취소</Text>
+          </View>
+        ) : categoryLabel ? (
           <View style={qrStyles.categoryPill}>
             <Text style={qrStyles.categoryPillTxt}>{categoryLabel}</Text>
           </View>
-        )}
+        ) : null}
       </View>
 
-      <View style={qrStyles.cardBody}>
+      <View style={[qrStyles.cardBody, meta?.cancelled && { opacity: 0.45 }]}>
         {meta?.serviceImageUrl ? (
           <View style={qrStyles.serviceRow}>
             <Image source={{ uri: meta.serviceImageUrl }} style={qrStyles.serviceThumb} resizeMode="cover" />
@@ -655,6 +662,16 @@ const qrStyles = StyleSheet.create({
   },
   cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
   cardHeaderLabel: { fontSize: 12, fontWeight: "700", color: "#7C3AED" },
+  cardHeaderLabelCancelled: { color: "#999" },
+  cardHeaderCancelledBg: { backgroundColor: "#F5F5F5", borderBottomColor: "#E0E0E0" },
+  cardCancelled: { borderWidth: 1, borderColor: "#E0E0E0" },
+  cancelledPill: {
+    backgroundColor: "#F0F0F0",
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  cancelledPillTxt: { fontSize: 11, fontWeight: "700", color: "#999" },
   categoryPill: {
     backgroundColor: "#EDE9FE",
     borderRadius: 10,

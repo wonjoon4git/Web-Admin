@@ -124,7 +124,43 @@ export default function CartScreen() {
   };
 
   const handleRemove = (serviceId: number) => {
-    removeItem(serviceId);
+    const item = items.find(i => i.serviceId === serviceId);
+    const hasActiveQuote =
+      item?.priceType === "QUOTE" &&
+      (item.quoteStatus === "REQUESTED" || item.quoteStatus === "NEGOTIATING") &&
+      !!item.chatRoomId;
+
+    if (hasActiveQuote) {
+      Alert.alert(
+        "견적 요청 취소",
+        "이 항목을 삭제하면 진행 중인 견적 요청이 자동으로 취소됩니다.\n삭제하시겠습니까?",
+        [
+          { text: "돌아가기", style: "cancel" },
+          {
+            text: "삭제",
+            style: "destructive",
+            onPress: async () => {
+              try {
+                await apiFetch(`/chat/rooms/${item!.chatRoomId}/quote-cancel`, {
+                  method: "PATCH",
+                  body: JSON.stringify({ serviceId }),
+                });
+              } catch { /* ignore — still remove from cart */ }
+              removeItem(serviceId);
+            },
+          },
+        ],
+      );
+    } else {
+      Alert.alert(
+        "항목 삭제",
+        "이 항목을 장바구니에서 삭제하시겠습니까?",
+        [
+          { text: "취소", style: "cancel" },
+          { text: "삭제", style: "destructive", onPress: () => removeItem(serviceId) },
+        ],
+      );
+    }
   };
 
   const handleOpenChat = async (item: CartItem) => {

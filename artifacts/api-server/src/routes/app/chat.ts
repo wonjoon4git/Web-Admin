@@ -425,4 +425,79 @@ router.patch("/rooms/:roomId/offer/:offerId/reject", async (req, res) => {
   }
 });
 
+/* ─── 견적요청 취소 (장바구니 삭제 시) ─── */
+
+router.patch("/rooms/:roomId/quote-cancel", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const roomId = Number(req.params.roomId);
+    const { serviceId } = req.body as { serviceId?: number };
+
+    if (!serviceId) return void res.status(400).json({ error: "serviceId가 필요합니다." });
+
+    const [room] = await db.select().from(chatRoomsTable)
+      .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+
+    // QUOTE_REQUEST 메시지 중 해당 serviceId를 가진 것에 cancelled: true 추가
+    const [qrMsg] = await db.select().from(messagesTable)
+      .where(and(
+        eq(messagesTable.roomId, roomId),
+        eq(messagesTable.msgType, "QUOTE_REQUEST"),
+        sql`(${messagesTable.metadata}->>'serviceId')::integer = ${serviceId}`,
+      ))
+      .orderBy(desc(messagesTable.createdAt))
+      .limit(1);
+
+    if (qrMsg) {
+      const updatedMeta = { ...(qrMsg.metadata as Record<string, unknown> ?? {}), cancelled: true };
+      await db.update(messagesTable)
+        .set({ metadata: updatedMeta })
+        .where(eq(messagesTable.id, qrMsg.id));
+    }
+
+    // PENDING 상태의 견적 제안도 취소
+    await db.update(priceOffersTable)
+      .set({ status: "CANCELLED", updatedAt: new Date() })
+      .where(and(
+        eq(priceOffersTable.chatRoomId, roomId),
+        eq(priceOffersTable.userId, userId),
+        sql`${priceOffersTable.serviceId} = ${serviceId}`,
+        eq(priceOffersTable.status, "PENDING"),
+      ));
+
+    // 취소 시스템 메시지 전송
+    await db.insert(messagesTable).values({
+      roomId,
+      senderId: userId,
+      senderType: "SYSTEM",
+      content: "이용자가 견적 요청을 취소했습니다.",
+      msgType: "SYSTEM",
+      metadata: null,
+    });
+
+    await db.update(chatRoomsTable).set({
+      lastMessage: "이용자가 견적 요청을 취소했습니다.",
+      lastMessageAt: new Date(),
+      expertUnreadCount: sql`${chatRoomsTable.expertUnreadCount} + 1`,
+      updatedAt: new Date(),
+    }).where(eq(chatRoomsTable.id, roomId));
+
+    // 전문가 알림
+    createNotification({
+      expertId: room.expertId,
+      type: "NEW_MESSAGE",
+      title: "견적 요청 취소",
+      body: "이용자가 견적 요청을 취소했습니다.",
+      relatedId: roomId,
+    }).catch(console.error);
+
+    return void res.json({ ok: true, messageId: qrMsg?.id ?? null });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 export default router;
+
