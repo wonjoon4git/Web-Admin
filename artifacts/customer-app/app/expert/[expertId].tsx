@@ -259,11 +259,9 @@ function ReviewCard({
 
 function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
   const isQuote = svc.priceType === "QUOTE";
-  const priceText = isQuote
-    ? "견적 후 확정"
-    : svc.priceMin === svc.priceMax
-      ? `${svc.priceMin.toLocaleString()}원`
-      : `${svc.priceMin.toLocaleString()}원~${svc.priceMax.toLocaleString()}원`;
+  const rangeText = svc.priceMin === svc.priceMax
+    ? `${svc.priceMin.toLocaleString()}원`
+    : `${svc.priceMin.toLocaleString()}원~${svc.priceMax.toLocaleString()}원`;
 
   return (
     <Pressable style={svcStyles.card} onPress={onPress}>
@@ -281,7 +279,8 @@ function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
               <Text style={svcStyles.fixedBadgeTxt}>정찰제</Text>
             </View>
           )}
-          <Text style={[svcStyles.price, isQuote && svcStyles.priceQuote]}>{priceText}</Text>
+          <Text style={svcStyles.price}>{rangeText}</Text>
+          {isQuote && <Text style={svcStyles.priceQuote}>견적 후 확정</Text>}
         </View>
         {svc.description ? (
           <Text style={svcStyles.desc} numberOfLines={3}>
@@ -651,7 +650,7 @@ const svcStyles = StyleSheet.create({
   fixedBadge: { backgroundColor: "#E8F7EE", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   fixedBadgeTxt: { fontSize: 11, fontWeight: "700", color: "#2DB25E" },
   price: { fontSize: 14, fontWeight: "600", color: "#1A1A1A" },
-  priceQuote: { color: "#1565C0" },
+  priceQuote: { fontSize: 12, color: "#1565C0", fontWeight: "500" },
   desc: { fontSize: 13, color: "#777", lineHeight: 19 },
   durationRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   durationText: { fontSize: 12, color: "#AAA" },
