@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    height: 52,
     backgroundColor: "#fff",
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E0E0E0",
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   bellBadge: {
     position: "absolute",
     top: -4,
-    right: -5,
+    right: -4,
     backgroundColor: "#FF3B30",
     borderRadius: 8,
     minWidth: 16,

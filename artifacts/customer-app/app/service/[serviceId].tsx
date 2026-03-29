@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
   cartBadge: {
     position: "absolute", top: 2, right: 2,
     minWidth: 16, height: 16, borderRadius: 8,
-    backgroundColor: "#FF3B5C",
+    backgroundColor: "#FF3B30",
     alignItems: "center", justifyContent: "center",
     paddingHorizontal: 3,
   },

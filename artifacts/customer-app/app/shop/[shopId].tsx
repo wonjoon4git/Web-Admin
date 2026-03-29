@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppHeader } from "@/components/AppHeader";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
@@ -137,11 +138,7 @@ export default function ShopDetailScreen() {
   if (!shop) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <PngIcon name="arrow-left" size={22} color={C.text} />
-          </Pressable>
-        </View>
+        <AppHeader onBack={() => router.back()} title="" />
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>수선집을 찾을 수 없습니다.</Text>
         </View>
@@ -151,15 +148,15 @@ export default function ShopDetailScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <PngIcon name="arrow-left" size={22} color={C.text} />
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>{shop.name}</Text>
-        <Pressable onPress={toggleFavorite} style={styles.favBtn}>
-          <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={22} color={isFavorite ? "#FF3B5C" : "#BBBBBB"} />
-        </Pressable>
-      </View>
+      <AppHeader
+        title={shop.name}
+        onBack={() => router.back()}
+        right={
+          <Pressable onPress={toggleFavorite} hitSlop={8}>
+            <PngIcon name={isFavorite ? "heart" : "heart-outline"} size={22} color={isFavorite ? "#FF3B5C" : "#BBBBBB"} />
+          </Pressable>
+        }
+      />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {/* Gallery images */}
@@ -287,19 +284,6 @@ export default function ShopDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: C.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-    gap: 12,
-  },
-  backBtn: { padding: 4 },
-  headerTitle: { flex: 1, fontSize: 17, fontWeight: "600", color: C.text },
-  favBtn: { padding: 4 },
   content: { padding: 20 },
   galleryStrip: { marginBottom: 12 },
   galleryStripContent: { gap: 6, paddingHorizontal: 0 },

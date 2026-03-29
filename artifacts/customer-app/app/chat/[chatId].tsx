@@ -16,6 +16,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppHeader } from "@/components/AppHeader";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
@@ -266,13 +267,7 @@ export default function ChatRoomScreen() {
   if (!token) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
-          </Pressable>
-          <Text style={styles.headerTitle}>채팅</Text>
-          <View style={{ width: 28 }} />
-        </View>
+        <AppHeader title="채팅" onBack={() => router.back()} />
         <View style={styles.center}>
           <Text style={styles.centerTxt}>로그인이 필요합니다</Text>
         </View>
@@ -287,14 +282,10 @@ export default function ChatRoomScreen() {
       keyboardVerticalOffset={0}
     >
       {/* HEADER */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <PngIcon name="chevron-left" size={22} color="#1A1A1A" />
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {room?.expertName ?? "전문가"}
-        </Text>
-        {room?.shopName ? (
+      <AppHeader
+        title={room?.expertName ?? "전문가"}
+        onBack={() => router.back()}
+        right={room?.shopName ? (
           <Pressable
             style={styles.shopPill}
             onPress={() => room.shopId && router.push(`/shop/${room.shopId}`)}
@@ -302,10 +293,8 @@ export default function ChatRoomScreen() {
             <Feather name="home" size={12} color="#555" />
             <Text style={styles.shopPillTxt}>{room.shopName}</Text>
           </Pressable>
-        ) : (
-          <View style={{ width: 28 }} />
-        )}
-      </View>
+        ) : null}
+      />
 
       {/* MESSAGES */}
       {loading ? (
@@ -692,17 +681,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerTxt: { fontSize: 15, color: "#AAA" },
 
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
-    gap: 10,
-  },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
   shopPill: {
     flexDirection: "row",
     alignItems: "center",

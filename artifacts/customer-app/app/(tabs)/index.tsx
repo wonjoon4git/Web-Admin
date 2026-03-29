@@ -190,7 +190,9 @@ export default function HomeScreen() {
           <Pressable hitSlop={8} onPress={() => router.push("/reservations" as any)} style={{ position: "relative" }}>
             <PngIcon name="bell" size={20} color={TEXT_DARK} />
             {unreadCount > 0 && (
-              <View style={styles.bellBadge} />
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+              </View>
             )}
           </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
@@ -445,19 +447,21 @@ const styles = StyleSheet.create({
   iconBtn: { position: "relative" },
   bellBadge: {
     position: "absolute",
-    top: 0,
-    right: 0,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    top: -4,
+    right: -4,
     backgroundColor: "#FF3B30",
-    borderWidth: 1.5,
-    borderColor: "#fff",
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
   },
+  bellBadgeTxt: { fontSize: 9, fontWeight: "700", color: "#fff" },
   badge: {
     position: "absolute",
-    top: 2,
-    right: 2,
+    top: -4,
+    right: -4,
     backgroundColor: "#FF3B30",
     borderRadius: 8,
     minWidth: 16,
