@@ -26,7 +26,7 @@ const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder
 const PRIMARY = "#2DB25E";
 
 type TopTab = "예약" | "문의";
-type SubTab = "방문예정" | "방문완료" | "예약취소";
+type SubTab = "예약신청" | "예약확정" | "예약취소";
 
 const REPAIR_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"] as const;
 type RepairStep = (typeof REPAIR_STEPS)[number];
@@ -161,7 +161,7 @@ export default function ReservationsScreen() {
 
   const { unreadCount } = useNotification();
   const [topTab, setTopTab] = useState<TopTab>("예약");
-  const [subTab, setSubTab] = useState<SubTab>("방문예정");
+  const [subTab, setSubTab] = useState<SubTab>("예약신청");
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [chatRooms, setChatRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(true);
@@ -203,12 +203,12 @@ export default function ReservationsScreen() {
     setRefreshing(false);
   }, [fetchReservations, fetchChatRooms]);
 
-  // 방문예정: PENDING (예약 확정 대기)
-  // 방문완료: CONFIRMED (수선 진행중) + COMPLETED (수선 완료)
+  // 예약신청: PENDING (예약 확정 대기)
+  // 예약확정: CONFIRMED (수선 진행중) + COMPLETED (수선 완료)
   // 예약취소: CANCELLED
   const filtered = reservations.filter((r) => {
-    if (subTab === "방문예정") return r.status === "PENDING";
-    if (subTab === "방문완료")
+    if (subTab === "예약신청") return r.status === "PENDING";
+    if (subTab === "예약확정")
       return r.status === "CONFIRMED" || r.status === "COMPLETED";
     return r.status === "CANCELLED";
   });
@@ -259,7 +259,7 @@ export default function ReservationsScreen() {
           {/* SUB-TAB CHIPS */}
           <View style={styles.chipWrap}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-              {(["방문예정", "방문완료", "예약취소"] as SubTab[]).map((s) => (
+              {(["예약신청", "예약확정", "예약취소"] as SubTab[]).map((s) => (
                 <Pressable
                   key={s}
                   style={[styles.chip, subTab === s && styles.chipActive]}

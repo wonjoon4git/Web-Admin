@@ -42,7 +42,7 @@ interface ReservationDetail {
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "예약대기",
   CONFIRMED: "예약확정",
-  COMPLETED: "방문완료",
+  COMPLETED: "수선완료",
   CANCELLED: "예약취소",
 };
 

@@ -12,7 +12,7 @@ export const CATEGORIES = [
 export const RESERVATION_STATUS_LABELS: Record<string, string> = {
   PENDING: "예약대기",
   CONFIRMED: "예약확정",
-  COMPLETED: "방문완료",
+  COMPLETED: "수선완료",
   CANCELLED: "예약취소",
   CHANGE_REQUESTED: "변경요청",
 };
