@@ -15,9 +15,8 @@ export function TabHeader({ title }: TabHeaderProps) {
 
   return (
     <View style={styles.header}>
-      <View style={styles.side} />
       <Text style={styles.title}>{title}</Text>
-      <View style={[styles.side, styles.rightSide]}>
+      <View style={styles.rightSide}>
         <Pressable hitSlop={8} onPress={() => router.push("/chat/list")} style={styles.iconWrap}>
           <PngIcon name="bell" size={20} color="#1A1A1A" />
           {unreadCount > 0 && (
@@ -46,29 +45,27 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     paddingHorizontal: 16,
     height: 52,
     backgroundColor: "#fff",
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E8E8E8",
   },
-  side: {
-    minWidth: 40,
-    justifyContent: "center",
+  title: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    textAlign: "center",
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#1A1A1A",
+    pointerEvents: "none",
   },
   rightSide: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
-    minWidth: 108,
-  },
-  title: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1A1A1A",
-    textAlign: "center",
+    marginLeft: "auto",
   },
   iconWrap: {
     position: "relative",
