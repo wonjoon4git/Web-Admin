@@ -269,7 +269,10 @@ export default function BookingConfirmSheet({
           <View style={styles.bookerCard}>
             <View style={styles.bookerHeader}>
               <Text style={styles.bookerTitle}>예약자 정보</Text>
-              <Pressable style={styles.editSmallBtn}>
+              <Pressable
+                style={styles.editSmallBtn}
+                onPress={() => { onClose(); router.push("/my/profile"); }}
+              >
                 <Text style={styles.editSmallText}>수정하기</Text>
               </Pressable>
             </View>
