@@ -11,6 +11,7 @@ export type QuoteState = "REQUESTED" | "NEGOTIATING" | "ACCEPTED" | "EXPIRED" | 
 export interface CartItem {
   serviceId: number;
   serviceTitle: string;
+  category?: string;
   basePrice: number;
   price: number;
   priceType: "FIXED" | "QUOTE";

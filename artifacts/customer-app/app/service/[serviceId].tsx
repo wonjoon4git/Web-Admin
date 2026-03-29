@@ -119,6 +119,7 @@ export default function ServiceDetailScreen() {
     addItem({
       serviceId: service.id,
       serviceTitle: service.title,
+      category: service.category,
       basePrice: service.priceMin,
       price: totalPrice,
       priceType: "FIXED",
@@ -221,6 +222,7 @@ export default function ServiceDetailScreen() {
       addItem({
         serviceId: service.id,
         serviceTitle: service.title,
+        category: service.category,
         basePrice: 0,
         price: 0,
         priceType: "QUOTE",

@@ -22,6 +22,14 @@ import { apiFetch } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
 
+const CATEGORY_LABELS: Record<string, string> = {
+  clothing: "의류",
+  shoes: "신발",
+  bag: "가방",
+  accessory: "악세서리",
+  etc: "기타",
+};
+
 const TABS = ["방문예약", "픽업서비스"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -233,6 +241,14 @@ export default function CartScreen() {
                               <PngIcon name="x" size={18} color="#999" />
                             </Pressable>
                           </View>
+
+                          {!!item.category && (
+                            <View style={styles.categoryPill}>
+                              <Text style={styles.categoryPillTxt}>
+                                {CATEGORY_LABELS[item.category] ?? item.category}
+                              </Text>
+                            </View>
+                          )}
 
                           {item.priceType === "QUOTE" ? (
                             <View style={styles.quoteBadgeRow}>
@@ -488,6 +504,16 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   removeBtn: { padding: 2 },
+  categoryPill: {
+    alignSelf: "flex-start",
+    backgroundColor: "#F0F7FF",
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginTop: 4,
+    marginBottom: 2,
+  },
+  categoryPillTxt: { fontSize: 11, fontWeight: "600", color: "#4A90D9" },
   basePrice: { fontSize: 14, color: "#555", marginTop: 6, fontWeight: "500" },
 
   quoteBadgeRow: { marginTop: 6 },
