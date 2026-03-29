@@ -223,8 +223,12 @@ function CalendarPicker({
   );
 }
 
-function ProgressBar({ currentStep }: { currentStep: string }) {
+function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paymentStatus: string | null }) {
   const idx = REPAIR_STEPS.indexOf(currentStep);
+  const paymentSubLabel =
+    paymentStatus === "PENDING" ? "결제요청" :
+    paymentStatus === "HELD" ? "결제완료" :
+    null;
   return (
     <View style={prog.container}>
       <Text style={prog.title}>진행중인 수선은 아래 순서로 진행됩니다.</Text>
@@ -232,6 +236,7 @@ function ProgressBar({ currentStep }: { currentStep: string }) {
         {PROGRESS_LABELS.map((label, i) => {
           const done = i <= idx;
           const isLast = i === PROGRESS_LABELS.length - 1;
+          const isCollectionStep = label === "수거완료";
           return (
             <View key={label} style={prog.stepWrap}>
               {i > 0 && (
@@ -243,6 +248,9 @@ function ProgressBar({ currentStep }: { currentStep: string }) {
                 </Text>
               </View>
               <Text style={[prog.stepLabel, done && { color: PRIMARY }]}>{label}</Text>
+              {isCollectionStep && paymentSubLabel && (
+                <Text style={prog.paySubLabel}>{paymentSubLabel}</Text>
+              )}
             </View>
           );
         })}
@@ -409,7 +417,10 @@ export default function InProgressScreen() {
           contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}
         >
           {selectedReservation && (
-            <ProgressBar currentStep={currentStepOf(selectedReservation)} />
+            <ProgressBar
+              currentStep={currentStepOf(selectedReservation)}
+              paymentStatus={selectedReservation.paymentRequestStatus ?? null}
+            />
           )}
 
           {reservations.length === 0 && (
@@ -701,6 +712,7 @@ const prog = StyleSheet.create({
   circleTextDone: { color: "#fff" },
   circleTextEmpty: { color: "#999" },
   stepLabel: { fontSize: 9, color: "#999", textAlign: "center" },
+  paySubLabel: { fontSize: 9, fontWeight: "700", color: PRIMARY, textAlign: "center", marginTop: 2 },
 });
 
 const styles = StyleSheet.create({
