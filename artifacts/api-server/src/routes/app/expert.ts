@@ -746,14 +746,30 @@ router.get("/chat/rooms/:roomId/messages", async (req, res) => {
       .orderBy(asc(messagesTable.createdAt))
       .limit(limit);
     const [user] = await db.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(eq(usersTable.id, room.userId));
-    const [latestReservation] = await db.select({ id: reservationsTable.id }).from(reservationsTable)
+    const roomReservations = await db.select({ id: reservationsTable.id }).from(reservationsTable)
       .where(and(eq(reservationsTable.customerId, room.userId), eq(reservationsTable.expertId, expertId)))
-      .orderBy(desc(reservationsTable.createdAt))
-      .limit(1);
+      .orderBy(desc(reservationsTable.createdAt));
     return void res.json({
-      room: { ...room, userName: user?.name ?? null, reservationId: latestReservation?.id ?? null, createdAt: room.createdAt.toISOString(), updatedAt: room.updatedAt.toISOString(), lastMessageAt: room.lastMessageAt instanceof Date ? room.lastMessageAt.toISOString() : room.lastMessageAt },
+      room: { ...room, userName: user?.name ?? null, reservationId: roomReservations[0]?.id ?? null, reservationCount: roomReservations.length, createdAt: room.createdAt.toISOString(), updatedAt: room.updatedAt.toISOString(), lastMessageAt: room.lastMessageAt instanceof Date ? room.lastMessageAt.toISOString() : room.lastMessageAt },
       messages: messages.map(m => ({ ...m, createdAt: m.createdAt.toISOString() })),
     });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.get("/chat/rooms/:roomId/reservations", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const roomId = Number(req.params.roomId);
+    const [room] = await db.select().from(chatRoomsTable)
+      .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.expertId, expertId)));
+    if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+    const reservations = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.customerId, room.userId), eq(reservationsTable.expertId, expertId)))
+      .orderBy(desc(reservationsTable.createdAt));
+    return void res.json({ reservations: reservations.map(fmtRes) });
   } catch (err) {
     console.error(err);
     return void res.status(500).json({ error: "서버 오류" });

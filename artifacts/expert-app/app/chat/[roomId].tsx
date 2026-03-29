@@ -34,7 +34,16 @@ interface ChatRoom {
   userId: number;
   userName: string | null;
   reservationId: number | null;
+  reservationCount: number;
   expertUnreadCount: number;
+}
+
+interface ReservationSummary {
+  id: number;
+  serviceTitle: string;
+  totalPrice: number | null;
+  scheduledAt: string | null;
+  status: string;
 }
 
 interface OfferMeta {
@@ -109,6 +118,10 @@ export default function ExpertChatRoomScreen() {
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const [quotePrefillMeta, setQuotePrefillMeta] = useState<QuoteRequestMeta | null>(null);
 
+  const [reservationsModalVisible, setReservationsModalVisible] = useState(false);
+  const [reservationsList, setReservationsList] = useState<ReservationSummary[]>([]);
+  const [reservationsLoading, setReservationsLoading] = useState(false);
+
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -163,6 +176,21 @@ export default function ExpertChatRoomScreen() {
       setInput(text);
     } finally {
       setSending(false);
+    }
+  };
+
+  const openReservationsModal = async () => {
+    setReservationsModalVisible(true);
+    setReservationsLoading(true);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/reservations`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setReservationsList(data.reservations ?? []);
+    } catch { /* ignore */ } finally {
+      setReservationsLoading(false);
     }
   };
 
@@ -265,10 +293,10 @@ export default function ExpertChatRoomScreen() {
 
         <Text style={styles.headerTitle} numberOfLines={1}>{headerName}</Text>
 
-        {room?.reservationId ? (
+        {room && room.reservationCount > 0 ? (
           <Pressable
             style={styles.reservationBtn}
-            onPress={() => router.push(`/reservation/${room.reservationId}`)}
+            onPress={openReservationsModal}
           >
             <Image
               source={require("../../assets/images/icon-chat-reservation.png")}
@@ -276,6 +304,11 @@ export default function ExpertChatRoomScreen() {
               resizeMode="contain"
             />
             <Text style={styles.reservationBtnText}>예약 내역 확인</Text>
+            {room.reservationCount > 1 && (
+              <View style={styles.reservationCountBadge}>
+                <Text style={styles.reservationCountText}>{room.reservationCount}</Text>
+              </View>
+            )}
           </Pressable>
         ) : (
           <View style={styles.headerRight} />
@@ -414,6 +447,65 @@ export default function ExpertChatRoomScreen() {
           )}
         </Pressable>
       </View>
+
+      {/* RESERVATIONS LIST MODAL */}
+      <Modal visible={reservationsModalVisible} transparent animationType="slide" onRequestClose={() => setReservationsModalVisible(false)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setReservationsModalVisible(false)}>
+          <Pressable style={styles.resModalSheet} onPress={e => e.stopPropagation()}>
+            <View style={styles.resModalHandle} />
+            <View style={styles.resModalHeader}>
+              <Text style={styles.resModalTitle}>예약 내역</Text>
+              <Pressable onPress={() => setReservationsModalVisible(false)} style={styles.resModalClose}>
+                <Feather name="x" size={22} color="#666" />
+              </Pressable>
+            </View>
+            {reservationsLoading ? (
+              <ActivityIndicator size="small" color={PRIMARY} style={{ marginVertical: 32 }} />
+            ) : reservationsList.length === 0 ? (
+              <Text style={styles.resModalEmpty}>예약 내역이 없습니다.</Text>
+            ) : (
+              <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+                {reservationsList.map((rsv, idx) => {
+                  const statusLabel = rsv.status === "CONFIRMED" ? "확정" : rsv.status === "COMPLETED" ? "완료" : rsv.status === "CANCELLED" ? "취소됨" : rsv.status === "PENDING" ? "대기중" : rsv.status;
+                  const statusColor = rsv.status === "CONFIRMED" ? PRIMARY : rsv.status === "COMPLETED" ? "#2563EB" : rsv.status === "CANCELLED" ? "#888" : "#E87C1E";
+                  const scheduledText = rsv.scheduledAt ? (() => {
+                    const d = new Date(rsv.scheduledAt);
+                    const yy = String(d.getFullYear()).slice(2);
+                    const mm = String(d.getMonth() + 1).padStart(2, "0");
+                    const dd = String(d.getDate()).padStart(2, "0");
+                    const h = d.getHours();
+                    const m = String(d.getMinutes()).padStart(2, "0");
+                    const ampm = h < 12 ? "오전" : "오후";
+                    const h12 = h % 12 || 12;
+                    return `${yy}.${mm}.${dd} ${ampm} ${h12}:${m}`;
+                  })() : "날짜 미정";
+                  return (
+                    <Pressable
+                      key={rsv.id}
+                      style={[styles.resItem, idx < reservationsList.length - 1 && styles.resItemBorder]}
+                      onPress={() => { setReservationsModalVisible(false); router.push(`/reservation/${rsv.id}`); }}
+                    >
+                      <View style={styles.resItemLeft}>
+                        <Text style={styles.resItemTitle} numberOfLines={1}>{rsv.serviceTitle || "서비스"}</Text>
+                        <Text style={styles.resItemDate}>{scheduledText}</Text>
+                        {rsv.totalPrice != null && (
+                          <Text style={styles.resItemPrice}>{rsv.totalPrice.toLocaleString("ko-KR")}원</Text>
+                        )}
+                      </View>
+                      <View style={styles.resItemRight}>
+                        <View style={[styles.resStatusBadge, { backgroundColor: statusColor + "18" }]}>
+                          <Text style={[styles.resStatusText, { color: statusColor }]}>{statusLabel}</Text>
+                        </View>
+                        <Feather name="chevron-right" size={16} color="#BBB" style={{ marginTop: 6 }} />
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* QUOTE SHEET */}
       <Modal visible={quoteSheetVisible} transparent animationType="slide" onRequestClose={() => setQuoteSheetVisible(false)}>
@@ -945,6 +1037,57 @@ const styles = StyleSheet.create({
   },
   reservationBtnIcon: { width: 18, height: 18 },
   reservationBtnText: { fontSize: 12, fontWeight: "600", color: PRIMARY },
+  reservationCountBadge: {
+    backgroundColor: PRIMARY,
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reservationCountText: { fontSize: 11, fontWeight: "700", color: "#fff" },
+
+  resModalSheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 10,
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+    marginTop: "auto",
+  },
+  resModalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#DDD",
+    alignSelf: "center",
+    marginBottom: 14,
+  },
+  resModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  resModalTitle: { fontSize: 17, fontWeight: "700", color: "#111" },
+  resModalClose: { padding: 4 },
+  resModalEmpty: { textAlign: "center", color: "#888", paddingVertical: 32, fontSize: 14 },
+  resItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 14,
+  },
+  resItemBorder: { borderBottomWidth: 1, borderBottomColor: BORDER },
+  resItemLeft: { flex: 1, marginRight: 10 },
+  resItemRight: { alignItems: "flex-end" },
+  resItemTitle: { fontSize: 14, fontWeight: "600", color: "#111", marginBottom: 3 },
+  resItemDate: { fontSize: 12, color: "#666" },
+  resItemPrice: { fontSize: 12, fontWeight: "600", color: "#111", marginTop: 3 },
+  resStatusBadge: { borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
+  resStatusText: { fontSize: 11, fontWeight: "700" },
 
   msgScroll: { flex: 1 },
   msgContent: { paddingHorizontal: 16, paddingVertical: 16, gap: 4 },
