@@ -91,7 +91,8 @@ body{background-color:#000!important;margin:0;padding:0;height:100%;display:flex
           res.end(body);
         });
       } else {
-        res.writeHead(proxyRes.statusCode, proxyRes.headers);
+        const hdrs2 = { ...proxyRes.headers, "cache-control": "no-store, no-cache, must-revalidate" };
+        res.writeHead(proxyRes.statusCode, hdrs2);
         proxyRes.pipe(res);
       }
     }
