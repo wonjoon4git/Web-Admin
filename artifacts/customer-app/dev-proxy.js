@@ -4,6 +4,7 @@ const { spawn } = require("child_process");
 const PORT = parseInt(process.env.PORT || "23710", 10);
 const EXPO_PORT = PORT + 100;
 const BASE_PATH = "/customer-app";
+const BUST = Date.now();
 
 const expoEnv = {
   ...process.env,
@@ -82,6 +83,11 @@ body{background-color:#000!important;margin:0;padding:0;height:100%;display:flex
 })();
 </script>`;
           body = body.replace("<head>", "<head>" + mobileViewportCss + patchScript);
+          // 번들 URL에 캐시 버스터 추가 (매 재시작마다 새 URL)
+          body = body.replace(/(src|href)="([^"]+\.(?:js|bundle)[^"]*)"/g, (match, attr, url) => {
+            const sep = url.includes("?") ? "&" : "?";
+            return `${attr}="${url}${sep}_bust=${BUST}"`;
+          });
 
           const hdrs = { ...proxyRes.headers };
           hdrs["content-length"] = Buffer.byteLength(body);
