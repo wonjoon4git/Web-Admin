@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -20,7 +20,6 @@ import { AppHeader } from "@/components/AppHeader";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
-import { useCart } from "@/contexts/CartContext";
 
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 1500;
@@ -116,7 +115,6 @@ export default function ChatRoomScreen() {
   const { chatId } = useLocalSearchParams<{ chatId: string }>();
   const { token, user } = useAuth();
   const { refresh: refreshNotif } = useNotification();
-  const { updateItemQuote } = useCart();
 
   const [room, setRoom] = useState<ChatRoom | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -128,11 +126,6 @@ export default function ChatRoomScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
-
-  const [counterModalVisible, setCounterModalVisible] = useState(false);
-  const [counterOfferId, setCounterOfferId] = useState<number | null>(null);
-  const [counterAmountStr, setCounterAmountStr] = useState("");
-  const [counterSubmitting, setCounterSubmitting] = useState(false);
 
   const fetchMessages = useCallback(async (silent = false) => {
     if (!token) return;
@@ -172,19 +165,6 @@ export default function ChatRoomScreen() {
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 100);
     }
   }, [messages.length]);
-
-  const latestOfferMessageIds = useMemo(() => {
-    const latest: Record<number, number> = {};
-    for (const msg of messages) {
-      if (msg.msgType === "PRICE_OFFER" && msg.metadata?.offerId != null) {
-        const oid = msg.metadata.offerId;
-        if (latest[oid] == null || msg.id > latest[oid]) {
-          latest[oid] = msg.id;
-        }
-      }
-    }
-    return new Set(Object.values(latest));
-  }, [messages]);
 
   const sendMessage = async () => {
     const text = input.trim();
@@ -227,53 +207,6 @@ export default function ChatRoomScreen() {
   const openImagePicker = () => {
     if (Platform.OS === "web") {
       imageInputRef.current?.click();
-    }
-  };
-
-  const acceptOffer = async (offerId: number) => {
-    try {
-      const res = await apiFetch<{ offer?: { metadata?: OfferMeta } }>(
-        `/chat/rooms/${chatId}/offer/${offerId}/accept`,
-        { method: "PATCH" },
-      );
-      await fetchMessages(true);
-      const meta = res?.offer?.metadata;
-      if (meta?.serviceId != null) {
-        const finalAmount = meta.expertAmount;
-        updateItemQuote(meta.serviceId, "ACCEPTED", finalAmount, Number(chatId), offerId);
-      }
-    } catch {}
-  };
-
-  const rejectOffer = async (offerId: number) => {
-    try {
-      await apiFetch(`/chat/rooms/${chatId}/offer/${offerId}/reject`, { method: "PATCH" });
-      await fetchMessages(true);
-    } catch {}
-  };
-
-  const openCounterModal = (offerId: number) => {
-    setCounterOfferId(offerId);
-    setCounterAmountStr("");
-    setCounterModalVisible(true);
-  };
-
-  const submitCounter = async () => {
-    if (!counterOfferId) return;
-    const amount = parseInt(counterAmountStr.replace(/[^0-9]/g, ""), 10);
-    if (!amount || amount <= 0) return;
-    setCounterSubmitting(true);
-    try {
-      await apiFetch(`/chat/rooms/${chatId}/offer/${counterOfferId}/counter`, {
-        method: "PATCH",
-        body: JSON.stringify({ amount }),
-      });
-      setCounterModalVisible(false);
-      setCounterOfferId(null);
-      await fetchMessages(true);
-    } catch {
-    } finally {
-      setCounterSubmitting(false);
     }
   };
 
@@ -338,7 +271,6 @@ export default function ChatRoomScreen() {
             const isExpertMsg = !isMine && !isSystem && !isPriceOffer && !isQuoteRequest;
             const prevIsExpert = prev && prev.senderType !== "USER" && prev.senderType !== "SYSTEM" && prev.msgType !== "PRICE_OFFER" && prev.msgType !== "SYSTEM" && prev.msgType !== "QUOTE_REQUEST";
             const showExpertName = isExpertMsg && !prevIsExpert;
-            const isLatestOfferMsg = isPriceOffer && latestOfferMessageIds.has(msg.id);
 
             return (
               <View key={msg.id}>
@@ -357,15 +289,7 @@ export default function ChatRoomScreen() {
                 ) : isQuoteRequest ? (
                   <QuoteRequestCard msg={msg} />
                 ) : isPriceOffer ? (
-                  <PriceOfferBubble
-                    msg={msg}
-                    isExpert={false}
-                    isLatest={isLatestOfferMsg}
-                    room={room}
-                    onAccept={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) acceptOffer(m.offerId); }}
-                    onCounter={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) openCounterModal(m.offerId); }}
-                    onReject={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) rejectOffer(m.offerId); }}
-                  />
+                  <QuoteCard msg={msg} room={room} />
                 ) : isMine ? (
                   <View style={styles.rowRight}>
                     <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
@@ -478,31 +402,6 @@ export default function ChatRoomScreen() {
         </Pressable>
       </View>
 
-      {/* COUNTER MODAL */}
-      <Modal visible={counterModalVisible} transparent animationType="slide" onRequestClose={() => setCounterModalVisible(false)}>
-        <Pressable style={styles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
-          <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>역제안 금액</Text>
-            <Text style={styles.modalLabel}>원하시는 금액을 입력해주세요 (원)</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="예: 12000"
-              placeholderTextColor="#AAA"
-              keyboardType="numeric"
-              value={counterAmountStr}
-              onChangeText={setCounterAmountStr}
-              autoFocus
-            />
-            <Pressable
-              style={[styles.modalSubmitBtn, (!counterAmountStr || counterSubmitting) && styles.modalSubmitBtnDisabled]}
-              onPress={submitCounter}
-              disabled={!counterAmountStr || counterSubmitting}
-            >
-              {counterSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalSubmitTxt}>역제안 보내기</Text>}
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -677,137 +576,60 @@ const qrStyles = StyleSheet.create({
   time: { fontSize: 10, color: "#BBB" },
 });
 
-function PriceOfferBubble({
-  msg,
-  isExpert,
-  isLatest,
-  room,
-  onAccept,
-  onCounter,
-  onReject,
-}: {
-  msg: Message;
-  isExpert: boolean;
-  isLatest: boolean;
-  room: ChatRoom | null;
-  onAccept: () => void;
-  onCounter: () => void;
-  onReject: () => void;
-}) {
+function QuoteCard({ msg, room }: { msg: Message; room: ChatRoom | null }) {
   const meta = msg.metadata as OfferMeta | null;
   if (!meta) return null;
-
-  const { expertAmount, userAmount, description, status, currentRound, maxRounds, proposedBy } = meta;
-
+  const { expertAmount, description, status } = meta;
   const isAccepted = status === "ACCEPTED";
-  const isExpired = status === "EXPIRED";
-  const isPending = status === "PENDING";
-
-  const canTakeAction = isLatest && !isExpert && isPending && proposedBy === "EXPERT";
-  const canCounter = canTakeAction && currentRound < maxRounds;
-
-  const displayAmount = proposedBy === "USER" && userAmount != null ? userAmount : expertAmount;
   const expertName = room?.expertName ?? "전문가";
-  const isByExpert = proposedBy === "EXPERT";
 
   return (
-    <View style={offerStyles.card}>
-      <View style={[
-        offerStyles.cardHeader,
-        isAccepted && offerStyles.cardHeaderAccepted,
-        isExpired && offerStyles.cardHeaderExpired,
-      ]}>
-        <View style={offerStyles.cardHeaderLeft}>
-          <Feather
-            name="tag"
-            size={13}
-            color={isAccepted ? "#fff" : isExpired ? "#999" : "#FF8C00"}
-          />
-          <Text style={[
-            offerStyles.cardHeaderLabel,
-            isAccepted && offerStyles.cardHeaderLabelAccepted,
-            isExpired && offerStyles.cardHeaderLabelExpired,
-          ]}>
-            {isByExpert ? `${expertName} 전문가의 견적` : "내 역제안 (검토 중)"}
-          </Text>
-        </View>
-        <View style={[
-          offerStyles.roundPill,
-          isAccepted && offerStyles.roundPillAccepted,
-          isExpired && offerStyles.roundPillExpired,
-        ]}>
-          {isAccepted ? (
-            <Text style={[offerStyles.roundPillTxt, { color: PRIMARY }]}>✓ 수락 완료</Text>
-          ) : isExpired ? (
-            <Text style={[offerStyles.roundPillTxt, { color: "#999" }]}>협상 종료</Text>
-          ) : (
-            <Text style={[offerStyles.roundPillTxt, { color: "#FF8C00" }]}>{currentRound}/{maxRounds}라운드</Text>
+    <View style={quoteCardStyles.wrap}>
+      <Image
+        source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+        style={quoteCardStyles.avatar}
+        resizeMode="cover"
+      />
+      <View style={quoteCardStyles.card}>
+        <View style={quoteCardStyles.header}>
+          <Feather name="file-text" size={12} color="#7C3AED" />
+          <Text style={quoteCardStyles.headerLabel}>{expertName} 전문가의 견적서</Text>
+          {isAccepted && (
+            <View style={quoteCardStyles.acceptedPill}>
+              <Text style={quoteCardStyles.acceptedPillTxt}>완료</Text>
+            </View>
           )}
         </View>
-      </View>
-
-      <View style={offerStyles.cardBody}>
-        <View style={offerStyles.expertRow}>
-          <Image
-            source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
-            style={offerStyles.expertAvatar}
-            resizeMode="cover"
-          />
-          <View>
-            <Text style={offerStyles.expertNameTxt}>{expertName}</Text>
-            <Text style={offerStyles.expertSubTxt}>전문가</Text>
-          </View>
-        </View>
-
-        <View style={offerStyles.amountRow}>
-          <Text style={[offerStyles.amountLabel, isExpired && offerStyles.amountLabelExpired]}>
-            {isAccepted ? "최종 금액" : "제안 금액"}
-          </Text>
-          <Text style={[offerStyles.amount, isExpired && offerStyles.amountExpired]}>
-            {displayAmount.toLocaleString("ko-KR")}원
-          </Text>
-        </View>
-
-        {description ? (
-          <View style={offerStyles.descBox}>
-            <Text style={offerStyles.desc}>{description}</Text>
-          </View>
-        ) : null}
-
-        {isPending && proposedBy === "USER" && userAmount != null && (
-          <View style={offerStyles.counterNote}>
-            <Text style={offerStyles.counterNoteTxt}>전문가 원금: {expertAmount.toLocaleString("ko-KR")}원</Text>
-          </View>
-        )}
-
-        {canTakeAction && (
-          <View style={offerStyles.actionRow}>
-            <Pressable style={offerStyles.rejectBtn} onPress={onReject}>
-              <Text style={offerStyles.rejectBtnTxt}>거절</Text>
-            </Pressable>
-            {canCounter ? (
-              <Pressable style={offerStyles.counterBtn} onPress={onCounter}>
-                <Text style={offerStyles.counterBtnTxt}>역제안</Text>
-              </Pressable>
-            ) : (
-              <View style={offerStyles.maxRoundsNote}>
-                <Text style={offerStyles.maxRoundsNoteTxt}>협상 횟수 초과</Text>
-              </View>
-            )}
-            <Pressable style={offerStyles.acceptBtn} onPress={onAccept}>
-              <Feather name="check" size={13} color="#fff" />
-              <Text style={offerStyles.acceptBtnTxt}>수락</Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
-
-      <View style={offerStyles.cardFooter}>
-        <Text style={offerStyles.time}>{fmtTime(msg.createdAt)}</Text>
+        <Text style={quoteCardStyles.amount}>{expertAmount.toLocaleString("ko-KR")}원</Text>
+        {description ? <Text style={quoteCardStyles.desc} numberOfLines={4}>{description}</Text> : null}
+        <Text style={quoteCardStyles.time}>{fmtTime(msg.createdAt)}</Text>
       </View>
     </View>
   );
 }
+
+const quoteCardStyles = StyleSheet.create({
+  wrap: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginVertical: 4 },
+  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#E4E6EA", flexShrink: 0, marginTop: 2 },
+  card: {
+    backgroundColor: "#F5F0FF",
+    borderRadius: 14,
+    borderTopLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: "#DDD5FF",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    maxWidth: 240,
+    gap: 6,
+  },
+  header: { flexDirection: "row", alignItems: "center", gap: 5 },
+  headerLabel: { fontSize: 11, fontWeight: "700", color: "#7C3AED", flex: 1 },
+  acceptedPill: { backgroundColor: "#2DB25E", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
+  acceptedPillTxt: { fontSize: 9, fontWeight: "700", color: "#fff" },
+  amount: { fontSize: 22, fontWeight: "800", color: "#1A1A1A" },
+  desc: { fontSize: 12, color: "#666", lineHeight: 17 },
+  time: { fontSize: 10, color: "#AAA", alignSelf: "flex-end" },
+});
 
 function SystemMessage({ msg }: { msg: Message }) {
   const reservationId = msg.metadata?.reservationId;
@@ -830,131 +652,6 @@ function SystemMessage({ msg }: { msg: Message }) {
     </View>
   );
 }
-
-const offerStyles = StyleSheet.create({
-  card: {
-    marginVertical: 8,
-    marginHorizontal: 4,
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.10,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#FFF7ED",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#FFE5B4",
-  },
-  cardHeaderAccepted: { backgroundColor: "#EDFAF3", borderBottomColor: "#B7EDD0" },
-  cardHeaderExpired: { backgroundColor: "#F4F5F7", borderBottomColor: "#E4E6EA" },
-  cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
-  cardHeaderLabel: { fontSize: 12, fontWeight: "700", color: "#FF8C00" },
-  cardHeaderLabelAccepted: { color: PRIMARY },
-  cardHeaderLabelExpired: { color: "#999" },
-  roundPill: {
-    backgroundColor: "#FFECD1",
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  roundPillAccepted: { backgroundColor: "#E8F9EE" },
-  roundPillExpired: { backgroundColor: "#EBEBEB" },
-  roundPillTxt: { fontSize: 11, fontWeight: "700" },
-  cardBody: {
-    padding: 16,
-    gap: 12,
-  },
-  expertRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  expertAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#E4E6EA",
-  },
-  expertNameTxt: { fontSize: 13, fontWeight: "700", color: "#1A1A1A" },
-  expertSubTxt: { fontSize: 11, color: "#999", marginTop: 1 },
-  amountRow: {
-    gap: 2,
-    paddingVertical: 4,
-    borderTopWidth: 1,
-    borderTopColor: "#F0F1F3",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
-    paddingHorizontal: 2,
-  },
-  amountLabel: { fontSize: 11, fontWeight: "600", color: "#FF8C00", letterSpacing: 0.3 },
-  amountLabelExpired: { color: "#AAA" },
-  amount: { fontSize: 26, fontWeight: "800", color: "#1A1A1A", letterSpacing: -0.5 },
-  amountExpired: { color: "#BBB", textDecorationLine: "line-through" },
-  descBox: {
-    backgroundColor: "#F8F9FA",
-    borderRadius: 10,
-    padding: 10,
-  },
-  desc: { fontSize: 13, color: "#555", lineHeight: 19 },
-  counterNote: {
-    backgroundColor: "#F8F9FA",
-    borderRadius: 8,
-    padding: 8,
-  },
-  counterNoteTxt: { fontSize: 12, color: "#888" },
-  actionRow: { flexDirection: "row", gap: 8, marginTop: 2 },
-  rejectBtn: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: "#FF4444",
-    borderRadius: 10,
-    paddingVertical: 10,
-    alignItems: "center",
-  },
-  rejectBtnTxt: { fontSize: 13, fontWeight: "700", color: "#FF4444" },
-  counterBtn: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: PRIMARY,
-    borderRadius: 10,
-    paddingVertical: 10,
-    alignItems: "center",
-  },
-  counterBtnTxt: { fontSize: 13, fontWeight: "700", color: PRIMARY },
-  acceptBtn: {
-    flex: 1,
-    backgroundColor: PRIMARY,
-    borderRadius: 10,
-    paddingVertical: 10,
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 4,
-  },
-  acceptBtnTxt: { fontSize: 13, fontWeight: "700", color: "#fff" },
-  maxRoundsNote: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-  },
-  maxRoundsNoteTxt: { fontSize: 11, color: "#AAA", textAlign: "center" },
-  cardFooter: {
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-    alignItems: "flex-end",
-  },
-  time: { fontSize: 10, color: "#BBB" },
-});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F5F6F8" },

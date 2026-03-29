@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -47,12 +47,6 @@ interface OfferMeta {
   maxRounds: number;
   proposedBy: string;
   serviceId?: number | null;
-}
-
-interface QuoteService {
-  id: number;
-  title: string;
-  category: string;
 }
 
 interface QuoteRequestMeta {
@@ -107,17 +101,12 @@ export default function ExpertChatRoomScreen() {
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  const [offerModalVisible, setOfferModalVisible] = useState(false);
-  const [offerAmountStr, setOfferAmountStr] = useState("");
-  const [offerDesc, setOfferDesc] = useState("");
-  const [offerSubmitting, setOfferSubmitting] = useState(false);
-  const [quoteServices, setQuoteServices] = useState<QuoteService[]>([]);
-  const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
-
-  const [counterModalVisible, setCounterModalVisible] = useState(false);
-  const [counterOfferId, setCounterOfferId] = useState<number | null>(null);
-  const [counterAmountStr, setCounterAmountStr] = useState("");
-  const [counterSubmitting, setCounterSubmitting] = useState(false);
+  const [quoteSheetVisible, setQuoteSheetVisible] = useState(false);
+  const [quoteAmountStr, setQuoteAmountStr] = useState("");
+  const [quotePeriod, setQuotePeriod] = useState("");
+  const [quoteDesc, setQuoteDesc] = useState("");
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+  const [quotePrefillMeta, setQuotePrefillMeta] = useState<QuoteRequestMeta | null>(null);
 
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -155,19 +144,6 @@ export default function ExpertChatRoomScreen() {
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 80);
     }
   }, [messages.length]);
-
-  const latestOfferMessageIds = useMemo(() => {
-    const latest: Record<number, number> = {};
-    for (const msg of messages) {
-      if (msg.msgType === "PRICE_OFFER" && msg.metadata?.offerId != null) {
-        const oid = msg.metadata.offerId;
-        if (latest[oid] == null || msg.id > latest[oid]) {
-          latest[oid] = msg.id;
-        }
-      }
-    }
-    return new Set(Object.values(latest));
-  }, [messages]);
 
   const sendMessage = async () => {
     const text = input.trim();
@@ -229,89 +205,38 @@ export default function ExpertChatRoomScreen() {
     fileInputRef.current.click();
   };
 
-  const openOfferModal = (prefillServiceId?: number) => {
-    setOfferAmountStr("");
-    setOfferDesc("");
-    setSelectedServiceId(prefillServiceId ?? null);
-    setOfferModalVisible(true);
-    void (async () => {
-      try {
-        const res = await fetch(`${BASE_URL}/expert/services`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json() as { services: Array<{ id: number; title: string; category: string; priceType?: string; isActive: boolean }> };
-          setQuoteServices(data.services.filter(s => s.priceType === "QUOTE" && s.isActive));
-        }
-      } catch { /* ignore */ }
-    })();
+  const openQuoteSheet = (meta?: QuoteRequestMeta | null) => {
+    setQuoteAmountStr("");
+    setQuotePeriod("");
+    setQuoteDesc("");
+    setQuotePrefillMeta(meta ?? null);
+    setQuoteSheetVisible(true);
   };
 
-  const submitOffer = async () => {
-    const amount = parseInt(offerAmountStr.replace(/[^0-9]/g, ""), 10);
+  const submitQuote = async () => {
+    const amount = parseInt(quoteAmountStr.replace(/[^0-9]/g, ""), 10);
     if (!amount || amount <= 0) return;
-    setOfferSubmitting(true);
+    setQuoteSubmitting(true);
     try {
       await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ amount, description: offerDesc.trim() || undefined, serviceId: selectedServiceId }),
+        body: JSON.stringify({
+          amount,
+          description: [quoteDesc.trim(), quotePeriod.trim() ? `예상 소요기간: ${quotePeriod.trim()}` : ""].filter(Boolean).join("\n") || undefined,
+          serviceId: quotePrefillMeta?.serviceId ?? null,
+        }),
       });
-      setOfferModalVisible(false);
-      setOfferAmountStr("");
-      setOfferDesc("");
-      setSelectedServiceId(null);
+      setQuoteSheetVisible(false);
+      setQuoteAmountStr("");
+      setQuotePeriod("");
+      setQuoteDesc("");
+      setQuotePrefillMeta(null);
       await fetchMessages(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
     } catch {
     } finally {
-      setOfferSubmitting(false);
-    }
-  };
-
-  const acceptOffer = async (offerId: number) => {
-    try {
-      await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${offerId}/accept`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      await fetchMessages(true);
-    } catch {}
-  };
-
-  const rejectOffer = async (offerId: number) => {
-    try {
-      await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${offerId}/reject`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      await fetchMessages(true);
-    } catch {}
-  };
-
-  const openCounterModal = (offerId: number) => {
-    setCounterOfferId(offerId);
-    setCounterAmountStr("");
-    setCounterModalVisible(true);
-  };
-
-  const submitCounter = async () => {
-    if (!counterOfferId) return;
-    const amount = parseInt(counterAmountStr.replace(/[^0-9]/g, ""), 10);
-    if (!amount || amount <= 0) return;
-    setCounterSubmitting(true);
-    try {
-      await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${counterOfferId}/counter`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ amount }),
-      });
-      setCounterModalVisible(false);
-      setCounterOfferId(null);
-      await fetchMessages(true);
-    } catch {
-    } finally {
-      setCounterSubmitting(false);
+      setQuoteSubmitting(false);
     }
   };
 
@@ -376,7 +301,6 @@ export default function ExpertChatRoomScreen() {
             const isPriceOffer = msg.msgType === "PRICE_OFFER";
             const isQuoteRequest = msg.msgType === "QUOTE_REQUEST";
             const isMine = msg.senderType === "EXPERT";
-            const isLatestOfferMsg = isPriceOffer && latestOfferMessageIds.has(msg.id);
 
             return (
               <View key={msg.id}>
@@ -395,20 +319,10 @@ export default function ExpertChatRoomScreen() {
                 ) : isQuoteRequest ? (
                   <QuoteRequestCard
                     msg={msg}
-                    onWriteOffer={() => {
-                      const m = msg.metadata as QuoteRequestMeta | null;
-                      openOfferModal(m?.serviceId);
-                    }}
+                    onWriteOffer={() => openQuoteSheet(msg.metadata as QuoteRequestMeta | null)}
                   />
                 ) : isPriceOffer ? (
-                  <PriceOfferBubble
-                    msg={msg}
-                    isExpert={true}
-                    isLatest={isLatestOfferMsg}
-                    onAccept={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) acceptOffer(m.offerId); }}
-                    onCounter={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) openCounterModal(m.offerId); }}
-                    onReject={() => { const m = msg.metadata as OfferMeta | null; if (m?.offerId != null) rejectOffer(m.offerId); }}
-                  />
+                  <QuoteCard msg={msg} />
                 ) : isMine ? (
                   <View style={styles.rowRight}>
                     <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
@@ -488,86 +402,85 @@ export default function ExpertChatRoomScreen() {
         </Pressable>
       </View>
 
-      {/* OFFER MODAL */}
-      <Modal visible={offerModalVisible} transparent animationType="slide" onRequestClose={() => setOfferModalVisible(false)}>
-        <Pressable style={styles.modalOverlay} onPress={() => setOfferModalVisible(false)}>
+      {/* QUOTE SHEET */}
+      <Modal visible={quoteSheetVisible} transparent animationType="slide" onRequestClose={() => setQuoteSheetVisible(false)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setQuoteSheetVisible(false)}>
           <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>금액 제안</Text>
+            <View style={styles.quoteSheetHeader}>
+              <View style={styles.quoteSheetTitleRow}>
+                <Feather name="file-text" size={18} color="#7C3AED" />
+                <Text style={styles.quoteSheetTitle}>견적서 작성</Text>
+              </View>
+              <Pressable onPress={() => setQuoteSheetVisible(false)} hitSlop={12}>
+                <Feather name="x" size={20} color="#888" />
+              </Pressable>
+            </View>
 
-            {quoteServices.length > 0 && (
-              <>
-                <Text style={styles.modalLabel}>서비스 연결 (선택)</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                  <View style={{ flexDirection: "row", gap: 8, paddingVertical: 2 }}>
-                    <Pressable
-                      style={[styles.serviceChip, selectedServiceId === null && styles.serviceChipSelected]}
-                      onPress={() => setSelectedServiceId(null)}
-                    >
-                      <Text style={[styles.serviceChipTxt, selectedServiceId === null && styles.serviceChipTxtSelected]}>없음</Text>
-                    </Pressable>
-                    {quoteServices.map(s => (
-                      <Pressable
-                        key={s.id}
-                        style={[styles.serviceChip, selectedServiceId === s.id && styles.serviceChipSelected]}
-                        onPress={() => setSelectedServiceId(s.id)}
-                      >
-                        <Text style={[styles.serviceChipTxt, selectedServiceId === s.id && styles.serviceChipTxtSelected]} numberOfLines={1}>{s.title}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </ScrollView>
-              </>
+            {quotePrefillMeta && (
+              <View style={styles.quoteContextBox}>
+                <Text style={styles.quoteContextService} numberOfLines={1}>{quotePrefillMeta.serviceTitle}</Text>
+                <Text style={styles.quoteContextSub}>
+                  {quotePrefillMeta.priceType === "QUOTE" ? "전문가 견적 후 확정" : `${quotePrefillMeta.priceMin.toLocaleString("ko-KR")}원~`}
+                </Text>
+              </View>
             )}
 
-            <Text style={styles.modalLabel}>제안 금액 (원)</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="예: 15000"
-              placeholderTextColor="#AAA"
-              keyboardType="numeric"
-              value={offerAmountStr}
-              onChangeText={setOfferAmountStr}
-            />
-            <Text style={styles.modalLabel}>설명 (선택)</Text>
-            <TextInput
-              style={[styles.modalInput, { height: 72 }]}
-              placeholder="수선 내용, 소재, 주의사항 등"
-              placeholderTextColor="#AAA"
-              multiline
-              value={offerDesc}
-              onChangeText={setOfferDesc}
-            />
-            <Pressable
-              style={[styles.modalSubmitBtn, (!offerAmountStr || offerSubmitting) && styles.modalSubmitBtnDisabled]}
-              onPress={submitOffer}
-              disabled={!offerAmountStr || offerSubmitting}
-            >
-              {offerSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalSubmitTxt}>제안 보내기</Text>}
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+            <View style={styles.quoteFieldRow}>
+              <Text style={styles.quoteFieldLabel}>견적 금액</Text>
+              <View style={styles.quoteAmountRow}>
+                <Text style={styles.quoteWonPrefix}>₩</Text>
+                <TextInput
+                  style={styles.quoteAmountInput}
+                  placeholder="금액 입력"
+                  placeholderTextColor="#BBB"
+                  keyboardType="numeric"
+                  value={quoteAmountStr}
+                  onChangeText={v => setQuoteAmountStr(v.replace(/[^0-9]/g, ""))}
+                />
+                {quoteAmountStr.length > 0 && (
+                  <Text style={styles.quoteParsedAmount}>
+                    {parseInt(quoteAmountStr, 10).toLocaleString("ko-KR")}원
+                  </Text>
+                )}
+              </View>
+            </View>
 
-      {/* COUNTER MODAL */}
-      <Modal visible={counterModalVisible} transparent animationType="slide" onRequestClose={() => setCounterModalVisible(false)}>
-        <Pressable style={styles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
-          <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>역제안 금액</Text>
-            <Text style={styles.modalLabel}>새로운 제안 금액 (원)</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="예: 12000"
-              placeholderTextColor="#AAA"
-              keyboardType="numeric"
-              value={counterAmountStr}
-              onChangeText={setCounterAmountStr}
-            />
+            <View style={styles.quoteFieldRow}>
+              <Text style={styles.quoteFieldLabel}>예상 소요기간 <Text style={styles.quoteOptional}>(선택)</Text></Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="예: 3일, 1주일"
+                placeholderTextColor="#BBB"
+                value={quotePeriod}
+                onChangeText={setQuotePeriod}
+              />
+            </View>
+
+            <View style={styles.quoteFieldRow}>
+              <Text style={styles.quoteFieldLabel}>메모 <Text style={styles.quoteOptional}>(선택)</Text></Text>
+              <TextInput
+                style={[styles.modalInput, { height: 72 }]}
+                placeholder="수선 내용, 소재, 주의사항 등"
+                placeholderTextColor="#BBB"
+                multiline
+                value={quoteDesc}
+                onChangeText={setQuoteDesc}
+              />
+            </View>
+
             <Pressable
-              style={[styles.modalSubmitBtn, (!counterAmountStr || counterSubmitting) && styles.modalSubmitBtnDisabled]}
-              onPress={submitCounter}
-              disabled={!counterAmountStr || counterSubmitting}
+              style={[styles.modalSubmitBtn, (!quoteAmountStr || quoteSubmitting) && styles.modalSubmitBtnDisabled]}
+              onPress={submitQuote}
+              disabled={!quoteAmountStr || quoteSubmitting}
             >
-              {counterSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.modalSubmitTxt}>역제안 보내기</Text>}
+              {quoteSubmitting
+                ? <ActivityIndicator color="#fff" />
+                : (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Feather name="send" size={15} color="#fff" />
+                    <Text style={styles.modalSubmitTxt}>견적서 보내기</Text>
+                  </View>
+                )}
             </Pressable>
           </Pressable>
         </Pressable>
@@ -764,92 +677,52 @@ const qrStyles = StyleSheet.create({
   time: { fontSize: 10, color: "#BBB" },
 });
 
-function PriceOfferBubble({
-  msg,
-  isExpert,
-  isLatest,
-  onAccept,
-  onCounter,
-  onReject,
-}: {
-  msg: Message;
-  isExpert: boolean;
-  isLatest: boolean;
-  onAccept: () => void;
-  onCounter: () => void;
-  onReject: () => void;
-}) {
+function QuoteCard({ msg }: { msg: Message }) {
   const meta = msg.metadata as OfferMeta | null;
   if (!meta) return null;
-
-  const { expertAmount, userAmount, description, status, currentRound, maxRounds, proposedBy } = meta;
-
+  const { expertAmount, description, status } = meta;
   const isAccepted = status === "ACCEPTED";
-  const isExpired = status === "EXPIRED";
-  const isPending = status === "PENDING";
-
-  const canTakeAction = isLatest && isExpert && isPending && proposedBy === "USER";
-  const canCounter = canTakeAction && currentRound < maxRounds;
-
-  const displayAmount = proposedBy === "USER" && userAmount != null ? userAmount : expertAmount;
-
-  let headerLabel = "";
-  if (isAccepted) headerLabel = "협상 완료";
-  else if (isExpired) headerLabel = "협상 종료";
-  else if (proposedBy === "EXPERT") headerLabel = `전문가 제안 (${currentRound}/${maxRounds} 라운드)`;
-  else headerLabel = `이용자 역제안 (${currentRound}/${maxRounds} 라운드)`;
-
   return (
-    <View style={offerStyles.wrap}>
-      <View style={[offerStyles.icon, isAccepted && offerStyles.iconAccepted, isExpired && offerStyles.iconExpired]}>
-        <Text style={offerStyles.iconTxt}>₩</Text>
-      </View>
-      <View style={[offerStyles.body, isAccepted && offerStyles.bodyAccepted, isExpired && offerStyles.bodyExpired]}>
-        <View style={offerStyles.headerRow}>
-          <Text style={offerStyles.label}>{headerLabel}</Text>
+    <View style={quoteCardStyles.wrap}>
+      <View style={quoteCardStyles.card}>
+        <View style={quoteCardStyles.header}>
+          <Feather name="file-text" size={12} color="#7C3AED" />
+          <Text style={quoteCardStyles.headerLabel}>견적서 전송됨</Text>
           {isAccepted && (
-            <View style={offerStyles.acceptedBadge}>
-              <Text style={offerStyles.acceptedBadgeTxt}>수락됨</Text>
-            </View>
-          )}
-          {isExpired && (
-            <View style={offerStyles.expiredBadge}>
-              <Text style={offerStyles.expiredBadgeTxt}>협상 종료</Text>
+            <View style={quoteCardStyles.acceptedPill}>
+              <Text style={quoteCardStyles.acceptedPillTxt}>완료</Text>
             </View>
           )}
         </View>
-
-        <Text style={[offerStyles.amount, isExpired && offerStyles.amountExpired]}>
-          {displayAmount.toLocaleString("ko-KR")}원
-        </Text>
-
-        {description ? <Text style={offerStyles.desc}>{description}</Text> : null}
-
-        {isExpert && userAmount != null && proposedBy === "USER" && (
-          <Text style={offerStyles.subAmount}>이용자 역제안: {userAmount.toLocaleString("ko-KR")}원</Text>
-        )}
-
-        {canTakeAction && (
-          <View style={offerStyles.actionRow}>
-            <Pressable style={offerStyles.rejectBtn} onPress={onReject}>
-              <Text style={offerStyles.rejectBtnTxt}>거절</Text>
-            </Pressable>
-            {canCounter && (
-              <Pressable style={offerStyles.counterBtn} onPress={onCounter}>
-                <Text style={offerStyles.counterBtnTxt}>역제안</Text>
-              </Pressable>
-            )}
-            <Pressable style={offerStyles.acceptBtn} onPress={onAccept}>
-              <Text style={offerStyles.acceptBtnTxt}>수락</Text>
-            </Pressable>
-          </View>
-        )}
-
-        <Text style={offerStyles.time}>{fmtTime(msg.createdAt)}</Text>
+        <Text style={quoteCardStyles.amount}>{expertAmount.toLocaleString("ko-KR")}원</Text>
+        {description ? <Text style={quoteCardStyles.desc} numberOfLines={3}>{description}</Text> : null}
+        <Text style={quoteCardStyles.time}>{fmtTime(msg.createdAt)}</Text>
       </View>
     </View>
   );
 }
+
+const quoteCardStyles = StyleSheet.create({
+  wrap: { alignItems: "flex-end", marginVertical: 4 },
+  card: {
+    backgroundColor: "#F5F0FF",
+    borderRadius: 14,
+    borderBottomRightRadius: 4,
+    borderWidth: 1,
+    borderColor: "#DDD5FF",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    maxWidth: 240,
+    gap: 6,
+  },
+  header: { flexDirection: "row", alignItems: "center", gap: 5 },
+  headerLabel: { fontSize: 11, fontWeight: "700", color: "#7C3AED", flex: 1 },
+  acceptedPill: { backgroundColor: "#2DB25E", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
+  acceptedPillTxt: { fontSize: 9, fontWeight: "700", color: "#fff" },
+  amount: { fontSize: 20, fontWeight: "800", color: "#1A1A1A" },
+  desc: { fontSize: 12, color: "#666", lineHeight: 17 },
+  time: { fontSize: 10, color: "#AAA", alignSelf: "flex-end" },
+});
 
 function SystemBubble({ msg }: { msg: Message }) {
   const reservationId = msg.metadata?.reservationId;
@@ -880,84 +753,6 @@ function SystemBubble({ msg }: { msg: Message }) {
     </View>
   );
 }
-
-const offerStyles = StyleSheet.create({
-  wrap: {
-    flexDirection: "row",
-    gap: 8,
-    marginVertical: 6,
-    alignItems: "flex-start",
-    maxWidth: "88%",
-  },
-  icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#FF8C00",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    marginTop: 2,
-  },
-  iconAccepted: { backgroundColor: PRIMARY },
-  iconExpired: { backgroundColor: "#AAA" },
-  iconTxt: { fontSize: 18, fontWeight: "700", color: "#fff" },
-  body: {
-    flex: 1,
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    borderTopLeftRadius: 4,
-    padding: 14,
-    gap: 8,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: "#FFE5B4",
-  },
-  bodyAccepted: { borderColor: "#B7EDD0" },
-  bodyExpired: { borderColor: "#E4E6EA", backgroundColor: "#F8F9FA" },
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  label: { fontSize: 12, fontWeight: "600", color: "#888" },
-  acceptedBadge: { backgroundColor: "#E8F9EE", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  acceptedBadgeTxt: { fontSize: 11, fontWeight: "700", color: PRIMARY },
-  expiredBadge: { backgroundColor: "#F0F0F0", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  expiredBadgeTxt: { fontSize: 11, fontWeight: "700", color: "#888" },
-  amount: { fontSize: 22, fontWeight: "800", color: "#1A1A1A" },
-  amountExpired: { color: "#AAA", textDecorationLine: "line-through" },
-  desc: { fontSize: 13, color: "#555", lineHeight: 19 },
-  subAmount: { fontSize: 13, color: "#888", fontStyle: "italic" },
-  actionRow: { flexDirection: "row", gap: 6, marginTop: 4 },
-  rejectBtn: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: "#FF4444",
-    borderRadius: 8,
-    paddingVertical: 9,
-    alignItems: "center",
-  },
-  rejectBtnTxt: { fontSize: 13, fontWeight: "600", color: "#FF4444" },
-  counterBtn: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: PRIMARY,
-    borderRadius: 8,
-    paddingVertical: 9,
-    alignItems: "center",
-  },
-  counterBtnTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
-  acceptBtn: {
-    flex: 1,
-    backgroundColor: PRIMARY,
-    borderRadius: 8,
-    paddingVertical: 9,
-    alignItems: "center",
-  },
-  acceptBtnTxt: { fontSize: 13, fontWeight: "600", color: "#fff" },
-  time: { fontSize: 11, color: "#AAAAAA", alignSelf: "flex-end" },
-});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
@@ -1146,15 +941,46 @@ const styles = StyleSheet.create({
   },
   modalSubmitBtnDisabled: { backgroundColor: "#C8EDD8" },
   modalSubmitTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
-  serviceChip: {
-    borderWidth: 1,
-    borderColor: "#DDD",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: "#fff",
+  quoteSheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 4,
   },
-  serviceChipSelected: { borderColor: PRIMARY, backgroundColor: "#E8F7EE" },
-  serviceChipTxt: { fontSize: 13, color: "#666" },
-  serviceChipTxtSelected: { color: PRIMARY, fontWeight: "600" },
+  quoteSheetTitleRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  quoteSheetTitle: { fontSize: 18, fontWeight: "700", color: "#1A1A1A" },
+  quoteContextBox: {
+    backgroundColor: "#F5F0FF",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 3,
+    borderWidth: 1,
+    borderColor: "#E0D6FF",
+  },
+  quoteContextService: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  quoteContextSub: { fontSize: 12, color: "#7C3AED", fontWeight: "600" },
+  quoteFieldRow: { gap: 6 },
+  quoteFieldLabel: { fontSize: 13, fontWeight: "600", color: "#333" },
+  quoteOptional: { fontWeight: "400", color: "#AAA" },
+  quoteAmountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E4E6EA",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 4,
+  },
+  quoteWonPrefix: { fontSize: 18, fontWeight: "700", color: "#7C3AED" },
+  quoteAmountInput: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    padding: 0,
+    margin: 0,
+  },
+  quoteParsedAmount: { fontSize: 13, color: "#888", fontWeight: "500" },
 });
