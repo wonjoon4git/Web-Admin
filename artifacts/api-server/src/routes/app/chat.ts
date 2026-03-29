@@ -331,9 +331,11 @@ router.patch("/rooms/:roomId/offer/:offerId/counter", async (req, res) => {
     if (offer.status !== "PENDING" || offer.proposedBy !== "EXPERT") return void res.status(400).json({ error: "역제안할 수 없는 상태입니다." });
     if (offer.currentRound >= offer.maxRounds) return void res.status(400).json({ error: "더 이상 역제안할 수 없습니다." });
 
+    const nextRound = offer.currentRound + 1;
     await db.update(priceOffersTable).set({
       userAmount: amount,
       proposedBy: "USER",
+      currentRound: nextRound,
       updatedAt: new Date(),
     }).where(eq(priceOffersTable.id, offerId));
 
@@ -343,7 +345,7 @@ router.patch("/rooms/:roomId/offer/:offerId/counter", async (req, res) => {
       userAmount: amount,
       description: offer.description,
       status: "PENDING",
-      currentRound: offer.currentRound,
+      currentRound: nextRound,
       maxRounds: offer.maxRounds,
       proposedBy: "USER",
       serviceId: offer.serviceId ?? null,
@@ -386,7 +388,7 @@ router.patch("/rooms/:roomId/offer/:offerId/reject", async (req, res) => {
     if (!offer) return void res.status(404).json({ error: "제안을 찾을 수 없습니다." });
     if (offer.status !== "PENDING") return void res.status(400).json({ error: "종료할 수 없는 상태입니다." });
 
-    await db.update(priceOffersTable).set({ status: "EXPIRED", updatedAt: new Date() })
+    await db.update(priceOffersTable).set({ status: "REJECTED", updatedAt: new Date() })
       .where(eq(priceOffersTable.id, offerId));
 
     const expiredMeta = {
@@ -394,7 +396,7 @@ router.patch("/rooms/:roomId/offer/:offerId/reject", async (req, res) => {
       expertAmount: offer.expertAmount,
       userAmount: offer.userAmount,
       description: offer.description,
-      status: "EXPIRED",
+      status: "REJECTED",
       currentRound: offer.currentRound,
       maxRounds: offer.maxRounds,
       proposedBy: offer.proposedBy,
@@ -404,13 +406,13 @@ router.patch("/rooms/:roomId/offer/:offerId/reject", async (req, res) => {
       roomId,
       senderId: userId,
       senderType: "USER",
-      content: "금액 협상이 종료되었습니다.",
+      content: "견적이 거절되었습니다.",
       msgType: "PRICE_OFFER",
       metadata: expiredMeta,
     });
 
     await db.update(chatRoomsTable).set({
-      lastMessage: "금액 협상이 종료되었습니다.",
+      lastMessage: "견적이 거절되었습니다.",
       lastMessageAt: new Date(),
       expertUnreadCount: sql`${chatRoomsTable.expertUnreadCount} + 1`,
       updatedAt: new Date(),

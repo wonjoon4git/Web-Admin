@@ -294,7 +294,9 @@ export default function ExpertChatRoomScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {messages.map((msg, idx) => {
+          {(() => {
+            const hasSentOffer = messages.some(m => m.msgType === "PRICE_OFFER" && m.senderType === "EXPERT");
+            return messages.map((msg, idx) => {
             const prev = messages[idx - 1];
             const showDate = !prev || !isSameDay(prev.createdAt, msg.createdAt);
             const isSystem = msg.senderType === "SYSTEM" || msg.msgType === "SYSTEM" || msg.msgType === "NOTIFICATION";
@@ -319,6 +321,7 @@ export default function ExpertChatRoomScreen() {
                 ) : isQuoteRequest ? (
                   <QuoteRequestCard
                     msg={msg}
+                    quoteSent={hasSentOffer}
                     onWriteOffer={() => openQuoteSheet(msg.metadata as QuoteRequestMeta | null)}
                   />
                 ) : isPriceOffer ? (
@@ -357,7 +360,8 @@ export default function ExpertChatRoomScreen() {
                 )}
               </View>
             );
-          })}
+          });
+          })()}
           <View style={{ height: 8 }} />
         </ScrollView>
       )}
@@ -489,7 +493,7 @@ export default function ExpertChatRoomScreen() {
   );
 }
 
-function QuoteRequestCard({ msg, onWriteOffer }: { msg: Message; onWriteOffer: () => void }) {
+function QuoteRequestCard({ msg, onWriteOffer, quoteSent }: { msg: Message; onWriteOffer: () => void; quoteSent?: boolean }) {
   const meta = msg.metadata as QuoteRequestMeta | null;
   const [lightboxUrl, setLightboxUrl] = React.useState<string | null>(null);
   const CATEGORY_LABELS: Record<string, string> = {
@@ -562,10 +566,17 @@ function QuoteRequestCard({ msg, onWriteOffer }: { msg: Message; onWriteOffer: (
           </View>
         ) : null}
 
-        <Pressable style={qrStyles.writeOfferBtn} onPress={onWriteOffer}>
-          <Feather name="tag" size={14} color="#fff" />
-          <Text style={qrStyles.writeOfferBtnTxt}>견적 작성하기</Text>
-        </Pressable>
+        {quoteSent ? (
+          <View style={[qrStyles.writeOfferBtn, { backgroundColor: "#9CA3AF" }]}>
+            <Feather name="check" size={14} color="#fff" />
+            <Text style={qrStyles.writeOfferBtnTxt}>견적 전송 완료</Text>
+          </View>
+        ) : (
+          <Pressable style={qrStyles.writeOfferBtn} onPress={onWriteOffer}>
+            <Feather name="tag" size={14} color="#fff" />
+            <Text style={qrStyles.writeOfferBtnTxt}>견적 작성하기</Text>
+          </Pressable>
+        )}
       </View>
 
       <View style={qrStyles.cardFooter}>
@@ -680,21 +691,35 @@ const qrStyles = StyleSheet.create({
 function QuoteCard({ msg }: { msg: Message }) {
   const meta = msg.metadata as OfferMeta | null;
   if (!meta) return null;
-  const { expertAmount, description, status } = meta;
+  const { expertAmount, userAmount, description, status, proposedBy } = meta;
+  const isExpertSide = msg.senderType === "EXPERT";
   const isAccepted = status === "ACCEPTED";
+  const isRejected = status === "REJECTED" || status === "EXPIRED";
+  const isCounter = proposedBy === "USER" && status === "PENDING";
+  const displayAmount = isCounter ? (userAmount ?? expertAmount) : expertAmount;
+
+  let headerLabel = isExpertSide ? "견적서 전송됨" : "역제안";
+  let statusPill: { label: string; color: string } | null = null;
+  if (isAccepted) statusPill = { label: "견적 승락됨", color: "#2DB25E" };
+  else if (isRejected) statusPill = { label: "견적 부결", color: "#EF4444" };
+  else if (isCounter) headerLabel = "고객 역제안";
+
   return (
-    <View style={quoteCardStyles.wrap}>
-      <View style={quoteCardStyles.card}>
+    <View style={[quoteCardStyles.wrap, !isExpertSide && { alignItems: "flex-start" }]}>
+      <View style={[
+        quoteCardStyles.card,
+        !isExpertSide && { borderBottomRightRadius: 14, borderBottomLeftRadius: 4, backgroundColor: "#F0F4FF", borderColor: "#C7D5FF" },
+      ]}>
         <View style={quoteCardStyles.header}>
-          <Feather name="file-text" size={12} color="#7C3AED" />
-          <Text style={quoteCardStyles.headerLabel}>견적서 전송됨</Text>
-          {isAccepted && (
-            <View style={quoteCardStyles.acceptedPill}>
-              <Text style={quoteCardStyles.acceptedPillTxt}>완료</Text>
+          <Feather name="file-text" size={12} color={isExpertSide ? "#7C3AED" : "#2563EB"} />
+          <Text style={[quoteCardStyles.headerLabel, !isExpertSide && { color: "#2563EB" }]}>{headerLabel}</Text>
+          {statusPill && (
+            <View style={[quoteCardStyles.acceptedPill, { backgroundColor: statusPill.color }]}>
+              <Text style={quoteCardStyles.acceptedPillTxt}>{statusPill.label}</Text>
             </View>
           )}
         </View>
-        <Text style={quoteCardStyles.amount}>{expertAmount.toLocaleString("ko-KR")}원</Text>
+        <Text style={quoteCardStyles.amount}>{displayAmount.toLocaleString("ko-KR")}원</Text>
         {description ? <Text style={quoteCardStyles.desc} numberOfLines={3}>{description}</Text> : null}
         <Text style={quoteCardStyles.time}>{fmtTime(msg.createdAt)}</Text>
       </View>

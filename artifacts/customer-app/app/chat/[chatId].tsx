@@ -123,6 +123,12 @@ export default function ChatRoomScreen() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  const [counterModalVisible, setCounterModalVisible] = useState(false);
+  const [counterAmountStr, setCounterAmountStr] = useState("");
+  const [counterOfferId, setCounterOfferId] = useState<number | null>(null);
+  const [offerActionLoading, setOfferActionLoading] = useState(false);
+
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -210,6 +216,60 @@ export default function ChatRoomScreen() {
     }
   };
 
+  const handleOfferAccept = async (offerId: number) => {
+    if (offerActionLoading) return;
+    setOfferActionLoading(true);
+    try {
+      await apiFetch(`/chat/rooms/${chatId}/offer/${offerId}/accept`, { method: "PATCH" });
+      await fetchMessages(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    } catch (e) {
+      console.error("견적 승락 실패", e);
+    } finally {
+      setOfferActionLoading(false);
+    }
+  };
+
+  const handleOfferReject = async (offerId: number) => {
+    if (offerActionLoading) return;
+    setOfferActionLoading(true);
+    try {
+      await apiFetch(`/chat/rooms/${chatId}/offer/${offerId}/reject`, { method: "PATCH" });
+      await fetchMessages(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    } catch (e) {
+      console.error("견적 거절 실패", e);
+    } finally {
+      setOfferActionLoading(false);
+    }
+  };
+
+  const openCounterModal = (offerId: number) => {
+    setCounterOfferId(offerId);
+    setCounterAmountStr("");
+    setCounterModalVisible(true);
+  };
+
+  const submitCounter = async () => {
+    if (!counterOfferId || offerActionLoading) return;
+    const amount = parseInt(counterAmountStr.replace(/,/g, ""), 10);
+    if (!amount || amount <= 0) return;
+    setOfferActionLoading(true);
+    try {
+      await apiFetch(`/chat/rooms/${chatId}/offer/${counterOfferId}/counter`, {
+        method: "PATCH",
+        body: JSON.stringify({ amount }),
+      });
+      setCounterModalVisible(false);
+      await fetchMessages(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    } catch (e) {
+      console.error("역제안 실패", e);
+    } finally {
+      setOfferActionLoading(false);
+    }
+  };
+
   if (!token) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -261,7 +321,17 @@ export default function ChatRoomScreen() {
           contentContainerStyle={styles.msgContent}
           keyboardShouldPersistTaps="handled"
         >
-          {messages.map((msg, idx) => {
+          {(() => {
+            let latestActionableMsgId: number | null = null;
+            for (let i = messages.length - 1; i >= 0; i--) {
+              const m = messages[i];
+              if (m.msgType === "PRICE_OFFER") {
+                const mt = m.metadata as OfferMeta | null;
+                if (mt?.proposedBy === "EXPERT" && mt?.status === "PENDING") latestActionableMsgId = m.id;
+                break;
+              }
+            }
+            return messages.map((msg, idx) => {
             const prev = messages[idx - 1];
             const showDate = !prev || !isSameDay(prev.createdAt, msg.createdAt);
             const isSystem = msg.senderType === "SYSTEM" || msg.msgType === "SYSTEM" || msg.msgType === "NOTIFICATION";
@@ -289,7 +359,14 @@ export default function ChatRoomScreen() {
                 ) : isQuoteRequest ? (
                   <QuoteRequestCard msg={msg} />
                 ) : isPriceOffer ? (
-                  <QuoteCard msg={msg} room={room} />
+                  <QuoteCard
+                    msg={msg}
+                    room={room}
+                    isActionable={msg.id === latestActionableMsgId}
+                    onAccept={() => handleOfferAccept((msg.metadata as OfferMeta).offerId)}
+                    onReject={() => handleOfferReject((msg.metadata as OfferMeta).offerId)}
+                    onCounter={() => openCounterModal((msg.metadata as OfferMeta).offerId)}
+                  />
                 ) : isMine ? (
                   <View style={styles.rowRight}>
                     <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
@@ -333,7 +410,8 @@ export default function ChatRoomScreen() {
                 )}
               </View>
             );
-          })}
+          });
+          })()}
           <View style={{ height: 8 }} />
         </ScrollView>
       )}
@@ -402,9 +480,68 @@ export default function ChatRoomScreen() {
         </Pressable>
       </View>
 
+      {/* 역제안 모달 */}
+      <Modal
+        visible={counterModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCounterModalVisible(false)}
+      >
+        <Pressable style={counterModalStyles.overlay} onPress={() => setCounterModalVisible(false)}>
+          <Pressable style={counterModalStyles.sheet} onPress={e => e.stopPropagation()}>
+            <Text style={counterModalStyles.title}>역제안 금액 입력</Text>
+            <Text style={counterModalStyles.sub}>원하시는 금액을 입력해주세요</Text>
+            <View style={counterModalStyles.inputRow}>
+              <TextInput
+                style={counterModalStyles.amtInput}
+                placeholder="금액 입력"
+                placeholderTextColor="#AAA"
+                keyboardType="numeric"
+                value={counterAmountStr}
+                onChangeText={setCounterAmountStr}
+                autoFocus
+              />
+              <Text style={counterModalStyles.wonLabel}>원</Text>
+            </View>
+            <View style={counterModalStyles.btnRow}>
+              <Pressable
+                style={counterModalStyles.cancelBtn}
+                onPress={() => setCounterModalVisible(false)}
+              >
+                <Text style={counterModalStyles.cancelBtnTxt}>취소</Text>
+              </Pressable>
+              <Pressable
+                style={[counterModalStyles.submitBtn, offerActionLoading && { opacity: 0.6 }]}
+                onPress={submitCounter}
+                disabled={offerActionLoading}
+              >
+                {offerActionLoading
+                  ? <ActivityIndicator size="small" color="#fff" />
+                  : <Text style={counterModalStyles.submitBtnTxt}>역제안 전송</Text>
+                }
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
+
+const counterModalStyles = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "center", alignItems: "center", padding: 24 },
+  sheet: { backgroundColor: "#fff", borderRadius: 16, padding: 24, width: "100%", gap: 12 },
+  title: { fontSize: 17, fontWeight: "700", color: "#131415" },
+  sub: { fontSize: 13, color: "#888" },
+  inputRow: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#DDD", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, gap: 6 },
+  amtInput: { flex: 1, fontSize: 18, fontWeight: "600", color: "#1A1A1A", outlineStyle: "none" } as never,
+  wonLabel: { fontSize: 16, color: "#555" },
+  btnRow: { flexDirection: "row", gap: 10, marginTop: 4 },
+  cancelBtn: { flex: 1, borderWidth: 1, borderColor: "#DDD", borderRadius: 10, paddingVertical: 12, alignItems: "center" },
+  cancelBtnTxt: { fontSize: 15, fontWeight: "600", color: "#666" },
+  submitBtn: { flex: 2, backgroundColor: PRIMARY, borderRadius: 10, paddingVertical: 12, alignItems: "center" },
+  submitBtnTxt: { fontSize: 15, fontWeight: "700", color: "#fff" },
+});
 
 function QuoteRequestCard({ msg }: { msg: Message }) {
   const meta = msg.metadata as QuoteRequestMeta | null;
@@ -576,33 +713,76 @@ const qrStyles = StyleSheet.create({
   time: { fontSize: 10, color: "#BBB" },
 });
 
-function QuoteCard({ msg, room }: { msg: Message; room: ChatRoom | null }) {
+function QuoteCard({
+  msg, room, isActionable, onAccept, onReject, onCounter,
+}: {
+  msg: Message; room: ChatRoom | null;
+  isActionable?: boolean;
+  onAccept?: () => void; onReject?: () => void; onCounter?: () => void;
+}) {
   const meta = msg.metadata as OfferMeta | null;
   if (!meta) return null;
-  const { expertAmount, description, status } = meta;
+  const { expertAmount, userAmount, description, status, proposedBy, currentRound, maxRounds } = meta;
+  const isExpertMsg = msg.senderType === "EXPERT";
   const isAccepted = status === "ACCEPTED";
+  const isRejected = status === "REJECTED" || status === "EXPIRED";
+  const isCounter = proposedBy === "USER" && status === "PENDING";
+  const displayAmount = isCounter ? (userAmount ?? expertAmount) : expertAmount;
   const expertName = room?.expertName ?? "전문가";
+  const canCounter = currentRound < maxRounds;
+
+  let headerLabel = isExpertMsg ? `${expertName} 전문가의 견적서` : "역제안";
+  let statusPill: { label: string; color: string } | null = null;
+  if (isAccepted) statusPill = { label: "견적 승락됨", color: "#2DB25E" };
+  else if (isRejected) statusPill = { label: "견적 부결", color: "#EF4444" };
+  else if (isCounter) headerLabel = "나의 역제안";
 
   return (
     <View style={quoteCardStyles.wrap}>
-      <Image
-        source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
-        style={quoteCardStyles.avatar}
-        resizeMode="cover"
-      />
-      <View style={quoteCardStyles.card}>
-        <View style={quoteCardStyles.header}>
-          <Feather name="file-text" size={12} color="#7C3AED" />
-          <Text style={quoteCardStyles.headerLabel}>{expertName} 전문가의 견적서</Text>
-          {isAccepted && (
-            <View style={quoteCardStyles.acceptedPill}>
-              <Text style={quoteCardStyles.acceptedPillTxt}>완료</Text>
-            </View>
-          )}
+      {isExpertMsg && (
+        <Image
+          source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+          style={quoteCardStyles.avatar}
+          resizeMode="cover"
+        />
+      )}
+      <View style={quoteCardStyles.cardWrap}>
+        <View style={[
+          quoteCardStyles.card,
+          !isExpertMsg && { alignSelf: "flex-end", backgroundColor: "#EEF2FF", borderColor: "#C7D5FF", borderTopLeftRadius: 14, borderTopRightRadius: 4 },
+        ]}>
+          <View style={quoteCardStyles.header}>
+            <Feather name="file-text" size={12} color={isExpertMsg ? "#7C3AED" : "#2563EB"} />
+            <Text style={[quoteCardStyles.headerLabel, !isExpertMsg && { color: "#2563EB" }]}>{headerLabel}</Text>
+            {statusPill && (
+              <View style={[quoteCardStyles.acceptedPill, { backgroundColor: statusPill.color }]}>
+                <Text style={quoteCardStyles.acceptedPillTxt}>{statusPill.label}</Text>
+              </View>
+            )}
+          </View>
+          <Text style={quoteCardStyles.amount}>{displayAmount.toLocaleString("ko-KR")}원</Text>
+          {description ? <Text style={quoteCardStyles.desc} numberOfLines={4}>{description}</Text> : null}
+          <Text style={quoteCardStyles.time}>{fmtTime(msg.createdAt)}</Text>
         </View>
-        <Text style={quoteCardStyles.amount}>{expertAmount.toLocaleString("ko-KR")}원</Text>
-        {description ? <Text style={quoteCardStyles.desc} numberOfLines={4}>{description}</Text> : null}
-        <Text style={quoteCardStyles.time}>{fmtTime(msg.createdAt)}</Text>
+
+        {isActionable && (
+          <View style={quoteCardStyles.actionRow}>
+            <Pressable style={quoteCardStyles.acceptBtn} onPress={onAccept}>
+              <Feather name="check" size={14} color="#fff" />
+              <Text style={quoteCardStyles.acceptBtnTxt}>승락</Text>
+            </Pressable>
+            {canCounter && (
+              <Pressable style={quoteCardStyles.counterBtn} onPress={onCounter}>
+                <Feather name="refresh-cw" size={13} color="#2563EB" />
+                <Text style={quoteCardStyles.counterBtnTxt}>역제안</Text>
+              </Pressable>
+            )}
+            <Pressable style={quoteCardStyles.rejectBtn} onPress={onReject}>
+              <Feather name="x" size={14} color="#EF4444" />
+              <Text style={quoteCardStyles.rejectBtnTxt}>거절</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -611,6 +791,7 @@ function QuoteCard({ msg, room }: { msg: Message; room: ChatRoom | null }) {
 const quoteCardStyles = StyleSheet.create({
   wrap: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginVertical: 4 },
   avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#E4E6EA", flexShrink: 0, marginTop: 2 },
+  cardWrap: { flex: 1, gap: 8 },
   card: {
     backgroundColor: "#F5F0FF",
     borderRadius: 14,
@@ -621,6 +802,7 @@ const quoteCardStyles = StyleSheet.create({
     paddingVertical: 12,
     maxWidth: 240,
     gap: 6,
+    alignSelf: "flex-start",
   },
   header: { flexDirection: "row", alignItems: "center", gap: 5 },
   headerLabel: { fontSize: 11, fontWeight: "700", color: "#7C3AED", flex: 1 },
@@ -629,6 +811,13 @@ const quoteCardStyles = StyleSheet.create({
   amount: { fontSize: 22, fontWeight: "800", color: "#1A1A1A" },
   desc: { fontSize: 12, color: "#666", lineHeight: 17 },
   time: { fontSize: 10, color: "#AAA", alignSelf: "flex-end" },
+  actionRow: { flexDirection: "row", gap: 8, paddingLeft: 2 },
+  acceptBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#2DB25E", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
+  acceptBtnTxt: { fontSize: 13, fontWeight: "700", color: "#fff" },
+  counterBtn: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1.5, borderColor: "#2563EB", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
+  counterBtnTxt: { fontSize: 13, fontWeight: "700", color: "#2563EB" },
+  rejectBtn: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1.5, borderColor: "#EF4444", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
+  rejectBtnTxt: { fontSize: 13, fontWeight: "700", color: "#EF4444" },
 });
 
 function SystemMessage({ msg }: { msg: Message }) {
