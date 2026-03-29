@@ -295,7 +295,6 @@ export default function ExpertChatRoomScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {(() => {
-            const hasSentOffer = messages.some(m => m.msgType === "PRICE_OFFER" && m.senderType === "EXPERT");
             return messages.map((msg, idx) => {
             const prev = messages[idx - 1];
             const showDate = !prev || !isSameDay(prev.createdAt, msg.createdAt);
@@ -303,6 +302,16 @@ export default function ExpertChatRoomScreen() {
             const isPriceOffer = msg.msgType === "PRICE_OFFER";
             const isQuoteRequest = msg.msgType === "QUOTE_REQUEST";
             const isMine = msg.senderType === "EXPERT";
+
+            // 이 견적요청의 serviceId에 대해 전문가가 이미 견적을 보냈는지 확인
+            const qrServiceId = isQuoteRequest ? (msg.metadata as { serviceId?: number } | null)?.serviceId : undefined;
+            const hasSentOfferForThis = isQuoteRequest
+              ? messages.some(m =>
+                  m.msgType === "PRICE_OFFER" &&
+                  m.senderType === "EXPERT" &&
+                  (qrServiceId == null || (m.metadata as { serviceId?: number } | null)?.serviceId === qrServiceId),
+                )
+              : false;
 
             return (
               <View key={msg.id}>
@@ -321,7 +330,7 @@ export default function ExpertChatRoomScreen() {
                 ) : isQuoteRequest ? (
                   <QuoteRequestCard
                     msg={msg}
-                    quoteSent={hasSentOffer}
+                    quoteSent={hasSentOfferForThis}
                     onWriteOffer={() => openQuoteSheet(msg.metadata as QuoteRequestMeta | null)}
                   />
                 ) : isPriceOffer ? (
