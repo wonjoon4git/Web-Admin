@@ -185,11 +185,24 @@ export default function ServiceDetailScreen() {
       });
       const roomId = roomData.id;
 
-      /* 2. 텍스트 견적 요청 메시지 전송 */
-      const requestText = `[견적 요청] ${service.title}\n\n${quoteDesc.trim()}`;
+      /* 2. 견적 요청 메시지 전송 (QUOTE_REQUEST 타입 + 메타데이터) */
+      const quoteMetadata = {
+        serviceId: service.id,
+        serviceTitle: service.title,
+        category: service.category,
+        priceType: service.priceType ?? "QUOTE",
+        priceMin: service.priceMin,
+        priceMax: service.priceMax,
+        serviceImageUrl: service.imageUrl ?? null,
+        photoCount: quotePhotos.length,
+      };
       await apiFetch(`/chat/rooms/${roomId}/messages`, {
         method: "POST",
-        body: JSON.stringify({ content: requestText, msgType: "TEXT" }),
+        body: JSON.stringify({
+          content: quoteDesc.trim(),
+          msgType: "QUOTE_REQUEST",
+          metadata: quoteMetadata,
+        }),
       });
 
       /* 3. 사진 업로드 후 전송 */

@@ -135,10 +135,12 @@ router.post("/rooms/:roomId/messages", async (req, res) => {
   try {
     const userId = req.appUser!.id;
     const roomId = Number(req.params.roomId);
-    const { content, msgType = "TEXT" } = req.body;
+    const { content, msgType = "TEXT", metadata: reqMetadata } = req.body;
 
     if (msgType === "IMAGE") {
       if (!content) return void res.status(400).json({ error: "이미지 경로가 필요합니다." });
+    } else if (msgType === "QUOTE_REQUEST") {
+      if (!content?.trim()) return void res.status(400).json({ error: "내용을 입력해주세요." });
     } else {
       if (!content?.trim()) return void res.status(400).json({ error: "내용을 입력해주세요." });
     }
@@ -153,10 +155,16 @@ router.post("/rooms/:roomId/messages", async (req, res) => {
       senderType: "USER",
       content: msgType === "IMAGE" ? content : content.trim(),
       msgType,
+      metadata: reqMetadata ?? null,
     }).returning();
 
+    const lastMsgPreview =
+      msgType === "IMAGE" ? "[사진]" :
+      msgType === "QUOTE_REQUEST" ? `[견적요청] ${(reqMetadata?.serviceTitle as string | undefined) ?? content.trim().slice(0, 20)}` :
+      content.trim();
+
     await db.update(chatRoomsTable).set({
-      lastMessage: msgType === "IMAGE" ? "[사진]" : content.trim(),
+      lastMessage: lastMsgPreview,
       lastMessageAt: new Date(),
       expertUnreadCount: (room.expertUnreadCount ?? 0) + 1,
       updatedAt: new Date(),
@@ -166,7 +174,7 @@ router.post("/rooms/:roomId/messages", async (req, res) => {
     {
       const [userRow] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId));
       const userName = userRow?.name ?? "이용자";
-      const preview = msgType === "IMAGE" ? "[사진]" : content.trim().slice(0, 30);
+      const preview = msgType === "IMAGE" ? "[사진]" : msgType === "QUOTE_REQUEST" ? "[견적요청]" : content.trim().slice(0, 30);
       createNotification({
         expertId: room.expertId,
         type: "NEW_MESSAGE",
