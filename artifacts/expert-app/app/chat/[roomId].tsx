@@ -335,9 +335,8 @@ export default function ExpertChatRoomScreen() {
                     sentOffer={sentOfferMsg}
                     onWriteOffer={() => openQuoteSheet(msg.metadata as QuoteRequestMeta | null)}
                   />
-                ) : isPriceOffer ? (
-                  <QuoteCard msg={msg} />
-                ) : isMine ? (
+                ) : isPriceOffer ? null
+                : isMine ? (
                   <View style={styles.rowRight}>
                     <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
                     {msg.msgType === "IMAGE" ? (
