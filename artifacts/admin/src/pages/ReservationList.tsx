@@ -267,6 +267,7 @@ export default function ReservationList() {
               <th className={thClass} onClick={() => handleSort("scheduledAt")}>
                 <span className="inline-flex items-center">예약 일시 <SortIcon col="scheduledAt" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
+              <th>결제</th>
               <th>완료 예정일</th>
               <th className={thClass} onClick={() => handleSort("createdAt")}>
                 <span className="inline-flex items-center">신청일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
@@ -276,14 +277,22 @@ export default function ReservationList() {
           <tbody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i}>{Array.from({ length: 7 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
+                <tr key={i}>{Array.from({ length: 8 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
               ))
             ) : data?.reservations.length === 0 ? (
-              <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">조건에 맞는 예약이 없습니다.</td></tr>
+              <tr><td colSpan={8} className="text-center py-12 text-muted-foreground">조건에 맞는 예약이 없습니다.</td></tr>
             ) : (
               data?.reservations.map(r => {
                 const rv = r as any;
                 const st = getStatusDisplay(r.status, rv.repairStep);
+                const payStatus: string | null = rv.paymentRequestStatus ?? null;
+                const payDisplay = payStatus === "PENDING"
+                  ? { label: "요청됨", bg: "hsl(35 100% 50% / 0.12)", color: "hsl(35 90% 35%)" }
+                  : payStatus === "HELD"
+                  ? { label: "완료", bg: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 28%)" }
+                  : payStatus === "RELEASED"
+                  ? { label: "정산완료", bg: "hsl(220 14% 90%)", color: "hsl(220 14% 42%)" }
+                  : null;
                 return (
                   <tr key={r.id} className="cursor-pointer" onClick={() => setSelectedId(r.id)}>
                     <td className="font-medium" onClick={e => rv.customerId && e.stopPropagation()}>
@@ -304,6 +313,12 @@ export default function ReservationList() {
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap">
                       {r.scheduledAt ? new Date(r.scheduledAt).toLocaleDateString("ko-KR") : "-"}
+                    </td>
+                    <td>
+                      {payDisplay
+                        ? <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: payDisplay.bg, color: payDisplay.color }}>{payDisplay.label}</span>
+                        : <span className="text-muted-foreground text-[12px]">-</span>
+                      }
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap">
                       {rv.completionDate ? new Date(rv.completionDate).toLocaleDateString("ko-KR") : "-"}

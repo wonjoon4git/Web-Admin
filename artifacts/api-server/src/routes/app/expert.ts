@@ -204,7 +204,18 @@ router.get("/reservations/:reservationId", async (req, res) => {
         .where(eq(usersTable.id, reservation.customerId));
       customerPhone = user?.phone ?? null;
     }
-    res.json({ ...fmtRes(reservation as unknown as Record<string, unknown>), customerPhone });
+    const paymentRows = await db.select().from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .orderBy(desc(paymentRequestsTable.id))
+      .limit(1);
+    const latestPayment = paymentRows[0] ?? null;
+    const activePayment = latestPayment && latestPayment.status !== "CANCELLED" && latestPayment.status !== "REFUNDED"
+      ? latestPayment : null;
+    res.json({
+      ...fmtRes(reservation as unknown as Record<string, unknown>),
+      customerPhone,
+      paymentRequest: activePayment ? fmtPayment(activePayment) : null,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
@@ -1263,6 +1274,22 @@ function fmtRes(r: Record<string, unknown>) {
     completionDate: r.completionDate instanceof Date ? r.completionDate.toISOString() : r.completionDate,
     createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
     updatedAt: r.updatedAt instanceof Date ? r.updatedAt.toISOString() : r.updatedAt,
+  };
+}
+
+function fmtPayment(p: typeof paymentRequestsTable.$inferSelect) {
+  return {
+    id: p.id,
+    reservationId: p.reservationId,
+    basePrice: p.basePrice,
+    extraAmount: p.extraAmount ?? null,
+    extraReason: p.extraReason ?? null,
+    totalAmount: p.totalAmount,
+    status: p.status,
+    requestedAt: p.requestedAt instanceof Date ? p.requestedAt.toISOString() : p.requestedAt,
+    paidAt: p.paidAt instanceof Date ? p.paidAt.toISOString() : (p.paidAt ?? null),
+    releasedAt: p.releasedAt instanceof Date ? p.releasedAt.toISOString() : (p.releasedAt ?? null),
+    cancelledAt: p.cancelledAt instanceof Date ? p.cancelledAt.toISOString() : (p.cancelledAt ?? null),
   };
 }
 

@@ -223,6 +223,17 @@ router.patch("/:reservationId/payment/pay", requireUserAuth, async (req, res) =>
       .where(eq(paymentRequestsTable.id, payment.id))
       .returning();
 
+    // 전문가 알림 (결제 완료)
+    if (reservation.expertId) {
+      createNotification({
+        expertId: reservation.expertId,
+        type: "PAYMENT_COMPLETED",
+        title: "결제가 완료되었습니다",
+        body: `${reservation.customerName}님이 결제를 완료했습니다. (${paid.totalAmount.toLocaleString()}원)`,
+        relatedId: reservationId,
+      }).catch(console.error);
+    }
+
     return void res.json({ paymentRequest: fmtPayment(paid) });
   } catch (err) {
     console.error(err);

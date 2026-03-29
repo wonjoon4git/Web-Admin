@@ -6,7 +6,8 @@ export type NotificationType =
   | "NEW_RESERVATION"
   | "RESERVATION_CANCELED"
   | "NEW_MESSAGE"
-  | "NEW_REVIEW";
+  | "NEW_REVIEW"
+  | "PAYMENT_COMPLETED";
 
 export type UserNotificationType =
   | "RESERVATION_CONFIRMED"
