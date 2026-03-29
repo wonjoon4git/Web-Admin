@@ -16,10 +16,16 @@ import { useAuth } from "@/contexts/AuthContext";
 const PRIMARY = "#2DB25E";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
+interface ServiceItem {
+  name: string;
+  price: number;
+}
+
 interface ReservationDetail {
   id: number;
   customerName: string;
   serviceTitle: string;
+  serviceItems: ServiceItem[] | null;
   totalPrice: number | null;
   scheduledAt: string | null;
   status: string;
@@ -159,10 +165,16 @@ export default function ReservationDetailScreen() {
                 />
                 <Text style={styles.sectionTitle}>요청 서비스</Text>
               </View>
-              {reservation.serviceTitle.split(", ").filter(Boolean).map((item, i) => (
+              {(reservation.serviceItems && reservation.serviceItems.length > 0
+                ? reservation.serviceItems
+                : reservation.serviceTitle.split(", ").filter(Boolean).map((n) => ({ name: n, price: null as number | null }))
+              ).map((item, i) => (
                 <View key={i} style={styles.serviceItemRow}>
                   <View style={styles.serviceDot} />
-                  <Text style={styles.serviceLabel}>{item}</Text>
+                  <Text style={styles.serviceLabel}>{item.name}</Text>
+                  {item.price != null && (
+                    <Text style={styles.serviceItemPrice}>{formatPrice(item.price)}</Text>
+                  )}
                 </View>
               ))}
               <View style={styles.divider} />
@@ -278,6 +290,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   serviceLabel: { fontSize: 14, color: "#333", flex: 1 },
+  serviceItemPrice: { fontSize: 14, fontWeight: "600", color: "#111" },
   divider: { height: 1, backgroundColor: "#F0F0F0", marginVertical: 10 },
   totalLabel: { fontSize: 14, fontWeight: "600", color: "#111" },
   totalPrice: { fontSize: 15, fontWeight: "700", color: "#111" },

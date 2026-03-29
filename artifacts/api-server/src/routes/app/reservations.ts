@@ -24,7 +24,7 @@ const router = Router();
 router.post("/", requireUserAuth, async (req, res) => {
   try {
     const userId = req.appUser!.id;
-    const { expertId, shopId, serviceTitle, scheduledAt, note, photos, totalPrice, offerId } = req.body;
+    const { expertId, shopId, serviceTitle, serviceItems, scheduledAt, note, photos, totalPrice, offerId } = req.body;
 
     if (!expertId || !serviceTitle || !scheduledAt) {
       return void res.status(400).json({ error: "전문가, 서비스, 예약 날짜는 필수입니다." });
@@ -78,6 +78,7 @@ router.post("/", requireUserAuth, async (req, res) => {
       shopId: resolvedShopId,
       shopName,
       serviceTitle,
+      serviceItems: Array.isArray(serviceItems) ? serviceItems : null,
       status: "PENDING",
       scheduledAt: scheduledDate,
       adminMemo: note ?? null,

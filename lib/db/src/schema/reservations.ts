@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -11,6 +11,7 @@ export const reservationsTable = pgTable("reservations", {
   shopId: integer("shop_id"),
   shopName: text("shop_name"),
   serviceTitle: text("service_title").notNull(),
+  serviceItems: jsonb("service_items"),
   status: text("status").notNull().default("PENDING"),
   scheduledAt: timestamp("scheduled_at"),
   adminMemo: text("admin_memo"),

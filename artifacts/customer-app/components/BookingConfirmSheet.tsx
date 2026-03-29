@@ -107,6 +107,10 @@ export default function BookingConfirmSheet({
             expertId: group.expertId,
             shopId: group.items[0].shopId,
             serviceTitle: group.items.map((i) => i.serviceTitle).join(", "),
+            serviceItems: group.items.map((i) => ({
+              name: i.serviceTitle,
+              price: itemEffectivePrice(i),
+            })),
             scheduledAt: scheduledAtISO ?? new Date().toISOString(),
             note: allOptions.length > 0 ? allOptions.join(", ") : null,
             totalPrice: group.subtotal > 0 ? group.subtotal : null,
