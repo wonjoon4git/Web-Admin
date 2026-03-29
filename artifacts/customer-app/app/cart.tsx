@@ -152,14 +152,7 @@ export default function CartScreen() {
         ],
       );
     } else {
-      Alert.alert(
-        "항목 삭제",
-        "이 항목을 장바구니에서 삭제하시겠습니까?",
-        [
-          { text: "취소", style: "cancel" },
-          { text: "삭제", style: "destructive", onPress: () => removeItem(serviceId) },
-        ],
-      );
+      removeItem(serviceId);
     }
   };
 
