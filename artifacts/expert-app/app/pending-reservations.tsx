@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -71,23 +71,28 @@ export default function PendingReservationsScreen() {
 
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch(`${BASE_URL}/expert/reservations?status=PENDING&limit=100`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json() as { reservations: Reservation[] };
-          setReservations(data.reservations);
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      setLoading(true);
+      (async () => {
+        try {
+          const res = await fetch(`${BASE_URL}/expert/reservations?status=PENDING&limit=100`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok && !cancelled) {
+            const data = await res.json() as { reservations: Reservation[] };
+            setReservations(data.reservations);
+          }
+        } catch {
+          // ignore
+        } finally {
+          if (!cancelled) setLoading(false);
         }
-      } catch {
-        // ignore
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [token]);
+      })();
+      return () => { cancelled = true; };
+    }, [token])
+  );
 
   const groups = groupByDate(reservations);
 
