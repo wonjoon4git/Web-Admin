@@ -199,7 +199,9 @@ export default function NotificationsScreen() {
       case "REPAIR_STEP_CHANGED":
       case "REPAIR_COMPLETED":
       case "PAYMENT_REQUESTED":
-        if (item.relatedId) router.push(`/reservation/${item.relatedId}` as any);
+        if (item.relatedId) {
+          router.push({ pathname: "/reservation/[id]", params: { id: String(item.relatedId) } });
+        }
         break;
     }
   }

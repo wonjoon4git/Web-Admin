@@ -17,7 +17,7 @@ export function TabHeader({ title }: TabHeaderProps) {
     <View style={styles.header}>
       <Text style={styles.title}>{title}</Text>
       <View style={styles.rightSide}>
-        <Pressable hitSlop={8} onPress={() => router.push("/chat/list")} style={styles.iconWrap}>
+        <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={styles.iconWrap}>
           <PngIcon name="bell" size={20} color="#1A1A1A" />
           {unreadCount > 0 && (
             <View style={styles.badge}>

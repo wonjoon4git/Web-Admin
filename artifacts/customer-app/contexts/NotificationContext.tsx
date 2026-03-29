@@ -36,7 +36,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const markRead = useCallback(async () => {
     if (!token) return;
     try {
-      await apiFetch("/notifications/mark-read", { method: "POST" });
+      await apiFetch("/notifications/read-all", { method: "PATCH" });
       setUnreadCount(0);
     } catch {
       // silent
