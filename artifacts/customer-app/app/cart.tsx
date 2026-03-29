@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Pressable,
   Image,
+  ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -16,15 +17,24 @@ import { useCart, CartItem } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import ScheduleSheet from "@/components/ScheduleSheet";
 import BookingConfirmSheet from "@/components/BookingConfirmSheet";
+import { apiFetch } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
 
 const TABS = ["방문예약", "픽업서비스"] as const;
 type Tab = (typeof TABS)[number];
 
+interface QuoteInfo {
+  serviceId: number;
+  status: string;
+  amount: number | null;
+  chatRoomId: number | null;
+  offerId: number | null;
+}
+
 export default function CartScreen() {
   const insets = useSafeAreaInsets();
-  const { items, removeItem } = useCart();
+  const { items, removeItem, updateItemQuote } = useCart();
   const { token } = useAuth();
 
   const [activeTab, setActiveTab] = useState<Tab>("방문예약");
@@ -32,10 +42,45 @@ export default function CartScreen() {
   const [scheduledAtISO, setScheduledAtISO] = useState<string | null>(null);
   const [scheduleSheetVisible, setScheduleSheetVisible] = useState(false);
   const [bookingSheetVisible, setBookingSheetVisible] = useState(false);
+  const [openingChatFor, setOpeningChatFor] = useState<number | null>(null);
+
+  const quoteItems = useMemo(() => items.filter(i => i.priceType === "QUOTE"), [items]);
+  const fixedItems = useMemo(() => items.filter(i => i.priceType !== "QUOTE"), [items]);
+
+  const fetchQuoteStatuses = useCallback(async () => {
+    if (!token || quoteItems.length === 0) return;
+    try {
+      const ids = quoteItems.map(i => i.serviceId).join(",");
+      const data = await apiFetch<{ quotes: QuoteInfo[] }>(`/chat/quotes?serviceIds=${ids}`);
+      for (const q of data.quotes) {
+        if (q.status === "ACCEPTED" && q.amount != null) {
+          updateItemQuote(q.serviceId, "ACCEPTED", q.amount);
+        } else if (q.status === "REJECTED" || q.status === "EXPIRED") {
+          updateItemQuote(q.serviceId, "EXPIRED");
+        } else if (q.status === "PENDING" || q.status === "COUNTER_OFFERED") {
+          updateItemQuote(q.serviceId, "PENDING");
+        }
+      }
+    } catch { /* ignore */ }
+  }, [token, quoteItems, updateItemQuote]);
+
+  useEffect(() => {
+    fetchQuoteStatuses();
+  }, [fetchQuoteStatuses]);
 
   const total = useMemo(
-    () => items.reduce((sum, i) => sum + i.price, 0),
+    () => items.reduce((sum, i) => {
+      if (i.priceType === "QUOTE") {
+        return sum + (i.quotedPrice ?? 0);
+      }
+      return sum + i.price;
+    }, 0),
     [items],
+  );
+
+  const hasUnresolvedQuotes = useMemo(
+    () => quoteItems.some(i => i.quoteStatus !== "ACCEPTED"),
+    [quoteItems],
   );
 
   const expertGroups = useMemo(() => {
@@ -55,16 +100,14 @@ export default function CartScreen() {
 
   const handleBooking = () => {
     if (!token) {
-      Alert.alert("알림", "로그인이 필요합니다.", [
-        { text: "취소", style: "cancel" },
-        { text: "로그인", onPress: () => router.push("/login") },
-      ]);
+      if (typeof window !== "undefined") {
+        if (window.confirm("로그인이 필요합니다. 로그인 화면으로 이동할까요?")) {
+          router.push("/login");
+        }
+      }
       return;
     }
-    if (items.length === 0) {
-      Alert.alert("알림", "장바구니가 비어있습니다.");
-      return;
-    }
+    if (items.length === 0) return;
     setBookingSheetVisible(true);
   };
 
@@ -74,6 +117,27 @@ export default function CartScreen() {
       : true;
     if (confirmed) removeItem(serviceId);
   };
+
+  const handleOpenChat = async (item: CartItem) => {
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    setOpeningChatFor(item.serviceId);
+    try {
+      const data = await apiFetch<{ chatRoom: { id: number } }>("/chat/rooms", {
+        method: "POST",
+        body: JSON.stringify({ expertId: item.expertId }),
+      });
+      router.push(`/chat/${data.chatRoom.id}`);
+    } catch {
+      /* ignore */
+    } finally {
+      setOpeningChatFor(null);
+    }
+  };
+
+  const isCheckoutDisabled = items.length === 0 || !scheduledAt || hasUnresolvedQuotes;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -86,12 +150,7 @@ export default function CartScreen() {
             style={[styles.tabItem, activeTab === t && styles.tabItemActive]}
             onPress={() => setActiveTab(t)}
           >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === t && styles.tabTextActive,
-              ]}
-            >
+            <Text style={[styles.tabText, activeTab === t && styles.tabTextActive]}>
               {t}
             </Text>
           </Pressable>
@@ -100,31 +159,29 @@ export default function CartScreen() {
 
       {items.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <PngIcon name="cart" size={48} color="#CCC" />
+          <PngIcon name="cart" size={48} color="#AAA" />
           <Text style={styles.emptyTitle}>장바구니가 비어있습니다</Text>
-          <Text style={styles.emptySub}>수선 서비스를 추가해보세요</Text>
+          <Text style={styles.emptySub}>수선집에서 서비스를 찾아보세요</Text>
           <Pressable style={styles.browseBtn} onPress={() => router.push("/")}>
-            <Text style={styles.browseBtnText}>서비스 보러가기</Text>
+            <Text style={styles.browseBtnText}>서비스 둘러보기</Text>
           </Pressable>
         </View>
       ) : (
         <>
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 120 }}
+            contentContainerStyle={{ paddingBottom: 140 }}
           >
             <View style={styles.scheduleRow}>
               <View style={styles.scheduleAvatar}>
-                <Feather name="user" size={18} color="#AAA" />
+                <Feather name="calendar" size={20} color="#666" />
               </View>
               <View style={styles.scheduleInfo}>
-                <Text style={styles.scheduleName}>상호명</Text>
+                <Text style={styles.scheduleName}>예약 일정</Text>
                 {scheduledAt ? (
                   <Text style={styles.scheduleDate}>{scheduledAt}</Text>
                 ) : (
-                  <Text style={styles.schedulePlaceholder}>
-                    예약 일정을 선택해주세요
-                  </Text>
+                  <Text style={styles.schedulePlaceholder}>일정을 선택해 주세요</Text>
                 )}
               </View>
               <Pressable
@@ -139,10 +196,7 @@ export default function CartScreen() {
               <View key={group.expertId} style={styles.expertSection}>
                 <View style={styles.expertHeader}>
                   {group.expertProfileImageUrl ? (
-                    <Image
-                      source={{ uri: group.expertProfileImageUrl }}
-                      style={styles.expertAvatar}
-                    />
+                    <Image source={{ uri: group.expertProfileImageUrl }} style={styles.expertAvatar} />
                   ) : (
                     <View style={[styles.expertAvatar, styles.expertAvatarPlaceholder]}>
                       <Feather name="user" size={14} color="#AAA" />
@@ -171,18 +225,35 @@ export default function CartScreen() {
                               {item.serviceTitle}
                             </Text>
                             <Pressable
-                              onPress={() =>
-                                handleRemove(item.serviceId, item.serviceTitle)
-                              }
+                              onPress={() => handleRemove(item.serviceId, item.serviceTitle)}
                               style={styles.removeBtn}
                               hitSlop={8}
                             >
                               <PngIcon name="x" size={18} color="#999" />
                             </Pressable>
                           </View>
-                          <Text style={styles.basePrice}>
-                            {item.basePrice.toLocaleString()}원
-                          </Text>
+
+                          {item.priceType === "QUOTE" ? (
+                            <View style={styles.quoteBadgeRow}>
+                              {item.quoteStatus === "ACCEPTED" ? (
+                                <View style={[styles.quoteBadge, styles.quoteBadgeAccepted]}>
+                                  <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtAccepted]}>견적 확정</Text>
+                                </View>
+                              ) : item.quoteStatus === "EXPIRED" ? (
+                                <View style={[styles.quoteBadge, styles.quoteBadgeExpired]}>
+                                  <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtExpired]}>견적 만료</Text>
+                                </View>
+                              ) : (
+                                <View style={[styles.quoteBadge, styles.quoteBadgePending]}>
+                                  <Text style={[styles.quoteBadgeTxt, styles.quoteBadgeTxtPending]}>견적 대기중</Text>
+                                </View>
+                              )}
+                            </View>
+                          ) : (
+                            <Text style={styles.basePrice}>
+                              {item.basePrice.toLocaleString()}원
+                            </Text>
+                          )}
                         </View>
                       </View>
 
@@ -191,29 +262,51 @@ export default function CartScreen() {
                           {item.options.map((opt, oi) => (
                             <View key={oi} style={styles.optionRow}>
                               <Text style={styles.optionTitle}>{opt.title}</Text>
-                              <Text style={styles.optionPrice}>
-                                +{opt.price.toLocaleString()}원
-                              </Text>
+                              <Text style={styles.optionPrice}>+{opt.price.toLocaleString()}원</Text>
                             </View>
                           ))}
                         </View>
                       )}
 
                       <View style={styles.cardFooter}>
-                        <Pressable
-                          onPress={() =>
-                            router.push(
-                              `/service/${item.serviceId}?expertId=${item.expertId}`,
-                            )
-                          }
-                        >
-                          <Text style={styles.changeOptions}>옵션 변경</Text>
-                        </Pressable>
+                        {item.priceType === "QUOTE" ? (
+                          <Pressable
+                            style={styles.chatQuoteBtn}
+                            onPress={() => handleOpenChat(item)}
+                            disabled={openingChatFor === item.serviceId}
+                          >
+                            {openingChatFor === item.serviceId ? (
+                              <ActivityIndicator size="small" color={PRIMARY} />
+                            ) : (
+                              <>
+                                <Feather name="message-circle" size={14} color={PRIMARY} />
+                                <Text style={styles.chatQuoteBtnTxt}>채팅으로 견적받기</Text>
+                              </>
+                            )}
+                          </Pressable>
+                        ) : (
+                          <Pressable
+                            onPress={() => router.push(`/service/${item.serviceId}?expertId=${item.expertId}`)}
+                          >
+                            <Text style={styles.changeOptions}>옵션 변경</Text>
+                          </Pressable>
+                        )}
                         <Text style={styles.itemTotal}>
-                          가격{" "}
-                          <Text style={styles.itemTotalBold}>
-                            {item.price.toLocaleString()}원
-                          </Text>
+                          {item.priceType === "QUOTE" ? (
+                            item.quoteStatus === "ACCEPTED" && item.quotedPrice != null ? (
+                              <>
+                                {"가격 "}
+                                <Text style={styles.itemTotalBold}>{item.quotedPrice.toLocaleString()}원</Text>
+                              </>
+                            ) : (
+                              <Text style={styles.itemTotalQuote}>견적요청</Text>
+                            )
+                          ) : (
+                            <>
+                              {"가격 "}
+                              <Text style={styles.itemTotalBold}>{item.price.toLocaleString()}원</Text>
+                            </>
+                          )}
                         </Text>
                       </View>
                     </View>
@@ -221,24 +314,32 @@ export default function CartScreen() {
                 ))}
               </View>
             ))}
+
+            {hasUnresolvedQuotes && (
+              <View style={styles.quoteWarningBox}>
+                <Feather name="alert-circle" size={16} color="#E67E22" />
+                <Text style={styles.quoteWarningTxt}>
+                  견적 대기중인 항목이 있습니다. 채팅으로 견적을 확정한 후 예약하세요.
+                </Text>
+              </View>
+            )}
           </ScrollView>
 
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>최종 결제금액</Text>
               <Text style={styles.totalAmount}>
-                {total.toLocaleString()}원
+                {total > 0 ? `${total.toLocaleString()}원` : "견적 후 확정"}
               </Text>
             </View>
             <Pressable
-              style={[
-                styles.bookingBtn,
-                (items.length === 0 || !scheduledAt) && styles.bookingBtnDisabled,
-              ]}
+              style={[styles.bookingBtn, isCheckoutDisabled && styles.bookingBtnDisabled]}
               onPress={handleBooking}
-              disabled={items.length === 0 || !scheduledAt}
+              disabled={isCheckoutDisabled}
             >
-              <Text style={styles.bookingBtnText}>예약하기</Text>
+              <Text style={styles.bookingBtnText}>
+                {hasUnresolvedQuotes ? "견적 확정 후 예약 가능" : "예약하기"}
+              </Text>
             </Pressable>
           </View>
         </>
@@ -267,17 +368,6 @@ export default function CartScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: "#fff",
-  },
-  backBtn: { padding: 4 },
-  headerTitle: { fontSize: 17, fontWeight: "700", color: "#1A1A1A" },
 
   tabRow: {
     flexDirection: "row",
@@ -384,11 +474,7 @@ const styles = StyleSheet.create({
   serviceThumbnailImg: { width: "100%", height: "100%" },
 
   serviceInfo: { flex: 1 },
-  serviceNameRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 6,
-  },
+  serviceNameRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   serviceName: {
     flex: 1,
     fontSize: 15,
@@ -399,12 +485,23 @@ const styles = StyleSheet.create({
   removeBtn: { padding: 2 },
   basePrice: { fontSize: 14, color: "#555", marginTop: 6, fontWeight: "500" },
 
-  optionsBlock: { marginTop: 10, gap: 6 },
-  optionRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  quoteBadgeRow: { marginTop: 6 },
+  quoteBadge: {
+    alignSelf: "flex-start",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
+  quoteBadgePending: { backgroundColor: "#FFF3E0" },
+  quoteBadgeAccepted: { backgroundColor: "#E8F5E9" },
+  quoteBadgeExpired: { backgroundColor: "#F5F5F5" },
+  quoteBadgeTxt: { fontSize: 12, fontWeight: "600" },
+  quoteBadgeTxtPending: { color: "#E67E22" },
+  quoteBadgeTxtAccepted: { color: PRIMARY },
+  quoteBadgeTxtExpired: { color: "#999" },
+
+  optionsBlock: { marginTop: 10, gap: 6 },
+  optionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   optionTitle: { fontSize: 13, color: "#666" },
   optionPrice: { fontSize: 13, color: "#444", fontWeight: "500" },
 
@@ -417,13 +514,36 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#F2F3F5",
   },
-  changeOptions: {
-    fontSize: 13,
-    color: "#777",
-    textDecorationLine: "underline",
+  changeOptions: { fontSize: 13, color: "#777", textDecorationLine: "underline" },
+  chatQuoteBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: PRIMARY,
   },
+  chatQuoteBtnTxt: { fontSize: 12, color: PRIMARY, fontWeight: "600" },
   itemTotal: { fontSize: 13, color: "#555" },
   itemTotalBold: { fontWeight: "800", color: "#1A1A1A", fontSize: 14 },
+  itemTotalQuote: { fontSize: 13, color: "#E67E22", fontWeight: "600" },
+
+  quoteWarningBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    marginHorizontal: 20,
+    marginTop: 12,
+    marginBottom: 4,
+    padding: 12,
+    backgroundColor: "#FFF8F0",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#FFE0B2",
+  },
+  quoteWarningTxt: { flex: 1, fontSize: 13, color: "#E67E22", lineHeight: 18 },
 
   bottomBar: {
     position: "absolute",
@@ -443,11 +563,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   totalLabel: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
-  totalAmount: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: PRIMARY,
-  },
+  totalAmount: { fontSize: 18, fontWeight: "800", color: PRIMARY },
   bookingBtn: {
     height: 54,
     backgroundColor: PRIMARY,

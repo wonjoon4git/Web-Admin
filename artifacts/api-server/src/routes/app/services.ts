@@ -71,6 +71,7 @@ router.get("/:serviceId", async (req, res) => {
       description: service.description,
       priceMin: service.priceMin,
       priceMax: service.priceMax,
+      priceType: service.priceType ?? "FIXED",
       imageUrl: service.imageUrl,
       estimatedDuration: service.estimatedDuration,
       options,

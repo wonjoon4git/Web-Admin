@@ -284,13 +284,15 @@ router.get("/services", async (req, res) => {
 router.post("/services", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
-    const { category, title, description, priceMin, priceMax, options, estimatedDuration, imageUrl, isActive } = req.body;
+    const { category, title, description, priceMin, priceMax, priceType, options, estimatedDuration, imageUrl, isActive } = req.body;
 
     if (!category || !title || priceMin === undefined || priceMax === undefined) {
       return void res.status(400).json({ error: "카테고리, 서비스명, 최소/최대 가격은 필수입니다." });
     }
 
-    if (priceMin > priceMax) {
+    const resolvedPriceType: string = priceType === "QUOTE" ? "QUOTE" : "FIXED";
+
+    if (resolvedPriceType === "FIXED" && priceMin > priceMax) {
       return void res.status(400).json({ error: "최소 가격이 최대 가격보다 클 수 없습니다." });
     }
 
@@ -301,6 +303,7 @@ router.post("/services", async (req, res) => {
       description: description ?? null,
       priceMin,
       priceMax,
+      priceType: resolvedPriceType,
       options: options ?? null,
       estimatedDuration: estimatedDuration ?? null,
       imageUrl: imageUrl ?? null,
@@ -322,7 +325,7 @@ router.patch("/services/:serviceId", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
     const serviceId = Number(req.params.serviceId);
-    const { category, title, description, priceMin, priceMax, options, estimatedDuration, imageUrl, isActive } = req.body;
+    const { category, title, description, priceMin, priceMax, priceType, options, estimatedDuration, imageUrl, isActive } = req.body;
 
     const [existing] = await db.select().from(expertServicesTable)
       .where(and(eq(expertServicesTable.id, serviceId), eq(expertServicesTable.expertId, expertId)));
@@ -330,9 +333,10 @@ router.patch("/services/:serviceId", async (req, res) => {
       return void res.status(404).json({ error: "서비스를 찾을 수 없습니다." });
     }
 
+    const resolvedPriceType: string = priceType === "QUOTE" ? "QUOTE" : (priceType === "FIXED" ? "FIXED" : existing.priceType ?? "FIXED");
     const newMin = priceMin ?? existing.priceMin;
     const newMax = priceMax ?? existing.priceMax;
-    if (newMin > newMax) {
+    if (resolvedPriceType === "FIXED" && newMin > newMax) {
       return void res.status(400).json({ error: "최소 가격이 최대 가격보다 클 수 없습니다." });
     }
 
@@ -342,6 +346,7 @@ router.patch("/services/:serviceId", async (req, res) => {
     if (description !== undefined) updateData.description = description;
     if (priceMin !== undefined) updateData.priceMin = priceMin;
     if (priceMax !== undefined) updateData.priceMax = priceMax;
+    if (priceType !== undefined) updateData.priceType = resolvedPriceType;
     if (options !== undefined) updateData.options = options;
     if (estimatedDuration !== undefined) updateData.estimatedDuration = estimatedDuration;
     if (imageUrl !== undefined) updateData.imageUrl = imageUrl;
@@ -802,12 +807,14 @@ router.post("/chat/rooms/:roomId/offer", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
     const roomId = Number(req.params.roomId);
-    const { amount, description } = req.body;
+    const { amount, description, serviceId } = req.body;
     if (!amount || amount <= 0) return void res.status(400).json({ error: "금액을 입력해주세요." });
 
     const [room] = await db.select().from(chatRoomsTable)
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.expertId, expertId)));
     if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
+
+    const resolvedServiceId: number | null = (serviceId && Number.isFinite(Number(serviceId))) ? Number(serviceId) : null;
 
     const offerMeta = {
       offerId: 0,
@@ -818,6 +825,7 @@ router.post("/chat/rooms/:roomId/offer", async (req, res) => {
       currentRound: 1,
       maxRounds: 2,
       proposedBy: "EXPERT",
+      serviceId: resolvedServiceId,
     };
 
     const [message] = await db.insert(messagesTable).values({
@@ -833,6 +841,7 @@ router.post("/chat/rooms/:roomId/offer", async (req, res) => {
       chatRoomId: roomId,
       expertId,
       userId: room.userId,
+      serviceId: resolvedServiceId,
       status: "PENDING",
       expertAmount: amount,
       currentRound: 1,
@@ -888,6 +897,7 @@ router.patch("/chat/rooms/:roomId/offer/:offerId/accept", async (req, res) => {
       currentRound: offer.currentRound,
       maxRounds: offer.maxRounds,
       proposedBy: offer.proposedBy,
+      serviceId: offer.serviceId ?? null,
     };
     const [acceptMsg] = await db.insert(messagesTable).values({
       roomId,
@@ -947,6 +957,7 @@ router.patch("/chat/rooms/:roomId/offer/:offerId/counter", async (req, res) => {
       currentRound: newRound,
       maxRounds: offer.maxRounds,
       proposedBy: "EXPERT",
+      serviceId: offer.serviceId ?? null,
     };
     await db.insert(messagesTable).values({
       roomId,
@@ -998,6 +1009,7 @@ router.patch("/chat/rooms/:roomId/offer/:offerId/reject", async (req, res) => {
       currentRound: offer.currentRound,
       maxRounds: offer.maxRounds,
       proposedBy: offer.proposedBy,
+      serviceId: offer.serviceId ?? null,
     };
     await db.insert(messagesTable).values({
       roomId,

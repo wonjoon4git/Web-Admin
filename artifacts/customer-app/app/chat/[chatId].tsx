@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
+import { useCart } from "@/contexts/CartContext";
 
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 1500;
@@ -61,6 +62,7 @@ interface OfferMeta {
   currentRound: number;
   maxRounds: number;
   proposedBy: string;
+  serviceId?: number | null;
 }
 
 interface Message {
@@ -100,6 +102,7 @@ export default function ChatRoomScreen() {
   const { chatId } = useLocalSearchParams<{ chatId: string }>();
   const { token, user } = useAuth();
   const { refresh: refreshNotif } = useNotification();
+  const { updateItemQuote } = useCart();
 
   const [room, setRoom] = useState<ChatRoom | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -215,8 +218,16 @@ export default function ChatRoomScreen() {
 
   const acceptOffer = async (offerId: number) => {
     try {
-      await apiFetch(`/chat/rooms/${chatId}/offer/${offerId}/accept`, { method: "PATCH" });
+      const res = await apiFetch<{ offer?: { metadata?: OfferMeta } }>(
+        `/chat/rooms/${chatId}/offer/${offerId}/accept`,
+        { method: "PATCH" },
+      );
       await fetchMessages(true);
+      const meta = res?.offer?.metadata;
+      if (meta?.serviceId != null) {
+        const finalAmount = meta.expertAmount;
+        updateItemQuote(meta.serviceId, "ACCEPTED", finalAmount);
+      }
     } catch {}
   };
 

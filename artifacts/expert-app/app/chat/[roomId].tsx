@@ -38,6 +38,13 @@ interface OfferMeta {
   currentRound: number;
   maxRounds: number;
   proposedBy: string;
+  serviceId?: number | null;
+}
+
+interface QuoteService {
+  id: number;
+  title: string;
+  category: string;
 }
 
 interface Message {
@@ -84,6 +91,8 @@ export default function ExpertChatRoomScreen() {
   const [offerAmountStr, setOfferAmountStr] = useState("");
   const [offerDesc, setOfferDesc] = useState("");
   const [offerSubmitting, setOfferSubmitting] = useState(false);
+  const [quoteServices, setQuoteServices] = useState<QuoteService[]>([]);
+  const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
 
   const [counterModalVisible, setCounterModalVisible] = useState(false);
   const [counterOfferId, setCounterOfferId] = useState<number | null>(null);
@@ -200,6 +209,24 @@ export default function ExpertChatRoomScreen() {
     fileInputRef.current.click();
   };
 
+  const openOfferModal = () => {
+    setOfferAmountStr("");
+    setOfferDesc("");
+    setSelectedServiceId(null);
+    setOfferModalVisible(true);
+    void (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/expert/services`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json() as { services: Array<{ id: number; title: string; category: string; priceType?: string; isActive: boolean }> };
+          setQuoteServices(data.services.filter(s => s.priceType === "QUOTE" && s.isActive));
+        }
+      } catch { /* ignore */ }
+    })();
+  };
+
   const submitOffer = async () => {
     const amount = parseInt(offerAmountStr.replace(/[^0-9]/g, ""), 10);
     if (!amount || amount <= 0) return;
@@ -208,11 +235,12 @@ export default function ExpertChatRoomScreen() {
       await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ amount, description: offerDesc.trim() || undefined }),
+        body: JSON.stringify({ amount, description: offerDesc.trim() || undefined, serviceId: selectedServiceId }),
       });
       setOfferModalVisible(false);
       setOfferAmountStr("");
       setOfferDesc("");
+      setSelectedServiceId(null);
       await fetchMessages(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
     } catch {
@@ -390,7 +418,7 @@ export default function ExpertChatRoomScreen() {
       {/* INPUT BAR */}
       <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <Pressable
-          onPress={() => setOfferModalVisible(true)}
+          onPress={openOfferModal}
           hitSlop={8}
           style={styles.offerBtn}
         >
@@ -439,6 +467,32 @@ export default function ExpertChatRoomScreen() {
         <Pressable style={styles.modalOverlay} onPress={() => setOfferModalVisible(false)}>
           <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
             <Text style={styles.modalTitle}>금액 제안</Text>
+
+            {quoteServices.length > 0 && (
+              <>
+                <Text style={styles.modalLabel}>서비스 연결 (선택)</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                  <View style={{ flexDirection: "row", gap: 8, paddingVertical: 2 }}>
+                    <Pressable
+                      style={[styles.serviceChip, selectedServiceId === null && styles.serviceChipSelected]}
+                      onPress={() => setSelectedServiceId(null)}
+                    >
+                      <Text style={[styles.serviceChipTxt, selectedServiceId === null && styles.serviceChipTxtSelected]}>없음</Text>
+                    </Pressable>
+                    {quoteServices.map(s => (
+                      <Pressable
+                        key={s.id}
+                        style={[styles.serviceChip, selectedServiceId === s.id && styles.serviceChipSelected]}
+                        onPress={() => setSelectedServiceId(s.id)}
+                      >
+                        <Text style={[styles.serviceChipTxt, selectedServiceId === s.id && styles.serviceChipTxtSelected]} numberOfLines={1}>{s.title}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </ScrollView>
+              </>
+            )}
+
             <Text style={styles.modalLabel}>제안 금액 (원)</Text>
             <TextInput
               style={styles.modalInput}
@@ -875,4 +929,15 @@ const styles = StyleSheet.create({
   },
   modalSubmitBtnDisabled: { backgroundColor: "#C8EDD8" },
   modalSubmitTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  serviceChip: {
+    borderWidth: 1,
+    borderColor: "#DDD",
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: "#fff",
+  },
+  serviceChipSelected: { borderColor: PRIMARY, backgroundColor: "#E8F7EE" },
+  serviceChipTxt: { fontSize: 13, color: "#666" },
+  serviceChipTxtSelected: { color: PRIMARY, fontWeight: "600" },
 });

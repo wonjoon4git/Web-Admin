@@ -45,6 +45,7 @@ interface ExpertService {
   description: string | null;
   priceMin: number;
   priceMax: number;
+  priceType?: string;
   imageUrl: string | null;
   isActive: boolean;
 }
@@ -344,10 +345,23 @@ export default function ServicesScreen() {
 
                     {/* 정보 */}
                     <View style={styles.detailInfo}>
-                      <Text style={styles.detailSp}>{sp}</Text>
+                      <View style={styles.detailTitleRow}>
+                        <Text style={styles.detailSp}>{sp}</Text>
+                        {record?.priceType === "QUOTE" && (
+                          <View style={styles.quoteBadge}>
+                            <Text style={styles.quoteBadgeTxt}>견적요청</Text>
+                          </View>
+                        )}
+                      </View>
                       <Text style={styles.detailTitle}>{title}</Text>
                       <Text style={styles.detailPrice}>
-                        {record ? formatPrice(record.priceMin, record.priceMax) : "저장 후 수정 가능"}
+                        {record
+                          ? record.priceType === "QUOTE"
+                            ? (record.priceMin > 0 || record.priceMax > 0
+                                ? `${formatPrice(record.priceMin, record.priceMax)} (견적)`
+                                : "견적 협의")
+                            : formatPrice(record.priceMin, record.priceMax)
+                          : "저장 후 수정 가능"}
                       </Text>
 
                       {/* 수정 버튼 */}
@@ -520,6 +534,9 @@ const styles = StyleSheet.create({
   detailThumbImg: { width: 56, height: 56, borderRadius: 8 },
   detailThumbPlaceholder: { backgroundColor: "#E4E6EA" },
   detailInfo: { flex: 1, gap: 2 },
+  detailTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  quoteBadge: { backgroundColor: "#FFF3E0", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
+  quoteBadgeTxt: { fontSize: 10, color: "#E65100", fontWeight: "600" },
   detailSp: { fontSize: 11, color: TEXT_SUB },
   detailTitle: { fontSize: 14, fontWeight: "700", color: TEXT_MAIN },
   detailPrice: { fontSize: 13, color: PRIMARY, fontWeight: "500" },

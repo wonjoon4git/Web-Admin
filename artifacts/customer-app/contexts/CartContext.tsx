@@ -11,6 +11,7 @@ export interface CartItem {
   serviceTitle: string;
   basePrice: number;
   price: number;
+  priceType: "FIXED" | "QUOTE";
   expertId: number;
   expertName: string;
   expertProfileImageUrl?: string | null;
@@ -18,18 +19,21 @@ export interface CartItem {
   shopName: string | null;
   imageUrl?: string | null;
   options: CartItemOption[];
+  quoteStatus?: "PENDING" | "ACCEPTED" | "EXPIRED" | null;
+  quotedPrice?: number | null;
 }
 
 interface CartContextType {
   items: CartItem[];
   addItem: (item: CartItem) => void;
   removeItem: (serviceId: number) => void;
+  updateItemQuote: (serviceId: number, quoteStatus: CartItem["quoteStatus"], quotedPrice?: number | null) => void;
   clearCart: () => void;
   hasItem: (serviceId: number) => boolean;
   itemCount: number;
 }
 
-const STORAGE_KEY = "customer_cart_v2";
+const STORAGE_KEY = "customer_cart_v3";
 
 const CartContext = createContext<CartContextType | null>(null);
 
@@ -74,6 +78,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [persist],
   );
 
+  const updateItemQuote = useCallback(
+    (serviceId: number, quoteStatus: CartItem["quoteStatus"], quotedPrice?: number | null) => {
+      setItems((prev) => {
+        const next = prev.map((i) =>
+          i.serviceId === serviceId
+            ? { ...i, quoteStatus, quotedPrice: quotedPrice ?? i.quotedPrice }
+            : i
+        );
+        persist(next);
+        return next;
+      });
+    },
+    [persist],
+  );
+
   const clearCart = useCallback(() => {
     setItems([]);
     AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
@@ -90,6 +109,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         items,
         addItem,
         removeItem,
+        updateItemQuote,
         clearCart,
         hasItem,
         itemCount: items.length,

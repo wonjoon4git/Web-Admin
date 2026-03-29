@@ -35,6 +35,7 @@ interface ServiceDetail {
   description: string | null;
   priceMin: number;
   priceMax: number;
+  priceType?: string;
   imageUrl: string | null;
   estimatedDuration: string | null;
   options: ServiceOption[];
@@ -82,24 +83,29 @@ export default function ServiceDetailScreen() {
 
   const alreadyInCart = service ? hasItem(service.id) : false;
 
+  const isQuote = service?.priceType === "QUOTE";
+
   const handleAddToCart = () => {
     if (!service) return;
     setAdding(true);
     addItem({
       serviceId: service.id,
       serviceTitle: service.title,
-      basePrice: service.priceMin,
-      price: totalPrice,
+      basePrice: isQuote ? 0 : service.priceMin,
+      price: isQuote ? 0 : totalPrice,
+      priceType: isQuote ? "QUOTE" : "FIXED",
       expertId: service.expertId,
       expertName: service.expert?.name ?? "전문가",
       expertProfileImageUrl: service.expert?.profileImageUrl ?? null,
       shopId: service.shop?.id ?? null,
       shopName: service.shop?.name ?? null,
       imageUrl: service.imageUrl ?? null,
-      options: selectedOptions.map((idx) => ({
+      options: isQuote ? [] : selectedOptions.map((idx) => ({
         title: service.options[idx].title,
         price: service.options[idx].price,
       })),
+      quoteStatus: isQuote ? "PENDING" : null,
+      quotedPrice: null,
     });
     setTimeout(() => {
       setAdding(false);
@@ -126,8 +132,9 @@ export default function ServiceDetailScreen() {
     );
   }
 
-  const priceText =
-    service.priceMin === service.priceMax
+  const priceText = isQuote
+    ? "견적요청"
+    : service.priceMin === service.priceMax
       ? `${service.priceMin.toLocaleString()}원`
       : `${service.priceMin.toLocaleString()}원~`;
 
@@ -274,6 +281,14 @@ export default function ServiceDetailScreen() {
           >
             <PngIcon name="cart" size={18} color="#fff" />
             <Text style={styles.cartBtnText}>장바구니 보기</Text>
+          </Pressable>
+        ) : isQuote ? (
+          <Pressable
+            style={[styles.cartBtn, adding && styles.cartBtnAdding]}
+            onPress={handleAddToCart}
+            disabled={adding}
+          >
+            <Text style={styles.cartBtnText}>견적 요청 담기</Text>
           </Pressable>
         ) : (
           <Pressable

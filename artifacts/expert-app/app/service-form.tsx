@@ -25,7 +25,7 @@ const ICON_CAMERA = require("../assets/images/icon-camera-plus.png");
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
-type PriceMode = "single" | "range";
+type PriceType = "FIXED" | "QUOTE";
 
 function fmtNum(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, "");
@@ -44,7 +44,7 @@ export default function ServiceFormScreen() {
   const [category, setCategory] = useState("기타");
 
   const [title, setTitle] = useState("");
-  const [priceMode, setPriceMode] = useState<PriceMode>("single");
+  const [priceType, setPriceType] = useState<PriceType>("FIXED");
   const [priceSingle, setPriceSingle] = useState("");
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");
@@ -79,7 +79,7 @@ export default function ServiceFormScreen() {
             services: Array<{
               id: number; category: string; title: string;
               description: string | null; priceMin: number; priceMax: number;
-              imageUrl: string | null;
+              priceType?: string; imageUrl: string | null;
             }>;
           };
           const svc = data.services.find((s) => String(s.id) === serviceId);
@@ -88,13 +88,13 @@ export default function ServiceFormScreen() {
             setTitle(svc.title);
             setDescription(svc.description ?? "");
             setImageUrl(svc.imageUrl);
-            if (svc.priceMin === svc.priceMax) {
-              setPriceMode("single");
-              setPriceSingle(svc.priceMin.toLocaleString("ko-KR"));
+            const resolvedType: PriceType = svc.priceType === "QUOTE" ? "QUOTE" : "FIXED";
+            setPriceType(resolvedType);
+            if (resolvedType === "FIXED") {
+              setPriceSingle(svc.priceMin > 0 ? svc.priceMin.toLocaleString("ko-KR") : "");
             } else {
-              setPriceMode("range");
-              setPriceMin(svc.priceMin.toLocaleString("ko-KR"));
-              setPriceMax(svc.priceMax.toLocaleString("ko-KR"));
+              setPriceMin(svc.priceMin > 0 ? svc.priceMin.toLocaleString("ko-KR") : "");
+              setPriceMax(svc.priceMax > 0 ? svc.priceMax.toLocaleString("ko-KR") : "");
             }
           }
         }
@@ -149,7 +149,7 @@ export default function ServiceFormScreen() {
     let finalMin: number;
     let finalMax: number;
 
-    if (priceMode === "single") {
+    if (priceType === "FIXED") {
       const n = parseNum(priceSingle);
       if (!priceSingle || isNaN(n) || n < 0) {
         setErrorMsg("서비스 가격을 올바르게 입력해주세요.");
@@ -158,17 +158,17 @@ export default function ServiceFormScreen() {
       finalMin = n;
       finalMax = n;
     } else {
-      const mn = parseNum(priceMin);
-      const mx = parseNum(priceMax);
-      if (!priceMin || isNaN(mn) || mn < 0) {
+      const mn = priceMin ? parseNum(priceMin) : 0;
+      const mx = priceMax ? parseNum(priceMax) : 0;
+      if (priceMin && (isNaN(mn) || mn < 0)) {
         setErrorMsg("최소 가격을 올바르게 입력해주세요.");
         return;
       }
-      if (!priceMax || isNaN(mx) || mx < 0) {
+      if (priceMax && (isNaN(mx) || mx < 0)) {
         setErrorMsg("최대 가격을 올바르게 입력해주세요.");
         return;
       }
-      if (mn > mx) {
+      if (mn > 0 && mx > 0 && mn > mx) {
         setErrorMsg("최소 가격이 최대 가격보다 클 수 없습니다.");
         return;
       }
@@ -184,6 +184,7 @@ export default function ServiceFormScreen() {
         description: description.trim() || null,
         priceMin: finalMin,
         priceMax: finalMax,
+        priceType,
         imageUrl,
       };
       const url = isEdit
@@ -250,69 +251,74 @@ export default function ServiceFormScreen() {
           maxLength={60}
         />
 
-        {/* ── 서비스 가격 ── */}
+        {/* ── 서비스 가격 유형 ── */}
         <View style={styles.labelRow}>
-          <Text style={[styles.label, { marginBottom: 0 }]}>서비스 가격</Text>
+          <Text style={[styles.label, { marginBottom: 0 }]}>가격 유형</Text>
           <View style={styles.toggle}>
             <Pressable
-              style={[styles.toggleBtn, priceMode === "single" && styles.toggleBtnActive]}
-              onPress={() => setPriceMode("single")}
+              style={[styles.toggleBtn, priceType === "FIXED" && styles.toggleBtnActive]}
+              onPress={() => setPriceType("FIXED")}
             >
-              <Text style={[styles.toggleText, priceMode === "single" && styles.toggleTextActive]}>단일</Text>
+              <Text style={[styles.toggleText, priceType === "FIXED" && styles.toggleTextActive]}>정찰제</Text>
             </Pressable>
             <Pressable
-              style={[styles.toggleBtn, priceMode === "range" && styles.toggleBtnActive]}
-              onPress={() => setPriceMode("range")}
+              style={[styles.toggleBtn, priceType === "QUOTE" && styles.toggleBtnActive]}
+              onPress={() => setPriceType("QUOTE")}
             >
-              <Text style={[styles.toggleText, priceMode === "range" && styles.toggleTextActive]}>범위</Text>
+              <Text style={[styles.toggleText, priceType === "QUOTE" && styles.toggleTextActive]}>견적요청</Text>
             </Pressable>
           </View>
         </View>
 
-        {priceMode === "single" ? (
-          <View style={[styles.priceWrap, singleFocused && styles.priceWrapFocused]}>
-            <TextInput
-              style={styles.priceInput}
-              placeholder="금액을 입력해주세요"
-              placeholderTextColor="#BEBFC2"
-              value={priceSingle}
-              onChangeText={(t) => setPriceSingle(fmtNum(t))}
-              onFocus={() => setSingleFocused(true)}
-              onBlur={() => setSingleFocused(false)}
-              keyboardType="numeric"
-            />
-            <Text style={[styles.priceUnit, !priceSingle && { opacity: 0 }]}>원</Text>
-          </View>
+        {priceType === "FIXED" ? (
+          <>
+            <View style={[styles.priceWrap, singleFocused && styles.priceWrapFocused]}>
+              <TextInput
+                style={styles.priceInput}
+                placeholder="금액을 입력해주세요"
+                placeholderTextColor="#BEBFC2"
+                value={priceSingle}
+                onChangeText={(t) => setPriceSingle(fmtNum(t))}
+                onFocus={() => setSingleFocused(true)}
+                onBlur={() => setSingleFocused(false)}
+                keyboardType="numeric"
+              />
+              <Text style={[styles.priceUnit, !priceSingle && { opacity: 0 }]}>원</Text>
+            </View>
+          </>
         ) : (
-          <View style={styles.rangeRow}>
-            <View style={[styles.priceWrap, styles.rangePriceWrap, minFocused && styles.priceWrapFocused]}>
-              <TextInput
-                style={styles.priceInput}
-                placeholder="최소"
-                placeholderTextColor="#BEBFC2"
-                value={priceMin}
-                onChangeText={(t) => setPriceMin(fmtNum(t))}
-                onFocus={() => setMinFocused(true)}
-                onBlur={() => setMinFocused(false)}
-                keyboardType="numeric"
-              />
-              <Text style={[styles.priceUnit, !priceMin && { opacity: 0 }]}>원</Text>
+          <>
+            <Text style={styles.quoteHint}>고객과 채팅으로 최종 금액을 협의합니다. 예상 가격 범위는 선택 입력입니다.</Text>
+            <View style={styles.rangeRow}>
+              <View style={[styles.priceWrap, styles.rangePriceWrap, minFocused && styles.priceWrapFocused]}>
+                <TextInput
+                  style={styles.priceInput}
+                  placeholder="최소 (선택)"
+                  placeholderTextColor="#BEBFC2"
+                  value={priceMin}
+                  onChangeText={(t) => setPriceMin(fmtNum(t))}
+                  onFocus={() => setMinFocused(true)}
+                  onBlur={() => setMinFocused(false)}
+                  keyboardType="numeric"
+                />
+                <Text style={[styles.priceUnit, !priceMin && { opacity: 0 }]}>원</Text>
+              </View>
+              <Text style={styles.rangeTilde}>~</Text>
+              <View style={[styles.priceWrap, styles.rangePriceWrap, maxFocused && styles.priceWrapFocused]}>
+                <TextInput
+                  style={styles.priceInput}
+                  placeholder="최대 (선택)"
+                  placeholderTextColor="#BEBFC2"
+                  value={priceMax}
+                  onChangeText={(t) => setPriceMax(fmtNum(t))}
+                  onFocus={() => setMaxFocused(true)}
+                  onBlur={() => setMaxFocused(false)}
+                  keyboardType="numeric"
+                />
+                <Text style={[styles.priceUnit, !priceMax && { opacity: 0 }]}>원</Text>
+              </View>
             </View>
-            <Text style={styles.rangeTilde}>~</Text>
-            <View style={[styles.priceWrap, styles.rangePriceWrap, maxFocused && styles.priceWrapFocused]}>
-              <TextInput
-                style={styles.priceInput}
-                placeholder="최대"
-                placeholderTextColor="#BEBFC2"
-                value={priceMax}
-                onChangeText={(t) => setPriceMax(fmtNum(t))}
-                onFocus={() => setMaxFocused(true)}
-                onBlur={() => setMaxFocused(false)}
-                keyboardType="numeric"
-              />
-              <Text style={[styles.priceUnit, !priceMax && { opacity: 0 }]}>원</Text>
-            </View>
-          </View>
+          </>
         )}
 
         {/* ── 서비스 설명 ── */}
@@ -405,6 +411,7 @@ const styles = StyleSheet.create({
   },
 
   hint: { fontSize: 13, color: TEXT_SUB, marginBottom: 0 },
+  quoteHint: { fontSize: 13, color: "#2DB25E", marginBottom: 10, marginTop: 4, lineHeight: 18 },
 
   /* 카테고리 / 템플릿 칩 */
   chipRow: {

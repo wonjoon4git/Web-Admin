@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { chatRoomsTable, messagesTable, expertsTable, shopsTable, reservationsTable, reviewsTable, usersTable, priceOffersTable } from "@workspace/db/schema";
-import { eq, and, desc, asc, notExists, sql } from "drizzle-orm";
+import { eq, and, desc, asc, notExists, sql, inArray } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 import { createNotification } from "../../notificationHelper";
 
@@ -198,6 +198,46 @@ router.patch("/rooms/:roomId/read", async (req, res) => {
   }
 });
 
+/* ─── 견적 상태 조회 (장바구니용) ─── */
+
+router.get("/quotes", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const raw = req.query.serviceIds as string | undefined;
+    if (!raw) return void res.json({ quotes: [] });
+
+    const serviceIds = raw.split(",").map(Number).filter(n => Number.isFinite(n) && n > 0);
+    if (serviceIds.length === 0) return void res.json({ quotes: [] });
+
+    const offers = await db.select().from(priceOffersTable)
+      .where(and(
+        eq(priceOffersTable.userId, userId),
+        inArray(priceOffersTable.serviceId as any, serviceIds as any),
+      ))
+      .orderBy(desc(priceOffersTable.createdAt));
+
+    const latestByService: Record<number, typeof offers[number]> = {};
+    for (const offer of offers) {
+      if (offer.serviceId == null) continue;
+      if (!latestByService[offer.serviceId]) {
+        latestByService[offer.serviceId] = offer;
+      }
+    }
+
+    const quotes = serviceIds.map(sid => {
+      const offer = latestByService[sid];
+      if (!offer) return { serviceId: sid, status: null, amount: null, chatRoomId: null, offerId: null };
+      const amount = offer.status === "ACCEPTED" ? (offer.userAmount ?? offer.expertAmount) : null;
+      return { serviceId: sid, status: offer.status, amount, chatRoomId: offer.chatRoomId, offerId: offer.id };
+    });
+
+    return void res.json({ quotes });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 /* ─── 금액 제안 수락/역제안 (고객측) ─── */
 
 router.patch("/rooms/:roomId/offer/:offerId/accept", async (req, res) => {
@@ -228,6 +268,7 @@ router.patch("/rooms/:roomId/offer/:offerId/accept", async (req, res) => {
       currentRound: offer.currentRound,
       maxRounds: offer.maxRounds,
       proposedBy: offer.proposedBy,
+      serviceId: offer.serviceId ?? null,
     };
     await db.insert(messagesTable).values({
       roomId,
@@ -245,7 +286,7 @@ router.patch("/rooms/:roomId/offer/:offerId/accept", async (req, res) => {
       updatedAt: new Date(),
     }).where(eq(chatRoomsTable.id, roomId));
 
-    return void res.json({ ok: true });
+    return void res.json({ ok: true, offer: { metadata: acceptMeta } });
   } catch (err) {
     console.error(err);
     return void res.status(500).json({ error: "서버 오류" });
@@ -285,6 +326,7 @@ router.patch("/rooms/:roomId/offer/:offerId/counter", async (req, res) => {
       currentRound: offer.currentRound,
       maxRounds: offer.maxRounds,
       proposedBy: "USER",
+      serviceId: offer.serviceId ?? null,
     };
     await db.insert(messagesTable).values({
       roomId,
@@ -336,6 +378,7 @@ router.patch("/rooms/:roomId/offer/:offerId/reject", async (req, res) => {
       currentRound: offer.currentRound,
       maxRounds: offer.maxRounds,
       proposedBy: offer.proposedBy,
+      serviceId: offer.serviceId ?? null,
     };
     await db.insert(messagesTable).values({
       roomId,
