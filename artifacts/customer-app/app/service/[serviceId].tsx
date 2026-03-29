@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,13 @@ import {
   Image,
   ActivityIndicator,
   Dimensions,
+  Modal,
+  TextInput,
+  Platform,
+  KeyboardAvoidingView,
+  TouchableWithoutFeedback,
+  Keyboard,
+  Alert,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -15,11 +22,21 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 const SCREEN_W = Dimensions.get("window").width;
 const PHOTO_H = Math.round(SCREEN_W * 0.7);
+
+async function uploadPhoto(file: File): Promise<string> {
+  const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
+    "/storage/uploads/request-url",
+    { method: "POST", body: JSON.stringify({ fileName: file.name, contentType: file.type }) },
+  );
+  await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+  return objectPath;
+}
 
 interface ServiceOption {
   title: string;
@@ -47,17 +64,28 @@ interface ServiceDetail {
 
 export default function ServiceDetailScreen() {
   const insets = useSafeAreaInsets();
-  const { serviceId, expertId } = useLocalSearchParams<{
+  const { serviceId, expertId: expertIdParam } = useLocalSearchParams<{
     serviceId: string;
     expertId: string;
   }>();
   const { addItem, hasItem } = useCart();
+  const { token } = useAuth();
 
   const [service, setService] = useState<ServiceDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedOptions, setSelectedOptions] = useState<number[]>([]);
   const [liked, setLiked] = useState(false);
   const [adding, setAdding] = useState(false);
+
+  /* ─── 견적 요청 sheet 상태 ─── */
+  const [quoteSheetVisible, setQuoteSheetVisible] = useState(false);
+  const [quoteDesc, setQuoteDesc] = useState("");
+  const [quotePhotos, setQuotePhotos] = useState<File[]>([]);
+  const [quotePreviews, setQuotePreviews] = useState<string[]>([]);
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+  const [quoteDone, setQuoteDone] = useState(false);
+  const [quoteChatRoomId, setQuoteChatRoomId] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!serviceId) return;
@@ -82,35 +110,137 @@ export default function ServiceDetailScreen() {
     : 0;
 
   const alreadyInCart = service ? hasItem(service.id) : false;
-
   const isQuote = service?.priceType === "QUOTE";
 
+  /* ─── 정찰제 장바구니 추가 ─── */
   const handleAddToCart = () => {
     if (!service) return;
     setAdding(true);
     addItem({
       serviceId: service.id,
       serviceTitle: service.title,
-      basePrice: isQuote ? 0 : service.priceMin,
-      price: isQuote ? 0 : totalPrice,
-      priceType: isQuote ? "QUOTE" : "FIXED",
+      basePrice: service.priceMin,
+      price: totalPrice,
+      priceType: "FIXED",
       expertId: service.expertId,
       expertName: service.expert?.name ?? "전문가",
       expertProfileImageUrl: service.expert?.profileImageUrl ?? null,
       shopId: service.shop?.id ?? null,
       shopName: service.shop?.name ?? null,
       imageUrl: service.imageUrl ?? null,
-      options: isQuote ? [] : selectedOptions.map((idx) => ({
+      options: selectedOptions.map((idx) => ({
         title: service.options[idx].title,
         price: service.options[idx].price,
       })),
-      quoteStatus: isQuote ? ("REQUESTED" as const) : null,
+      quoteStatus: null,
       quotedPrice: null,
     });
     setTimeout(() => {
       setAdding(false);
       router.push("/cart");
     }, 300);
+  };
+
+  /* ─── 견적 요청 사진 선택 ─── */
+  const handlePickPhoto = () => {
+    if (Platform.OS === "web") {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    const newFiles = [...quotePhotos, ...files].slice(0, 5);
+    setQuotePhotos(newFiles);
+    const previews = newFiles.map((f) => URL.createObjectURL(f));
+    setQuotePreviews(previews);
+    if (e.target) e.target.value = "";
+  };
+
+  const removePhoto = (idx: number) => {
+    setQuotePhotos((prev) => prev.filter((_, i) => i !== idx));
+    setQuotePreviews((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  /* ─── 견적 요청 제출 ─── */
+  const handleSubmitQuote = async () => {
+    if (!service) return;
+    if (!quoteDesc.trim()) {
+      Alert.alert("알림", "견적 요청 내용을 입력해주세요.");
+      return;
+    }
+    if (!token) {
+      Alert.alert("로그인 필요", "로그인 후 이용해주세요.", [
+        { text: "확인", onPress: () => router.push("/login") },
+      ]);
+      return;
+    }
+
+    setQuoteSubmitting(true);
+    try {
+      /* 1. 채팅방 생성 or 기존 방 조회 */
+      const roomData = await apiFetch<{ id: number }>("/chat/rooms", {
+        method: "POST",
+        body: JSON.stringify({ expertId: service.expertId }),
+      });
+      const roomId = roomData.id;
+
+      /* 2. 텍스트 견적 요청 메시지 전송 */
+      const requestText = `[견적 요청] ${service.title}\n\n${quoteDesc.trim()}`;
+      await apiFetch(`/chat/rooms/${roomId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ content: requestText, msgType: "TEXT" }),
+      });
+
+      /* 3. 사진 업로드 후 전송 */
+      for (const file of quotePhotos) {
+        try {
+          const objectPath = await uploadPhoto(file);
+          await apiFetch(`/chat/rooms/${roomId}/messages`, {
+            method: "POST",
+            body: JSON.stringify({ content: objectPath, msgType: "IMAGE" }),
+          });
+        } catch {
+          /* 사진 전송 실패 시 무시하고 계속 */
+        }
+      }
+
+      /* 4. 장바구니에 추가 */
+      addItem({
+        serviceId: service.id,
+        serviceTitle: service.title,
+        basePrice: 0,
+        price: 0,
+        priceType: "QUOTE",
+        expertId: service.expertId,
+        expertName: service.expert?.name ?? "전문가",
+        expertProfileImageUrl: service.expert?.profileImageUrl ?? null,
+        shopId: service.shop?.id ?? null,
+        shopName: service.shop?.name ?? null,
+        imageUrl: service.imageUrl ?? null,
+        options: [],
+        quoteStatus: "REQUESTED",
+        quotedPrice: null,
+        chatRoomId: roomId,
+      });
+
+      setQuoteChatRoomId(roomId);
+      setQuoteDone(true);
+    } catch (err) {
+      Alert.alert("오류", "견적 요청 중 오류가 발생했습니다. 다시 시도해주세요.");
+    } finally {
+      setQuoteSubmitting(false);
+    }
+  };
+
+  const closeQuoteSheet = () => {
+    setQuoteSheetVisible(false);
+    setQuoteDesc("");
+    setQuotePhotos([]);
+    setQuotePreviews([]);
+    setQuoteDone(false);
+    setQuoteChatRoomId(null);
   };
 
   if (loading) {
@@ -140,6 +270,18 @@ export default function ServiceDetailScreen() {
 
   return (
     <View style={styles.container}>
+      {/* 웹 전용 파일 input */}
+      {Platform.OS === "web" && (
+        <input
+          ref={fileInputRef as React.RefObject<HTMLInputElement>}
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ display: "none" }}
+          onChange={handleFileChange as any}
+        />
+      )}
+
       <View style={[styles.headerOverlay, { top: insets.top + 8 }]}>
         <Pressable onPress={() => router.back()} style={styles.overlayBtn}>
           <PngIcon name="chevron-left" size={24} color="#fff" />
@@ -149,11 +291,7 @@ export default function ServiceDetailScreen() {
             <PngIcon name="search" size={20} color="#fff" />
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={() => setLiked(!liked)}>
-            <Feather
-              name="heart"
-              size={20}
-              color={liked ? "#FF3B5C" : "#fff"}
-            />
+            <Feather name="heart" size={20} color={liked ? "#FF3B5C" : "#fff"} />
           </Pressable>
           <Pressable style={styles.overlayBtn} onPress={() => router.push("/cart")}>
             <PngIcon name="cart" size={20} color="#fff" />
@@ -167,11 +305,7 @@ export default function ServiceDetailScreen() {
       >
         <View style={[styles.photo, { height: PHOTO_H }]}>
           {service.imageUrl ? (
-            <Image
-              source={{ uri: service.imageUrl }}
-              style={styles.photoImg}
-              resizeMode="cover"
-            />
+            <Image source={{ uri: service.imageUrl }} style={styles.photoImg} resizeMode="cover" />
           ) : (
             <View style={styles.photoPlaceholder}>
               <Feather name="image" size={40} color="#CCC" />
@@ -180,7 +314,14 @@ export default function ServiceDetailScreen() {
         </View>
 
         <View style={styles.body}>
-          <Text style={styles.title}>{service.title}</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>{service.title}</Text>
+            {isQuote && (
+              <View style={styles.quoteBadge}>
+                <Text style={styles.quoteBadgeTxt}>견적요청</Text>
+              </View>
+            )}
+          </View>
 
           {service.description ? (
             <Text style={styles.desc}>{service.description}</Text>
@@ -190,9 +331,7 @@ export default function ServiceDetailScreen() {
             <Text style={styles.reviewCount}>
               리뷰 {service.reviewCount > 999 ? "999+" : service.reviewCount}개
             </Text>
-            <Pressable
-              onPress={() => router.push(`/expert/${service.expertId}?tab=reviews`)}
-            >
+            <Pressable onPress={() => router.push(`/expert/${service.expertId}?tab=reviews`)}>
               <Text style={styles.reviewLink}>리뷰보기</Text>
             </Pressable>
           </View>
@@ -201,52 +340,39 @@ export default function ServiceDetailScreen() {
 
           <View style={styles.priceRow}>
             <Text style={styles.priceLabel}>가격</Text>
-            <Text style={styles.priceValue}>{priceText}</Text>
+            {isQuote ? (
+              <Text style={[styles.priceValue, styles.priceQuote]}>전문가 견적 후 확정</Text>
+            ) : (
+              <Text style={styles.priceValue}>{priceText}</Text>
+            )}
           </View>
 
           {service.estimatedDuration ? (
             <View style={styles.durationRow}>
               <Feather name="clock" size={14} color="#AAA" />
-              <Text style={styles.durationText}>
-                예상 소요: {service.estimatedDuration}
-              </Text>
+              <Text style={styles.durationText}>예상 소요: {service.estimatedDuration}</Text>
             </View>
           ) : null}
 
-          {service.options.length > 0 && (
+          {!isQuote && service.options.length > 0 && (
             <>
               <View style={styles.divider} />
               <View style={styles.optionsList}>
                 {service.options.map((opt, idx) => {
                   const checked = selectedOptions.includes(idx);
                   return (
-                    <Pressable
-                      key={idx}
-                      style={styles.optionRow}
-                      onPress={() => toggleOption(idx)}
-                    >
+                    <Pressable key={idx} style={styles.optionRow} onPress={() => toggleOption(idx)}>
                       <View style={styles.optionLeft}>
-                        <View
-                          style={[
-                            styles.checkbox,
-                            checked && styles.checkboxChecked,
-                          ]}
-                        >
-                          {checked && (
-                            <Feather name="check" size={11} color="#fff" />
-                          )}
+                        <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+                          {checked && <Feather name="check" size={11} color="#fff" />}
                         </View>
                         <View style={styles.optionInfo}>
                           <View style={styles.optionTitleRow}>
                             <Text style={styles.optionTitle}>{opt.title}</Text>
-                            <Text style={styles.optionPrice}>
-                              +{opt.price.toLocaleString()}원
-                            </Text>
+                            <Text style={styles.optionPrice}>+{opt.price.toLocaleString()}원</Text>
                           </View>
                           {opt.description ? (
-                            <Text style={styles.optionDesc} numberOfLines={2}>
-                              {opt.description}
-                            </Text>
+                            <Text style={styles.optionDesc} numberOfLines={2}>{opt.description}</Text>
                           ) : null}
                         </View>
                       </View>
@@ -255,6 +381,15 @@ export default function ServiceDetailScreen() {
                 })}
               </View>
             </>
+          )}
+
+          {isQuote && (
+            <View style={styles.quoteInfoBox}>
+              <Feather name="info" size={15} color="#1565C0" />
+              <Text style={styles.quoteInfoTxt}>
+                사진과 상황 설명을 남기면 전문가가 견적을 제안드립니다. 견적 확정 후 예약할 수 있습니다.
+              </Text>
+            </View>
           )}
 
           {service.expert && (
@@ -275,20 +410,14 @@ export default function ServiceDetailScreen() {
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
         {alreadyInCart ? (
-          <Pressable
-            style={styles.cartBtn}
-            onPress={() => router.push("/cart")}
-          >
+          <Pressable style={styles.cartBtn} onPress={() => router.push("/cart")}>
             <PngIcon name="cart" size={18} color="#fff" />
             <Text style={styles.cartBtnText}>장바구니 보기</Text>
           </Pressable>
         ) : isQuote ? (
-          <Pressable
-            style={[styles.cartBtn, adding && styles.cartBtnAdding]}
-            onPress={handleAddToCart}
-            disabled={adding}
-          >
-            <Text style={styles.cartBtnText}>견적 요청 담기</Text>
+          <Pressable style={styles.quoteBtn} onPress={() => setQuoteSheetVisible(true)}>
+            <Feather name="file-text" size={18} color="#fff" />
+            <Text style={styles.cartBtnText}>견적 요청하기</Text>
           </Pressable>
         ) : (
           <Pressable
@@ -302,178 +431,249 @@ export default function ServiceDetailScreen() {
           </Pressable>
         )}
       </View>
+
+      {/* ─── 견적 요청 Bottom Sheet ─── */}
+      <Modal
+        visible={quoteSheetVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={closeQuoteSheet}
+      >
+        <TouchableWithoutFeedback onPress={quoteDone ? undefined : closeQuoteSheet}>
+          <View style={styles.sheetOverlay} />
+        </TouchableWithoutFeedback>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.sheetWrapper}
+        >
+          <View style={styles.sheet}>
+            <View style={styles.sheetHandle} />
+
+            {quoteDone ? (
+              /* ─── 완료 화면 ─── */
+              <View style={styles.doneContainer}>
+                <View style={styles.doneIcon}>
+                  <Feather name="check" size={32} color="#fff" />
+                </View>
+                <Text style={styles.doneTitle}>견적 요청 완료!</Text>
+                <Text style={styles.doneDesc}>
+                  전문가에게 견적 요청을 보냈습니다.{"\n"}채팅에서 견적 내용을 확인해 보세요.
+                </Text>
+                <View style={styles.doneBtnRow}>
+                  <Pressable
+                    style={styles.doneBtnSecondary}
+                    onPress={() => {
+                      closeQuoteSheet();
+                      router.push("/cart");
+                    }}
+                  >
+                    <PngIcon name="cart" size={16} color={PRIMARY} />
+                    <Text style={styles.doneBtnSecondaryTxt}>장바구니 보기</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.doneBtnPrimary}
+                    onPress={() => {
+                      const rid = quoteChatRoomId;
+                      closeQuoteSheet();
+                      if (rid) router.push(`/chat/${rid}`);
+                    }}
+                  >
+                    <Text style={styles.doneBtnPrimaryTxt}>채팅 보기</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              /* ─── 입력 폼 ─── */
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingBottom: 20 }}
+              >
+                <View style={styles.sheetHeader}>
+                  <Text style={styles.sheetTitle}>견적 요청하기</Text>
+                  <Pressable onPress={closeQuoteSheet} hitSlop={10}>
+                    <Feather name="x" size={22} color="#888" />
+                  </Pressable>
+                </View>
+                <Text style={styles.sheetServiceName}>{service?.title}</Text>
+
+                <Text style={styles.inputLabel}>요청 내용 <Text style={styles.required}>*</Text></Text>
+                <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                  <TextInput
+                    style={styles.textArea}
+                    placeholder="수선/수리가 필요한 부분을 자세히 설명해 주세요. (예: 지퍼가 열리지 않아요, 뒷굽이 닳았어요)"
+                    placeholderTextColor="#BABABA"
+                    multiline
+                    numberOfLines={5}
+                    value={quoteDesc}
+                    onChangeText={setQuoteDesc}
+                    textAlignVertical="top"
+                    maxLength={500}
+                  />
+                </TouchableWithoutFeedback>
+                <Text style={styles.charCount}>{quoteDesc.length}/500</Text>
+
+                <Text style={styles.inputLabel}>사진 첨부 <Text style={styles.optional}>(선택, 최대 5장)</Text></Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.photoRow}
+                  contentContainerStyle={{ gap: 8, paddingRight: 4 }}
+                >
+                  {quotePreviews.map((uri, idx) => (
+                    <View key={idx} style={styles.photoThumbWrap}>
+                      <Image source={{ uri }} style={styles.photoThumb} resizeMode="cover" />
+                      <Pressable style={styles.photoRemove} onPress={() => removePhoto(idx)}>
+                        <Feather name="x" size={11} color="#fff" />
+                      </Pressable>
+                    </View>
+                  ))}
+                  {quotePhotos.length < 5 && (
+                    <Pressable style={styles.photoAdd} onPress={handlePickPhoto}>
+                      <Feather name="camera" size={22} color="#AAA" />
+                      <Text style={styles.photoAddTxt}>{quotePhotos.length}/5</Text>
+                    </Pressable>
+                  )}
+                </ScrollView>
+
+                <Pressable
+                  style={[styles.submitBtn, (!quoteDesc.trim() || quoteSubmitting) && styles.submitBtnDisabled]}
+                  onPress={handleSubmitQuote}
+                  disabled={!quoteDesc.trim() || quoteSubmitting}
+                >
+                  {quoteSubmitting ? (
+                    <ActivityIndicator color="#fff" size="small" />
+                  ) : (
+                    <Text style={styles.submitBtnTxt}>견적 요청하기</Text>
+                  )}
+                </Pressable>
+              </ScrollView>
+            )}
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
-  loadingContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#fff",
-  },
+  loadingContainer: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
 
   headerOverlay: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 8,
-    zIndex: 30,
+    position: "absolute", left: 0, right: 0,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 8, zIndex: 30,
   },
   overlayBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 38, height: 38, borderRadius: 19,
     backgroundColor: "rgba(0,0,0,0.28)",
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center", justifyContent: "center",
   },
   overlayRight: { flexDirection: "row", gap: 8 },
 
   photo: { width: SCREEN_W, backgroundColor: "#E8EAED" },
   photoImg: { width: "100%", height: "100%" },
-  photoPlaceholder: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#E8EAED",
-  },
+  photoPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#E8EAED" },
 
   body: { paddingHorizontal: 20, paddingTop: 20 },
 
-  title: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#1A1A1A",
-    marginBottom: 8,
-  },
-  desc: {
-    fontSize: 14,
-    color: "#666",
-    lineHeight: 22,
-    marginBottom: 10,
-  },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
+  title: { fontSize: 22, fontWeight: "800", color: "#1A1A1A", flex: 1 },
+  quoteBadge: { backgroundColor: "#E8F0FE", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
+  quoteBadgeTxt: { fontSize: 12, fontWeight: "700", color: "#1565C0" },
 
-  reviewRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 16,
-  },
+  desc: { fontSize: 14, color: "#666", lineHeight: 22, marginBottom: 10 },
+
+  reviewRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 16 },
   reviewCount: { fontSize: 14, color: "#888" },
-  reviewLink: {
-    fontSize: 14,
-    color: "#555",
-    textDecorationLine: "underline",
-    fontWeight: "500",
-  },
+  reviewLink: { fontSize: 14, color: "#555", textDecorationLine: "underline", fontWeight: "500" },
 
-  divider: {
-    height: 1,
-    backgroundColor: "#F2F3F5",
-    marginVertical: 16,
-  },
+  divider: { height: 1, backgroundColor: "#F2F3F5", marginVertical: 16 },
 
-  priceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
+  priceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
   priceLabel: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
   priceValue: { fontSize: 17, fontWeight: "800", color: "#1A1A1A" },
+  priceQuote: { fontSize: 14, fontWeight: "600", color: "#1565C0" },
 
-  durationRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 4,
-  },
+  durationRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
   durationText: { fontSize: 13, color: "#AAA" },
 
   optionsList: { gap: 0 },
-  optionRow: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F8F8F8",
-  },
+  optionRow: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#F8F8F8" },
   optionLeft: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: "#CCC",
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 1,
-    flexShrink: 0,
-  },
+  checkbox: { width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: "#CCC", backgroundColor: "#fff", alignItems: "center", justifyContent: "center", marginTop: 1, flexShrink: 0 },
   checkboxChecked: { backgroundColor: PRIMARY, borderColor: PRIMARY },
   optionInfo: { flex: 1, gap: 4 },
-  optionTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
+  optionTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   optionTitle: { fontSize: 15, fontWeight: "600", color: "#1A1A1A", flex: 1 },
   optionPrice: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
   optionDesc: { fontSize: 13, color: "#777", lineHeight: 18 },
 
-  expertChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 20,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: "#F8F9FA",
-    borderRadius: 10,
+  quoteInfoBox: {
+    flexDirection: "row", alignItems: "flex-start", gap: 8,
+    backgroundColor: "#EEF4FF", borderRadius: 10,
+    padding: 14, marginTop: 16,
   },
-  expertAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#E0E0E0",
-  },
-  expertAvatarPlaceholder: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  quoteInfoTxt: { fontSize: 13, color: "#1565C0", lineHeight: 19, flex: 1 },
+
+  expertChip: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 20, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: "#F8F9FA", borderRadius: 10 },
+  expertAvatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#E0E0E0" },
   expertChipName: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
   expertChipShop: { fontSize: 13, color: "#888" },
 
-  bottomBar: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    backgroundColor: "#fff",
-    borderTopWidth: 1,
-    borderTopColor: "#F2F3F5",
-  },
-  cartBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    height: 54,
-    borderRadius: 14,
-    backgroundColor: PRIMARY,
-  },
+  bottomBar: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#F2F3F5" },
+  cartBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 54, borderRadius: 14, backgroundColor: PRIMARY },
+  quoteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 54, borderRadius: 14, backgroundColor: "#1565C0" },
   cartBtnAdding: { opacity: 0.7 },
-  cartBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
+  cartBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+
+  /* ─── Sheet ─── */
+  sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
+  sheetWrapper: { position: "absolute", bottom: 0, left: 0, right: 0 },
+  sheet: { backgroundColor: "#fff", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: "90%" },
+  sheetHandle: { width: 40, height: 4, backgroundColor: "#E0E0E0", borderRadius: 2, alignSelf: "center", marginBottom: 16 },
+  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
+  sheetTitle: { fontSize: 18, fontWeight: "800", color: "#1A1A1A" },
+  sheetServiceName: { fontSize: 13, color: "#888", marginBottom: 18 },
+
+  inputLabel: { fontSize: 13, fontWeight: "600", color: "#555", marginBottom: 8 },
+  required: { color: "#E53935" },
+  optional: { fontWeight: "400", color: "#AAA" },
+  textArea: {
+    borderWidth: 1.5, borderColor: "#E0E0E0", borderRadius: 12,
+    padding: 14, fontSize: 14, color: "#1A1A1A",
+    minHeight: 120, lineHeight: 22,
   },
+  charCount: { fontSize: 11, color: "#BABABA", textAlign: "right", marginTop: 4, marginBottom: 16 },
+
+  photoRow: { marginBottom: 20 },
+  photoThumbWrap: { position: "relative" },
+  photoThumb: { width: 80, height: 80, borderRadius: 10 },
+  photoRemove: {
+    position: "absolute", top: -6, right: -6,
+    width: 20, height: 20, borderRadius: 10,
+    backgroundColor: "#333", alignItems: "center", justifyContent: "center",
+  },
+  photoAdd: {
+    width: 80, height: 80, borderRadius: 10,
+    borderWidth: 1.5, borderColor: "#E0E0E0", borderStyle: "dashed",
+    alignItems: "center", justifyContent: "center", gap: 4,
+  },
+  photoAddTxt: { fontSize: 11, color: "#AAA" },
+
+  submitBtn: { height: 52, borderRadius: 14, backgroundColor: "#1565C0", alignItems: "center", justifyContent: "center", marginTop: 4 },
+  submitBtnDisabled: { backgroundColor: "#BDBDBD" },
+  submitBtnTxt: { color: "#fff", fontSize: 16, fontWeight: "700" },
+
+  /* ─── 완료 화면 ─── */
+  doneContainer: { alignItems: "center", paddingVertical: 24, paddingHorizontal: 8 },
+  doneIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: PRIMARY, alignItems: "center", justifyContent: "center", marginBottom: 16 },
+  doneTitle: { fontSize: 20, fontWeight: "800", color: "#1A1A1A", marginBottom: 8 },
+  doneDesc: { fontSize: 14, color: "#666", lineHeight: 22, textAlign: "center", marginBottom: 28 },
+  doneBtnRow: { flexDirection: "row", gap: 10, width: "100%" },
+  doneBtnSecondary: { flex: 1, height: 50, borderRadius: 12, borderWidth: 1.5, borderColor: PRIMARY, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
+  doneBtnSecondaryTxt: { color: PRIMARY, fontSize: 14, fontWeight: "700" },
+  doneBtnPrimary: { flex: 1, height: 50, borderRadius: 12, backgroundColor: PRIMARY, alignItems: "center", justifyContent: "center" },
+  doneBtnPrimaryTxt: { color: "#fff", fontSize: 14, fontWeight: "700" },
 });
