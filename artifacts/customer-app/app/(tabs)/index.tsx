@@ -187,7 +187,7 @@ export default function HomeScreen() {
           />
         </Pressable>
         <View style={styles.headerRight}>
-          <Pressable hitSlop={8} onPress={() => router.push("/chat/list")} style={{ position: "relative" }}>
+          <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={{ position: "relative" }}>
             <PngIcon name="bell" size={20} color={TEXT_DARK} />
             {unreadCount > 0 && (
               <View style={styles.bellBadge}>

@@ -1,5 +1,5 @@
 import { db } from "@workspace/db";
-import { expertNotificationsTable } from "@workspace/db/schema";
+import { expertNotificationsTable, userNotificationsTable } from "@workspace/db/schema";
 import { pushToExpert } from "./wsManager.js";
 
 export type NotificationType =
@@ -8,9 +8,24 @@ export type NotificationType =
   | "NEW_MESSAGE"
   | "NEW_REVIEW";
 
+export type UserNotificationType =
+  | "RESERVATION_CONFIRMED"
+  | "RESERVATION_CANCELED"
+  | "REPAIR_STEP_CHANGED"
+  | "PAYMENT_REQUESTED"
+  | "REPAIR_COMPLETED";
+
 interface CreateNotificationParams {
   expertId: number;
   type: NotificationType;
+  title: string;
+  body: string;
+  relatedId?: number;
+}
+
+interface CreateUserNotificationParams {
+  userId: number;
+  type: UserNotificationType;
   title: string;
   body: string;
   relatedId?: number;
@@ -36,6 +51,17 @@ export async function createNotification(params: CreateNotificationParams) {
       createdAt: notification.createdAt.toISOString(),
     },
   });
+
+  return notification;
+}
+
+export async function createUserNotification(params: CreateUserNotificationParams) {
+  const { userId, type, title, body, relatedId } = params;
+
+  const [notification] = await db
+    .insert(userNotificationsTable)
+    .values({ userId, type, title, body, relatedId: relatedId ?? null })
+    .returning();
 
   return notification;
 }

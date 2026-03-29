@@ -119,6 +119,7 @@ export default function MyScreen() {
 
         {/* MENU ITEMS */}
         <View style={styles.menuSection}>
+          <MenuItem label="알림" onPress={() => token ? router.push("/notifications") : router.push("/login")} />
           <MenuItem label="주소관리" onPress={() => token ? router.push("/my/addresses") : router.push("/login")} />
           <MenuItem label="찜" onPress={() => router.push("/(tabs)/favorites")} />
           <MenuItem label="최근 본 전문가" onPress={() => token ? router.push("/my/recent-experts") : router.push("/login")} />

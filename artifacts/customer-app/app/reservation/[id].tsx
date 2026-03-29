@@ -20,6 +20,11 @@ import { apiFetch } from "@/lib/api";
 const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
+interface ServiceItem {
+  name: string;
+  price: number;
+}
+
 interface PaymentRequest {
   id: number;
   reservationId: number;
@@ -47,6 +52,10 @@ interface ReservationDetail {
   expertProfileImageUrl: string | null;
   expertPhone: string | null;
   serviceTitle: string;
+  serviceItems: ServiceItem[] | null;
+  totalPrice: number | null;
+  repairStep: string | null;
+  completionDate: string | null;
   customerName: string;
   customerPhone: string | null;
   adminMemo: string | null;
@@ -61,6 +70,45 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELLED: "예약취소",
 };
 
+const REPAIR_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"];
+const REPAIR_STEP_LABELS: Record<string, string> = {
+  방문전: "방문전",
+  수거완료: "수거완료",
+  수리중: "수리중",
+  수거대기: "수거대기",
+  수선완료: "수선완료",
+};
+
+function RepairProgressBar({ step }: { step: string | null }) {
+  const currentIdx = REPAIR_STEPS.indexOf(step ?? "방문전");
+  return (
+    <View style={styles.progressContainer}>
+      <Text style={styles.progressTitle}>수선 진행 현황</Text>
+      <View style={styles.progressRow}>
+        {REPAIR_STEPS.map((s, i) => {
+          const done = i <= currentIdx;
+          const active = i === currentIdx;
+          return (
+            <React.Fragment key={s}>
+              <View style={styles.progressItem}>
+                <View style={[styles.progressDot, done && styles.progressDotDone, active && styles.progressDotActive]}>
+                  {done && <Feather name="check" size={10} color="#fff" />}
+                </View>
+                <Text style={[styles.progressLabel, active && styles.progressLabelActive]}>
+                  {REPAIR_STEP_LABELS[s]}
+                </Text>
+              </View>
+              {i < REPAIR_STEPS.length - 1 && (
+                <View style={[styles.progressLine, i < currentIdx && styles.progressLineDone]} />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function fmtDateTime(s: string | null | undefined): string {
   if (!s) return "—";
   const d = new Date(s);
@@ -74,6 +122,15 @@ function fmtDateTime(s: string | null | undefined): string {
   const ampm = hours < 12 ? "오전" : "오후";
   const h = hours % 12 || 12;
   return `${yy}.${mm}.${dd}(${day}) ${ampm} ${h}:${mins}`;
+}
+
+function fmtDate(s: string | null | undefined): string {
+  if (!s) return "—";
+  const d = new Date(s);
+  const yy = String(d.getFullYear()).slice(2);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yy}.${mm}.${dd}`;
 }
 
 export default function ReservationDetailScreen() {
@@ -152,6 +209,9 @@ export default function ReservationDetailScreen() {
   const canCancel = (reservation?.status === "PENDING" || reservation?.status === "CONFIRMED")
     && reservation?.paymentRequest?.status !== "HELD";
 
+  const serviceItems = reservation?.serviceItems as ServiceItem[] | null;
+  const hasServiceItems = Array.isArray(serviceItems) && serviceItems.length > 0;
+
   if (loading) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -215,9 +275,38 @@ export default function ReservationDetailScreen() {
           <View style={styles.divider} />
 
           {/* Service breakdown */}
-          <View style={styles.serviceRow}>
-            <Text style={styles.serviceTitle}>{reservation.serviceTitle}</Text>
-          </View>
+          {hasServiceItems ? (
+            <View style={styles.serviceItemsBlock}>
+              {serviceItems!.map((item, i) => (
+                <View key={i} style={styles.serviceItemRow}>
+                  <Text style={styles.serviceItemName}>{item.name}</Text>
+                  <Text style={styles.serviceItemPrice}>{item.price.toLocaleString()}원</Text>
+                </View>
+              ))}
+              {(reservation.totalPrice != null) && (
+                <View style={[styles.serviceItemRow, styles.serviceTotalRow]}>
+                  <Text style={styles.serviceTotalLabel}>합계</Text>
+                  <Text style={styles.serviceTotalValue}>{reservation.totalPrice.toLocaleString()}원</Text>
+                </View>
+              )}
+            </View>
+          ) : (
+            <View style={styles.serviceRow}>
+              <View style={styles.serviceChipsWrap}>
+                {reservation.serviceTitle.split(", ").map((t, i) => (
+                  <View key={i} style={styles.serviceChip}>
+                    <Text style={styles.serviceChipTxt}>{t.trim()}</Text>
+                  </View>
+                ))}
+              </View>
+              {(reservation.totalPrice != null) && (
+                <View style={styles.servicePriceRow}>
+                  <Text style={styles.servicePriceLabel}>예상 금액</Text>
+                  <Text style={styles.servicePriceValue}>{reservation.totalPrice.toLocaleString()}원</Text>
+                </View>
+              )}
+            </View>
+          )}
 
           {reservation.adminMemo ? (
             <View style={styles.noteRow}>
@@ -227,13 +316,25 @@ export default function ReservationDetailScreen() {
           ) : null}
         </View>
 
+        {/* 수선 진행 현황 (CONFIRMED 이상) */}
+        {(reservation.status === "CONFIRMED" || reservation.status === "COMPLETED") && reservation.repairStep && (
+          <View style={styles.section}>
+            <RepairProgressBar step={reservation.repairStep} />
+            {reservation.completionDate && reservation.status === "COMPLETED" && (
+              <View style={[styles.infoRow, { marginTop: 10 }]}>
+                <Text style={styles.infoLabel}>완료일</Text>
+                <Text style={[styles.infoValue, { color: PRIMARY, fontWeight: "600" }]}>
+                  {fmtDate(reservation.completionDate)}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+
         {/* 예약자 정보 */}
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>예약자 정보</Text>
-            <Pressable style={styles.editBtn} hitSlop={8}>
-              <Text style={styles.editBtnTxt}>수정하기</Text>
-            </Pressable>
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>예약자</Text>
@@ -377,10 +478,58 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: "#F0F1F3", marginBottom: 12 },
 
   serviceRow: { paddingVertical: 4 },
-  serviceTitle: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
+  serviceChipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 },
+  serviceChip: {
+    backgroundColor: "#F0F8F4",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  serviceChipTxt: { fontSize: 13, color: PRIMARY, fontWeight: "500" },
+  servicePriceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
+  servicePriceLabel: { fontSize: 13, color: "#999" },
+  servicePriceValue: { fontSize: 13, fontWeight: "700", color: "#1A1A1A" },
+
+  serviceItemsBlock: { gap: 0 },
+  serviceItemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 5,
+  },
+  serviceItemName: { fontSize: 13, color: "#555" },
+  serviceItemPrice: { fontSize: 13, color: "#1A1A1A" },
+  serviceTotalRow: {
+    marginTop: 6,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
+  },
+  serviceTotalLabel: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  serviceTotalValue: { fontSize: 14, fontWeight: "700", color: PRIMARY },
+
   noteRow: { flexDirection: "row", gap: 12, marginTop: 8 },
   noteLabel: { fontSize: 13, color: "#999", width: 40 },
   noteValue: { fontSize: 13, color: "#555", flex: 1 },
+
+  progressContainer: { gap: 10 },
+  progressTitle: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
+  progressRow: { flexDirection: "row", alignItems: "center" },
+  progressItem: { alignItems: "center", gap: 4, flex: 0 },
+  progressDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "#E0E0E0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  progressDotDone: { backgroundColor: PRIMARY },
+  progressDotActive: { backgroundColor: PRIMARY },
+  progressLabel: { fontSize: 9, color: "#AAA", textAlign: "center", width: 38 },
+  progressLabelActive: { color: PRIMARY, fontWeight: "700" },
+  progressLine: { flex: 1, height: 2, backgroundColor: "#E0E0E0", marginBottom: 14 },
+  progressLineDone: { backgroundColor: PRIMARY },
 
   sectionHeaderRow: {
     flexDirection: "row",
@@ -389,14 +538,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", marginBottom: 12 },
-  editBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#EBEBEB",
-  },
-  editBtnTxt: { fontSize: 12, color: "#555" },
   infoRow: {
     flexDirection: "row",
     alignItems: "flex-start",

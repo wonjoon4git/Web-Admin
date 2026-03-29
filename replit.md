@@ -1,5 +1,23 @@
 # Workspace
 
+## Customer App Reservation Detail + Notifications (Task #30, 2026-03-29)
+- **DB**: Added `user_notifications` table (`userNotificationsTable`) for customer-side notifications
+  - Fields: id, userId, type (RESERVATION_CONFIRMED|RESERVATION_CANCELED|REPAIR_STEP_CHANGED|PAYMENT_REQUESTED|REPAIR_COMPLETED), title, body, relatedId, isRead, createdAt
+- **API (`notificationHelper.ts`)**: Added `createUserNotification()` helper
+- **API (`notifications.ts`)**: Added `GET /notifications/list`, `PATCH /notifications/read-all`, `PATCH /notifications/:id/read`, `DELETE /notifications/:id`. Updated `GET /notifications/unread-count` to count unread user notifications.
+- **API (`expert.ts`)**: Triggers `createUserNotification()` on CONFIRMED/CANCELLED/repairStep change/payment request creation
+- **Customer `reservation/[id].tsx`**:
+  - Added `serviceItems`, `totalPrice`, `repairStep`, `completionDate` to `ReservationDetail` interface
+  - Service section: shows individual `serviceItems` rows with price if available, otherwise shows `serviceTitle` split as chips
+  - Progress bar `RepairProgressBar` shown for CONFIRMED/COMPLETED reservations
+  - Completion date shown for COMPLETED reservations
+  - Removed "수정하기" button from 예약자 정보 section
+- **Customer `notifications.tsx`**: New screen with per-notification swipe-to-delete, mark-all-read, notification type icons
+- **Customer `_layout.tsx`**: Added `notifications` route
+- **Customer `index.tsx`**: Bell icon now navigates to `/notifications` (was `/chat/list`)
+- **Customer `my.tsx`**: Added "알림" menu item
+- **DB Schema `index.ts`**: Added `serviceItems` field to `reservationsTable`
+
 ## Escrow Payment Request Feature (2026-03-29)
 - **DB**: Added `payment_requests` table (`paymentRequestsTable`) in `lib/db/src/schema/index.ts`
   - Fields: id, reservationId, basePrice, extraAmount, extraReason, totalAmount, status (PENDING|HELD|RELEASED|CANCELLED|REFUNDED), requestedAt, paidAt, releasedAt, cancelledAt

@@ -70,6 +70,7 @@ export const reservationsTable = pgTable("reservations", {
   shopId: integer("shop_id"),
   shopName: text("shop_name"),
   serviceTitle: text("service_title").notNull(),
+  serviceItems: jsonb("service_items"),
   totalPrice: integer("total_price"),
   status: text("status").notNull().default("PENDING"),
   repairStep: text("repair_step"),
@@ -250,6 +251,17 @@ export const expertNotificationsTable = pgTable("expert_notifications", {
   id: serial("id").primaryKey(),
   expertId: integer("expert_id").notNull().references(() => expertsTable.id),
   type: text("type").notNull(), // NEW_RESERVATION | RESERVATION_CANCELED | NEW_MESSAGE | NEW_REVIEW
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  relatedId: integer("related_id"),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const userNotificationsTable = pgTable("user_notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => usersTable.id),
+  type: text("type").notNull(), // RESERVATION_CONFIRMED | RESERVATION_CANCELED | REPAIR_STEP_CHANGED | PAYMENT_REQUESTED | REPAIR_COMPLETED
   title: text("title").notNull(),
   body: text("body").notNull(),
   relatedId: integer("related_id"),

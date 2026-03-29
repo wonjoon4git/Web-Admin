@@ -62,6 +62,7 @@ function AppGate() {
         <Stack.Screen name="my/notice-list" />
         <Stack.Screen name="my/notice-detail" />
         <Stack.Screen name="my/reviews" />
+        <Stack.Screen name="notifications" />
       </Stack>
       {token && !splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
     </>

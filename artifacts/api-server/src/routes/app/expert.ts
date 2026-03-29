@@ -16,6 +16,7 @@ import {
 import { eq, and, sql, asc, desc, not } from "drizzle-orm";
 import { requireExpertAuth } from "../../middleware/jwt";
 import { addSseClient, removeSseClient } from "../../wsManager";
+import { createUserNotification } from "../../notificationHelper";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -275,6 +276,19 @@ router.patch("/reservations/:reservationId/status", async (req, res) => {
       } catch (chatErr) {
         console.error("채팅 알림 전송 실패:", chatErr);
       }
+    }
+
+    // 이용자 알림 (예약 확정/취소)
+    if ((status === "CONFIRMED" || status === "CANCELLED") && reservation.customerId) {
+      createUserNotification({
+        userId: reservation.customerId,
+        type: status === "CONFIRMED" ? "RESERVATION_CONFIRMED" : "RESERVATION_CANCELED",
+        title: status === "CONFIRMED" ? "예약이 확정되었습니다" : "예약이 취소되었습니다",
+        body: status === "CONFIRMED"
+          ? `${reservation.serviceTitle} 예약이 확정되었습니다.`
+          : `${reservation.serviceTitle} 예약이 취소되었습니다.`,
+        relatedId: reservationId,
+      }).catch(console.error);
     }
 
     return void res.json(fmtRes(updated));
@@ -720,6 +734,21 @@ router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
       }
     }
 
+    // 이용자 알림 (수선 단계 변경)
+    if (reservation.customerId) {
+      const notifType = repairStep === "수선완료" ? "REPAIR_COMPLETED" as const : "REPAIR_STEP_CHANGED" as const;
+      const STEP_DISPLAY: Record<string, string> = { 방문전: "방문전", 수거완료: "수거완료", 수리중: "수리중", 수거대기: "수거 대기", 수선완료: "수선완료" };
+      createUserNotification({
+        userId: reservation.customerId,
+        type: notifType,
+        title: repairStep === "수선완료" ? "수선이 완료되었습니다" : "수선 진행 상황 업데이트",
+        body: repairStep === "수선완료"
+          ? `${reservation.serviceTitle} 수선이 완료되었습니다.`
+          : `수선 진행 단계가 '${STEP_DISPLAY[repairStep] ?? repairStep}'(으)로 변경되었습니다.`,
+        relatedId: reservationId,
+      }).catch(console.error);
+    }
+
     return void res.json(fmtRes(updated as unknown as Record<string, unknown>));
   } catch (err) {
     console.error(err);
@@ -772,6 +801,17 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
       totalAmount,
       status: "PENDING",
     }).returning();
+
+    // 이용자 알림 (결제 요청)
+    if (reservation.customerId) {
+      createUserNotification({
+        userId: reservation.customerId,
+        type: "PAYMENT_REQUESTED",
+        title: "결제 요청이 도착했습니다",
+        body: `${reservation.serviceTitle} 수선에 대한 결제 ${totalAmount.toLocaleString()}원을 요청합니다.`,
+        relatedId: reservationId,
+      }).catch(console.error);
+    }
 
     return void res.status(201).json({ paymentRequest: payment });
   } catch (err) {
