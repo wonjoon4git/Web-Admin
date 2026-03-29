@@ -17,7 +17,7 @@ delete expoEnv.npm_lifecycle_event;
 
 const expo = spawn(
   "pnpm",
-  ["exec", "expo", "start", "--web", "--localhost", "--port", String(EXPO_PORT)],
+  ["exec", "expo", "start", "--web", "--localhost", "--port", String(EXPO_PORT), "--clear"],
   { stdio: "inherit", env: expoEnv }
 );
 
@@ -85,12 +85,14 @@ body{background-color:#000!important;margin:0;padding:0;height:100%;display:flex
 
           const hdrs = { ...proxyRes.headers };
           hdrs["content-length"] = Buffer.byteLength(body);
+          hdrs["cache-control"] = "no-store, no-cache, must-revalidate";
           delete hdrs["content-encoding"];
           res.writeHead(proxyRes.statusCode, hdrs);
           res.end(body);
         });
       } else {
-        res.writeHead(proxyRes.statusCode, proxyRes.headers);
+        const hdrs2 = { ...proxyRes.headers, "cache-control": "no-store, no-cache, must-revalidate" };
+        res.writeHead(proxyRes.statusCode, hdrs2);
         proxyRes.pipe(res);
       }
     }

@@ -8,6 +8,7 @@ import {
   Image,
   ActivityIndicator,
   Alert,
+  Platform,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -130,29 +131,35 @@ export default function CartScreen() {
       (item.quoteStatus === "REQUESTED" || item.quoteStatus === "NEGOTIATING") &&
       !!item.chatRoomId;
 
-    if (hasActiveQuote) {
+    if (!hasActiveQuote) {
+      removeItem(serviceId);
+      return;
+    }
+
+    const doRemove = async () => {
+      try {
+        await apiFetch(`/chat/rooms/${item!.chatRoomId}/quote-cancel`, {
+          method: "PATCH",
+          body: JSON.stringify({ serviceId }),
+        });
+      } catch { /* ignore — still remove from cart */ }
+      removeItem(serviceId);
+    };
+
+    if (Platform.OS === "web") {
+      const confirmed = window.confirm(
+        "이 항목을 삭제하면 진행 중인 견적 요청이 자동으로 취소됩니다.\n삭제하시겠습니까?"
+      );
+      if (confirmed) void doRemove();
+    } else {
       Alert.alert(
         "견적 요청 취소",
         "이 항목을 삭제하면 진행 중인 견적 요청이 자동으로 취소됩니다.\n삭제하시겠습니까?",
         [
           { text: "돌아가기", style: "cancel" },
-          {
-            text: "삭제",
-            style: "destructive",
-            onPress: async () => {
-              try {
-                await apiFetch(`/chat/rooms/${item!.chatRoomId}/quote-cancel`, {
-                  method: "PATCH",
-                  body: JSON.stringify({ serviceId }),
-                });
-              } catch { /* ignore — still remove from cart */ }
-              removeItem(serviceId);
-            },
-          },
+          { text: "삭제", style: "destructive", onPress: () => void doRemove() },
         ],
       );
-    } else {
-      removeItem(serviceId);
     }
   };
 
