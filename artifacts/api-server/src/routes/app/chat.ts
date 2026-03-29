@@ -233,9 +233,7 @@ router.get("/quotes", async (req, res) => {
         quoteState = "ACCEPTED";
       } else if (offer.status === "REJECTED" || offer.status === "EXPIRED") {
         quoteState = "EXPIRED";
-      } else if (offer.currentRound != null && offer.currentRound > 1) {
-        quoteState = "NEGOTIATING";
-      } else if (offer.proposedBy === "EXPERT") {
+      } else if (offer.proposedBy === "EXPERT" || offer.proposedBy === "USER" || (offer.currentRound != null && offer.currentRound > 1)) {
         quoteState = "NEGOTIATING";
       } else {
         quoteState = "REQUESTED";

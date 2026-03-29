@@ -98,6 +98,7 @@ export default function BookingConfirmSheet({
     setLoading(true);
     try {
       for (const item of items) {
+        const effectivePrice = itemEffectivePrice(item);
         await apiFetch("/reservations", {
           method: "POST",
           body: JSON.stringify({
@@ -108,6 +109,8 @@ export default function BookingConfirmSheet({
             note: item.options.length > 0
               ? item.options.map((o) => o.title).join(", ")
               : null,
+            totalPrice: effectivePrice > 0 ? effectivePrice : null,
+            offerId: item.priceType === "QUOTE" ? (item.offerId ?? null) : null,
           }),
         });
       }

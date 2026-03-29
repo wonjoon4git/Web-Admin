@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reservationsTable, usersTable, expertsTable, shopsTable, chatRoomsTable, messagesTable } from "@workspace/db/schema";
+import { reservationsTable, usersTable, expertsTable, shopsTable, chatRoomsTable, messagesTable, priceOffersTable } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 import { createNotification } from "../../notificationHelper";
@@ -24,7 +24,7 @@ const router = Router();
 router.post("/", requireUserAuth, async (req, res) => {
   try {
     const userId = req.appUser!.id;
-    const { expertId, shopId, serviceTitle, scheduledAt, note, photos } = req.body;
+    const { expertId, shopId, serviceTitle, scheduledAt, note, photos, totalPrice, offerId } = req.body;
 
     if (!expertId || !serviceTitle || !scheduledAt) {
       return void res.status(400).json({ error: "전문가, 서비스, 예약 날짜는 필수입니다." });
@@ -54,6 +54,21 @@ router.post("/", requireUserAuth, async (req, res) => {
       shopName = shop?.name ?? null;
     }
 
+    let resolvedTotalPrice: number | null = (totalPrice && Number.isFinite(Number(totalPrice))) ? Number(totalPrice) : null;
+
+    if (offerId && Number.isFinite(Number(offerId))) {
+      const [acceptedOffer] = await db.select({ expertAmount: priceOffersTable.expertAmount, status: priceOffersTable.status })
+        .from(priceOffersTable)
+        .where(and(
+          eq(priceOffersTable.id, Number(offerId)),
+          eq(priceOffersTable.userId, userId),
+          eq(priceOffersTable.status, "ACCEPTED"),
+        ));
+      if (acceptedOffer?.expertAmount != null) {
+        resolvedTotalPrice = acceptedOffer.expertAmount;
+      }
+    }
+
     const [reservation] = await db.insert(reservationsTable).values({
       customerId: userId,
       customerName: user.name,
@@ -65,6 +80,7 @@ router.post("/", requireUserAuth, async (req, res) => {
       status: "PENDING",
       scheduledAt: scheduledDate,
       adminMemo: note ?? null,
+      totalPrice: resolvedTotalPrice,
     }).returning();
 
     // 채팅방 자동 생성 + 예약 신청 알림 메시지
