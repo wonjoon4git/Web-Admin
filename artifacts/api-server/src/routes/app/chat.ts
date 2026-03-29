@@ -232,28 +232,33 @@ router.get("/quotes", async (req, res) => {
       }
     }
 
-    // 견적 미발송 서비스: QUOTE_REQUEST 메시지에서 chatRoomId 조회
-    const noOfferSids = serviceIds.filter(sid => !latestByService[sid]);
-    const qrRoomMap: Record<number, number> = {};
-    if (noOfferSids.length > 0) {
-      const qrMsgs = await db.select({ roomId: messagesTable.roomId, metadata: messagesTable.metadata })
+    // 모든 serviceId의 최근 QUOTE_REQUEST 메시지 조회 (chatRoomId + createdAt)
+    type QRInfo = { roomId: number; createdAt: Date };
+    const qrInfoMap: Record<number, QRInfo> = {};
+    {
+      const qrMsgs = await db.select({ roomId: messagesTable.roomId, metadata: messagesTable.metadata, createdAt: messagesTable.createdAt })
         .from(messagesTable)
         .innerJoin(chatRoomsTable, eq(chatRoomsTable.id, messagesTable.roomId))
         .where(and(
           eq(chatRoomsTable.userId, userId),
           eq(messagesTable.msgType, "QUOTE_REQUEST"),
-          sql`(${messagesTable.metadata}->>'serviceId')::integer = ANY(ARRAY[${sql.join(noOfferSids.map(id => sql`${id}`), sql`, `)}]::integer[])`,
+          sql`(${messagesTable.metadata}->>'serviceId')::integer = ANY(ARRAY[${sql.join(serviceIds.map(id => sql`${id}`), sql`, `)}]::integer[])`,
         ))
         .orderBy(desc(messagesTable.createdAt));
       for (const m of qrMsgs) {
         const sid = (m.metadata as { serviceId?: number } | null)?.serviceId;
-        if (sid != null && !qrRoomMap[sid]) qrRoomMap[sid] = m.roomId;
+        if (sid != null && !qrInfoMap[sid]) qrInfoMap[sid] = { roomId: m.roomId, createdAt: m.createdAt };
       }
     }
 
     const quotes = serviceIds.map(sid => {
       const offer = latestByService[sid];
-      if (!offer) return { serviceId: sid, quoteState: "REQUESTED" as const, status: null, amount: null, chatRoomId: qrRoomMap[sid] ?? null, offerId: null };
+      const qrInfo = qrInfoMap[sid];
+
+      // 오퍼가 없거나, 새 견적 요청이 오퍼보다 최신이면 → REQUESTED (새 요청)
+      if (!offer || (qrInfo && qrInfo.createdAt > offer.createdAt)) {
+        return { serviceId: sid, quoteState: "REQUESTED" as const, status: null, amount: null, chatRoomId: qrInfo?.roomId ?? null, offerId: null };
+      }
 
       let quoteState: "REQUESTED" | "NEGOTIATING" | "ACCEPTED" | "EXPIRED";
       if (offer.status === "ACCEPTED") {
@@ -267,7 +272,7 @@ router.get("/quotes", async (req, res) => {
       }
 
       const amount = offer.status === "ACCEPTED" ? offer.expertAmount : null;
-      return { serviceId: sid, quoteState, status: offer.status, amount, chatRoomId: offer.chatRoomId, offerId: offer.id };
+      return { serviceId: sid, quoteState, status: offer.status, amount, chatRoomId: offer.chatRoomId ?? qrInfo?.roomId ?? null, offerId: offer.id };
     });
 
     return void res.json({ quotes });
