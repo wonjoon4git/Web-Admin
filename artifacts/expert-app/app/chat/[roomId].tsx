@@ -304,16 +304,16 @@ export default function ExpertChatRoomScreen() {
             const isQuoteRequest = msg.msgType === "QUOTE_REQUEST";
             const isMine = msg.senderType === "EXPERT";
 
-            // 이 견적요청 이후에 전문가가 해당 serviceId로 견적을 보냈는지 확인
+            // 이 견적요청 이후에 전문가가 보낸 첫 번째 오퍼 메시지 탐색
             const qrServiceId = isQuoteRequest ? (msg.metadata as { serviceId?: number } | null)?.serviceId : undefined;
-            const hasSentOfferForThis = isQuoteRequest
-              ? messages.some(m =>
+            const sentOfferMsg = isQuoteRequest
+              ? (messages.find(m =>
                   m.msgType === "PRICE_OFFER" &&
                   m.senderType === "EXPERT" &&
                   new Date(m.createdAt) > new Date(msg.createdAt) &&
                   (qrServiceId == null || (m.metadata as { serviceId?: number } | null)?.serviceId === qrServiceId),
-                )
-              : false;
+                ) ?? null)
+              : null;
 
             return (
               <View key={msg.id}>
@@ -332,7 +332,7 @@ export default function ExpertChatRoomScreen() {
                 ) : isQuoteRequest ? (
                   <QuoteRequestCard
                     msg={msg}
-                    quoteSent={hasSentOfferForThis}
+                    sentOffer={sentOfferMsg}
                     onWriteOffer={() => openQuoteSheet(msg.metadata as QuoteRequestMeta | null)}
                   />
                 ) : isPriceOffer ? (
@@ -504,9 +504,11 @@ export default function ExpertChatRoomScreen() {
   );
 }
 
-function QuoteRequestCard({ msg, onWriteOffer, quoteSent }: { msg: Message; onWriteOffer: () => void; quoteSent?: boolean }) {
+function QuoteRequestCard({ msg, onWriteOffer, sentOffer }: { msg: Message; onWriteOffer: () => void; sentOffer?: Message | null }) {
   const meta = msg.metadata as QuoteRequestMeta | null;
   const [lightboxUrl, setLightboxUrl] = React.useState<string | null>(null);
+  const [showOfferDetail, setShowOfferDetail] = React.useState(false);
+  const offerMeta = sentOffer ? (sentOffer.metadata as OfferMeta | null) : null;
   const CATEGORY_LABELS: Record<string, string> = {
     clothing: "의류", shoes: "신발", bag: "가방", accessory: "악세서리", etc: "기타",
   };
@@ -582,10 +584,16 @@ function QuoteRequestCard({ msg, onWriteOffer, quoteSent }: { msg: Message; onWr
             <Feather name="x-circle" size={14} color="#fff" />
             <Text style={qrStyles.writeOfferBtnTxt}>이용자가 견적 요청을 취소했습니다</Text>
           </View>
-        ) : quoteSent ? (
-          <View style={[qrStyles.writeOfferBtn, { backgroundColor: "#9CA3AF" }]}>
-            <Feather name="check" size={14} color="#fff" />
-            <Text style={qrStyles.writeOfferBtnTxt}>견적 전송 완료</Text>
+        ) : sentOffer ? (
+          <View style={qrStyles.sentOfferRow}>
+            <View style={qrStyles.sentOfferLeft}>
+              <Feather name="check-circle" size={14} color="#2DB25E" />
+              <Text style={qrStyles.sentOfferTxt}>견적 전달완료</Text>
+            </View>
+            <Pressable style={qrStyles.detailBtn} onPress={() => setShowOfferDetail(true)}>
+              <Text style={qrStyles.detailBtnTxt}>상세보기</Text>
+              <Feather name="chevron-right" size={13} color="#7C3AED" />
+            </Pressable>
           </View>
         ) : (
           <Pressable style={qrStyles.writeOfferBtn} onPress={onWriteOffer}>
@@ -598,6 +606,62 @@ function QuoteRequestCard({ msg, onWriteOffer, quoteSent }: { msg: Message; onWr
       <View style={qrStyles.cardFooter}>
         <Text style={qrStyles.time}>{fmtTime(msg.createdAt)}</Text>
       </View>
+
+      {/* 견적 상세보기 모달 */}
+      {showOfferDetail && offerMeta && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setShowOfferDetail(false)}>
+          <Pressable style={qrStyles.offerDetailOverlay} onPress={() => setShowOfferDetail(false)}>
+            <Pressable style={qrStyles.offerDetailSheet} onPress={e => e.stopPropagation()}>
+              <View style={qrStyles.offerDetailHeader}>
+                <Text style={qrStyles.offerDetailTitle}>견적 전달 내역</Text>
+                <Pressable onPress={() => setShowOfferDetail(false)}>
+                  <Feather name="x" size={20} color="#444" />
+                </Pressable>
+              </View>
+              <View style={qrStyles.offerDetailBody}>
+                <View style={qrStyles.offerDetailRow}>
+                  <Text style={qrStyles.offerDetailLabel}>전문가 제시 금액</Text>
+                  <Text style={qrStyles.offerDetailValue}>{offerMeta.expertAmount.toLocaleString("ko-KR")}원</Text>
+                </View>
+                {offerMeta.description ? (
+                  <View style={[qrStyles.offerDetailRow, { alignItems: "flex-start" }]}>
+                    <Text style={qrStyles.offerDetailLabel}>설명</Text>
+                    <Text style={[qrStyles.offerDetailValue, { flex: 1, textAlign: "right" }]}>{offerMeta.description}</Text>
+                  </View>
+                ) : null}
+                <View style={qrStyles.offerDetailRow}>
+                  <Text style={qrStyles.offerDetailLabel}>협상 단계</Text>
+                  <Text style={qrStyles.offerDetailValue}>{offerMeta.currentRound} / {offerMeta.maxRounds} 라운드</Text>
+                </View>
+                <View style={qrStyles.offerDetailRow}>
+                  <Text style={qrStyles.offerDetailLabel}>상태</Text>
+                  <View style={[qrStyles.offerStatusPill,
+                    offerMeta.status === "ACCEPTED" ? { backgroundColor: "#D1FAE5" }
+                    : offerMeta.status === "PENDING" ? { backgroundColor: "#FEF3C7" }
+                    : { backgroundColor: "#FEE2E2" },
+                  ]}>
+                    <Text style={[qrStyles.offerStatusTxt,
+                      offerMeta.status === "ACCEPTED" ? { color: "#065F46" }
+                      : offerMeta.status === "PENDING" ? { color: "#92400E" }
+                      : { color: "#991B1B" },
+                    ]}>
+                      {offerMeta.status === "ACCEPTED" ? "수락됨"
+                        : offerMeta.status === "PENDING" ? "대기 중"
+                        : offerMeta.status === "REJECTED" ? "거절됨"
+                        : offerMeta.status === "EXPIRED" ? "만료됨"
+                        : offerMeta.status}
+                    </Text>
+                  </View>
+                </View>
+                <View style={qrStyles.offerDetailRow}>
+                  <Text style={qrStyles.offerDetailLabel}>전달 시각</Text>
+                  <Text style={qrStyles.offerDetailValue}>{fmtTime(sentOffer!.createdAt)}</Text>
+                </View>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
 
       {lightboxUrl && (
         <Modal visible transparent onRequestClose={() => setLightboxUrl(null)}>
@@ -696,6 +760,57 @@ const qrStyles = StyleSheet.create({
     marginTop: 4,
   },
   writeOfferBtnTxt: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  sentOfferRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F0FDF4",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#BBF7D0",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  sentOfferLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
+  sentOfferTxt: { fontSize: 13, fontWeight: "700", color: "#2DB25E" },
+  detailBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
+  detailBtnTxt: { fontSize: 13, fontWeight: "600", color: "#7C3AED" },
+  offerDetailOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "flex-end",
+  },
+  offerDetailSheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingBottom: 32,
+  },
+  offerDetailHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
+  },
+  offerDetailTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  offerDetailBody: { paddingHorizontal: 20, paddingTop: 12, gap: 14 },
+  offerDetailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  offerDetailLabel: { fontSize: 13, color: "#888", fontWeight: "500" },
+  offerDetailValue: { fontSize: 14, color: "#1A1A1A", fontWeight: "600" },
+  offerStatusPill: {
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  offerStatusTxt: { fontSize: 12, fontWeight: "700" },
   cardFooter: {
     paddingHorizontal: 16,
     paddingBottom: 10,
