@@ -62,6 +62,7 @@ router.post("/", requireUserAuth, async (req, res) => {
         .where(and(
           eq(priceOffersTable.id, Number(offerId)),
           eq(priceOffersTable.userId, userId),
+          eq(priceOffersTable.expertId, expertId),
           eq(priceOffersTable.status, "ACCEPTED"),
         ));
       if (acceptedOffer?.expertAmount != null) {
