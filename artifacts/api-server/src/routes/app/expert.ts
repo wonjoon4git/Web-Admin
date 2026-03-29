@@ -10,6 +10,7 @@ import {
   expertServicesTable, membershipsTable, chatRoomsTable, messagesTable,
   expertSchedulesTable, reviewDisputesTable, reviewsTable, usersTable,
   serviceTemplatesTable, expertNotificationsTable, priceOffersTable,
+  paymentRequestsTable,
 } from "@workspace/db/schema";
 
 import { eq, and, sql, asc, desc, not } from "drizzle-orm";
@@ -153,9 +154,31 @@ router.get("/reservations", async (req, res) => {
       db.select({ count: sql`count(*)` }).from(reservationsTable).where(whereClause),
     ]);
 
+    const reservationIds = reservations.map(r => r.id);
+    let paymentStatusMap: Record<number, string | null> = {};
+    if (reservationIds.length > 0) {
+      const paymentRows = await db.select({
+        reservationId: paymentRequestsTable.reservationId,
+        status: paymentRequestsTable.status,
+        id: paymentRequestsTable.id,
+      }).from(paymentRequestsTable)
+        .where(sql`${paymentRequestsTable.reservationId} IN (${sql.join(reservationIds.map(id => sql`${id}`), sql`, `)})`)
+        .orderBy(desc(paymentRequestsTable.id));
+
+      for (const row of paymentRows) {
+        if (!(row.reservationId in paymentStatusMap)) {
+          const s = row.status;
+          paymentStatusMap[row.reservationId] = (s === "CANCELLED" || s === "REFUNDED") ? null : s;
+        }
+      }
+    }
+
     const total = Number(countResult[0]?.count || 0);
     res.json({
-      reservations: reservations.map(fmtRes),
+      reservations: reservations.map(r => ({
+        ...fmtRes(r as unknown as Record<string, unknown>),
+        paymentRequestStatus: paymentStatusMap[r.id] ?? null,
+      })),
       total,
       page,
       limit,
@@ -701,6 +724,90 @@ router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/reservations/:reservationId/payment-request", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+    const { extraAmount, extraReason } = req.body as { extraAmount?: number; extraReason?: string };
+
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+
+    const REPAIR_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"];
+    const stepIdx = REPAIR_STEPS.indexOf(reservation.repairStep ?? "방문전");
+    if (stepIdx < 1) {
+      return void res.status(400).json({ error: "수거완료 이후 단계에서만 결제를 요청할 수 있습니다." });
+    }
+
+    const existing = await db.select().from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .orderBy(desc(paymentRequestsTable.id))
+      .limit(1);
+    if (existing.length > 0 && (existing[0].status === "PENDING" || existing[0].status === "HELD")) {
+      return void res.status(409).json({ error: "이미 진행 중인 결제 요청이 있습니다." });
+    }
+
+    let basePrice: number | null = reservation.totalPrice;
+    if (basePrice == null) {
+      const items = reservation.serviceItems as Array<{ name: string; price: number }> | null;
+      if (items && items.length > 0) {
+        basePrice = items.reduce((s, i) => s + (i.price ?? 0), 0);
+      }
+    }
+    if (basePrice == null) return void res.status(400).json({ error: "예약 금액이 없어 결제를 요청할 수 없습니다." });
+
+    const extra = extraAmount != null ? Number(extraAmount) : 0;
+    if (extra < 0) return void res.status(400).json({ error: "추가 금액은 0 이상이어야 합니다." });
+
+    const totalAmount = basePrice + extra;
+    const [payment] = await db.insert(paymentRequestsTable).values({
+      reservationId,
+      basePrice,
+      extraAmount: extra > 0 ? extra : null,
+      extraReason: (extraReason && extra > 0) ? extraReason : null,
+      totalAmount,
+      status: "PENDING",
+    }).returning();
+
+    return void res.status(201).json({ paymentRequest: payment });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.delete("/reservations/:reservationId/payment-request", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+
+    const [reservation] = await db.select({ id: reservationsTable.id })
+      .from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+
+    const [payment] = await db.select().from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .orderBy(desc(paymentRequestsTable.id))
+      .limit(1);
+    if (!payment) return void res.status(404).json({ error: "결제 요청이 없습니다." });
+    if (payment.status !== "PENDING") {
+      return void res.status(409).json({ error: "결제 대기 상태의 요청만 취소할 수 있습니다." });
+    }
+
+    const [cancelled] = await db.update(paymentRequestsTable)
+      .set({ status: "CANCELLED", cancelledAt: new Date() })
+      .where(eq(paymentRequestsTable.id, payment.id))
+      .returning();
+
+    return void res.json({ paymentRequest: cancelled });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 

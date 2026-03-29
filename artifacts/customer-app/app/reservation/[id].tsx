@@ -20,6 +20,20 @@ import { apiFetch } from "@/lib/api";
 const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
+interface PaymentRequest {
+  id: number;
+  reservationId: number;
+  basePrice: number;
+  extraAmount: number | null;
+  extraReason: string | null;
+  totalAmount: number;
+  status: string;
+  requestedAt: string;
+  paidAt: string | null;
+  releasedAt: string | null;
+  cancelledAt: string | null;
+}
+
 interface ReservationDetail {
   id: number;
   status: string;
@@ -37,6 +51,7 @@ interface ReservationDetail {
   customerPhone: string | null;
   adminMemo: string | null;
   createdAt: string;
+  paymentRequest: PaymentRequest | null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -67,6 +82,7 @@ export default function ReservationDetailScreen() {
   const [reservation, setReservation] = useState<ReservationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   const fetchDetail = useCallback(async () => {
     try {
@@ -104,6 +120,10 @@ export default function ReservationDetailScreen() {
   };
 
   const handleCancel = () => {
+    if (reservation?.paymentRequest?.status === "HELD") {
+      Alert.alert("취소 불가", "결제 완료된 예약은 취소할 수 없습니다.\n고객센터에 문의해주세요.");
+      return;
+    }
     if (Platform.OS === "web") {
       if (window.confirm("정말 예약을 취소하시겠습니까?")) {
         doCancel();
@@ -116,7 +136,21 @@ export default function ReservationDetailScreen() {
     }
   };
 
-  const canCancel = reservation?.status === "PENDING" || reservation?.status === "CONFIRMED";
+  const handlePay = async () => {
+    setPaying(true);
+    try {
+      await apiFetch(`/reservations/${id}/payment/pay`, { method: "PATCH" });
+      await fetchDetail();
+      Alert.alert("결제 완료", "결제가 완료되었습니다. 에스크로 보관 중입니다.");
+    } catch (e: any) {
+      Alert.alert("오류", e.message || "결제에 실패했습니다.");
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const canCancel = (reservation?.status === "PENDING" || reservation?.status === "CONFIRMED")
+    && reservation?.paymentRequest?.status !== "HELD";
 
   if (loading) {
     return (
@@ -223,6 +257,53 @@ export default function ReservationDetailScreen() {
             <Text style={styles.infoValue}>{reservation.shopPhone ?? "—"}</Text>
           </View>
         </View>
+
+        {/* 결제 섹션 */}
+        {reservation.paymentRequest && (
+          <View style={styles.paySection}>
+            <Text style={styles.paySectionTitle}>결제 내역</Text>
+            <View style={styles.payRow}>
+              <Text style={styles.payLabel}>기본 금액</Text>
+              <Text style={styles.payValue}>{reservation.paymentRequest.basePrice.toLocaleString()}원</Text>
+            </View>
+            {reservation.paymentRequest.extraAmount != null && reservation.paymentRequest.extraAmount > 0 && (
+              <View style={styles.payRow}>
+                <Text style={styles.payLabel}>
+                  추가 금액{reservation.paymentRequest.extraReason ? ` (${reservation.paymentRequest.extraReason})` : ""}
+                </Text>
+                <Text style={styles.payValue}>+{reservation.paymentRequest.extraAmount.toLocaleString()}원</Text>
+              </View>
+            )}
+            <View style={[styles.payRow, styles.payTotalRow]}>
+              <Text style={styles.payTotalLabel}>합계</Text>
+              <Text style={styles.payTotalValue}>{reservation.paymentRequest.totalAmount.toLocaleString()}원</Text>
+            </View>
+
+            {reservation.paymentRequest.status === "PENDING" && (
+              <Pressable
+                style={[styles.payBtn, paying && { opacity: 0.6 }]}
+                onPress={handlePay}
+                disabled={paying}
+              >
+                {paying
+                  ? <ActivityIndicator color="#fff" size="small" />
+                  : <Text style={styles.payBtnTxt}>결제하기</Text>
+                }
+              </Pressable>
+            )}
+            {reservation.paymentRequest.status === "HELD" && (
+              <View style={styles.payHeldChip}>
+                <Feather name="check-circle" size={14} color={PRIMARY} />
+                <Text style={styles.payHeldChipTxt}>결제 완료 · 에스크로 보관중</Text>
+              </View>
+            )}
+            {reservation.paymentRequest.status === "RELEASED" && (
+              <View style={styles.payReleasedChip}>
+                <Text style={styles.payReleasedChipTxt}>정산 완료</Text>
+              </View>
+            )}
+          </View>
+        )}
 
         {/* STATUS INFO */}
         <View style={styles.statusSection}>
@@ -346,4 +427,58 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   cancelBtnTxt: { fontSize: 15, fontWeight: "600", color: PRIMARY },
+
+  paySection: {
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 14,
+  },
+  paySectionTitle: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", marginBottom: 12 },
+  payRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 5,
+  },
+  payLabel: { fontSize: 13, color: "#999" },
+  payValue: { fontSize: 13, color: "#1A1A1A" },
+  payTotalRow: {
+    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
+  },
+  payTotalLabel: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  payTotalValue: { fontSize: 14, fontWeight: "700", color: PRIMARY },
+  payBtn: {
+    marginTop: 14,
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  payBtnTxt: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  payHeldChip: {
+    marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#E8F7EE",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  payHeldChipTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  payReleasedChip: {
+    marginTop: 12,
+    backgroundColor: "#F5F5F5",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  payReleasedChipTxt: { fontSize: 13, color: "#888" },
 });

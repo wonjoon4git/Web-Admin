@@ -286,3 +286,18 @@ export const reviewDisputesTable = pgTable("review_disputes", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const paymentRequestsTable = pgTable("payment_requests", {
+  id: serial("id").primaryKey(),
+  reservationId: integer("reservation_id").notNull(),
+  basePrice: integer("base_price").notNull(),
+  extraAmount: integer("extra_amount"),
+  extraReason: text("extra_reason"),
+  totalAmount: integer("total_amount").notNull(),
+  status: text("status").notNull().default("PENDING"),
+  requestedAt: timestamp("requested_at").defaultNow().notNull(),
+  paidAt: timestamp("paid_at"),
+  releasedAt: timestamp("released_at"),
+  cancelledAt: timestamp("cancelled_at"),
+});
+export type PaymentRequest = typeof paymentRequestsTable.$inferSelect;

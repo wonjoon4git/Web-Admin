@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reservationsTable, usersTable, expertsTable, shopsTable, chatRoomsTable, messagesTable, priceOffersTable } from "@workspace/db/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { reservationsTable, usersTable, expertsTable, shopsTable, chatRoomsTable, messagesTable, priceOffersTable, paymentRequestsTable } from "@workspace/db/schema";
+import { eq, and, sql, desc } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 import { createNotification } from "../../notificationHelper";
 
@@ -174,6 +174,14 @@ router.get("/:reservationId", requireUserAuth, async (req, res) => {
     const [customer] = await db.select({ name: usersTable.name, phone: usersTable.phone })
       .from(usersTable).where(eq(usersTable.id, userId));
 
+    const paymentRows = await db.select().from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .orderBy(desc(paymentRequestsTable.id))
+      .limit(1);
+    const latestPayment = paymentRows[0] ?? null;
+    const activePayment = latestPayment && latestPayment.status !== "CANCELLED" && latestPayment.status !== "REFUNDED"
+      ? latestPayment : null;
+
     res.json({
       reservation: {
         ...fmtRes(reservation),
@@ -182,11 +190,43 @@ router.get("/:reservationId", requireUserAuth, async (req, res) => {
         shopAddress,
         shopPhone,
         customerPhone: customer?.phone ?? null,
+        paymentRequest: activePayment ? fmtPayment(activePayment) : null,
       },
     });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.patch("/:reservationId/payment/pay", requireUserAuth, async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+
+    const paymentRows = await db.select().from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .orderBy(desc(paymentRequestsTable.id))
+      .limit(1);
+    const payment = paymentRows[0];
+    if (!payment) return void res.status(404).json({ error: "결제 요청이 없습니다." });
+    if (payment.status !== "PENDING") {
+      return void res.status(409).json({ error: "결제 대기 상태의 요청만 결제할 수 있습니다." });
+    }
+
+    const [paid] = await db.update(paymentRequestsTable)
+      .set({ status: "HELD", paidAt: new Date() })
+      .where(eq(paymentRequestsTable.id, payment.id))
+      .returning();
+
+    return void res.json({ paymentRequest: fmtPayment(paid) });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 
@@ -204,6 +244,16 @@ router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
 
     if (reservation.status === "COMPLETED" || reservation.status === "CANCELLED") {
       return void res.status(400).json({ error: "이미 완료되었거나 취소된 예약입니다." });
+    }
+
+    const heldPayment = await db.select().from(paymentRequestsTable)
+      .where(and(
+        eq(paymentRequestsTable.reservationId, reservationId),
+        sql`${paymentRequestsTable.status} = 'HELD'`,
+      ))
+      .limit(1);
+    if (heldPayment.length > 0) {
+      return void res.status(403).json({ error: "결제 완료된 예약은 취소할 수 없습니다. 고객센터에 문의해주세요." });
     }
 
     const [updated] = await db.update(reservationsTable)
@@ -263,6 +313,22 @@ function fmtRes(r: Record<string, unknown>) {
     scheduledAt: r.scheduledAt instanceof Date ? r.scheduledAt.toISOString() : r.scheduledAt,
     createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
     updatedAt: r.updatedAt instanceof Date ? r.updatedAt.toISOString() : r.updatedAt,
+  };
+}
+
+function fmtPayment(p: typeof paymentRequestsTable.$inferSelect) {
+  return {
+    id: p.id,
+    reservationId: p.reservationId,
+    basePrice: p.basePrice,
+    extraAmount: p.extraAmount ?? null,
+    extraReason: p.extraReason ?? null,
+    totalAmount: p.totalAmount,
+    status: p.status,
+    requestedAt: p.requestedAt instanceof Date ? p.requestedAt.toISOString() : p.requestedAt,
+    paidAt: p.paidAt instanceof Date ? p.paidAt.toISOString() : (p.paidAt ?? null),
+    releasedAt: p.releasedAt instanceof Date ? p.releasedAt.toISOString() : (p.releasedAt ?? null),
+    cancelledAt: p.cancelledAt instanceof Date ? p.cancelledAt.toISOString() : (p.cancelledAt ?? null),
   };
 }
 

@@ -1,5 +1,24 @@
 # Workspace
 
+## Escrow Payment Request Feature (2026-03-29)
+- **DB**: Added `payment_requests` table (`paymentRequestsTable`) in `lib/db/src/schema/index.ts`
+  - Fields: id, reservationId, basePrice, extraAmount, extraReason, totalAmount, status (PENDING|HELD|RELEASED|CANCELLED|REFUNDED), requestedAt, paidAt, releasedAt, cancelledAt
+- **API (Expert)**:
+  - `POST /api/app/expert/reservations/:id/payment-request` — creates payment request (수거완료+ step required)
+  - `DELETE /api/app/expert/reservations/:id/payment-request` — cancels PENDING payment request
+  - `GET /api/app/expert/reservations` — now includes `paymentRequestStatus` per reservation
+- **API (Customer)**:
+  - `PATCH /api/app/reservations/:id/payment/pay` — pays a PENDING request (→ HELD)
+  - `GET /api/app/reservations/:id` — now includes `paymentRequest` object
+  - `PATCH /api/app/reservations/:id/cancel` — blocks cancellation if HELD payment exists
+  - `GET /api/app/my/reservations` — now includes `paymentRequestStatus` per reservation
+- **Expert app `in-progress.tsx`**: Cards with repairStep >= 수거완료 show payment section
+  - null status → "결제 요청 보내기" green button
+  - PENDING → "결제 대기중" chip + "요청 취소" button
+  - HELD → "✓ 결제 완료 · 에스크로 보관중" chip
+- **Customer app `reservations.tsx`**: CONFIRMED cards with PENDING payment show orange banner "결제 요청이 도착했습니다"
+- **Customer app `reservation/[id].tsx`**: New payment section with basePrice/extraAmount/total + "결제하기" button or status chip
+
 ## Expert App Design Status (2026-03-21)
 - **Complete UI redesign done** — all 19 Figma screens implemented
 - Primary color changed from blue (#4A6CF7) to green (#2DB25E) — matches customer app

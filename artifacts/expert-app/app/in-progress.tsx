@@ -40,6 +40,7 @@ interface Reservation {
   completionDate: string | null;
   repairStep: string | null;
   status: string;
+  paymentRequestStatus: string | null;
 }
 
 function daysLeft(iso: string | null): number | null {
@@ -258,6 +259,7 @@ export default function InProgressScreen() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [calTarget, setCalTarget] = useState<{ id: number; current: Date | null } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [paymentLoading, setPaymentLoading] = useState<number | null>(null);
 
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -330,6 +332,47 @@ export default function InProgressScreen() {
       Alert.alert("오류", "네트워크 오류가 발생했습니다.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePaymentRequest = async (r: Reservation) => {
+    setPaymentLoading(r.id);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/reservations/${r.id}/payment-request`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (res.ok) {
+        await fetchReservations();
+      } else {
+        const d = await res.json() as { error?: string };
+        Alert.alert("오류", d.error ?? "결제 요청에 실패했습니다.");
+      }
+    } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+    } finally {
+      setPaymentLoading(null);
+    }
+  };
+
+  const handleCancelPaymentRequest = async (r: Reservation) => {
+    setPaymentLoading(r.id);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/reservations/${r.id}/payment-request`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        await fetchReservations();
+      } else {
+        const d = await res.json() as { error?: string };
+        Alert.alert("오류", d.error ?? "요청 취소에 실패했습니다.");
+      }
+    } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+    } finally {
+      setPaymentLoading(null);
     }
   };
 
@@ -477,6 +520,51 @@ export default function InProgressScreen() {
                       <Text style={styles.nextBtnText}>다음 단계로 변경</Text>
                     </Pressable>
                   </View>
+
+                  {/* 결제 요청 섹션 — 수거완료 이후 */}
+                  {stepIdx >= 1 && (
+                    <View style={styles.paymentSection}>
+                      {r.paymentRequestStatus == null && (
+                        <Pressable
+                          style={[styles.payRequestBtn, paymentLoading === r.id && { opacity: 0.6 }]}
+                          onPress={() => handlePaymentRequest(r)}
+                          disabled={paymentLoading === r.id}
+                        >
+                          {paymentLoading === r.id
+                            ? <ActivityIndicator color="#fff" size="small" />
+                            : <Text style={styles.payRequestBtnText}>결제 요청 보내기</Text>
+                          }
+                        </Pressable>
+                      )}
+                      {r.paymentRequestStatus === "PENDING" && (
+                        <View style={styles.payPendingRow}>
+                          <View style={styles.payPendingChip}>
+                            <Text style={styles.payPendingChipText}>결제 대기중</Text>
+                          </View>
+                          <Pressable
+                            style={[styles.payCancelBtn, paymentLoading === r.id && { opacity: 0.6 }]}
+                            onPress={() => handleCancelPaymentRequest(r)}
+                            disabled={paymentLoading === r.id}
+                          >
+                            {paymentLoading === r.id
+                              ? <ActivityIndicator color="#555" size="small" />
+                              : <Text style={styles.payCancelBtnText}>요청 취소</Text>
+                            }
+                          </Pressable>
+                        </View>
+                      )}
+                      {r.paymentRequestStatus === "HELD" && (
+                        <View style={styles.payHeldChip}>
+                          <Text style={styles.payHeldChipText}>✓ 결제 완료 · 에스크로 보관중</Text>
+                        </View>
+                      )}
+                      {r.paymentRequestStatus === "RELEASED" && (
+                        <View style={styles.payReleasedChip}>
+                          <Text style={styles.payReleasedChipText}>정산 완료</Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
                 </View>
               </Pressable>
             );
@@ -726,4 +814,55 @@ const styles = StyleSheet.create({
   },
   nextBtnText: { fontSize: 13, fontWeight: "700", color: "#fff" },
   btnDisabled: { opacity: 0.35 },
+
+  paymentSection: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+  },
+  payRequestBtn: {
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  payRequestBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  payPendingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  payPendingChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: "#FFF3E0",
+  },
+  payPendingChipText: { fontSize: 13, fontWeight: "600", color: "#E65100" },
+  payCancelBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#DDD",
+  },
+  payCancelBtnText: { fontSize: 13, color: "#555" },
+  payHeldChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: "#E8F7EE",
+    alignItems: "center",
+  },
+  payHeldChipText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  payReleasedChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: "#F5F5F5",
+    alignItems: "center",
+  },
+  payReleasedChipText: { fontSize: 13, color: "#888" },
 });

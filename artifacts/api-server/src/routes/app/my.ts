@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reservationsTable, favoritesTable, reviewsTable, shopsTable, expertsTable, usersTable, expertServicesTable, userAddressesTable } from "@workspace/db/schema";
+import { reservationsTable, favoritesTable, reviewsTable, shopsTable, expertsTable, usersTable, expertServicesTable, userAddressesTable, paymentRequestsTable } from "@workspace/db/schema";
 import { eq, and, sql, desc, asc } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 
@@ -62,6 +62,27 @@ router.get("/reservations", async (req, res) => {
       );
     }
 
+    let paymentStatusMap: Record<number, string | null> = {};
+    if (reservationIds.length > 0) {
+      fetchPromises.push(
+        db.select({
+          reservationId: paymentRequestsTable.reservationId,
+          status: paymentRequestsTable.status,
+          id: paymentRequestsTable.id,
+        }).from(paymentRequestsTable)
+          .where(sql`${paymentRequestsTable.reservationId} IN (${sql.join(reservationIds.map(id => sql`${id}`), sql`, `)})`)
+          .orderBy(desc(paymentRequestsTable.id))
+          .then(rows => {
+            for (const row of rows) {
+              if (!(row.reservationId in paymentStatusMap)) {
+                const s = row.status;
+                paymentStatusMap[row.reservationId] = (s === "CANCELLED" || s === "REFUNDED") ? null : s;
+              }
+            }
+          })
+      );
+    }
+
     await Promise.all(fetchPromises);
 
     const total = Number(countResult[0]?.count || 0);
@@ -73,6 +94,7 @@ router.get("/reservations", async (req, res) => {
         shopAddress: r.shopId ? shopMap[r.shopId]?.address ?? null : null,
         shopPhone: r.shopId ? shopMap[r.shopId]?.phone ?? null : null,
         hasReview: reviewedReservationIds.has(r.id),
+        paymentRequestStatus: paymentStatusMap[r.id] ?? null,
       })),
       total,
       page,

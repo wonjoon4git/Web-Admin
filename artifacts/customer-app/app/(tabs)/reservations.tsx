@@ -46,6 +46,7 @@ interface Reservation {
   customerPhone: string | null;
   hasReview: boolean;
   totalPrice: number | null;
+  paymentRequestStatus: string | null;
 }
 
 interface ChatRoom {
@@ -402,7 +403,7 @@ function ReservationCard({ r }: { r: Reservation }) {
         </View>
       </View>
 
-      {/* In-progress: progress bar + completion date */}
+      {/* In-progress: progress bar + completion date + payment banner */}
       {isInProgress && (
         <View style={styles.progressSection}>
           <RepairProgressBar repairStep={r.repairStep} />
@@ -411,6 +412,24 @@ function ReservationCard({ r }: { r: Reservation }) {
               <Feather name="calendar" size={13} color={PRIMARY} />
               <Text style={styles.completionDateLabel}>수선 완료 예정일</Text>
               <Text style={styles.completionDateValue}>{fmtDate(r.completionDate)}</Text>
+            </View>
+          )}
+          {r.paymentRequestStatus === "PENDING" && (
+            <Pressable
+              style={styles.payBanner}
+              onPress={(e) => { e.stopPropagation?.(); router.push(`/reservation/${r.id}`); }}
+            >
+              <View style={styles.payBannerLeft}>
+                <Feather name="credit-card" size={14} color="#E65100" />
+                <Text style={styles.payBannerText}>결제 요청이 도착했습니다</Text>
+              </View>
+              <Feather name="chevron-right" size={14} color="#E65100" />
+            </Pressable>
+          )}
+          {r.paymentRequestStatus === "HELD" && (
+            <View style={styles.payHeldBanner}>
+              <Feather name="check-circle" size={14} color={PRIMARY} />
+              <Text style={styles.payHeldBannerText}>결제 완료 · 에스크로 보관중</Text>
             </View>
           )}
         </View>
@@ -656,6 +675,30 @@ const styles = StyleSheet.create({
   reviewBtnTxt: { fontSize: 14, fontWeight: "500", color: "#444" },
   reviewBtnDone: { backgroundColor: "#F8F9FA" },
   reviewBtnDoneTxt: { color: "#AAA", fontWeight: "400" },
+
+  payBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FFF3E0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 10,
+  },
+  payBannerLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
+  payBannerText: { fontSize: 13, fontWeight: "600", color: "#E65100" },
+  payHeldBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#E8F7EE",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 10,
+  },
+  payHeldBannerText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
 
   chatRow: {
     flexDirection: "row",
