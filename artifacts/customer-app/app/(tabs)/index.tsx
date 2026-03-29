@@ -16,7 +16,8 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { TabHeader } from "@/components/TabHeader";
+import { useNotification } from "@/contexts/NotificationContext";
+import { useCart } from "@/contexts/CartContext";
 import Colors from "@/constants/colors";
 
 const C = Colors.light;
@@ -102,6 +103,8 @@ interface PrimaryAddress {
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { itemCount } = useCart();
+  const { unreadCount } = useNotification();
   const { width: rawWidth } = useWindowDimensions();
   const width = Math.min(rawWidth, 393);
   const [refreshing, setRefreshing] = useState(false);
@@ -171,7 +174,37 @@ export default function HomeScreen() {
       />
 
       {/* Header */}
-      <TabHeader title="홈" />
+      <View style={styles.header}>
+        <Pressable style={styles.addressRow} onPress={() => router.push("/my/addresses")}>
+          <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]} numberOfLines={1}>
+            {primaryAddress ? primaryAddress.address : "주소를 설정해주세요"}
+          </Text>
+          <Image
+            source={require("../../assets/images/icon-chevron-down.png")}
+            tintColor={TEXT_DARK}
+            style={{ width: 16, height: 16 }}
+            resizeMode="contain"
+          />
+        </Pressable>
+        <View style={styles.headerRight}>
+          <Pressable hitSlop={8} onPress={() => router.push("/chat/list")} style={{ position: "relative" }}>
+            <PngIcon name="bell" size={20} color={TEXT_DARK} />
+            {unreadCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+              </View>
+            )}
+          </Pressable>
+          <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
+            <PngIcon name="cart" size={20} color={TEXT_DARK} />
+            {itemCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{itemCount}</Text>
+              </View>
+            )}
+          </Pressable>
+        </View>
+      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}

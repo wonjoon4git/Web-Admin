@@ -60,9 +60,8 @@ const styles = StyleSheet.create({
   rightSide: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
     justifyContent: "flex-end",
-    minWidth: 100,
+    minWidth: 108,
   },
   title: {
     flex: 1,
@@ -73,11 +72,15 @@ const styles = StyleSheet.create({
   },
   iconWrap: {
     position: "relative",
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
   },
   badge: {
     position: "absolute",
-    top: -4,
-    right: -4,
+    top: 2,
+    right: 2,
     minWidth: 16,
     height: 16,
     borderRadius: 8,
