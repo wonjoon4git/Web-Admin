@@ -25,6 +25,7 @@ import { useCart } from "@/contexts/CartContext";
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 1500;
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
+const ICON_BACK = require("../../assets/images/icon-chevron-left.png");
 
 function getPhotoUrl(objectPath: string): string {
   if (objectPath.startsWith("http")) return objectPath;
@@ -281,20 +282,27 @@ export default function ChatRoomScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={0}
     >
-      {/* HEADER */}
-      <AppHeader
-        title={room?.expertName ?? "전문가"}
-        onBack={() => router.back()}
-        right={room?.shopName ? (
-          <Pressable
-            style={styles.shopPill}
-            onPress={() => room.shopId && router.push(`/shop/${room.shopId}`)}
-          >
-            <Feather name="home" size={12} color="#555" />
-            <Text style={styles.shopPillTxt}>{room.shopName}</Text>
-          </Pressable>
-        ) : null}
-      />
+      {/* CUSTOM CHAT HEADER */}
+      <View style={styles.chatHeader}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.chatHeaderBack}>
+          <Image source={ICON_BACK} style={{ width: 10, height: 18 }} tintColor="#1A1A1A" resizeMode="contain" />
+        </Pressable>
+        <Image
+          source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+          style={styles.chatHeaderAvatar}
+          resizeMode="cover"
+        />
+        <View style={styles.chatHeaderText}>
+          <Text style={styles.chatHeaderName} numberOfLines={1}>{room?.expertName ?? "전문가"}</Text>
+          {room?.shopName ? (
+            <Pressable onPress={() => room.shopId && router.push(`/shop/${room.shopId}`)}>
+              <Text style={styles.chatHeaderShop} numberOfLines={1}>{room.shopName}</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.chatHeaderSub}>전문가</Text>
+          )}
+        </View>
+      </View>
 
       {/* MESSAGES */}
       {loading ? (
@@ -314,13 +322,20 @@ export default function ChatRoomScreen() {
             const isSystem = msg.senderType === "SYSTEM" || msg.msgType === "SYSTEM" || msg.msgType === "NOTIFICATION";
             const isPriceOffer = msg.msgType === "PRICE_OFFER";
             const isMine = msg.senderType === "USER";
+            const isExpertMsg = !isMine && !isSystem && !isPriceOffer;
+            const prevIsExpert = prev && prev.senderType !== "USER" && prev.senderType !== "SYSTEM" && prev.msgType !== "PRICE_OFFER" && prev.msgType !== "SYSTEM";
+            const showExpertName = isExpertMsg && !prevIsExpert;
             const isLatestOfferMsg = isPriceOffer && latestOfferMessageIds.has(msg.id);
 
             return (
               <View key={msg.id}>
                 {showDate && (
                   <View style={styles.dateSep}>
-                    <Text style={styles.dateSepTxt}>{fmtDate(msg.createdAt)}</Text>
+                    <View style={styles.dateSepLine} />
+                    <View style={styles.dateSepPill}>
+                      <Text style={styles.dateSepTxt}>{fmtDate(msg.createdAt)}</Text>
+                    </View>
+                    <View style={styles.dateSepLine} />
                   </View>
                 )}
 
@@ -352,26 +367,29 @@ export default function ChatRoomScreen() {
                     )}
                   </View>
                 ) : (
-                  <View style={styles.rowLeft}>
-                    <View style={styles.msgAvatar}>
+                  <View style={styles.expertMsgGroup}>
+                    {showExpertName && (
+                      <Text style={styles.expertNameLabel}>{room?.expertName ?? "전문가"}</Text>
+                    )}
+                    <View style={styles.rowLeft}>
                       <Image
                         source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
                         style={styles.msgAvatarImg}
                         resizeMode="cover"
                       />
+                      {msg.msgType === "IMAGE" ? (
+                        <Image
+                          source={{ uri: getPhotoUrl(msg.content) }}
+                          style={styles.chatImage}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View style={styles.bubbleTheirs}>
+                          <Text style={styles.bubbleTheirsTxt}>{msg.content}</Text>
+                        </View>
+                      )}
+                      <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
                     </View>
-                    {msg.msgType === "IMAGE" ? (
-                      <Image
-                        source={{ uri: getPhotoUrl(msg.content) }}
-                        style={styles.chatImage}
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <View style={styles.bubbleTheirs}>
-                        <Text style={styles.bubbleTheirsTxt}>{msg.content}</Text>
-                      </View>
-                    )}
-                    <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
                   </View>
                 )}
               </View>
@@ -505,41 +523,76 @@ function PriceOfferBubble({
 
   const displayAmount = proposedBy === "USER" && userAmount != null ? userAmount : expertAmount;
   const expertName = room?.expertName ?? "전문가";
-
-  let headerLabel = "";
-  if (isAccepted) headerLabel = "협상 완료";
-  else if (isExpired) headerLabel = "협상 종료";
-  else if (proposedBy === "EXPERT") headerLabel = `${expertName}의 제안 (${currentRound}/${maxRounds} 라운드)`;
-  else headerLabel = `내 역제안 (검토 중)`;
+  const isByExpert = proposedBy === "EXPERT";
 
   return (
-    <View style={offerStyles.wrap}>
-      <View style={[offerStyles.icon, isAccepted && offerStyles.iconAccepted, isExpired && offerStyles.iconExpired]}>
-        <Text style={offerStyles.iconTxt}>₩</Text>
-      </View>
-      <View style={[offerStyles.body, isAccepted && offerStyles.bodyAccepted, isExpired && offerStyles.bodyExpired]}>
-        <View style={offerStyles.headerRow}>
-          <Text style={offerStyles.label}>{headerLabel}</Text>
-          {isAccepted && (
-            <View style={offerStyles.acceptedBadge}>
-              <Text style={offerStyles.acceptedBadgeTxt}>수락됨</Text>
-            </View>
-          )}
-          {isExpired && (
-            <View style={offerStyles.expiredBadge}>
-              <Text style={offerStyles.expiredBadgeTxt}>협상 종료</Text>
-            </View>
+    <View style={offerStyles.card}>
+      <View style={[
+        offerStyles.cardHeader,
+        isAccepted && offerStyles.cardHeaderAccepted,
+        isExpired && offerStyles.cardHeaderExpired,
+      ]}>
+        <View style={offerStyles.cardHeaderLeft}>
+          <Feather
+            name="tag"
+            size={13}
+            color={isAccepted ? "#fff" : isExpired ? "#999" : "#FF8C00"}
+          />
+          <Text style={[
+            offerStyles.cardHeaderLabel,
+            isAccepted && offerStyles.cardHeaderLabelAccepted,
+            isExpired && offerStyles.cardHeaderLabelExpired,
+          ]}>
+            {isByExpert ? `${expertName} 전문가의 견적` : "내 역제안 (검토 중)"}
+          </Text>
+        </View>
+        <View style={[
+          offerStyles.roundPill,
+          isAccepted && offerStyles.roundPillAccepted,
+          isExpired && offerStyles.roundPillExpired,
+        ]}>
+          {isAccepted ? (
+            <Text style={[offerStyles.roundPillTxt, { color: PRIMARY }]}>✓ 수락 완료</Text>
+          ) : isExpired ? (
+            <Text style={[offerStyles.roundPillTxt, { color: "#999" }]}>협상 종료</Text>
+          ) : (
+            <Text style={[offerStyles.roundPillTxt, { color: "#FF8C00" }]}>{currentRound}/{maxRounds}라운드</Text>
           )}
         </View>
+      </View>
 
-        <Text style={[offerStyles.amount, isExpired && offerStyles.amountExpired]}>
-          {displayAmount.toLocaleString("ko-KR")}원
-        </Text>
+      <View style={offerStyles.cardBody}>
+        <View style={offerStyles.expertRow}>
+          <Image
+            source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+            style={offerStyles.expertAvatar}
+            resizeMode="cover"
+          />
+          <View>
+            <Text style={offerStyles.expertNameTxt}>{expertName}</Text>
+            <Text style={offerStyles.expertSubTxt}>전문가</Text>
+          </View>
+        </View>
 
-        {description ? <Text style={offerStyles.desc}>{description}</Text> : null}
+        <View style={offerStyles.amountRow}>
+          <Text style={[offerStyles.amountLabel, isExpired && offerStyles.amountLabelExpired]}>
+            {isAccepted ? "최종 금액" : "제안 금액"}
+          </Text>
+          <Text style={[offerStyles.amount, isExpired && offerStyles.amountExpired]}>
+            {displayAmount.toLocaleString("ko-KR")}원
+          </Text>
+        </View>
+
+        {description ? (
+          <View style={offerStyles.descBox}>
+            <Text style={offerStyles.desc}>{description}</Text>
+          </View>
+        ) : null}
 
         {isPending && proposedBy === "USER" && userAmount != null && (
-          <Text style={offerStyles.subAmount}>내 역제안: {userAmount.toLocaleString("ko-KR")}원</Text>
+          <View style={offerStyles.counterNote}>
+            <Text style={offerStyles.counterNoteTxt}>전문가 원금: {expertAmount.toLocaleString("ko-KR")}원</Text>
+          </View>
         )}
 
         {canTakeAction && (
@@ -557,11 +610,14 @@ function PriceOfferBubble({
               </View>
             )}
             <Pressable style={offerStyles.acceptBtn} onPress={onAccept}>
+              <Feather name="check" size={13} color="#fff" />
               <Text style={offerStyles.acceptBtnTxt}>수락</Text>
             </Pressable>
           </View>
         )}
+      </View>
 
+      <View style={offerStyles.cardFooter}>
         <Text style={offerStyles.time}>{fmtTime(msg.createdAt)}</Text>
       </View>
     </View>
@@ -573,107 +629,146 @@ function SystemMessage({ msg }: { msg: Message }) {
   const actionLabel = msg.metadata?.actionLabel ?? "예약 상세보기";
 
   return (
-    <View style={styles.systemMsg}>
-      <View style={styles.systemIcon}>
-        <Feather name="volume-2" size={16} color="#fff" />
+    <View style={styles.sysWrap}>
+      <View style={styles.sysInner}>
+        <Feather name="info" size={13} color={PRIMARY} />
+        <Text style={styles.sysTxt}>{msg.content}</Text>
       </View>
-      <View style={styles.systemBody}>
-        <Text style={styles.systemTxt}>{msg.content}</Text>
-        {reservationId && (
-          <Pressable
-            style={styles.systemBtn}
-            onPress={() => router.push(`/reservation/${reservationId}`)}
-          >
-            <Text style={styles.systemBtnTxt}>{actionLabel}</Text>
-          </Pressable>
-        )}
-      </View>
+      {reservationId && (
+        <Pressable
+          style={styles.sysBtn}
+          onPress={() => router.push(`/reservation/${reservationId}`)}
+        >
+          <Text style={styles.sysBtnTxt}>{actionLabel} →</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
 
 const offerStyles = StyleSheet.create({
-  wrap: {
-    flexDirection: "row",
-    gap: 10,
-    marginVertical: 6,
-    maxWidth: "90%",
-    alignItems: "flex-start",
-  },
-  icon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#FF8C00",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    marginTop: 2,
-  },
-  iconAccepted: { backgroundColor: PRIMARY },
-  iconExpired: { backgroundColor: "#AAA" },
-  iconTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
-  body: {
-    flex: 1,
+  card: {
+    marginVertical: 8,
+    marginHorizontal: 4,
     backgroundColor: "#fff",
-    borderRadius: 14,
-    padding: 14,
-    gap: 8,
+    borderRadius: 16,
+    overflow: "hidden",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.07,
-    shadowRadius: 4,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: "#FFE5B4",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.10,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  bodyAccepted: { borderColor: "#B7EDD0" },
-  bodyExpired: { borderColor: "#E4E6EA", backgroundColor: "#F8F9FA" },
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 },
-  label: { fontSize: 12, fontWeight: "600", color: "#888" },
-  acceptedBadge: { backgroundColor: "#E8F9EE", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  acceptedBadgeTxt: { fontSize: 11, fontWeight: "700", color: PRIMARY },
-  expiredBadge: { backgroundColor: "#F0F0F0", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  expiredBadgeTxt: { fontSize: 11, fontWeight: "700", color: "#888" },
-  amount: { fontSize: 22, fontWeight: "800", color: "#1A1A1A" },
-  amountExpired: { color: "#AAA", textDecorationLine: "line-through" },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FFF7ED",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#FFE5B4",
+  },
+  cardHeaderAccepted: { backgroundColor: "#EDFAF3", borderBottomColor: "#B7EDD0" },
+  cardHeaderExpired: { backgroundColor: "#F4F5F7", borderBottomColor: "#E4E6EA" },
+  cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
+  cardHeaderLabel: { fontSize: 12, fontWeight: "700", color: "#FF8C00" },
+  cardHeaderLabelAccepted: { color: PRIMARY },
+  cardHeaderLabelExpired: { color: "#999" },
+  roundPill: {
+    backgroundColor: "#FFECD1",
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  roundPillAccepted: { backgroundColor: "#E8F9EE" },
+  roundPillExpired: { backgroundColor: "#EBEBEB" },
+  roundPillTxt: { fontSize: 11, fontWeight: "700" },
+  cardBody: {
+    padding: 16,
+    gap: 12,
+  },
+  expertRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  expertAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#E4E6EA",
+  },
+  expertNameTxt: { fontSize: 13, fontWeight: "700", color: "#1A1A1A" },
+  expertSubTxt: { fontSize: 11, color: "#999", marginTop: 1 },
+  amountRow: {
+    gap: 2,
+    paddingVertical: 4,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
+    paddingHorizontal: 2,
+  },
+  amountLabel: { fontSize: 11, fontWeight: "600", color: "#FF8C00", letterSpacing: 0.3 },
+  amountLabelExpired: { color: "#AAA" },
+  amount: { fontSize: 26, fontWeight: "800", color: "#1A1A1A", letterSpacing: -0.5 },
+  amountExpired: { color: "#BBB", textDecorationLine: "line-through" },
+  descBox: {
+    backgroundColor: "#F8F9FA",
+    borderRadius: 10,
+    padding: 10,
+  },
   desc: { fontSize: 13, color: "#555", lineHeight: 19 },
-  subAmount: { fontSize: 13, color: "#888", fontStyle: "italic" },
-  actionRow: { flexDirection: "row", gap: 6, marginTop: 4 },
+  counterNote: {
+    backgroundColor: "#F8F9FA",
+    borderRadius: 8,
+    padding: 8,
+  },
+  counterNoteTxt: { fontSize: 12, color: "#888" },
+  actionRow: { flexDirection: "row", gap: 8, marginTop: 2 },
   rejectBtn: {
     flex: 1,
     borderWidth: 1.5,
     borderColor: "#FF4444",
-    borderRadius: 8,
-    paddingVertical: 9,
+    borderRadius: 10,
+    paddingVertical: 10,
     alignItems: "center",
   },
-  rejectBtnTxt: { fontSize: 13, fontWeight: "600", color: "#FF4444" },
+  rejectBtnTxt: { fontSize: 13, fontWeight: "700", color: "#FF4444" },
   counterBtn: {
     flex: 1,
     borderWidth: 1.5,
     borderColor: PRIMARY,
-    borderRadius: 8,
-    paddingVertical: 9,
+    borderRadius: 10,
+    paddingVertical: 10,
     alignItems: "center",
   },
-  counterBtnTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  counterBtnTxt: { fontSize: 13, fontWeight: "700", color: PRIMARY },
   acceptBtn: {
     flex: 1,
     backgroundColor: PRIMARY,
-    borderRadius: 8,
-    paddingVertical: 9,
+    borderRadius: 10,
+    paddingVertical: 10,
     alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 4,
   },
-  acceptBtnTxt: { fontSize: 13, fontWeight: "600", color: "#fff" },
+  acceptBtnTxt: { fontSize: 13, fontWeight: "700", color: "#fff" },
   maxRoundsNote: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 9,
+    paddingVertical: 10,
   },
   maxRoundsNoteTxt: { fontSize: 11, color: "#AAA", textAlign: "center" },
-  time: { fontSize: 10, color: "#AAA", alignSelf: "flex-end" },
+  cardFooter: {
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    alignItems: "flex-end",
+  },
+  time: { fontSize: 10, color: "#BBB" },
 });
 
 const styles = StyleSheet.create({
@@ -681,66 +776,85 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerTxt: { fontSize: 15, color: "#AAA" },
 
-  shopPill: {
+  chatHeader: {
+    height: 56,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: "#F0F1F3",
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  shopPillTxt: { fontSize: 12, fontWeight: "500", color: "#555" },
-
-  msgContent: { padding: 16, gap: 4 },
-
-  dateSep: { alignItems: "center", marginVertical: 14 },
-  dateSepTxt: {
-    fontSize: 12,
-    color: "#AAA",
-    backgroundColor: "#F5F6F8",
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-    borderRadius: 12,
-  },
-
-  systemMsg: {
-    flexDirection: "row",
-    gap: 10,
-    marginVertical: 6,
-    maxWidth: "88%",
-  },
-  systemIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: PRIMARY,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    marginTop: 2,
-  },
-  systemBody: {
-    flex: 1,
     backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 12,
+    paddingHorizontal: 16,
     gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  chatHeaderBack: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 2,
+  },
+  chatHeaderAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#E4E6EA",
+  },
+  chatHeaderText: { flex: 1, gap: 1 },
+  chatHeaderName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+  chatHeaderShop: { fontSize: 12, color: PRIMARY, fontWeight: "500" },
+  chatHeaderSub: { fontSize: 12, color: "#AAA" },
+
+  msgContent: { padding: 16, paddingTop: 12, gap: 2 },
+
+  dateSep: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 16,
+    gap: 10,
+  },
+  dateSepLine: { flex: 1, height: 1, backgroundColor: "#E4E6EA" },
+  dateSepPill: {
+    backgroundColor: "#E8EAED",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  dateSepTxt: { fontSize: 11, fontWeight: "600", color: "#888" },
+
+  sysWrap: {
+    alignSelf: "center",
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginVertical: 8,
+    maxWidth: "88%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
     shadowRadius: 3,
     elevation: 1,
-  },
-  systemTxt: { fontSize: 14, color: "#1A1A1A", lineHeight: 20 },
-  systemBtn: {
-    borderWidth: 1.5,
-    borderColor: PRIMARY,
-    borderRadius: 8,
-    paddingVertical: 8,
+    gap: 6,
     alignItems: "center",
   },
-  systemBtnTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  sysInner: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  sysTxt: { fontSize: 13, color: "#444", lineHeight: 18, flex: 1 },
+  sysBtn: { alignSelf: "stretch" },
+  sysBtnTxt: { fontSize: 13, fontWeight: "700", color: PRIMARY, textAlign: "center" },
+
+  expertMsgGroup: { marginVertical: 3 },
+  expertNameLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#888",
+    marginLeft: 46,
+    marginBottom: 3,
+  },
 
   rowRight: {
     flexDirection: "row",
@@ -752,39 +866,38 @@ const styles = StyleSheet.create({
   rowLeft: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: 6,
-    marginVertical: 3,
+    gap: 8,
+    marginVertical: 2,
   },
   bubbleMine: {
     backgroundColor: PRIMARY,
-    borderRadius: 16,
+    borderRadius: 18,
     borderBottomRightRadius: 4,
     paddingHorizontal: 14,
     paddingVertical: 10,
     maxWidth: "72%",
   },
-  bubbleMineTxt: { fontSize: 14, color: "#fff", lineHeight: 20 },
+  bubbleMineTxt: { fontSize: 14, color: "#fff", lineHeight: 21 },
   bubbleTheirs: {
     backgroundColor: "#fff",
-    borderRadius: 16,
+    borderRadius: 18,
     borderBottomLeftRadius: 4,
     paddingHorizontal: 14,
     paddingVertical: 10,
     maxWidth: "72%",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.07,
     shadowRadius: 3,
     elevation: 1,
   },
-  bubbleTheirsTxt: { fontSize: 14, color: "#1A1A1A", lineHeight: 20 },
-  msgTime: { fontSize: 10, color: "#AAA", marginBottom: 4 },
-  msgAvatar: {},
-  msgAvatarImg: { width: 32, height: 32, borderRadius: 16 },
+  bubbleTheirsTxt: { fontSize: 14, color: "#1A1A1A", lineHeight: 21 },
+  msgTime: { fontSize: 10, color: "#BBB", marginBottom: 4 },
+  msgAvatarImg: { width: 34, height: 34, borderRadius: 17, flexShrink: 0 },
   chatImage: {
     width: 200,
     height: 200,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: "#E4E6EA",
   },
 
