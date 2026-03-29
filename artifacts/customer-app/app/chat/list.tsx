@@ -65,7 +65,7 @@ export default function ChatListScreen() {
   if (!token) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
-        <AppHeader title="채팅" onBack={() => router.back()} />
+        <AppHeader title="알림" onBack={() => router.back()} />
         <View style={styles.emptyContainer}>
           <Feather name="message-circle" size={48} color={C.textTertiary} />
           <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
@@ -79,7 +79,7 @@ export default function ChatListScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <AppHeader title="채팅" onBack={() => router.back()} />
+      <AppHeader title="알림" onBack={() => router.back()} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
