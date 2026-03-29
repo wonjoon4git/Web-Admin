@@ -115,11 +115,8 @@ export default function CartScreen() {
     setBookingSheetVisible(true);
   };
 
-  const handleRemove = (serviceId: number, title: string) => {
-    Alert.alert("삭제", `"${title}"을(를) 장바구니에서 삭제할까요?`, [
-      { text: "취소", style: "cancel" },
-      { text: "삭제", style: "destructive", onPress: () => removeItem(serviceId) },
-    ]);
+  const handleRemove = (serviceId: number) => {
+    removeItem(serviceId);
   };
 
   const handleOpenChat = async (item: CartItem) => {
@@ -229,7 +226,7 @@ export default function CartScreen() {
                               {item.serviceTitle}
                             </Text>
                             <Pressable
-                              onPress={() => handleRemove(item.serviceId, item.serviceTitle)}
+                              onPress={() => handleRemove(item.serviceId)}
                               style={styles.removeBtn}
                               hitSlop={8}
                             >
