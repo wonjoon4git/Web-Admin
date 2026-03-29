@@ -187,10 +187,11 @@ export default function CartScreen() {
         {TABS.map((t) => (
           <Pressable
             key={t}
-            style={[styles.tabItem, activeTab === t && styles.tabItemActive]}
+            style={styles.tabItem}
             onPress={() => setActiveTab(t)}
           >
             <Text style={[styles.tabText, activeTab === t && styles.tabTextActive]}>{t}</Text>
+            {activeTab === t && <View style={styles.tabUnderline} />}
           </Pressable>
         ))}
       </View>
@@ -430,21 +431,27 @@ const styles = StyleSheet.create({
 
   tabRow: {
     flexDirection: "row",
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#E8E9EC",
+    borderBottomWidth: 1,
+    borderBottomColor: "#EBEBEB",
     backgroundColor: "#fff",
   },
   tabItem: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 13,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-    marginBottom: -1.5,
+    paddingVertical: 12,
+    position: "relative",
   },
-  tabItemActive: { borderBottomColor: PRIMARY },
-  tabText: { fontSize: 15, fontWeight: "500", color: "#AAA" },
-  tabTextActive: { color: PRIMARY, fontWeight: "700" },
+  tabText: { fontSize: 14, fontWeight: "500", color: "#AAA" },
+  tabTextActive: { color: "#1A1A1A", fontWeight: "700" },
+  tabUnderline: {
+    position: "absolute",
+    bottom: 0,
+    left: "10%",
+    right: "10%",
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: PRIMARY,
+  },
 
   emptyContainer: {
     flex: 1,
