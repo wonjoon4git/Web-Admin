@@ -81,6 +81,7 @@ export default function ReservationDetailScreen() {
   const [extraAmountText, setExtraAmountText] = useState("");
   const [extraReason, setExtraReason] = useState("");
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentConfirming, setPaymentConfirming] = useState(false);
 
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -129,60 +130,48 @@ export default function ReservationDetailScreen() {
     }
   };
 
-  const handlePaymentRequest = async () => {
+  const handlePaymentRequest = () => {
     if (!reservation || paymentLoading) return;
     const extra = parseInt(extraAmountText.replace(/[^0-9]/g, ""), 10) || 0;
-    if (extra < 0) {
-      Alert.alert("오류", "추가 금액은 0 이상이어야 합니다.");
-      return;
-    }
     if (extra > 0 && !extraReason.trim()) {
       Alert.alert("오류", "추가 금액이 있을 경우 사유를 입력해주세요.");
       return;
     }
-    const basePrice = reservation.totalPrice ?? 0;
-    const totalAmount = basePrice + extra;
+    setPaymentConfirming(true);
+  };
 
-    Alert.alert(
-      "결제 요청",
-      `총 ${totalAmount.toLocaleString()}원을 결제 요청하시겠습니까?`,
-      [
-        { text: "취소", style: "cancel" },
-        {
-          text: "요청",
-          onPress: async () => {
-            setPaymentLoading(true);
-            try {
-              const body: Record<string, unknown> = {};
-              if (extra > 0) {
-                body.extraAmount = extra;
-                body.extraReason = extraReason.trim();
-              }
-              const res = await fetch(`${BASE_URL}/expert/reservations/${reservation.id}/payment-request`, {
-                method: "POST",
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify(body),
-              });
-              const data = await res.json() as { paymentRequest?: PaymentRequest; error?: string };
-              if (res.ok && data.paymentRequest) {
-                setReservation(prev => prev ? { ...prev, paymentRequest: data.paymentRequest! } : prev);
-                setExtraAmountText("");
-                setExtraReason("");
-              } else {
-                Alert.alert("오류", data.error ?? "결제 요청에 실패했습니다.");
-              }
-            } catch {
-              Alert.alert("오류", "네트워크 오류가 발생했습니다.");
-            } finally {
-              setPaymentLoading(false);
-            }
-          },
+  const handlePaymentConfirm = async () => {
+    if (!reservation || paymentLoading) return;
+    const extra = parseInt(extraAmountText.replace(/[^0-9]/g, ""), 10) || 0;
+    setPaymentConfirming(false);
+    setPaymentLoading(true);
+    try {
+      const body: Record<string, unknown> = {};
+      if (extra > 0) {
+        body.extraAmount = extra;
+        body.extraReason = extraReason.trim();
+      }
+      const res = await fetch(`${BASE_URL}/expert/reservations/${reservation.id}/payment-request`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
         },
-      ],
-    );
+        body: JSON.stringify(body),
+      });
+      const data = await res.json() as { paymentRequest?: PaymentRequest; error?: string };
+      if (res.ok && data.paymentRequest) {
+        setReservation(prev => prev ? { ...prev, paymentRequest: data.paymentRequest! } : prev);
+        setExtraAmountText("");
+        setExtraReason("");
+      } else {
+        Alert.alert("오류", data.error ?? "결제 요청에 실패했습니다.");
+      }
+    } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+    } finally {
+      setPaymentLoading(false);
+    }
   };
 
   const isPending = reservation?.status === "PENDING";
@@ -328,16 +317,42 @@ export default function ReservationDetailScreen() {
                           {((reservation.totalPrice ?? 0) + (parseInt(extraAmountText, 10) || 0)).toLocaleString()}원
                         </Text>
                       </View>
-                      <Pressable
-                        style={[styles.payRequestBtn, paymentLoading && { opacity: 0.6 }]}
-                        onPress={handlePaymentRequest}
-                        disabled={paymentLoading}
-                      >
-                        {paymentLoading
-                          ? <ActivityIndicator color="#fff" size="small" />
-                          : <Text style={styles.payRequestBtnText}>결제 요청 보내기</Text>
-                        }
-                      </Pressable>
+                      {paymentConfirming ? (
+                        <View style={styles.confirmBox}>
+                          <Text style={styles.confirmText}>
+                            총 {((reservation.totalPrice ?? 0) + (parseInt(extraAmountText, 10) || 0)).toLocaleString()}원을 결제 요청할까요?
+                          </Text>
+                          <View style={styles.confirmBtns}>
+                            <Pressable
+                              style={styles.confirmCancelBtn}
+                              onPress={() => setPaymentConfirming(false)}
+                            >
+                              <Text style={styles.confirmCancelText}>취소</Text>
+                            </Pressable>
+                            <Pressable
+                              style={[styles.confirmOkBtn, paymentLoading && { opacity: 0.6 }]}
+                              onPress={handlePaymentConfirm}
+                              disabled={paymentLoading}
+                            >
+                              {paymentLoading
+                                ? <ActivityIndicator color="#fff" size="small" />
+                                : <Text style={styles.confirmOkText}>요청</Text>
+                              }
+                            </Pressable>
+                          </View>
+                        </View>
+                      ) : (
+                        <Pressable
+                          style={[styles.payRequestBtn, paymentLoading && { opacity: 0.6 }]}
+                          onPress={handlePaymentRequest}
+                          disabled={paymentLoading}
+                        >
+                          {paymentLoading
+                            ? <ActivityIndicator color="#fff" size="small" />
+                            : <Text style={styles.payRequestBtnText}>결제 요청 보내기</Text>
+                          }
+                        </Pressable>
+                      )}
                     </>
                   )}
 
@@ -506,6 +521,36 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   payRequestBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+
+  confirmBox: {
+    backgroundColor: "#F8F9FA",
+    borderRadius: 10,
+    padding: 14,
+    marginTop: 4,
+    borderWidth: 1,
+    borderColor: "#E9ECEF",
+  },
+  confirmText: { fontSize: 14, color: "#333", marginBottom: 12, textAlign: "center" },
+  confirmBtns: { flexDirection: "row", gap: 10 },
+  confirmCancelBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#CCC",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmCancelText: { fontSize: 14, fontWeight: "600", color: "#666" },
+  confirmOkBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmOkText: { fontSize: 14, fontWeight: "700", color: "#fff" },
 
   payPendingChip: {
     backgroundColor: "#FFF3E0",
