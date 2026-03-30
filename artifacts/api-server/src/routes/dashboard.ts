@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { shopsTable, expertsTable, reservationsTable, inquiriesTable, usersTable } from "@workspace/db/schema";
-import { eq, sql, gte } from "drizzle-orm";
+import { shopsTable, expertsTable, reservationsTable, inquiriesTable, usersTable, paymentRequestsTable } from "@workspace/db/schema";
+import { eq, sql, gte, or, and } from "drizzle-orm";
 import { reviewDisputesTable } from "@workspace/db/schema";
 
 const router = Router();
@@ -10,6 +10,9 @@ router.get("/stats", async (req, res) => {
   try {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
     const [
       pendingExpertsResult,
@@ -22,6 +25,9 @@ router.get("/stats", async (req, res) => {
       approvedExpertsResult,
       totalUsersResult,
       newUsersResult,
+      monthlyRevenueResult,
+      escrowHeldResult,
+      totalReleasedResult,
     ] = await Promise.all([
       db.select({ count: sql<number>`count(*)` }).from(expertsTable).where(eq(expertsTable.approvalStatus, "PENDING")),
       db.select({ count: sql<number>`count(*)` }).from(reservationsTable).where(eq(reservationsTable.status, "PENDING")),
@@ -33,6 +39,12 @@ router.get("/stats", async (req, res) => {
       db.select({ count: sql<number>`count(*)` }).from(expertsTable).where(eq(expertsTable.approvalStatus, "APPROVED")),
       db.select({ count: sql<number>`count(*)` }).from(usersTable),
       db.select({ count: sql<number>`count(*)` }).from(usersTable).where(gte(usersTable.createdAt, sevenDaysAgo)),
+      db.select({ total: sql<number>`coalesce(sum(total_amount), 0)` }).from(paymentRequestsTable)
+        .where(and(or(eq(paymentRequestsTable.status, "PAID"), eq(paymentRequestsTable.status, "RELEASED")), gte(paymentRequestsTable.requestedAt, monthStart))),
+      db.select({ total: sql<number>`coalesce(sum(total_amount), 0)` }).from(paymentRequestsTable)
+        .where(eq(paymentRequestsTable.status, "PAID")),
+      db.select({ total: sql<number>`coalesce(sum(total_amount), 0)` }).from(paymentRequestsTable)
+        .where(eq(paymentRequestsTable.status, "RELEASED")),
     ]);
 
     res.json({
@@ -46,6 +58,9 @@ router.get("/stats", async (req, res) => {
       approvedExperts: Number(approvedExpertsResult[0]?.count || 0),
       totalUsers: Number(totalUsersResult[0]?.count || 0),
       newUsers: Number(newUsersResult[0]?.count || 0),
+      monthlyRevenue: Number(monthlyRevenueResult[0]?.total || 0),
+      escrowHeld: Number(escrowHeldResult[0]?.total || 0),
+      totalReleased: Number(totalReleasedResult[0]?.total || 0),
     });
   } catch (err) {
     console.error(err);

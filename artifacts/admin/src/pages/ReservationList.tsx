@@ -126,6 +126,40 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
                 <p>{new Date(d.createdAt).toLocaleString("ko-KR")}</p>
               </div>
             </div>
+            {d.paymentRequest && (
+              <div className="pt-3 mt-1 border-t border-border">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-2">결제 정보</p>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                  <div>
+                    <p className="text-[11px] text-muted-foreground/70 mb-0.5">결제 상태</p>
+                    <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full"
+                      style={{
+                        background: d.paymentRequest.status === "PAID" ? "hsl(148 60% 40% / 0.12)" : d.paymentRequest.status === "RELEASED" ? "hsl(220 14% 90%)" : "hsl(35 100% 50% / 0.12)",
+                        color: d.paymentRequest.status === "PAID" ? "hsl(148 60% 28%)" : d.paymentRequest.status === "RELEASED" ? "hsl(220 14% 42%)" : "hsl(35 90% 35%)",
+                      }}
+                    >
+                      {d.paymentRequest.status === "PENDING" ? "요청됨" : d.paymentRequest.status === "PAID" ? "결제완료" : d.paymentRequest.status === "RELEASED" ? "정산완료" : d.paymentRequest.status}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground/70 mb-0.5">총 금액</p>
+                    <p className="font-semibold">{Number(d.paymentRequest.totalAmount).toLocaleString("ko-KR")}원</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground/70 mb-0.5">기본 금액</p>
+                    <p>{Number(d.paymentRequest.basePrice).toLocaleString("ko-KR")}원</p>
+                  </div>
+                  {d.paymentRequest.extraAmount != null && (
+                    <div>
+                      <p className="text-[11px] text-muted-foreground/70 mb-0.5">추가 금액</p>
+                      <p>{Number(d.paymentRequest.extraAmount).toLocaleString("ko-KR")}원
+                        {d.paymentRequest.extraReason && <span className="text-muted-foreground text-[11px] ml-1">({d.paymentRequest.extraReason})</span>}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
             {d.adminMemo && (
               <div className="pt-3 mt-1 border-t border-border">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">운영자 메모</p>
@@ -268,6 +302,7 @@ export default function ReservationList() {
                 <span className="inline-flex items-center">예약 일시 <SortIcon col="scheduledAt" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
               <th>결제</th>
+              <th className="text-right">금액</th>
               <th>완료 예정일</th>
               <th className={thClass} onClick={() => handleSort("createdAt")}>
                 <span className="inline-flex items-center">신청일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
@@ -277,10 +312,10 @@ export default function ReservationList() {
           <tbody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i}>{Array.from({ length: 8 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
+                <tr key={i}>{Array.from({ length: 9 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
               ))
             ) : data?.reservations.length === 0 ? (
-              <tr><td colSpan={8} className="text-center py-12 text-muted-foreground">조건에 맞는 예약이 없습니다.</td></tr>
+              <tr><td colSpan={9} className="text-center py-12 text-muted-foreground">조건에 맞는 예약이 없습니다.</td></tr>
             ) : (
               data?.reservations.map(r => {
                 const rv = r as any;
@@ -318,6 +353,12 @@ export default function ReservationList() {
                       {payDisplay
                         ? <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: payDisplay.bg, color: payDisplay.color }}>{payDisplay.label}</span>
                         : <span className="text-muted-foreground text-[12px]">-</span>
+                      }
+                    </td>
+                    <td className="text-muted-foreground whitespace-nowrap text-right">
+                      {rv.paymentTotalAmount != null
+                        ? <span className="font-medium text-foreground">{Number(rv.paymentTotalAmount).toLocaleString("ko-KR")}원</span>
+                        : <span className="text-[12px]">미정</span>
                       }
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap">

@@ -74,26 +74,35 @@ router.get("/", async (req, res) => {
     ]);
 
     const reservationIds = reservations.map(r => r.id);
-    let paymentStatusMap: Record<number, string | null> = {};
+    type PaymentInfo = { status: string | null; totalAmount: number | null };
+    let paymentMap: Record<number, PaymentInfo> = {};
     if (reservationIds.length > 0) {
       const paymentRows = await db.select({
         reservationId: paymentRequestsTable.reservationId,
         status: paymentRequestsTable.status,
         id: paymentRequestsTable.id,
+        totalAmount: paymentRequestsTable.totalAmount,
       }).from(paymentRequestsTable)
         .where(sql`${paymentRequestsTable.reservationId} IN (${sql.join(reservationIds.map(id => sql`${id}`), sql`, `)})`)
         .orderBy(desc(paymentRequestsTable.id));
       for (const row of paymentRows) {
-        if (!(row.reservationId in paymentStatusMap)) {
+        if (!(row.reservationId in paymentMap)) {
           const s = row.status;
-          paymentStatusMap[row.reservationId] = (s === "CANCELLED" || s === "REFUNDED") ? null : s;
+          paymentMap[row.reservationId] = {
+            status: (s === "CANCELLED" || s === "REFUNDED") ? null : s,
+            totalAmount: row.totalAmount ?? null,
+          };
         }
       }
     }
 
     const total = Number(countResult[0]?.count || 0);
     res.json({
-      reservations: reservations.map(r => ({ ...fmt(r), paymentRequestStatus: paymentStatusMap[r.id] ?? null })),
+      reservations: reservations.map(r => ({
+        ...fmt(r),
+        paymentRequestStatus: paymentMap[r.id]?.status ?? null,
+        paymentTotalAmount: paymentMap[r.id]?.totalAmount ?? null,
+      })),
       total, page, limit, totalPages: Math.ceil(total / limit),
     });
   } catch (err) {
@@ -104,10 +113,25 @@ router.get("/", async (req, res) => {
 
 router.get("/:reservationId", async (req, res) => {
   try {
-    const [r] = await db.select().from(reservationsTable).where(eq(reservationsTable.id, Number(req.params.reservationId)));
+    const id = Number(req.params.reservationId);
+    const [r] = await db.select().from(reservationsTable).where(eq(reservationsTable.id, id));
     if (!r) return void res.status(404).json({ error: "Reservation not found" });
-    res.json(fmt(r));
-  } catch (err) { console.error(err); res.status(500).json({ error: "Internal server error" }); }
+
+    const [payment] = await db.select().from(paymentRequestsTable).where(eq(paymentRequestsTable.reservationId, id));
+    const paymentRequest = payment
+      ? {
+          id: payment.id,
+          status: payment.status,
+          basePrice: payment.basePrice,
+          extraAmount: payment.extraAmount,
+          extraReason: payment.extraReason,
+          totalAmount: payment.totalAmount,
+          createdAt: payment.createdAt instanceof Date ? payment.createdAt.toISOString() : payment.createdAt,
+        }
+      : null;
+
+    return void res.json({ ...fmt(r), paymentRequest });
+  } catch (err) { console.error(err); return void res.status(500).json({ error: "Internal server error" }); }
 });
 
 function fmt(r: any) {

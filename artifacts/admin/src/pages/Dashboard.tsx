@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { useGetDashboardStats } from "@workspace/api-client-react";
-import { Users, Store, CalendarCheck, MessageSquare, CheckCircle, Eye, UserCircle, UserPlus, TrendingUp, AlertCircle } from "lucide-react";
+import { Users, Store, CalendarCheck, MessageSquare, CheckCircle, Eye, UserCircle, UserPlus, TrendingUp, AlertCircle, Banknote, Wallet, BadgeCheck } from "lucide-react";
 
 interface StatCardProps {
   label: string;
@@ -47,6 +47,37 @@ function StatCard({ label, value, icon, iconBg, iconColor, link, highlight, sub,
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
     <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/60 mb-3 px-0.5">{children}</h2>
+  );
+}
+
+interface RevenueCardProps {
+  label: string;
+  amount: number;
+  sub: string;
+  icon: React.ReactNode;
+  iconBg: string;
+  iconColor: string;
+  highlight?: boolean;
+}
+
+function RevenueCard({ label, amount, sub, icon, iconBg, iconColor, highlight }: RevenueCardProps) {
+  return (
+    <div
+      className="bg-card rounded-2xl p-5"
+      style={{ border: `1px solid hsl(var(--border))`, boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}
+    >
+      <div className="flex items-start justify-between mb-3">
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: iconBg }}>
+          <span style={{ color: iconColor }}>{icon}</span>
+        </div>
+      </div>
+      <p className={`text-[24px] font-bold tracking-tight leading-none mb-1 ${highlight ? "text-primary" : "text-foreground"}`}>
+        {amount.toLocaleString("ko-KR")}
+        <span className="text-[16px] font-semibold ml-1">원</span>
+      </p>
+      <p className="text-[13px] text-muted-foreground font-medium">{label}</p>
+      <p className="text-[12px] text-muted-foreground/60 mt-0.5">{sub}</p>
+    </div>
   );
 }
 
@@ -155,7 +186,7 @@ export default function Dashboard() {
 
       {/* Users */}
       <SectionTitle>이용자 현황</SectionTitle>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard
           label="전체 이용자"
           value={s?.totalUsers ?? 0}
@@ -172,6 +203,36 @@ export default function Dashboard() {
           iconColor="hsl(148 60% 35%)"
           link="/users"
           highlight
+        />
+      </div>
+
+      {/* Revenue */}
+      <SectionTitle>매출 현황</SectionTitle>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <RevenueCard
+          label="이번 달 결제금액"
+          amount={s?.monthlyRevenue ?? 0}
+          sub="이번 달 결제완료 + 정산완료 합계"
+          icon={<Banknote size={18} />}
+          iconBg="hsl(var(--primary) / 0.12)"
+          iconColor="hsl(var(--primary))"
+          highlight
+        />
+        <RevenueCard
+          label="에스크로 보관중"
+          amount={s?.escrowHeld ?? 0}
+          sub="결제완료 후 정산 대기 금액"
+          icon={<Wallet size={18} />}
+          iconBg="hsl(148 60% 40% / 0.1)"
+          iconColor="hsl(148 60% 35%)"
+        />
+        <RevenueCard
+          label="누적 지급 완료"
+          amount={s?.totalReleased ?? 0}
+          sub="전체 기간 정산 완료 금액"
+          icon={<BadgeCheck size={18} />}
+          iconBg="hsl(220 14% 90%)"
+          iconColor="hsl(220 14% 42%)"
         />
       </div>
     </div>
