@@ -126,12 +126,23 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
                 <p>{new Date(d.createdAt).toLocaleString("ko-KR")}</p>
               </div>
             </div>
-            {d.paymentRequest && (
-              <div className="pt-3 mt-1 border-t border-border">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-2">결제 정보</p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                  <div>
-                    <p className="text-[11px] text-muted-foreground/70 mb-0.5">결제 상태</p>
+            <div className="pt-3 mt-1 border-t border-border">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-2">결제 정보</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <div>
+                  <p className="text-[11px] text-muted-foreground/70 mb-0.5">예약 금액</p>
+                  <p className="font-semibold">
+                    {d.totalPrice != null
+                      ? `${Number(d.totalPrice).toLocaleString("ko-KR")}원`
+                      : d.paymentRequest?.totalAmount != null
+                        ? `${Number(d.paymentRequest.totalAmount).toLocaleString("ko-KR")}원`
+                        : "미정"
+                    }
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-muted-foreground/70 mb-0.5">결제 상태</p>
+                  {d.paymentRequest ? (
                     <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full"
                       style={{
                         background: d.paymentRequest.status === "PAID" ? "hsl(148 60% 40% / 0.12)" : d.paymentRequest.status === "RELEASED" ? "hsl(220 14% 90%)" : "hsl(35 100% 50% / 0.12)",
@@ -140,26 +151,28 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
                     >
                       {d.paymentRequest.status === "PENDING" ? "요청됨" : d.paymentRequest.status === "PAID" ? "결제완료" : d.paymentRequest.status === "RELEASED" ? "정산완료" : d.paymentRequest.status}
                     </span>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-muted-foreground/70 mb-0.5">총 금액</p>
-                    <p className="font-semibold">{Number(d.paymentRequest.totalAmount).toLocaleString("ko-KR")}원</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-muted-foreground/70 mb-0.5">기본 금액</p>
-                    <p>{Number(d.paymentRequest.basePrice).toLocaleString("ko-KR")}원</p>
-                  </div>
-                  {d.paymentRequest.extraAmount != null && (
-                    <div>
-                      <p className="text-[11px] text-muted-foreground/70 mb-0.5">추가 금액</p>
-                      <p>{Number(d.paymentRequest.extraAmount).toLocaleString("ko-KR")}원
-                        {d.paymentRequest.extraReason && <span className="text-muted-foreground text-[11px] ml-1">({d.paymentRequest.extraReason})</span>}
-                      </p>
-                    </div>
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
                   )}
                 </div>
+                {d.paymentRequest && (
+                  <>
+                    <div>
+                      <p className="text-[11px] text-muted-foreground/70 mb-0.5">기본 금액</p>
+                      <p>{Number(d.paymentRequest.basePrice).toLocaleString("ko-KR")}원</p>
+                    </div>
+                    {d.paymentRequest.extraAmount != null && (
+                      <div>
+                        <p className="text-[11px] text-muted-foreground/70 mb-0.5">추가 금액</p>
+                        <p>{Number(d.paymentRequest.extraAmount).toLocaleString("ko-KR")}원
+                          {d.paymentRequest.extraReason && <span className="text-muted-foreground text-[11px] ml-1">({d.paymentRequest.extraReason})</span>}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
-            )}
+            </div>
             {d.adminMemo && (
               <div className="pt-3 mt-1 border-t border-border">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">운영자 메모</p>
@@ -356,10 +369,12 @@ export default function ReservationList() {
                       }
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap text-right">
-                      {rv.paymentTotalAmount != null
-                        ? <span className="font-medium text-foreground">{Number(rv.paymentTotalAmount).toLocaleString("ko-KR")}원</span>
-                        : <span className="text-[12px]">미정</span>
-                      }
+                      {(() => {
+                        const amt = rv.totalPrice ?? rv.paymentTotalAmount;
+                        return amt != null
+                          ? <span className="font-medium text-foreground">{Number(amt).toLocaleString("ko-KR")}원</span>
+                          : <span className="text-[12px]">미정</span>;
+                      })()}
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap">
                       {rv.completionDate ? new Date(rv.completionDate).toLocaleDateString("ko-KR") : "-"}
