@@ -140,6 +140,8 @@ export default function ReservationDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [payConfirming, setPayConfirming] = useState(false);
+  const [cancelConfirming, setCancelConfirming] = useState(false);
 
   const fetchDetail = useCallback(async () => {
     try {
@@ -160,16 +162,16 @@ export default function ReservationDetailScreen() {
     setCancelling(true);
     try {
       await apiFetch(`/reservations/${id}/cancel`, { method: "PATCH" });
-      Alert.alert("알림", "예약이 취소되었습니다.", [
-        {
-          text: "확인",
-          onPress: () => router.replace("/(tabs)/reservations?subtab=cancelled" as any),
-        },
-      ]);
+      setCancelConfirming(false);
       if (Platform.OS === "web") {
         router.replace("/(tabs)/reservations?subtab=cancelled" as any);
+      } else {
+        Alert.alert("알림", "예약이 취소되었습니다.", [
+          { text: "확인", onPress: () => router.replace("/(tabs)/reservations?subtab=cancelled" as any) },
+        ]);
       }
     } catch (e: any) {
+      setCancelConfirming(false);
       Alert.alert("오류", e.message || "취소에 실패했습니다.");
     } finally {
       setCancelling(false);
@@ -181,43 +183,21 @@ export default function ReservationDetailScreen() {
       Alert.alert("취소 불가", "결제 완료된 예약은 취소할 수 없습니다.\n고객센터에 문의해주세요.");
       return;
     }
-    if (Platform.OS === "web") {
-      if (window.confirm("정말 예약을 취소하시겠습니까?")) {
-        doCancel();
-      }
-    } else {
-      Alert.alert("예약 취소", "정말 예약을 취소하시겠습니까?", [
-        { text: "아니오", style: "cancel" },
-        { text: "취소하기", style: "destructive", onPress: doCancel },
-      ]);
-    }
+    setCancelConfirming(true);
   };
 
-  const handlePay = () => {
-    const total = reservation?.paymentRequest?.totalAmount;
-    const totalStr = total != null ? `${total.toLocaleString()}원` : "해당 금액";
-    Alert.alert(
-      "결제 확인",
-      `${totalStr}을 결제하시겠습니까?\n결제 후에는 취소가 어려울 수 있습니다.`,
-      [
-        { text: "취소", style: "cancel" },
-        {
-          text: "결제하기",
-          onPress: async () => {
-            setPaying(true);
-            try {
-              await apiFetch(`/reservations/${id}/payment/pay`, { method: "PATCH" });
-              await fetchDetail();
-              Alert.alert("결제 완료", "결제가 완료되었습니다. 에스크로 보관 중입니다.");
-            } catch (e: any) {
-              Alert.alert("오류", e.message || "결제에 실패했습니다.");
-            } finally {
-              setPaying(false);
-            }
-          },
-        },
-      ],
-    );
+  const doPay = async () => {
+    setPaying(true);
+    try {
+      await apiFetch(`/reservations/${id}/payment/pay`, { method: "PATCH" });
+      setPayConfirming(false);
+      await fetchDetail();
+    } catch (e: any) {
+      setPayConfirming(false);
+      Alert.alert("오류", e.message || "결제에 실패했습니다.");
+    } finally {
+      setPaying(false);
+    }
   };
 
   const canCancel = (reservation?.status === "PENDING" || reservation?.status === "CONFIRMED")
@@ -226,12 +206,15 @@ export default function ReservationDetailScreen() {
   const serviceItems = reservation?.serviceItems as ServiceItem[] | null;
   const hasServiceItems = Array.isArray(serviceItems) && serviceItems.length > 0;
 
+  const totalAmountStr = reservation?.paymentRequest?.totalAmount != null
+    ? `${reservation.paymentRequest.totalAmount.toLocaleString()}원`
+    : "";
+
   if (loading) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <AppHeader
           title="예약 상세"
-          titleLeft
           right={
             <Pressable onPress={() => router.back()} hitSlop={10}>
               <PngIcon name="x" size={20} color="#1A1A1A" />
@@ -245,11 +228,21 @@ export default function ReservationDetailScreen() {
 
   if (!reservation) return null;
 
+  const statusBadgeStyle = reservation.status === "CANCELLED"
+    ? styles.badgeCancelled
+    : reservation.status === "COMPLETED"
+    ? styles.badgeCompleted
+    : styles.badgeActive;
+  const statusBadgeTxtStyle = reservation.status === "CANCELLED"
+    ? styles.badgeCancelledTxt
+    : reservation.status === "COMPLETED"
+    ? styles.badgeCompletedTxt
+    : styles.badgeActiveTxt;
+
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppHeader
         title="예약 상세"
-        titleLeft
         right={
           <Pressable onPress={() => router.back()} hitSlop={10}>
             <PngIcon name="x" size={20} color="#1A1A1A" />
@@ -258,13 +251,25 @@ export default function ReservationDetailScreen() {
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <Text style={styles.pageTitle}>예약 내역을 확인해주세요</Text>
 
-        {/* SHOP / DATETIME CARD */}
-        <View style={styles.section}>
-          <View style={styles.shopRow}>
-            <View style={styles.shopAvatar}>
-              <Feather name="home" size={18} color="#AAA" />
+        {/* ── 상태 배지 + 타이틀 ── */}
+        <View style={styles.heroBlock}>
+          <View style={[styles.statusBadge, statusBadgeStyle]}>
+            <Text style={[styles.statusBadgeTxt, statusBadgeTxtStyle]}>
+              {STATUS_LABEL[reservation.status] ?? reservation.status}
+            </Text>
+          </View>
+          <Text style={styles.heroTitle}>예약 내역을 확인해주세요</Text>
+          <Text style={styles.heroSub}>
+            예약번호 #{String(reservation.id).padStart(6, "0")}
+          </Text>
+        </View>
+
+        {/* ── 샵 + 일정 ── */}
+        <View style={styles.card}>
+          <View style={styles.cardIconRow}>
+            <View style={styles.cardIcon}>
+              <Feather name="home" size={16} color={PRIMARY} />
             </View>
             <View style={styles.shopInfo}>
               <Text style={styles.shopName}>{reservation.shopName ?? "—"}</Text>
@@ -273,22 +278,23 @@ export default function ReservationDetailScreen() {
           </View>
         </View>
 
-        {/* EXPERT + SERVICE SECTION */}
-        <View style={styles.section}>
+        {/* ── 전문가 + 서비스 ── */}
+        <View style={styles.card}>
           <View style={styles.expertRow}>
-            <View style={styles.expertAvatar}>
-              <Image
-                source={reservation.expertProfileImageUrl ? { uri: reservation.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
-                style={styles.expertAvatarImg}
-                resizeMode="cover"
-              />
+            <Image
+              source={reservation.expertProfileImageUrl ? { uri: reservation.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+              style={styles.expertAvatarImg}
+              resizeMode="cover"
+            />
+            <View style={styles.expertInfo}>
+              <Text style={styles.expertNameLabel}>담당 전문가</Text>
+              <Text style={styles.expertName}>{reservation.expertName ?? "—"}</Text>
             </View>
-            <Text style={styles.expertName}>{reservation.expertName ?? "—"} 전문가</Text>
           </View>
 
           <View style={styles.divider} />
 
-          {/* Service breakdown */}
+          <Text style={styles.cardSectionTitle}>서비스</Text>
           {hasServiceItems ? (
             <View style={styles.serviceItemsBlock}>
               {serviceItems!.map((item, i) => (
@@ -305,7 +311,7 @@ export default function ReservationDetailScreen() {
               )}
             </View>
           ) : (
-            <View style={styles.serviceRow}>
+            <View>
               <View style={styles.serviceChipsWrap}>
                 {reservation.serviceTitle.split(", ").map((t, i) => (
                   <View key={i} style={styles.serviceChip}>
@@ -323,19 +329,22 @@ export default function ReservationDetailScreen() {
           )}
 
           {reservation.adminMemo ? (
-            <View style={styles.noteRow}>
-              <Text style={styles.noteLabel}>메모</Text>
-              <Text style={styles.noteValue}>{reservation.adminMemo}</Text>
-            </View>
+            <>
+              <View style={styles.divider} />
+              <View style={styles.memoRow}>
+                <Feather name="message-square" size={13} color="#999" />
+                <Text style={styles.memoText}>{reservation.adminMemo}</Text>
+              </View>
+            </>
           ) : null}
         </View>
 
-        {/* 수선 진행 현황 (CONFIRMED 이상) */}
+        {/* ── 수선 진행 현황 ── */}
         {(reservation.status === "CONFIRMED" || reservation.status === "COMPLETED") && (
-          <View style={styles.section}>
+          <View style={styles.card}>
             <RepairProgressBar step={reservation.repairStep ?? "방문전"} />
             {reservation.completionDate && (
-              <View style={[styles.infoRow, { marginTop: 10 }]}>
+              <View style={[styles.infoRow, { marginTop: 12 }]}>
                 <Text style={styles.infoLabel}>
                   {reservation.status === "COMPLETED" ? "완료일" : "완료 예정일"}
                 </Text>
@@ -347,38 +356,10 @@ export default function ReservationDetailScreen() {
           </View>
         )}
 
-        {/* 예약자 정보 */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>예약자 정보</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>예약자</Text>
-            <Text style={styles.infoValue}>{reservation.customerName}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>연락처</Text>
-            <Text style={styles.infoValue}>{reservation.customerPhone ?? "—"}</Text>
-          </View>
-        </View>
-
-        {/* 위치 */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>위치</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>주소</Text>
-            <Text style={styles.infoValue} numberOfLines={2}>{reservation.shopAddress ?? "—"}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>전화번호</Text>
-            <Text style={styles.infoValue}>{reservation.shopPhone ?? "—"}</Text>
-          </View>
-        </View>
-
-        {/* 결제 섹션 */}
+        {/* ── 결제 내역 ── */}
         {reservation.paymentRequest && (
-          <View style={styles.paySection}>
-            <Text style={styles.paySectionTitle}>결제 내역</Text>
+          <View style={styles.payCard}>
+            <Text style={styles.cardSectionTitle}>결제 내역</Text>
             <View style={styles.payRow}>
               <Text style={styles.payLabel}>기본 금액</Text>
               <Text style={styles.payValue}>{reservation.paymentRequest.basePrice.toLocaleString()}원</Text>
@@ -397,16 +378,38 @@ export default function ReservationDetailScreen() {
             </View>
 
             {reservation.paymentRequest.status === "PENDING" && (
-              <Pressable
-                style={[styles.payBtn, paying && { opacity: 0.6 }]}
-                onPress={handlePay}
-                disabled={paying}
-              >
-                {paying
-                  ? <ActivityIndicator color="#fff" size="small" />
-                  : <Text style={styles.payBtnTxt}>결제하기</Text>
-                }
-              </Pressable>
+              payConfirming ? (
+                <View style={styles.confirmBox}>
+                  <Text style={styles.confirmTitle}>결제를 진행할까요?</Text>
+                  <Text style={styles.confirmDesc}>{totalAmountStr}이 결제됩니다.{"\n"}결제 후에는 취소가 어려울 수 있습니다.</Text>
+                  <View style={styles.confirmBtnRow}>
+                    <Pressable
+                      style={styles.confirmCancelBtn}
+                      onPress={() => setPayConfirming(false)}
+                      disabled={paying}
+                    >
+                      <Text style={styles.confirmCancelTxt}>취소</Text>
+                    </Pressable>
+                    <Pressable
+                      style={[styles.confirmOkBtn, paying && { opacity: 0.6 }]}
+                      onPress={doPay}
+                      disabled={paying}
+                    >
+                      {paying
+                        ? <ActivityIndicator color="#fff" size="small" />
+                        : <Text style={styles.confirmOkTxt}>결제하기</Text>
+                      }
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <Pressable
+                  style={styles.payBtn}
+                  onPress={() => setPayConfirming(true)}
+                >
+                  <Text style={styles.payBtnTxt}>결제하기</Text>
+                </Pressable>
+              )
             )}
             {reservation.paymentRequest.status === "PAID" && (
               <View style={styles.payHeldChip}>
@@ -416,31 +419,70 @@ export default function ReservationDetailScreen() {
             )}
             {reservation.paymentRequest.status === "RELEASED" && (
               <View style={styles.payReleasedChip}>
+                <Feather name="check" size={13} color="#888" />
                 <Text style={styles.payReleasedChipTxt}>정산 완료</Text>
               </View>
             )}
           </View>
         )}
 
-        {/* STATUS INFO */}
-        <View style={styles.statusSection}>
-          <View style={styles.statusRow}>
-            <Text style={styles.statusLabel}>예약 상태</Text>
-            <Text style={[styles.statusValue, { color: PRIMARY }]}>
-              {STATUS_LABEL[reservation.status] ?? reservation.status}
-            </Text>
+        {/* ── 예약자 정보 ── */}
+        <View style={styles.card}>
+          <Text style={styles.cardSectionTitle}>예약자 정보</Text>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>예약자</Text>
+            <Text style={styles.infoValue}>{reservation.customerName}</Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>연락처</Text>
+            <Text style={styles.infoValue}>{reservation.customerPhone ?? "—"}</Text>
           </View>
         </View>
 
-        {/* 취소 버튼 */}
+        {/* ── 위치 ── */}
+        <View style={styles.card}>
+          <Text style={styles.cardSectionTitle}>위치</Text>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>주소</Text>
+            <Text style={styles.infoValue} numberOfLines={2}>{reservation.shopAddress ?? "—"}</Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>전화번호</Text>
+            <Text style={styles.infoValue}>{reservation.shopPhone ?? "—"}</Text>
+          </View>
+        </View>
+
+        {/* ── 취소 버튼 ── */}
         {canCancel && (
-          <Pressable style={styles.cancelBtn} onPress={handleCancel} disabled={cancelling}>
-            {cancelling ? (
-              <ActivityIndicator color={PRIMARY} size="small" />
-            ) : (
+          cancelConfirming ? (
+            <View style={styles.confirmBox}>
+              <Text style={styles.confirmTitle}>예약을 취소할까요?</Text>
+              <Text style={styles.confirmDesc}>취소 후에는 되돌릴 수 없습니다.</Text>
+              <View style={styles.confirmBtnRow}>
+                <Pressable
+                  style={styles.confirmCancelBtn}
+                  onPress={() => setCancelConfirming(false)}
+                  disabled={cancelling}
+                >
+                  <Text style={styles.confirmCancelTxt}>아니오</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.cancelConfirmOkBtn, cancelling && { opacity: 0.6 }]}
+                  onPress={doCancel}
+                  disabled={cancelling}
+                >
+                  {cancelling
+                    ? <ActivityIndicator color="#fff" size="small" />
+                    : <Text style={styles.cancelConfirmOkTxt}>예약 취소</Text>
+                  }
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable style={styles.cancelBtn} onPress={handleCancel} disabled={cancelling}>
               <Text style={styles.cancelBtnTxt}>예약 취소하기</Text>
-            )}
-          </Pressable>
+            </Pressable>
+          )
         )}
 
         <View style={{ height: 40 }} />
@@ -450,35 +492,53 @@ export default function ReservationDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
+  root: { flex: 1, backgroundColor: "#F6F7F9" },
+
+  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20 },
+
+  heroBlock: {
+    paddingVertical: 20,
+    alignItems: "flex-start",
+    paddingHorizontal: 4,
+    marginBottom: 4,
   },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
-  closeBtn: { position: "absolute", right: 16 },
+  statusBadge: {
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginBottom: 10,
+  },
+  badgeActive: { backgroundColor: "#E8F7EE" },
+  badgeCancelled: { backgroundColor: "#FFF0F0" },
+  badgeCompleted: { backgroundColor: "#F0F0FF" },
+  statusBadgeTxt: { fontSize: 12, fontWeight: "600" },
+  badgeActiveTxt: { color: PRIMARY },
+  badgeCancelledTxt: { color: "#E53935" },
+  badgeCompletedTxt: { color: "#5856D6" },
+  heroTitle: { fontSize: 20, fontWeight: "700", color: "#1A1A1A", marginBottom: 4 },
+  heroSub: { fontSize: 13, color: "#999" },
 
-  content: { paddingHorizontal: 20, paddingTop: 20 },
-  pageTitle: { fontSize: 18, fontWeight: "700", color: "#1A1A1A", marginBottom: 20 },
-
-  section: {
-    borderWidth: 1,
-    borderColor: "#EBEBEB",
-    borderRadius: 14,
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
     padding: 16,
-    marginBottom: 14,
+    marginBottom: 10,
   },
-  shopRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  shopAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#F0F1F3",
+  payCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 10,
+    borderWidth: 1.5,
+    borderColor: "#E0F5EA",
+  },
+
+  cardIconRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  cardIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#E8F7EE",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -486,15 +546,16 @@ const styles = StyleSheet.create({
   shopName: { fontSize: 15, fontWeight: "600", color: "#1A1A1A" },
   shopDatetime: { fontSize: 13, color: "#999" },
 
-  expertRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 12 },
-  expertAvatar: {},
-  expertAvatarImg: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#E4E6EA" },
-  avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
-  expertName: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
-  divider: { height: 1, backgroundColor: "#F0F1F3", marginBottom: 12 },
+  expertRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  expertAvatarImg: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#E4E6EA" },
+  expertInfo: { flex: 1 },
+  expertNameLabel: { fontSize: 11, color: "#999", marginBottom: 2 },
+  expertName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
 
-  serviceRow: { paddingVertical: 4 },
-  serviceChipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 },
+  divider: { height: 1, backgroundColor: "#F0F1F3", marginBottom: 14 },
+  cardSectionTitle: { fontSize: 13, fontWeight: "700", color: "#888", marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.5 },
+
+  serviceChipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 10 },
   serviceChip: {
     backgroundColor: "#F0F8F4",
     borderRadius: 20,
@@ -502,7 +563,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   serviceChipTxt: { fontSize: 13, color: PRIMARY, fontWeight: "500" },
-  servicePriceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
+  servicePriceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   servicePriceLabel: { fontSize: 13, color: "#999" },
   servicePriceValue: { fontSize: 13, fontWeight: "700", color: "#1A1A1A" },
 
@@ -524,36 +585,28 @@ const styles = StyleSheet.create({
   serviceTotalLabel: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
   serviceTotalValue: { fontSize: 14, fontWeight: "700", color: PRIMARY },
 
-  noteRow: { flexDirection: "row", gap: 12, marginTop: 8 },
-  noteLabel: { fontSize: 13, color: "#999", width: 40 },
-  noteValue: { fontSize: 13, color: "#555", flex: 1 },
+  memoRow: { flexDirection: "row", gap: 6, alignItems: "flex-start" },
+  memoText: { fontSize: 13, color: "#666", flex: 1, lineHeight: 18 },
 
   progressContainer: { gap: 10 },
-  progressTitle: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
+  progressTitle: { fontSize: 13, fontWeight: "700", color: "#888", marginBottom: 2, textTransform: "uppercase", letterSpacing: 0.5 },
   progressRow: { flexDirection: "row", alignItems: "center" },
   progressItem: { alignItems: "center", gap: 4, flex: 0 },
   progressDot: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: "#E0E0E0",
     alignItems: "center",
     justifyContent: "center",
   },
   progressDotDone: { backgroundColor: PRIMARY },
   progressDotActive: { backgroundColor: PRIMARY },
-  progressLabel: { fontSize: 9, color: "#AAA", textAlign: "center", width: 38 },
+  progressLabel: { fontSize: 9, color: "#AAA", textAlign: "center", width: 40 },
   progressLabelActive: { color: PRIMARY, fontWeight: "700" },
   progressLine: { flex: 1, height: 2, backgroundColor: "#E0E0E0", marginBottom: 14 },
   progressLineDone: { backgroundColor: PRIMARY },
 
-  sectionHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", marginBottom: 12 },
   infoRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -561,38 +614,9 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 16,
   },
-  infoLabel: { fontSize: 13, color: "#999", width: 52 },
+  infoLabel: { fontSize: 13, color: "#999", width: 60 },
   infoValue: { fontSize: 13, color: "#1A1A1A", flex: 1, textAlign: "right" },
 
-  statusSection: {
-    borderWidth: 1,
-    borderColor: "#EBEBEB",
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 14,
-  },
-  statusRow: { flexDirection: "row", justifyContent: "space-between" },
-  statusLabel: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
-  statusValue: { fontSize: 14, fontWeight: "700" },
-
-  cancelBtn: {
-    borderWidth: 1.5,
-    borderColor: PRIMARY,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginTop: 4,
-  },
-  cancelBtnTxt: { fontSize: 15, fontWeight: "600", color: PRIMARY },
-
-  paySection: {
-    borderWidth: 1,
-    borderColor: "#EBEBEB",
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 14,
-  },
-  paySectionTitle: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", marginBottom: 12 },
   payRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -607,35 +631,90 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#F0F1F3",
   },
-  payTotalLabel: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
-  payTotalValue: { fontSize: 14, fontWeight: "700", color: PRIMARY },
+  payTotalLabel: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+  payTotalValue: { fontSize: 15, fontWeight: "700", color: PRIMARY },
+
   payBtn: {
     marginTop: 14,
-    height: 50,
-    borderRadius: 12,
+    height: 52,
+    borderRadius: 14,
     backgroundColor: PRIMARY,
     alignItems: "center",
     justifyContent: "center",
   },
   payBtnTxt: { fontSize: 15, fontWeight: "700", color: "#fff" },
+
   payHeldChip: {
-    marginTop: 12,
+    marginTop: 14,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     backgroundColor: "#E8F7EE",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   payHeldChipTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
   payReleasedChip: {
-    marginTop: 12,
-    backgroundColor: "#F5F5F5",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    marginTop: 14,
+    flexDirection: "row",
     alignItems: "center",
+    gap: 6,
+    backgroundColor: "#F5F5F5",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   payReleasedChipTxt: { fontSize: 13, color: "#888" },
+
+  confirmBox: {
+    marginTop: 14,
+    backgroundColor: "#F6F7F9",
+    borderRadius: 14,
+    padding: 16,
+  },
+  confirmTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", marginBottom: 6 },
+  confirmDesc: { fontSize: 13, color: "#666", lineHeight: 20, marginBottom: 14 },
+  confirmBtnRow: { flexDirection: "row", gap: 8 },
+  confirmCancelBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#DDD",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff",
+  },
+  confirmCancelTxt: { fontSize: 14, fontWeight: "600", color: "#555" },
+  confirmOkBtn: {
+    flex: 2,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmOkTxt: { fontSize: 14, fontWeight: "700", color: "#fff" },
+
+  cancelBtn: {
+    borderWidth: 1.5,
+    borderColor: "#DDD",
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 4,
+    backgroundColor: "#fff",
+  },
+  cancelBtnTxt: { fontSize: 15, fontWeight: "600", color: "#888" },
+
+  cancelConfirmOkBtn: {
+    flex: 2,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: "#E53935",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelConfirmOkTxt: { fontSize: 14, fontWeight: "700", color: "#fff" },
 });
