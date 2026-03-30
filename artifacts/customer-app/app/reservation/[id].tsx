@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 16,
   },
-  infoLabel: { fontSize: 13, color: "#999", width: 60 },
+  infoLabel: { fontSize: 13, color: "#999", minWidth: 72, flexShrink: 0 },
   infoValue: { fontSize: 13, color: "#1A1A1A", flex: 1, textAlign: "right" },
 
   payRow: {
