@@ -82,26 +82,39 @@ const REPAIR_STEP_LABELS: Record<string, string> = {
 function RepairProgressBar({ step }: { step: string | null }) {
   const currentIdx = REPAIR_STEPS.indexOf(step ?? "방문전");
   return (
-    <View style={styles.progressContainer}>
+    <View>
       <Text style={styles.progressTitle}>수선 진행 현황</Text>
-      <View style={styles.progressRow}>
+      <View style={styles.progressStepper}>
         {REPAIR_STEPS.map((s, i) => {
-          const done = i <= currentIdx;
+          const done = i < currentIdx;
           const active = i === currentIdx;
+          const isLast = i === REPAIR_STEPS.length - 1;
           return (
-            <React.Fragment key={s}>
-              <View style={styles.progressItem}>
-                <View style={[styles.progressDot, done && styles.progressDotDone, active && styles.progressDotActive]}>
-                  {done && <Feather name="check" size={10} color="#fff" />}
+            <View key={s} style={styles.progressStepRow}>
+              <View style={styles.progressStepLeft}>
+                <View style={[
+                  styles.progressDot,
+                  done && styles.progressDotDone,
+                  active && styles.progressDotActive,
+                ]}>
+                  {done
+                    ? <Feather name="check" size={10} color="#fff" />
+                    : active
+                    ? <View style={styles.progressDotInner} />
+                    : null}
                 </View>
-                <Text style={[styles.progressLabel, active && styles.progressLabelActive]}>
-                  {REPAIR_STEP_LABELS[s]}
-                </Text>
+                {!isLast && (
+                  <View style={[styles.progressConnector, done && styles.progressConnectorDone]} />
+                )}
               </View>
-              {i < REPAIR_STEPS.length - 1 && (
-                <View style={[styles.progressLine, i < currentIdx && styles.progressLineDone]} />
-              )}
-            </React.Fragment>
+              <Text style={[
+                styles.progressStepLabel,
+                done && styles.progressStepLabelDone,
+                active && styles.progressStepLabelActive,
+              ]}>
+                {REPAIR_STEP_LABELS[s]}
+              </Text>
+            </View>
           );
         })}
       </View>
@@ -588,24 +601,50 @@ const styles = StyleSheet.create({
   memoRow: { flexDirection: "row", gap: 6, alignItems: "flex-start" },
   memoText: { fontSize: 13, color: "#666", flex: 1, lineHeight: 18 },
 
-  progressContainer: { gap: 10 },
-  progressTitle: { fontSize: 13, fontWeight: "700", color: "#888", marginBottom: 2, textTransform: "uppercase", letterSpacing: 0.5 },
-  progressRow: { flexDirection: "row", alignItems: "center" },
-  progressItem: { alignItems: "center", gap: 4, flex: 0 },
+  progressTitle: { fontSize: 13, fontWeight: "700", color: "#888", marginBottom: 12, textTransform: "uppercase", letterSpacing: 0.5 },
+  progressStepper: { gap: 0 },
+  progressStepRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  progressStepLeft: {
+    alignItems: "center",
+    width: 20,
+  },
   progressDot: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "#E0E0E0",
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "#E4E6EA",
     alignItems: "center",
     justifyContent: "center",
   },
   progressDotDone: { backgroundColor: PRIMARY },
   progressDotActive: { backgroundColor: PRIMARY },
-  progressLabel: { fontSize: 9, color: "#AAA", textAlign: "center", width: 40 },
-  progressLabelActive: { color: PRIMARY, fontWeight: "700" },
-  progressLine: { flex: 1, height: 2, backgroundColor: "#E0E0E0", marginBottom: 14 },
-  progressLineDone: { backgroundColor: PRIMARY },
+  progressDotInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#fff",
+  },
+  progressConnector: {
+    width: 2,
+    height: 22,
+    backgroundColor: "#E4E6EA",
+    borderRadius: 1,
+    marginVertical: 3,
+  },
+  progressConnectorDone: { backgroundColor: PRIMARY },
+  progressStepLabel: {
+    fontSize: 14,
+    color: "#BBB",
+    paddingTop: 2,
+    paddingBottom: 25,
+    fontWeight: "400",
+  },
+  progressStepLabelDone: { color: "#AAA" },
+  progressStepLabelActive: { color: "#1A1A1A", fontWeight: "700" },
 
   infoRow: {
     flexDirection: "row",
