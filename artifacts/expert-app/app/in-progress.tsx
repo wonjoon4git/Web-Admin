@@ -230,7 +230,7 @@ function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paym
   const idx = REPAIR_STEPS.indexOf(currentStep);
   const paymentSubLabel =
     paymentStatus === "PENDING" ? "결제요청" :
-    paymentStatus === "HELD" ? "결제완료" :
+    paymentStatus === "PAID" ? "결제완료" :
     null;
   return (
     <View style={prog.container}>
@@ -252,7 +252,7 @@ function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paym
               </View>
               <Text style={[prog.stepLabel, done && { color: PRIMARY }]}>{label}</Text>
               {isCollectionStep && paymentSubLabel && (
-                <Text style={paymentStatus === "HELD" ? prog.paySubLabelHeld : prog.paySubLabel}>
+                <Text style={paymentStatus === "PAID" ? prog.paySubLabelHeld : prog.paySubLabel}>
                   {paymentSubLabel}
                 </Text>
               )}
@@ -694,7 +694,7 @@ export default function InProgressScreen() {
                           </Pressable>
                         </View>
                       )}
-                      {r.paymentRequestStatus === "HELD" && (
+                      {r.paymentRequestStatus === "PAID" && (
                         <View style={styles.payHeldChip}>
                           <Text style={styles.payHeldChipText}>✓ 결제 완료 · 에스크로 보관중</Text>
                         </View>

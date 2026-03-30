@@ -426,7 +426,7 @@ function ReservationCard({ r }: { r: Reservation }) {
               <Feather name="chevron-right" size={14} color="#E65100" />
             </Pressable>
           )}
-          {r.paymentRequestStatus === "HELD" && (
+          {r.paymentRequestStatus === "PAID" && (
             <View style={styles.payHeldBanner}>
               <Feather name="check-circle" size={14} color={PRIMARY} />
               <Text style={styles.payHeldBannerText}>결제 완료 · 에스크로 보관중</Text>

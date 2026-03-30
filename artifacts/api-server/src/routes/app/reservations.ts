@@ -205,8 +205,11 @@ router.patch("/:reservationId/payment/pay", requireUserAuth, async (req, res) =>
     const reservationId = Number(req.params.reservationId);
 
     const [reservation] = await db.select().from(reservationsTable)
-      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
+      .where(eq(reservationsTable.id, reservationId));
     if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    if (reservation.customerId !== userId) {
+      return void res.status(403).json({ error: "해당 예약에 접근 권한이 없습니다." });
+    }
 
     const paymentRows = await db.select().from(paymentRequestsTable)
       .where(eq(paymentRequestsTable.reservationId, reservationId))
@@ -219,7 +222,7 @@ router.patch("/:reservationId/payment/pay", requireUserAuth, async (req, res) =>
     }
 
     const [paid] = await db.update(paymentRequestsTable)
-      .set({ status: "HELD", paidAt: new Date() })
+      .set({ status: "PAID", paidAt: new Date() })
       .where(eq(paymentRequestsTable.id, payment.id))
       .returning();
 

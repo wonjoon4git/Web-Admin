@@ -365,7 +365,7 @@ export default function ReservationDetailScreen() {
                           <Text style={styles.payPendingChipText}>결제 요청됨 · 이용자 결제 대기중</Text>
                         </View>
                       )}
-                      {paymentReq.status === "HELD" && (
+                      {paymentReq.status === "PAID" && (
                         <View style={styles.payHeldChip}>
                           <Text style={styles.payHeldChipText}>✓ 결제 완료 · 에스크로 보관중</Text>
                         </View>

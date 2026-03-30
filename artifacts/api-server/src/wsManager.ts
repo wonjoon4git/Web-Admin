@@ -9,6 +9,7 @@ const JWT_SECRET =
 
 const expertConnections = new Map<number, Set<WebSocket>>();
 const expertSseClients = new Map<number, Set<Response>>();
+const userSseClients = new Map<number, Set<Response>>();
 
 export function createWsServer(server: import("http").Server) {
   const wss = new WebSocketServer({ server, path: "/api/ws/expert" });
@@ -89,6 +90,33 @@ export function removeSseClient(expertId: number, res: Response): void {
 
 export function pushSseToExpert(expertId: number, payload: object): void {
   const clients = expertSseClients.get(expertId);
+  if (!clients || clients.size === 0) return;
+  const data = JSON.stringify(payload);
+  for (const res of clients) {
+    try {
+      res.write(`data: ${data}\n\n`);
+    } catch {
+      clients.delete(res);
+    }
+  }
+}
+
+export function addUserSseClient(userId: number, res: Response): void {
+  if (!userSseClients.has(userId)) {
+    userSseClients.set(userId, new Set());
+  }
+  userSseClients.get(userId)!.add(res);
+}
+
+export function removeUserSseClient(userId: number, res: Response): void {
+  userSseClients.get(userId)?.delete(res);
+  if (userSseClients.get(userId)?.size === 0) {
+    userSseClients.delete(userId);
+  }
+}
+
+export function pushSseToUser(userId: number, payload: object): void {
+  const clients = userSseClients.get(userId);
   if (!clients || clients.size === 0) return;
   const data = JSON.stringify(payload);
   for (const res of clients) {

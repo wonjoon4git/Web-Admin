@@ -1,6 +1,6 @@
 import { db } from "@workspace/db";
 import { expertNotificationsTable, userNotificationsTable } from "@workspace/db/schema";
-import { pushToExpert } from "./wsManager.js";
+import { pushToExpert, pushSseToUser } from "./wsManager.js";
 
 export type NotificationType =
   | "NEW_RESERVATION"
@@ -63,6 +63,19 @@ export async function createUserNotification(params: CreateUserNotificationParam
     .insert(userNotificationsTable)
     .values({ userId, type, title, body, relatedId: relatedId ?? null })
     .returning();
+
+  pushSseToUser(userId, {
+    type: "NOTIFICATION",
+    data: {
+      id: notification.id,
+      type: notification.type,
+      title: notification.title,
+      body: notification.body,
+      relatedId: notification.relatedId,
+      isRead: false,
+      createdAt: notification.createdAt.toISOString(),
+    },
+  });
 
   return notification;
 }

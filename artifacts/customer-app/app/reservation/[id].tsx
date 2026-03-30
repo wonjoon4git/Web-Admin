@@ -177,7 +177,7 @@ export default function ReservationDetailScreen() {
   };
 
   const handleCancel = () => {
-    if (reservation?.paymentRequest?.status === "HELD") {
+    if (reservation?.paymentRequest?.status === "PAID") {
       Alert.alert("취소 불가", "결제 완료된 예약은 취소할 수 없습니다.\n고객센터에 문의해주세요.");
       return;
     }
@@ -221,7 +221,7 @@ export default function ReservationDetailScreen() {
   };
 
   const canCancel = (reservation?.status === "PENDING" || reservation?.status === "CONFIRMED")
-    && reservation?.paymentRequest?.status !== "HELD";
+    && reservation?.paymentRequest?.status !== "PAID";
 
   const serviceItems = reservation?.serviceItems as ServiceItem[] | null;
   const hasServiceItems = Array.isArray(serviceItems) && serviceItems.length > 0;
@@ -408,7 +408,7 @@ export default function ReservationDetailScreen() {
                 }
               </Pressable>
             )}
-            {reservation.paymentRequest.status === "HELD" && (
+            {reservation.paymentRequest.status === "PAID" && (
               <View style={styles.payHeldChip}>
                 <Feather name="check-circle" size={14} color={PRIMARY} />
                 <Text style={styles.payHeldChipTxt}>결제 완료 · 에스크로 보관중</Text>

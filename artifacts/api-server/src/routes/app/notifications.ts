@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { userNotificationsTable } from "@workspace/db/schema";
 import { eq, sql, desc, and } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
+import { addUserSseClient, removeUserSseClient } from "../../wsManager.js";
 
 const router = Router();
 
@@ -95,6 +96,32 @@ router.delete("/:id", requireUserAuth, async (req, res) => {
     console.error(err);
     return void res.status(500).json({ error: "서버 오류" });
   }
+});
+
+router.get("/stream", requireUserAuth, (req, res) => {
+  const userId = req.appUser!.id;
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  addUserSseClient(userId, res);
+  res.write(`data: ${JSON.stringify({ type: "CONNECTED", userId })}\n\n`);
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(": heartbeat\n\n");
+    } catch {
+      clearInterval(heartbeat);
+    }
+  }, 30000);
+
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    removeUserSseClient(userId, res);
+  });
 });
 
 export default router;

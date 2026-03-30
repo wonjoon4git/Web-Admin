@@ -774,8 +774,11 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
     const { extraAmount, extraReason } = req.body as { extraAmount?: number; extraReason?: string };
 
     const [reservation] = await db.select().from(reservationsTable)
-      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
+      .where(eq(reservationsTable.id, reservationId));
     if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    if (reservation.expertId !== expertId) {
+      return void res.status(403).json({ error: "해당 예약에 접근 권한이 없습니다." });
+    }
 
     if (reservation.repairStep !== "수거완료") {
       return void res.status(400).json({ error: "수거완료 단계에서만 결제를 요청할 수 있습니다." });

@@ -288,7 +288,7 @@ export default function ReservationList() {
                 const payStatus: string | null = rv.paymentRequestStatus ?? null;
                 const payDisplay = payStatus === "PENDING"
                   ? { label: "요청됨", bg: "hsl(35 100% 50% / 0.12)", color: "hsl(35 90% 35%)" }
-                  : payStatus === "HELD"
+                  : payStatus === "PAID"
                   ? { label: "완료", bg: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 28%)" }
                   : payStatus === "RELEASED"
                   ? { label: "정산완료", bg: "hsl(220 14% 90%)", color: "hsl(220 14% 42%)" }
