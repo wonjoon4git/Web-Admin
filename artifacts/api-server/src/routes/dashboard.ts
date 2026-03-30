@@ -40,7 +40,7 @@ router.get("/stats", async (req, res) => {
       db.select({ count: sql<number>`count(*)` }).from(usersTable),
       db.select({ count: sql<number>`count(*)` }).from(usersTable).where(gte(usersTable.createdAt, sevenDaysAgo)),
       db.select({ total: sql<number>`coalesce(sum(total_amount), 0)` }).from(paymentRequestsTable)
-        .where(and(or(eq(paymentRequestsTable.status, "PAID"), eq(paymentRequestsTable.status, "RELEASED")), gte(paymentRequestsTable.requestedAt, monthStart))),
+        .where(and(or(eq(paymentRequestsTable.status, "PAID"), eq(paymentRequestsTable.status, "RELEASED")), gte(paymentRequestsTable.paidAt, monthStart))),
       db.select({ total: sql<number>`coalesce(sum(total_amount), 0)` }).from(paymentRequestsTable)
         .where(eq(paymentRequestsTable.status, "PAID")),
       db.select({ total: sql<number>`coalesce(sum(total_amount), 0)` }).from(paymentRequestsTable)
