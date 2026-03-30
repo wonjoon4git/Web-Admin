@@ -4,6 +4,10 @@ import { userNotificationsTable } from "@workspace/db/schema";
 import { eq, sql, desc, and } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 import { addUserSseClient, removeUserSseClient } from "../../wsManager.js";
+import jwt from "jsonwebtoken";
+import type { JwtPayload } from "../../middleware/jwt.js";
+
+const JWT_SECRET = process.env["JWT_SECRET"] ?? "suseonzip_jwt_dev_secret_2026";
 
 const router = Router();
 
@@ -98,8 +102,27 @@ router.delete("/:id", requireUserAuth, async (req, res) => {
   }
 });
 
-router.get("/stream", requireUserAuth, (req, res) => {
-  const userId = req.appUser!.id;
+router.get("/stream", (req, res) => {
+  // Accept token via Authorization header OR ?token= query param (for EventSource on web)
+  let userId: number | null = null;
+  try {
+    const headerToken = req.headers.authorization?.startsWith("Bearer ")
+      ? req.headers.authorization.slice(7)
+      : (req.query.token as string | undefined);
+    if (!headerToken) {
+      res.status(401).end();
+      return;
+    }
+    const decoded = jwt.verify(headerToken, JWT_SECRET) as JwtPayload;
+    if (decoded.role !== "user") {
+      res.status(403).end();
+      return;
+    }
+    userId = decoded.id;
+  } catch {
+    res.status(401).end();
+    return;
+  }
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
@@ -107,7 +130,7 @@ router.get("/stream", requireUserAuth, (req, res) => {
   res.setHeader("X-Accel-Buffering", "no");
   res.flushHeaders();
 
-  addUserSseClient(userId, res);
+  addUserSseClient(userId!, res);
   res.write(`data: ${JSON.stringify({ type: "CONNECTED", userId })}\n\n`);
 
   const heartbeat = setInterval(() => {
@@ -120,7 +143,7 @@ router.get("/stream", requireUserAuth, (req, res) => {
 
   req.on("close", () => {
     clearInterval(heartbeat);
-    removeUserSseClient(userId, res);
+    removeUserSseClient(userId!, res);
   });
 });
 

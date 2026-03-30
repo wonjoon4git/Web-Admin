@@ -807,14 +807,24 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
     }
 
     const totalAmount = basePrice + extra;
-    const [payment] = await db.insert(paymentRequestsTable).values({
-      reservationId,
-      basePrice,
-      extraAmount: extra > 0 ? extra : null,
-      extraReason: (extraReason && extra > 0) ? extraReason : null,
-      totalAmount,
-      status: "PENDING",
-    }).returning();
+    let payment: typeof paymentRequestsTable.$inferSelect;
+    try {
+      const [inserted] = await db.insert(paymentRequestsTable).values({
+        reservationId,
+        basePrice,
+        extraAmount: extra > 0 ? extra : null,
+        extraReason: (extraReason && extra > 0) ? extraReason : null,
+        totalAmount,
+        status: "PENDING",
+      }).returning();
+      payment = inserted;
+    } catch (insertErr: unknown) {
+      const msg = (insertErr as Error)?.message ?? "";
+      if (msg.includes("unique") || msg.includes("duplicate") || msg.includes("23505")) {
+        return void res.status(409).json({ error: "이미 결제 요청이 존재합니다. 예약당 결제 요청은 1건만 가능합니다." });
+      }
+      throw insertErr;
+    }
 
     // 이용자 알림 (결제 요청)
     if (reservation.customerId) {

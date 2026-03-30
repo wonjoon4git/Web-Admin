@@ -58,10 +58,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       if (!active) return;
       try {
         if (Platform.OS === "web" && typeof EventSource !== "undefined") {
-          const es = new EventSource(`${BASE_URL}/notifications/stream`, {
-            // @ts-expect-error headers not in standard EventSource types
-            headers: { Authorization: `Bearer ${token}` },
-          } as EventSourceInit);
+          // EventSource cannot set custom headers on web; pass token via query param
+          const es = new EventSource(`${BASE_URL}/notifications/stream?token=${encodeURIComponent(token)}`);
           es.addEventListener("message", (e) => {
             try {
               const msg = JSON.parse(e.data) as { type: string; data?: unknown };
