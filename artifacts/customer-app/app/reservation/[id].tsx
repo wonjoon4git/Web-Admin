@@ -193,17 +193,31 @@ export default function ReservationDetailScreen() {
     }
   };
 
-  const handlePay = async () => {
-    setPaying(true);
-    try {
-      await apiFetch(`/reservations/${id}/payment/pay`, { method: "PATCH" });
-      await fetchDetail();
-      Alert.alert("결제 완료", "결제가 완료되었습니다. 에스크로 보관 중입니다.");
-    } catch (e: any) {
-      Alert.alert("오류", e.message || "결제에 실패했습니다.");
-    } finally {
-      setPaying(false);
-    }
+  const handlePay = () => {
+    const total = reservation?.paymentRequest?.totalAmount;
+    const totalStr = total != null ? `${total.toLocaleString()}원` : "해당 금액";
+    Alert.alert(
+      "결제 확인",
+      `${totalStr}을 결제하시겠습니까?\n결제 후에는 취소가 어려울 수 있습니다.`,
+      [
+        { text: "취소", style: "cancel" },
+        {
+          text: "결제하기",
+          onPress: async () => {
+            setPaying(true);
+            try {
+              await apiFetch(`/reservations/${id}/payment/pay`, { method: "PATCH" });
+              await fetchDetail();
+              Alert.alert("결제 완료", "결제가 완료되었습니다. 에스크로 보관 중입니다.");
+            } catch (e: any) {
+              Alert.alert("오류", e.message || "결제에 실패했습니다.");
+            } finally {
+              setPaying(false);
+            }
+          },
+        },
+      ],
+    );
   };
 
   const canCancel = (reservation?.status === "PENDING" || reservation?.status === "CONFIRMED")

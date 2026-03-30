@@ -777,18 +777,16 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
     if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
 
-    const REPAIR_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"];
-    const stepIdx = REPAIR_STEPS.indexOf(reservation.repairStep ?? "방문전");
-    if (stepIdx < 1) {
-      return void res.status(400).json({ error: "수거완료 이후 단계에서만 결제를 요청할 수 있습니다." });
+    if (reservation.repairStep !== "수거완료") {
+      return void res.status(400).json({ error: "수거완료 단계에서만 결제를 요청할 수 있습니다." });
     }
 
     const existing = await db.select().from(paymentRequestsTable)
       .where(eq(paymentRequestsTable.reservationId, reservationId))
       .orderBy(desc(paymentRequestsTable.id))
       .limit(1);
-    if (existing.length > 0 && (existing[0].status === "PENDING" || existing[0].status === "HELD")) {
-      return void res.status(409).json({ error: "이미 진행 중인 결제 요청이 있습니다." });
+    if (existing.length > 0 && existing[0].status !== "CANCELLED" && existing[0].status !== "REFUNDED") {
+      return void res.status(409).json({ error: "이미 결제 요청이 존재합니다. 예약당 결제 요청은 1건만 가능합니다." });
     }
 
     let basePrice: number | null = reservation.totalPrice;
@@ -801,7 +799,9 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
     if (basePrice == null) return void res.status(400).json({ error: "예약 금액이 없어 결제를 요청할 수 없습니다." });
 
     const extra = extraAmount != null ? Number(extraAmount) : 0;
-    if (extra < 0) return void res.status(400).json({ error: "추가 금액은 0 이상이어야 합니다." });
+    if (!Number.isInteger(extra) || extra < 0) {
+      return void res.status(400).json({ error: "추가 금액은 0 이상의 정수여야 합니다." });
+    }
 
     const totalAmount = basePrice + extra;
     const [payment] = await db.insert(paymentRequestsTable).values({
