@@ -672,7 +672,7 @@ export default function InProgressScreen() {
                   </View>
                   {paymentNotDone && (
                     <Text style={styles.paymentBlockNote}>
-                      ⚠️ 결제 완료 후 다음 단계로 진행할 수 있습니다.
+                      결제 요청, 완료 후 다음 단계로 진행할 수 있습니다.
                     </Text>
                   )}
 
