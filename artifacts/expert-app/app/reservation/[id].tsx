@@ -177,6 +177,8 @@ export default function ReservationDetailScreen() {
   const isPending = reservation?.status === "PENDING";
   const isCollectionStep = reservation?.repairStep === "수거완료";
   const paymentReq = reservation?.paymentRequest ?? null;
+  const itemsTotal = reservation?.serviceItems?.reduce((s, i) => s + i.price, 0) ?? null;
+  const baseAmount = reservation?.totalPrice ?? itemsTotal ?? 0;
 
   return (
     <KeyboardAvoidingView
@@ -286,10 +288,27 @@ export default function ReservationDetailScreen() {
 
                   {paymentReq == null && (
                     <>
-                      <View style={styles.infoRow}>
-                        <Text style={styles.infoLabel}>기본 금액</Text>
-                        <Text style={styles.infoValue}>{formatPrice(reservation.totalPrice)}</Text>
-                      </View>
+                      {reservation.serviceItems && reservation.serviceItems.length > 0 ? (
+                        <>
+                          {reservation.serviceItems.map((item, idx) => (
+                            <View key={idx} style={styles.infoRow}>
+                              <Text style={styles.infoLabel}>{item.name}</Text>
+                              <Text style={styles.infoValue}>{item.price.toLocaleString()}원</Text>
+                            </View>
+                          ))}
+                          <View style={[styles.infoRow, styles.itemSubtotalRow]}>
+                            <Text style={styles.itemSubtotalLabel}>기본 금액 소계</Text>
+                            <Text style={styles.itemSubtotalValue}>
+                              {reservation.serviceItems.reduce((s, i) => s + i.price, 0).toLocaleString()}원
+                            </Text>
+                          </View>
+                        </>
+                      ) : (
+                        <View style={styles.infoRow}>
+                          <Text style={styles.infoLabel}>기본 금액</Text>
+                          <Text style={styles.infoValue}>{formatPrice(reservation.totalPrice)}</Text>
+                        </View>
+                      )}
                       <Text style={styles.inputLabel}>추가 금액 (선택)</Text>
                       <TextInput
                         style={styles.textInput}
@@ -314,13 +333,13 @@ export default function ReservationDetailScreen() {
                       <View style={[styles.infoRow, { marginTop: 10 }]}>
                         <Text style={styles.totalLabel}>합계</Text>
                         <Text style={styles.payTotalValue}>
-                          {((reservation.totalPrice ?? 0) + (parseInt(extraAmountText, 10) || 0)).toLocaleString()}원
+                          {(baseAmount + (parseInt(extraAmountText, 10) || 0)).toLocaleString()}원
                         </Text>
                       </View>
                       {paymentConfirming ? (
                         <View style={styles.confirmBox}>
                           <Text style={styles.confirmText}>
-                            총 {((reservation.totalPrice ?? 0) + (parseInt(extraAmountText, 10) || 0)).toLocaleString()}원을 결제 요청할까요?
+                            총 {(baseAmount + (parseInt(extraAmountText, 10) || 0)).toLocaleString()}원을 결제 요청할까요?
                           </Text>
                           <View style={styles.confirmBtns}>
                             <Pressable
@@ -511,6 +530,15 @@ const styles = StyleSheet.create({
 
   payTotalRow: { marginTop: 6, marginBottom: 12 },
   payTotalValue: { fontSize: 15, fontWeight: "700", color: PRIMARY },
+
+  itemSubtotalRow: {
+    marginTop: 6,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#EFEFEF",
+  },
+  itemSubtotalLabel: { fontSize: 13, fontWeight: "700", color: "#555" },
+  itemSubtotalValue: { fontSize: 13, fontWeight: "700", color: "#333" },
 
   payRequestBtn: {
     backgroundColor: PRIMARY,
