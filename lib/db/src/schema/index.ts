@@ -301,7 +301,7 @@ export const reviewDisputesTable = pgTable("review_disputes", {
 
 export const paymentRequestsTable = pgTable("payment_requests", {
   id: serial("id").primaryKey(),
-  reservationId: integer("reservation_id").notNull(),
+  reservationId: integer("reservation_id").notNull().unique().references(() => reservationsTable.id, { onDelete: "cascade" }),
   basePrice: integer("base_price").notNull(),
   extraAmount: integer("extra_amount"),
   extraReason: text("extra_reason"),

@@ -784,11 +784,11 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
       return void res.status(400).json({ error: "수거완료 단계에서만 결제를 요청할 수 있습니다." });
     }
 
-    const existing = await db.select().from(paymentRequestsTable)
+    const existing = await db.select({ id: paymentRequestsTable.id })
+      .from(paymentRequestsTable)
       .where(eq(paymentRequestsTable.reservationId, reservationId))
-      .orderBy(desc(paymentRequestsTable.id))
       .limit(1);
-    if (existing.length > 0 && existing[0].status !== "CANCELLED" && existing[0].status !== "REFUNDED") {
+    if (existing.length > 0) {
       return void res.status(409).json({ error: "이미 결제 요청이 존재합니다. 예약당 결제 요청은 1건만 가능합니다." });
     }
 
