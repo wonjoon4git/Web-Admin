@@ -568,7 +568,12 @@ export default function InProgressScreen() {
             const stepIdx = REPAIR_STEPS.indexOf(step);
             const left = daysLeft(r.completionDate);
             const hasPrev = stepIdx > 0;
-            const hasNext = stepIdx < REPAIR_STEPS.length - 1;
+            const paymentNotDone =
+              step === "수거완료" &&
+              r.paymentRequestStatus != null &&
+              r.paymentRequestStatus !== "PAID" &&
+              r.paymentRequestStatus !== "RELEASED";
+            const hasNext = stepIdx < REPAIR_STEPS.length - 1 && !paymentNotDone;
             const isSelected = r.id === selectedId;
 
             return (
@@ -665,6 +670,11 @@ export default function InProgressScreen() {
                       <Text style={styles.nextBtnText}>다음 단계로 변경</Text>
                     </Pressable>
                   </View>
+                  {paymentNotDone && (
+                    <Text style={styles.paymentBlockNote}>
+                      ⚠️ 결제 완료 후 다음 단계로 진행할 수 있습니다.
+                    </Text>
+                  )}
 
                   {/* 결제 요청 섹션 — 수거완료 이후 */}
                   {stepIdx >= 1 && (
@@ -970,6 +980,12 @@ const styles = StyleSheet.create({
   nextBtnText: { fontSize: 13, fontWeight: "700", color: "#fff" },
   btnDisabled: { opacity: 0.35 },
 
+  paymentBlockNote: {
+    fontSize: 12,
+    color: "#E65100",
+    marginTop: 6,
+    textAlign: "center",
+  },
   paymentSection: {
     marginTop: 12,
     paddingTop: 12,

@@ -688,6 +688,17 @@ router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
     if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
 
+    // 수거완료 → 수리중 전환 시 결제 완료 여부 확인
+    if (reservation.repairStep === "수거완료" && repairStep === "수리중") {
+      const [payment] = await db.select({ status: paymentRequestsTable.status })
+        .from(paymentRequestsTable)
+        .where(eq(paymentRequestsTable.reservationId, reservationId))
+        .limit(1);
+      if (payment && payment.status !== "PAID" && payment.status !== "RELEASED") {
+        return void res.status(400).json({ error: "결제가 완료되지 않아 다음 단계로 진행할 수 없습니다." });
+      }
+    }
+
     const updateData: Partial<typeof reservationsTable.$inferInsert> & { updatedAt: Date } = {
       repairStep,
       updatedAt: new Date(),
