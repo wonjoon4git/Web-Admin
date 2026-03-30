@@ -59,7 +59,7 @@ router.patch("/:id", async (req, res) => {
     }
     if (Object.keys(updates).length === 0) return void res.status(400).json({ error: "변경할 필드가 없습니다." });
 
-    const [row] = await db.update(noticesTable).set(updates).where(eq(noticesTable.id, id)).returning();
+    const [row] = await db.update(noticesTable).set({ ...updates, updatedAt: new Date() }).where(eq(noticesTable.id, id)).returning();
     if (!row) return void res.status(404).json({ error: "공지를 찾을 수 없습니다." });
     return void res.json({ notice: { ...row, createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt } });
   } catch (err) {

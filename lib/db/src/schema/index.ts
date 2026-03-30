@@ -235,6 +235,7 @@ export const noticesTable = pgTable("notices", {
   content: text("content").notNull(),
   isPublished: boolean("is_published").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const expertSchedulesTable = pgTable("expert_schedules", {
