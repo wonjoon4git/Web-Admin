@@ -3,7 +3,7 @@ import { useGetDashboardStats, DashboardStats } from "@workspace/api-client-reac
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, Store, Users, UserCircle,
-  CalendarCheck, MessageSquare, LogOut, Flag
+  CalendarCheck, MessageSquare, LogOut, Flag, Megaphone
 } from "lucide-react";
 import logoIcon from "@assets/image_1774114291521.png";
 import logoText from "@assets/Untitled-1_1774114262685.png";
@@ -23,6 +23,7 @@ const navItems: NavItem[] = [
   { path: "/reservations", label: "예약 모니터링", icon: <CalendarCheck size={16} /> },
   { path: "/inquiries", label: "문의·신고", icon: <MessageSquare size={16} />, badgeKey: "openInquiries" },
   { path: "/review-disputes", label: "리뷰 검토 요청", icon: <Flag size={16} />, badgeKey: "pendingDisputes" },
+  { path: "/notices", label: "공지사항", icon: <Megaphone size={16} /> },
 ];
 
 const sectionLabels: Record<string, string> = {
@@ -33,6 +34,7 @@ const sectionLabels: Record<string, string> = {
   "/reservations": "예약 모니터링",
   "/inquiries": "문의·신고",
   "/review-disputes": "리뷰 검토 요청",
+  "/notices": "공지사항",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
