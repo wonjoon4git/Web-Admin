@@ -671,9 +671,9 @@ export default function InProgressScreen() {
                       <Text style={styles.nextBtnText}>다음 단계로 변경</Text>
                     </Pressable>
                   </View>
-                  {dateNotSet && !paymentNotDone && (
+                  {dateNotSet && (
                     <Text style={styles.dateBlockNote}>
-                      완료 예정일을 먼저 입력해주세요.
+                      완료 예정일 기입 후 다음 단계로 진행할 수 있습니다.
                     </Text>
                   )}
                   {paymentNotDone && (
