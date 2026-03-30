@@ -250,23 +250,26 @@ router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
     const reservationId = Number(req.params.reservationId);
 
     const [reservation] = await db.select().from(reservationsTable)
-      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.customerId, userId)));
+      .where(eq(reservationsTable.id, reservationId));
 
     if (!reservation) {
       return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    }
+    if (reservation.customerId !== userId) {
+      return void res.status(403).json({ error: "해당 예약에 접근 권한이 없습니다." });
     }
 
     if (reservation.status === "COMPLETED" || reservation.status === "CANCELLED") {
       return void res.status(400).json({ error: "이미 완료되었거나 취소된 예약입니다." });
     }
 
-    const heldPayment = await db.select().from(paymentRequestsTable)
+    const paidPayment = await db.select().from(paymentRequestsTable)
       .where(and(
         eq(paymentRequestsTable.reservationId, reservationId),
-        sql`${paymentRequestsTable.status} = 'HELD'`,
+        sql`${paymentRequestsTable.status} IN ('PAID', 'RELEASED')`,
       ))
       .limit(1);
-    if (heldPayment.length > 0) {
+    if (paidPayment.length > 0) {
       return void res.status(403).json({ error: "결제 완료된 예약은 취소할 수 없습니다. 고객센터에 문의해주세요." });
     }
 
