@@ -795,14 +795,6 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
       return void res.status(400).json({ error: "수거완료 단계에서만 결제를 요청할 수 있습니다." });
     }
 
-    const existing = await db.select({ id: paymentRequestsTable.id })
-      .from(paymentRequestsTable)
-      .where(eq(paymentRequestsTable.reservationId, reservationId))
-      .limit(1);
-    if (existing.length > 0) {
-      return void res.status(409).json({ error: "이미 결제 요청이 존재합니다. 예약당 결제 요청은 1건만 가능합니다." });
-    }
-
     let basePrice: number | null = reservation.totalPrice;
     if (basePrice == null) {
       const items = reservation.serviceItems as Array<{ name: string; price: number }> | null;
@@ -818,8 +810,36 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
     }
 
     const totalAmount = basePrice + extra;
+
+    // 기존 결제 요청 확인: 활성 상태면 409, 취소됐으면 재사용(UPDATE)
+    const [existingPayment] = await db.select()
+      .from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .limit(1);
+
+    if (existingPayment && ["PENDING", "PAID", "RELEASED"].includes(existingPayment.status)) {
+      return void res.status(409).json({ error: "이미 결제 요청이 존재합니다." });
+    }
+
     let payment: typeof paymentRequestsTable.$inferSelect;
-    try {
+    if (existingPayment) {
+      // CANCELLED / REFUNDED → 기존 행을 PENDING으로 업데이트
+      const [updated] = await db.update(paymentRequestsTable)
+        .set({
+          basePrice,
+          extraAmount: extra > 0 ? extra : null,
+          extraReason: (extraReason && extra > 0) ? extraReason : null,
+          totalAmount,
+          status: "PENDING",
+          requestedAt: new Date(),
+          paidAt: null,
+          releasedAt: null,
+          cancelledAt: null,
+        })
+        .where(eq(paymentRequestsTable.id, existingPayment.id))
+        .returning();
+      payment = updated;
+    } else {
       const [inserted] = await db.insert(paymentRequestsTable).values({
         reservationId,
         basePrice,
@@ -829,12 +849,6 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
         status: "PENDING",
       }).returning();
       payment = inserted;
-    } catch (insertErr: unknown) {
-      const msg = (insertErr as Error)?.message ?? "";
-      if (msg.includes("unique") || msg.includes("duplicate") || msg.includes("23505")) {
-        return void res.status(409).json({ error: "이미 결제 요청이 존재합니다. 예약당 결제 요청은 1건만 가능합니다." });
-      }
-      throw insertErr;
     }
 
     // 이용자 알림 (결제 요청)
