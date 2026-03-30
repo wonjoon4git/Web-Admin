@@ -573,7 +573,8 @@ export default function InProgressScreen() {
               r.paymentRequestStatus != null &&
               r.paymentRequestStatus !== "PAID" &&
               r.paymentRequestStatus !== "RELEASED";
-            const hasNext = stepIdx < REPAIR_STEPS.length - 1 && !paymentNotDone;
+            const dateNotSet = !r.completionDate;
+            const hasNext = stepIdx < REPAIR_STEPS.length - 1 && !paymentNotDone && !dateNotSet;
             const isSelected = r.id === selectedId;
 
             return (
@@ -670,6 +671,11 @@ export default function InProgressScreen() {
                       <Text style={styles.nextBtnText}>다음 단계로 변경</Text>
                     </Pressable>
                   </View>
+                  {dateNotSet && !paymentNotDone && (
+                    <Text style={styles.dateBlockNote}>
+                      완료 예정일을 먼저 입력해주세요.
+                    </Text>
+                  )}
                   {paymentNotDone && (
                     <Text style={styles.paymentBlockNote}>
                       결제 요청, 완료 후 다음 단계로 진행할 수 있습니다.
@@ -983,6 +989,12 @@ const styles = StyleSheet.create({
   paymentBlockNote: {
     fontSize: 12,
     color: "#E65100",
+    marginTop: 6,
+    textAlign: "center",
+  },
+  dateBlockNote: {
+    fontSize: 12,
+    color: "#1565C0",
     marginTop: 6,
     textAlign: "center",
   },
