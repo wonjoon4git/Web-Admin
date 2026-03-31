@@ -43,6 +43,8 @@ const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 const RECONNECT_BASE_MS = 2000;
 const RECONNECT_MAX_MS = 30000;
 
+const POLL_INTERVAL_MS = 15000;
+
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
   const [notifications, setNotifications] = useState<ExpertNotification[]>([]);
@@ -50,10 +52,24 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [isLoading, setIsLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const isMountedRef = useRef(true);
   const tokenRef = useRef(token);
   tokenRef.current = token;
+
+  const fetchUnreadCount = useCallback(async () => {
+    const t = tokenRef.current;
+    if (!t) return;
+    try {
+      const res = await fetch(`${BASE_URL}/expert/notifications/unread-count`, {
+        headers: { Authorization: `Bearer ${t}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setUnreadCount(Number(data.count ?? 0));
+    } catch {}
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     if (!token) return;
@@ -184,6 +200,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       setUnreadCount(0);
       abortRef.current?.abort();
       abortRef.current = null;
+      if (pollTimerRef.current) {
+        clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
       return;
     }
 
@@ -191,16 +211,24 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     reconnectAttemptsRef.current = 0;
     connectSse(token);
 
+    pollTimerRef.current = setInterval(() => {
+      void fetchUnreadCount();
+    }, POLL_INTERVAL_MS);
+
     return () => {
       isMountedRef.current = false;
       if (reconnectTimerRef.current) {
         clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
+      if (pollTimerRef.current) {
+        clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
       abortRef.current?.abort();
       abortRef.current = null;
     };
-  }, [token, fetchNotifications, connectSse]);
+  }, [token, fetchNotifications, fetchUnreadCount, connectSse]);
 
   return (
     <NotificationContext.Provider
