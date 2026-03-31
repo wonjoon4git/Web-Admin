@@ -241,7 +241,7 @@ function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paym
           const isLast = i === PROGRESS_LABELS.length - 1;
           const isCollectionStep = label === "수거완료";
           return (
-            <View key={label} style={prog.stepWrap}>
+            <View key={label} style={[prog.stepWrap, { zIndex: PROGRESS_LABELS.length - i }]}>
               {i > 0 && (
                 <View style={[prog.line, done && { backgroundColor: PRIMARY }]} />
               )}
