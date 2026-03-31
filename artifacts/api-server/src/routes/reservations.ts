@@ -127,6 +127,9 @@ router.get("/:reservationId", async (req, res) => {
           extraReason: payment.extraReason,
           totalAmount: payment.totalAmount,
           requestedAt: payment.requestedAt instanceof Date ? payment.requestedAt.toISOString() : payment.requestedAt,
+          paidAt: payment.paidAt instanceof Date ? payment.paidAt.toISOString() : (payment.paidAt ?? null),
+          releasedAt: payment.releasedAt instanceof Date ? payment.releasedAt.toISOString() : (payment.releasedAt ?? null),
+          cancelledAt: payment.cancelledAt instanceof Date ? payment.cancelledAt.toISOString() : (payment.cancelledAt ?? null),
         }
       : null;
 

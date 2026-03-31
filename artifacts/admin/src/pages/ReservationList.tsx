@@ -18,6 +18,14 @@ const STEP_STYLES: Record<string, { label: string; bg: string; color: string }> 
   취소:       { label: "취소",      bg: "hsl(0 84% 58% / 0.10)",  color: "hsl(0 70% 44%)" },
 };
 
+const PAY_STYLES: Record<string, { label: string; bg: string; color: string }> = {
+  PENDING:   { label: "요청됨",   bg: "hsl(35 100% 50% / 0.12)", color: "hsl(35 90% 35%)" },
+  PAID:      { label: "결제완료", bg: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 28%)" },
+  RELEASED:  { label: "정산완료", bg: "hsl(220 14% 90%)",        color: "hsl(220 14% 42%)" },
+  CANCELLED: { label: "취소됨",   bg: "hsl(0 84% 58% / 0.10)",  color: "hsl(0 70% 44%)" },
+  REFUNDED:  { label: "환불됨",   bg: "hsl(270 60% 55% / 0.12)", color: "hsl(270 60% 40%)" },
+};
+
 function getStatusDisplay(status: string, repairStep: string | null | undefined) {
   if (status === "CANCELLED") return STEP_STYLES["취소"];
   if (status === "COMPLETED") return STEP_STYLES["수선완료"];
@@ -31,6 +39,11 @@ function getStatusDisplay(status: string, repairStep: string | null | undefined)
     }
   }
   return { label: status, bg: "hsl(220 14% 90%)", color: "hsl(220 14% 42%)" };
+}
+
+function getPayStyle(status: string | null) {
+  if (!status) return null;
+  return PAY_STYLES[status] ?? { label: status, bg: "hsl(220 14% 90%)", color: "hsl(220 14% 42%)" };
 }
 
 const FILTER_MAP: Record<DetailedFilter, { status?: string; repairStep?: string }> = {
@@ -73,13 +86,38 @@ function LinkedName({ name, href }: { name: string | null | undefined; href: str
   );
 }
 
+function fmtDate(s: string | null | undefined) {
+  if (!s) return null;
+  return new Date(s).toLocaleDateString("ko-KR");
+}
+function fmtDateTime(s: string | null | undefined) {
+  if (!s) return null;
+  return new Date(s).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
+}
+function fmtKRW(n: number | null | undefined) {
+  if (n == null) return null;
+  return `${Number(n).toLocaleString("ko-KR")}원`;
+}
+
+function PayStatusBadge({ status }: { status: string }) {
+  const s = getPayStyle(status);
+  if (!s) return null;
+  return (
+    <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full" style={{ background: s.bg, color: s.color }}>
+      {s.label}
+    </span>
+  );
+}
+
 function DetailModal({ reservationId, onClose }: { reservationId: number; onClose: () => void }) {
   const { data, isLoading } = useGetReservation(reservationId);
   const d = data as any;
   const st = d ? getStatusDisplay(d.status, d.repairStep) : null;
+  const pr = d?.paymentRequest;
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-      <div className="bg-card rounded-2xl p-6 w-full max-w-lg shadow-2xl" style={{ border: "1px solid hsl(var(--border))" }}>
+      <div className="bg-card rounded-2xl p-6 w-full max-w-lg shadow-2xl overflow-y-auto max-h-[90vh]" style={{ border: "1px solid hsl(var(--border))" }}>
         <div className="flex items-center justify-between mb-5">
           <h3 className="text-base font-semibold">예약 상세</h3>
           <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-xl" onClick={onClose}><X size={15} /></Button>
@@ -87,7 +125,8 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
         {isLoading ? (
           <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-5 bg-muted rounded animate-pulse" />)}</div>
         ) : d ? (
-          <div className="space-y-3 text-sm">
+          <div className="space-y-4 text-sm">
+            {/* 기본 정보 */}
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">고객명</p>
@@ -115,66 +154,71 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">완료 예정일</p>
-                <p>{d.completionDate ? new Date(d.completionDate).toLocaleDateString("ko-KR") : "-"}</p>
+                <p>{fmtDate(d.completionDate) ?? "-"}</p>
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">예약 일시</p>
-                <p>{d.scheduledAt ? new Date(d.scheduledAt).toLocaleString("ko-KR") : "-"}</p>
+                <p>{fmtDateTime(d.scheduledAt) ?? "-"}</p>
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">신청일</p>
-                <p>{new Date(d.createdAt).toLocaleString("ko-KR")}</p>
+                <p>{fmtDateTime(d.createdAt) ?? "-"}</p>
               </div>
             </div>
-            <div className="pt-3 mt-1 border-t border-border">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-2">결제 정보</p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <div>
-                  <p className="text-[11px] text-muted-foreground/70 mb-0.5">예약 금액</p>
-                  <p className="font-semibold">
-                    {d.totalPrice != null
-                      ? `${Number(d.totalPrice).toLocaleString("ko-KR")}원`
-                      : d.paymentRequest?.totalAmount != null
-                        ? `${Number(d.paymentRequest.totalAmount).toLocaleString("ko-KR")}원`
-                        : "미정"
-                    }
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-muted-foreground/70 mb-0.5">결제 상태</p>
-                  {d.paymentRequest ? (
-                    <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full"
-                      style={{
-                        background: d.paymentRequest.status === "PAID" ? "hsl(148 60% 40% / 0.12)" : d.paymentRequest.status === "RELEASED" ? "hsl(220 14% 90%)" : "hsl(35 100% 50% / 0.12)",
-                        color: d.paymentRequest.status === "PAID" ? "hsl(148 60% 28%)" : d.paymentRequest.status === "RELEASED" ? "hsl(220 14% 42%)" : "hsl(35 90% 35%)",
-                      }}
-                    >
-                      {d.paymentRequest.status === "PENDING" ? "요청됨" : d.paymentRequest.status === "PAID" ? "결제완료" : d.paymentRequest.status === "RELEASED" ? "정산완료" : d.paymentRequest.status}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
-                  )}
-                </div>
-                {d.paymentRequest && (
-                  <>
-                    <div>
-                      <p className="text-[11px] text-muted-foreground/70 mb-0.5">기본 금액</p>
-                      <p>{Number(d.paymentRequest.basePrice).toLocaleString("ko-KR")}원</p>
+
+            {/* 결제 정보 */}
+            <div className="pt-4 border-t border-border">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70">결제 정보</p>
+                {pr
+                  ? <PayStatusBadge status={pr.status} />
+                  : <span className="text-[12px] text-muted-foreground px-2 py-0.5 rounded-full bg-muted">미요청</span>
+                }
+              </div>
+
+              {pr ? (
+                <div className="rounded-xl overflow-hidden" style={{ border: "1px solid hsl(var(--border))" }}>
+                  {/* 금액 분석 */}
+                  <div className="divide-y divide-border">
+                    <div className="flex justify-between items-center px-4 py-2.5">
+                      <span className="text-[12px] text-muted-foreground">기본 금액</span>
+                      <span className="text-[13px] font-medium">{fmtKRW(pr.basePrice)}</span>
                     </div>
-                    {d.paymentRequest.extraAmount != null && (
-                      <div>
-                        <p className="text-[11px] text-muted-foreground/70 mb-0.5">추가 금액</p>
-                        <p>{Number(d.paymentRequest.extraAmount).toLocaleString("ko-KR")}원
-                          {d.paymentRequest.extraReason && <span className="text-muted-foreground text-[11px] ml-1">({d.paymentRequest.extraReason})</span>}
-                        </p>
+                    {pr.extraAmount != null && pr.extraAmount > 0 && (
+                      <div className="flex justify-between items-start px-4 py-2.5 gap-4">
+                        <div>
+                          <span className="text-[12px] text-muted-foreground">추가 금액</span>
+                          {pr.extraReason && (
+                            <p className="text-[11px] text-muted-foreground/60 mt-0.5">사유: {pr.extraReason}</p>
+                          )}
+                        </div>
+                        <span className="text-[13px] font-medium text-amber-600">+{fmtKRW(pr.extraAmount)}</span>
                       </div>
                     )}
-                  </>
-                )}
-              </div>
+                    <div className="flex justify-between items-center px-4 py-3 bg-muted/30">
+                      <span className="text-[13px] font-semibold">합계</span>
+                      <span className="text-[14px] font-bold" style={{ color: "hsl(var(--primary))" }}>{fmtKRW(pr.totalAmount)}</span>
+                    </div>
+                  </div>
+
+                  {/* 타임라인 */}
+                  <div className="px-4 py-3 space-y-1.5 bg-muted/10 border-t border-border">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">이력</p>
+                    <TimelineRow label="결제 요청" date={pr.requestedAt} />
+                    <TimelineRow label="결제 완료" date={pr.paidAt} />
+                    <TimelineRow label="정산 완료" date={pr.releasedAt} />
+                    <TimelineRow label="취소/환불" date={pr.cancelledAt} warn />
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[13px] text-muted-foreground">
+                  결제 요청이 아직 발송되지 않았습니다.
+                </p>
+              )}
             </div>
+
             {d.adminMemo && (
-              <div className="pt-3 mt-1 border-t border-border">
+              <div className="pt-4 border-t border-border">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70 mb-1">운영자 메모</p>
                 <p className="text-muted-foreground">{d.adminMemo}</p>
               </div>
@@ -185,6 +229,16 @@ function DetailModal({ reservationId, onClose }: { reservationId: number; onClos
           <Button variant="outline" size="sm" className="rounded-xl" onClick={onClose}>닫기</Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function TimelineRow({ label, date, warn }: { label: string; date: string | null | undefined; warn?: boolean }) {
+  if (!date) return null;
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-[11px]" style={{ color: warn ? "hsl(0 70% 44%)" : "hsl(var(--muted-foreground))" }}>{label}</span>
+      <span className="text-[11px] font-medium text-foreground/70">{fmtDateTime(date)}</span>
     </div>
   );
 }
@@ -314,8 +368,8 @@ export default function ReservationList() {
               <th className={thClass} onClick={() => handleSort("scheduledAt")}>
                 <span className="inline-flex items-center">예약 일시 <SortIcon col="scheduledAt" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
-              <th>결제</th>
-              <th className="text-right">금액</th>
+              <th>결제 상태</th>
+              <th className="text-right">결제 금액</th>
               <th>완료 예정일</th>
               <th className={thClass} onClick={() => handleSort("createdAt")}>
                 <span className="inline-flex items-center">신청일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
@@ -334,13 +388,9 @@ export default function ReservationList() {
                 const rv = r as any;
                 const st = getStatusDisplay(r.status, rv.repairStep);
                 const payStatus: string | null = rv.paymentRequestStatus ?? null;
-                const payDisplay = payStatus === "PENDING"
-                  ? { label: "요청됨", bg: "hsl(35 100% 50% / 0.12)", color: "hsl(35 90% 35%)" }
-                  : payStatus === "PAID"
-                  ? { label: "완료", bg: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 28%)" }
-                  : payStatus === "RELEASED"
-                  ? { label: "정산완료", bg: "hsl(220 14% 90%)", color: "hsl(220 14% 42%)" }
-                  : null;
+                const payStyle = getPayStyle(payStatus);
+                const amt = rv.paymentTotalAmount ?? rv.totalPrice;
+
                 return (
                   <tr key={r.id} className="cursor-pointer" onClick={() => setSelectedId(r.id)}>
                     <td className="font-medium" onClick={e => rv.customerId && e.stopPropagation()}>
@@ -363,18 +413,16 @@ export default function ReservationList() {
                       {r.scheduledAt ? new Date(r.scheduledAt).toLocaleDateString("ko-KR") : "-"}
                     </td>
                     <td>
-                      {payDisplay
-                        ? <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: payDisplay.bg, color: payDisplay.color }}>{payDisplay.label}</span>
-                        : <span className="text-muted-foreground text-[12px]">-</span>
+                      {payStyle
+                        ? <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: payStyle.bg, color: payStyle.color }}>{payStyle.label}</span>
+                        : <span className="text-[12px] text-muted-foreground/50">미요청</span>
                       }
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap text-right">
-                      {(() => {
-                        const amt = rv.totalPrice ?? rv.paymentTotalAmount;
-                        return amt != null
-                          ? <span className="font-medium text-foreground">{Number(amt).toLocaleString("ko-KR")}원</span>
-                          : <span className="text-[12px]">미정</span>;
-                      })()}
+                      {amt != null
+                        ? <span className="font-semibold text-foreground">{Number(amt).toLocaleString("ko-KR")}원</span>
+                        : <span className="text-[12px] text-muted-foreground/50">미정</span>
+                      }
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap">
                       {rv.completionDate ? new Date(rv.completionDate).toLocaleDateString("ko-KR") : "-"}
