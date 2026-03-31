@@ -552,7 +552,7 @@ export default function ChatRoomScreen() {
 
             {isTooLow && (
               <Text style={counterModalStyles.tooLowWarn}>
-                전문가 제안 금액의 20% 이상 낮은 금액은 제안할 수 없습니다.
+                으따 묵고는 살아야제~
               </Text>
             )}
 
