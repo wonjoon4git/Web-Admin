@@ -516,19 +516,17 @@ export default function ServiceDetailScreen() {
                 <Text style={styles.sheetServiceName}>{service?.title}</Text>
 
                 <Text style={styles.inputLabel}>요청 내용 <Text style={styles.required}>*</Text></Text>
-                <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                  <TextInput
-                    style={styles.textArea}
-                    placeholder="수선/수리가 필요한 부분을 자세히 설명해 주세요. (예: 지퍼가 열리지 않아요, 뒷굽이 닳았어요)"
-                    placeholderTextColor="#BABABA"
-                    multiline
-                    numberOfLines={5}
-                    value={quoteDesc}
-                    onChangeText={setQuoteDesc}
-                    textAlignVertical="top"
-                    maxLength={500}
-                  />
-                </TouchableWithoutFeedback>
+                <TextInput
+                  style={styles.textArea}
+                  placeholder="수선/수리가 필요한 부분을 자세히 설명해 주세요. (예: 지퍼가 열리지 않아요, 뒷굽이 닳았어요)"
+                  placeholderTextColor="#BABABA"
+                  multiline
+                  numberOfLines={5}
+                  value={quoteDesc}
+                  onChangeText={setQuoteDesc}
+                  textAlignVertical="top"
+                  maxLength={500}
+                />
                 <Text style={styles.charCount}>{quoteDesc.length}/500</Text>
 
                 <Text style={styles.inputLabel}>사진 첨부 <Text style={styles.optional}>(선택, 최대 5장)</Text></Text>
