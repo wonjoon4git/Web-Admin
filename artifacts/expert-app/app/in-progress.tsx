@@ -139,8 +139,7 @@ function CalendarPicker({
             <Pressable onPress={onClose} hitSlop={12} style={cal.headerSide}>
               <Image
                 source={require("../assets/images/icon-x.png")}
-                style={cal.closeIcon}
-                tintColor="#333"
+                style={[cal.closeIcon, { tintColor: "#333" }]}
                 resizeMode="contain"
               />
             </Pressable>
@@ -152,8 +151,7 @@ function CalendarPicker({
             <Pressable onPress={prevMonth} hitSlop={12}>
               <Image
                 source={require("../assets/images/expert-icon-chevron-left.png")}
-                style={cal.navArrow}
-                tintColor="#555"
+                style={[cal.navArrow, { tintColor: "#555" }]}
                 resizeMode="contain"
               />
             </Pressable>
@@ -161,8 +159,7 @@ function CalendarPicker({
             <Pressable onPress={nextMonth} hitSlop={12}>
               <Image
                 source={require("../assets/images/expert-icon-chevron-right.png")}
-                style={cal.navArrow}
-                tintColor="#555"
+                style={[cal.navArrow, { tintColor: "#555" }]}
                 resizeMode="contain"
               />
             </Pressable>
@@ -323,8 +320,7 @@ function PaymentRequestModal({
             <Pressable onPress={onClose} hitSlop={12}>
               <Image
                 source={require("../assets/images/icon-x.png")}
-                style={pm.closeIcon}
-                tintColor="#333"
+                style={[pm.closeIcon, { tintColor: "#333" }]}
                 resizeMode="contain"
               />
             </Pressable>
@@ -537,8 +533,7 @@ export default function InProgressScreen() {
         >
           <Image
             source={require("../assets/images/expert-icon-chevron-left.png")}
-            style={styles.backIcon}
-            tintColor="#222"
+            style={[styles.backIcon, { tintColor: "#222" }]}
             resizeMode="contain"
           />
         </Pressable>
@@ -617,8 +612,7 @@ export default function InProgressScreen() {
                     <View style={styles.visitRow}>
                       <Image
                         source={require("../assets/images/expert-icon-calendar-gray.png")}
-                        style={styles.calIcon}
-                        tintColor="#888"
+                        style={[styles.calIcon, { tintColor: "#888" }]}
                         resizeMode="contain"
                       />
                       <Text style={styles.completionDateLabel}>방문예정일</Text>
@@ -633,8 +627,7 @@ export default function InProgressScreen() {
                     <View style={styles.dateLeft}>
                       <Image
                         source={require("../assets/images/expert-icon-calendar-gray.png")}
-                        style={styles.calIcon}
-                        tintColor="#888"
+                        style={[styles.calIcon, { tintColor: "#888" }]}
                         resizeMode="contain"
                       />
                       <Text style={styles.completionDateLabel}>완료예정일</Text>

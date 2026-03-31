@@ -192,7 +192,7 @@ export default function ShopInfoFormScreen() {
           {searchLoading ? (
             <ActivityIndicator size="small" color={TEXT_SUB} style={{ marginRight: 10 }} />
           ) : (
-            <Image source={ICON_SEARCH} style={styles.searchIcon} tintColor="#BEBFC2" resizeMode="contain" />
+            <Image source={ICON_SEARCH} style={[styles.searchIcon, { tintColor: "#BEBFC2" }]} resizeMode="contain" />
           )}
           <Text style={[styles.searchText, !!baseAddress && styles.searchTextFilled]}>
             {baseAddress || "도로명/건물명/지번으로 검색"}

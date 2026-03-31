@@ -161,7 +161,7 @@ export default function NotificationsScreen() {
             else router.replace("/(tabs)/my");
           }}
         >
-          <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
+          <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>알림</Text>
         {unreadCount > 0 ? (

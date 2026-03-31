@@ -218,7 +218,7 @@ export default function ServicesScreen() {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
-            <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
+            <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
           </Pressable>
           <Text style={styles.headerTitle}>제공 서비스 관리</Text>
           <View style={styles.headerSide} />
@@ -233,7 +233,7 @@ export default function ServicesScreen() {
       {/* 헤더 */}
       <View style={styles.header}>
         <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
-          <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
+          <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>제공 서비스 관리</Text>
         <View style={styles.headerSide} />
@@ -289,8 +289,7 @@ export default function ServicesScreen() {
                       </View>
                       <Image
                         source={ICON_CHEVRON}
-                        style={[styles.chevron, expanded && styles.chevronDown]}
-                        tintColor={TEXT_SUB}
+                        style={[styles.chevron, expanded && styles.chevronDown, { tintColor: TEXT_SUB }]}
                         resizeMode="contain"
                       />
                     </Pressable>

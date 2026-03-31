@@ -351,8 +351,7 @@ export default function ReservationsScreen() {
             <Pressable onPress={prevMonth} hitSlop={12}>
               <Image
                 source={require("../../assets/images/expert-icon-chevron-left.png")}
-                style={styles.navArrow}
-                tintColor="#BDBDBD"
+                style={[styles.navArrow, { tintColor: "#BDBDBD" }]}
                 resizeMode="contain"
               />
             </Pressable>
@@ -360,8 +359,7 @@ export default function ReservationsScreen() {
             <Pressable onPress={nextMonth} hitSlop={12}>
               <Image
                 source={require("../../assets/images/expert-icon-chevron-right.png")}
-                style={styles.navArrow}
-                tintColor="#BDBDBD"
+                style={[styles.navArrow, { tintColor: "#BDBDBD" }]}
                 resizeMode="contain"
               />
             </Pressable>

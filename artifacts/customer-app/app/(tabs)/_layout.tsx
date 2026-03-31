@@ -22,8 +22,7 @@ function TabIcon({ source, color }: { source: number; color: string }) {
   return (
     <Image
       source={source}
-      tintColor={color}
-      style={{ width: 24, height: 24 }}
+      style={[{ width: 24, height: 24 }, { tintColor: color }]}
       resizeMode="contain"
     />
   );
@@ -32,7 +31,7 @@ function TabIcon({ source, color }: { source: number; color: string }) {
 function TabIconWithBadge({ source, color, showBadge }: { source: number; color: string; showBadge: boolean }) {
   return (
     <View>
-      <Image source={source} tintColor={color} style={{ width: 24, height: 24 }} resizeMode="contain" />
+      <Image source={source} style={[{ width: 24, height: 24 }, { tintColor: color }]} resizeMode="contain" />
       {showBadge && (
         <View style={{
           position: "absolute", top: 0, right: 0,
@@ -52,8 +51,7 @@ function NativeTabIcon({ source, routeName }: { source: number; routeName: strin
   return (
     <Image
       source={source}
-      tintColor={isActive ? PRIMARY : INACTIVE}
-      style={{ width: 24, height: 24 }}
+      style={[{ width: 24, height: 24 }, { tintColor: isActive ? PRIMARY : INACTIVE }]}
       resizeMode="contain"
     />
   );
@@ -65,7 +63,7 @@ function NativeTabIconWithBadge({ source, routeName, showBadge }: { source: numb
   const isActive = lastSegment === routeName || (routeName === "index" && lastSegment === "(tabs)");
   return (
     <View>
-      <Image source={source} tintColor={isActive ? PRIMARY : INACTIVE} style={{ width: 24, height: 24 }} resizeMode="contain" />
+      <Image source={source} style={[{ width: 24, height: 24 }, { tintColor: isActive ? PRIMARY : INACTIVE }]} resizeMode="contain" />
       {showBadge && (
         <View style={{
           position: "absolute", top: 0, right: 0,

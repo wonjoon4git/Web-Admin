@@ -151,7 +151,7 @@ export default function MyScreen() {
         )}
       </View>
       <View style={styles.cameraBtn}>
-        <Image source={ICON_CAMERA} style={styles.cameraIcon} resizeMode="contain" tintColor="#fff" />
+        <Image source={ICON_CAMERA} style={[styles.cameraIcon, { tintColor: "#fff" }]} resizeMode="contain" />
       </View>
     </Pressable>
   );

@@ -291,7 +291,7 @@ export default function ChatRoomScreen() {
       {/* CUSTOM CHAT HEADER */}
       <View style={styles.chatHeader}>
         <Pressable onPress={() => router.back()} hitSlop={12} style={styles.chatHeaderBack}>
-          <Image source={ICON_BACK} style={{ width: 10, height: 18 }} tintColor="#1A1A1A" resizeMode="contain" />
+          <Image source={ICON_BACK} style={[{ width: 10, height: 18 }, { tintColor: "#1A1A1A" }]} resizeMode="contain" />
         </Pressable>
         <Image
           source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}

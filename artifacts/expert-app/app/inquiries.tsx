@@ -130,7 +130,7 @@ export default function InquiriesScreen() {
             else router.replace("/(tabs)/my");
           }}
         >
-          <Image source={ICON_BACK} style={s.backIcon} tintColor="#222" resizeMode="contain" />
+          <Image source={ICON_BACK} style={[s.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={s.headerTitle}>문의 내역</Text>
         <Pressable style={s.newBtn} onPress={openNew}>

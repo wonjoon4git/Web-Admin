@@ -181,8 +181,7 @@ export default function HomeScreen() {
           </Text>
           <Image
             source={require("../../assets/images/icon-chevron-down.png")}
-            tintColor={TEXT_DARK}
-            style={{ width: 16, height: 16 }}
+            style={[{ width: 16, height: 16 }, { tintColor: TEXT_DARK }]}
             resizeMode="contain"
           />
         </Pressable>
@@ -388,8 +387,7 @@ export default function HomeScreen() {
                     <View style={styles.reviewRatingRow}>
                       <Image
                         source={require("../../assets/images/icon-star.png")}
-                        tintColor={PRIMARY}
-                        style={{ width: 12, height: 12 }}
+                        style={[{ width: 12, height: 12 }, { tintColor: PRIMARY }]}
                         resizeMode="contain"
                       />
                       <Text style={styles.reviewRatingText}>{review.rating.toFixed(1)}</Text>

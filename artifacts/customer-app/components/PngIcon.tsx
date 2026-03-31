@@ -67,8 +67,7 @@ export function PngIcon({ name, size = 20, color, style }: PngIconProps) {
   return (
     <Image
       source={ICON_SOURCES[name] as ImageSourcePropType}
-      tintColor={color}
-      style={[{ width: size, height: size }, style as ImageStyle]}
+      style={[{ width: size, height: size }, color ? { tintColor: color } : undefined, style as ImageStyle]}
       resizeMode="contain"
     />
   );

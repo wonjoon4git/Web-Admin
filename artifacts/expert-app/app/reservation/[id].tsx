@@ -196,8 +196,7 @@ export default function ReservationDetailScreen() {
           >
             <Image
               source={require("../../assets/images/icon-x.png")}
-              style={styles.closeIcon}
-              tintColor="#222"
+              style={[styles.closeIcon, { tintColor: "#222" }]}
               resizeMode="contain"
             />
           </Pressable>

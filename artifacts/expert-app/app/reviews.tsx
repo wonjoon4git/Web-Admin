@@ -102,7 +102,7 @@ export default function ReviewsScreen() {
             else router.replace("/(tabs)/my");
           }}
         >
-          <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
+          <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>리뷰 관리</Text>
         <View style={styles.headerSide} />

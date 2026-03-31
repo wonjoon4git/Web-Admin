@@ -16,7 +16,7 @@ export function AppHeader({ title, onBack, right, titleLeft }: AppHeaderProps) {
       <View style={styles.side}>
         {onBack ? (
           <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn}>
-            <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
+            <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
           </Pressable>
         ) : null}
       </View>

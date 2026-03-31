@@ -126,8 +126,7 @@ export default function CompletedRepairsScreen() {
         >
           <Image
             source={require("../assets/images/expert-icon-chevron-left.png")}
-            style={styles.backIcon}
-            tintColor="#222"
+            style={[styles.backIcon, { tintColor: "#222" }]}
             resizeMode="contain"
           />
         </Pressable>
@@ -171,8 +170,7 @@ export default function CompletedRepairsScreen() {
                         <Text style={styles.customerName}>{r.customerName}</Text>
                         <Image
                           source={require("../assets/images/expert-icon-chevron-right.png")}
-                          style={styles.chevron}
-                          tintColor="#CCCCCC"
+                          style={[styles.chevron, { tintColor: "#CCCCCC" }]}
                           resizeMode="contain"
                         />
                       </View>

@@ -130,7 +130,7 @@ export default function BusinessInfoScreen() {
           hitSlop={12}
           onPress={() => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/my"); }}
         >
-          <Image source={ICON_BACK} style={styles.backIcon} tintColor="#222" resizeMode="contain" />
+          <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>영업 정보</Text>
         <View style={styles.headerSide} />
@@ -173,7 +173,7 @@ export default function BusinessInfoScreen() {
                     })
                   : (
                     <View style={styles.mapPlaceholder}>
-                      <Image source={ICON_LOCATION} style={styles.mapPinIcon} tintColor="#888" resizeMode="contain" />
+                      <Image source={ICON_LOCATION} style={[styles.mapPinIcon, { tintColor: "#888" }]} resizeMode="contain" />
                     </View>
                   )
                 }

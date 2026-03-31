@@ -106,8 +106,7 @@ export default function PendingReservationsScreen() {
         >
           <Image
             source={require("../assets/images/expert-icon-chevron-left.png")}
-            style={styles.backIcon}
-            tintColor="#222"
+            style={[styles.backIcon, { tintColor: "#222" }]}
             resizeMode="contain"
           />
         </Pressable>
@@ -152,8 +151,7 @@ export default function PendingReservationsScreen() {
                       </View>
                       <Image
                         source={require("../assets/images/expert-icon-chevron-right.png")}
-                        style={styles.chevron}
-                        tintColor="#BDBDBD"
+                        style={[styles.chevron, { tintColor: "#BDBDBD" }]}
                         resizeMode="contain"
                       />
                     </View>

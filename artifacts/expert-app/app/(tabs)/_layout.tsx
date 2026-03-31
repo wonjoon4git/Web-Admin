@@ -16,8 +16,7 @@ function TabIcon({ source, color }: { source: number; color: string }) {
   return (
     <Image
       source={source}
-      tintColor={color}
-      style={{ width: 24, height: 24 }}
+      style={[{ width: 24, height: 24 }, { tintColor: color }]}
       resizeMode="contain"
     />
   );
