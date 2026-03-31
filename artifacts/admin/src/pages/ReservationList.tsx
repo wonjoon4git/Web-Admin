@@ -293,7 +293,22 @@ export default function ReservationList() {
     <div>
       <div className="page-header">
         <h1>예약 모니터링</h1>
-        <p className="text-muted-foreground text-[13.5px] mt-1">예약신청 → 방문전 → 수거완료 → 수리중 → 수거대기 → 수선완료 순으로 진행됩니다</p>
+        <div className="mt-2 space-y-1.5">
+          <p className="text-muted-foreground text-[13px]">
+            <span className="font-medium text-foreground/60 mr-1.5">수선 진행</span>
+            예약신청 → 방문전 → 수거완료 → 수리중 → 수거대기 → 수선완료
+          </p>
+          <p className="text-muted-foreground text-[13px]">
+            <span className="font-medium text-foreground/60 mr-1.5">결제 흐름</span>
+            <span style={{ color: "hsl(270 60% 40%)" }}>수거완료</span>
+            {" "}단계에서 전문가가 결제 요청 →{" "}
+            <span style={{ color: "hsl(35 90% 35%)" }}>이용자 결제 대기(요청됨)</span>
+            {" "}→{" "}
+            <span style={{ color: "hsl(148 60% 28%)" }}>결제 완료 · 에스크로 보관</span>
+            {" "}→{" "}
+            <span className="text-muted-foreground">수선완료 후 정산완료</span>
+          </p>
+        </div>
       </div>
 
       <div className="tab-bar" style={{ overflowX: "auto", flexWrap: "nowrap" }}>
