@@ -1057,7 +1057,7 @@ router.post("/chat/rooms/:roomId/offer", async (req, res) => {
       description: description ?? null,
       status: "PENDING",
       currentRound: 1,
-      maxRounds: 3,
+      maxRounds: 2,
       proposedBy: "EXPERT",
       serviceId: resolvedServiceId,
     };
@@ -1079,7 +1079,7 @@ router.post("/chat/rooms/:roomId/offer", async (req, res) => {
       status: "PENDING",
       expertAmount: amount,
       currentRound: 1,
-      maxRounds: 3,
+      maxRounds: 2,
       proposedBy: "EXPERT",
       description: description ?? null,
       messageId: message.id,
