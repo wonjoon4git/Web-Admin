@@ -90,7 +90,7 @@ function RepairProgressBar({ step }: { step: string | null }) {
           const active = i === currentIdx;
           const isLast = i === REPAIR_STEPS.length - 1;
           return (
-            <View key={s} style={styles.progressStepRow}>
+            <View key={s} style={[styles.progressStepRow, { zIndex: REPAIR_STEPS.length - i }]}>
               <View style={styles.progressStepLeft}>
                 <View style={[
                   styles.progressDot,

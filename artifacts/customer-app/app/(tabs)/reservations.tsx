@@ -112,7 +112,7 @@ function RepairProgressBar({ repairStep }: { repairStep: RepairStep | null }) {
           const isLast = i === REPAIR_STEPS.length - 1;
           const isCurrent = i === currentIdx;
           return (
-            <View key={step} style={prog.stepWrap}>
+            <View key={step} style={[prog.stepWrap, { zIndex: REPAIR_STEPS.length - i }]}>
               {/* connector line before this circle */}
               {i > 0 && (
                 <View
