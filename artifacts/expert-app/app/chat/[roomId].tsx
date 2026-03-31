@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -244,10 +245,13 @@ export default function ExpertChatRoomScreen() {
 
   const submitQuote = async () => {
     const amount = parseInt(quoteAmountStr.replace(/[^0-9]/g, ""), 10);
-    if (!amount || amount <= 0) return;
+    if (!amount || amount <= 0) {
+      Alert.alert("알림", "견적 금액을 입력해주세요.");
+      return;
+    }
     setQuoteSubmitting(true);
     try {
-      await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer`, {
+      const res = await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -256,6 +260,11 @@ export default function ExpertChatRoomScreen() {
           serviceId: quotePrefillMeta?.serviceId ?? null,
         }),
       });
+      if (!res.ok) {
+        const d = await res.json() as { error?: string };
+        Alert.alert("오류", d.error ?? "견적 전송에 실패했습니다.");
+        return;
+      }
       setQuoteSheetVisible(false);
       setQuoteAmountStr("");
       setQuotePeriod("");
@@ -264,6 +273,7 @@ export default function ExpertChatRoomScreen() {
       await fetchMessages(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
     } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
     } finally {
       setQuoteSubmitting(false);
     }

@@ -1026,14 +1026,15 @@ router.post("/chat/rooms/:roomId/offer", async (req, res) => {
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.expertId, expertId)));
     if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
 
-    const existingOffer = await db.select({ id: priceOffersTable.id })
+    const existingOffer = await db.select({ id: priceOffersTable.id, status: priceOffersTable.status })
       .from(priceOffersTable)
       .where(and(
         eq(priceOffersTable.chatRoomId, roomId),
         eq(priceOffersTable.expertId, expertId),
+        eq(priceOffersTable.status, "PENDING"),
       ))
       .limit(1);
-    if (existingOffer.length > 0) return void res.status(409).json({ error: "이미 견적을 보냈습니다." });
+    if (existingOffer.length > 0) return void res.status(409).json({ error: "이미 대기 중인 견적이 있습니다. 이용자의 응답을 기다려주세요." });
 
     let resolvedServiceId: number | null = (serviceId && Number.isFinite(Number(serviceId))) ? Number(serviceId) : null;
 
