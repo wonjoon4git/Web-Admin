@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Pressable,
   Image,
+  Modal,
   ActivityIndicator,
   Dimensions,
   Animated,
@@ -196,6 +197,92 @@ function getPhotoUrl(objectPath: string): string {
   return `https://${domain}/api/app/storage${objectPath}`;
 }
 
+function PhotoLightbox({
+  photos,
+  initialIndex,
+  onClose,
+}: {
+  photos: string[];
+  initialIndex: number;
+  onClose: () => void;
+}) {
+  const [index, setIndex] = useState(initialIndex);
+  const insets = useSafeAreaInsets();
+
+  return (
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={lbStyles.overlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+
+        <Pressable
+          style={[lbStyles.closeBtn, { top: insets.top + 12 }]}
+          onPress={onClose}
+          hitSlop={16}
+        >
+          <View style={lbStyles.closeBtnBg}>
+            <Feather name="x" size={20} color="#fff" />
+          </View>
+        </Pressable>
+
+        {photos.length > 1 && (
+          <View style={[lbStyles.counter, { top: insets.top + 12 }]}>
+            <Text style={lbStyles.counterText}>{index + 1} / {photos.length}</Text>
+          </View>
+        )}
+
+        <View style={lbStyles.imgWrap} pointerEvents="none">
+          <Image
+            source={{ uri: photos[index] }}
+            style={lbStyles.fullImg}
+            resizeMode="contain"
+          />
+        </View>
+
+        {photos.length > 1 && (
+          <>
+            {index > 0 && (
+              <Pressable
+                style={[lbStyles.navBtn, lbStyles.navLeft]}
+                onPress={() => setIndex((i) => i - 1)}
+                hitSlop={12}
+              >
+                <View style={lbStyles.navBtnBg}>
+                  <Feather name="chevron-left" size={24} color="#fff" />
+                </View>
+              </Pressable>
+            )}
+            {index < photos.length - 1 && (
+              <Pressable
+                style={[lbStyles.navBtn, lbStyles.navRight]}
+                onPress={() => setIndex((i) => i + 1)}
+                hitSlop={12}
+              >
+                <View style={lbStyles.navBtnBg}>
+                  <Feather name="chevron-right" size={24} color="#fff" />
+                </View>
+              </Pressable>
+            )}
+            <View style={lbStyles.dotsRow}>
+              {photos.map((_, i) => (
+                <View
+                  key={i}
+                  style={[lbStyles.dot, i === index && lbStyles.dotActive]}
+                />
+              ))}
+            </View>
+          </>
+        )}
+      </View>
+    </Modal>
+  );
+}
+
 function ReviewCard({
   review,
   serviceTags,
@@ -203,6 +290,7 @@ function ReviewCard({
   review: Review;
   serviceTags: string[];
 }) {
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const date = new Date(review.createdAt);
   const dateStr = `${String(date.getFullYear()).slice(2)}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
   const photos = review.photos ?? [];
@@ -235,12 +323,19 @@ function ReviewCard({
           contentContainerStyle={revStyles.photoRow}
         >
           {photos.map((photo, i) => (
-            <Image
-              key={i}
-              source={{ uri: getPhotoUrl(photo) }}
-              style={revStyles.photo}
-              resizeMode="cover"
-            />
+            <Pressable key={i} onPress={() => setLightboxIndex(i)}>
+              <Image
+                source={{ uri: getPhotoUrl(photo) }}
+                style={revStyles.photo}
+                resizeMode="cover"
+              />
+              {photos.length > 1 && i === 0 && (
+                <View style={revStyles.photoCountBadge}>
+                  <Feather name="image" size={10} color="#fff" />
+                  <Text style={revStyles.photoCountText}>{photos.length}</Text>
+                </View>
+              )}
+            </Pressable>
           ))}
         </ScrollView>
       )}
@@ -252,6 +347,14 @@ function ReviewCard({
             </View>
           ))}
         </View>
+      )}
+
+      {lightboxIndex !== null && (
+        <PhotoLightbox
+          photos={photos.map(getPhotoUrl)}
+          initialIndex={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
       )}
     </View>
   );
@@ -689,6 +792,94 @@ const revStyles = StyleSheet.create({
   paidText: { fontSize: 12, color: "#888" },
   photoRow: { gap: 8 },
   photo: { width: 90, height: 90, borderRadius: 8, backgroundColor: "#E4E6EA" },
+  photoCountBadge: {
+    position: "absolute",
+    bottom: 6,
+    right: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  photoCountText: { fontSize: 11, color: "#fff", fontWeight: "600" },
+});
+
+const lbStyles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  closeBtn: {
+    position: "absolute",
+    right: 16,
+    zIndex: 10,
+  },
+  closeBtnBg: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  counter: {
+    position: "absolute",
+    alignSelf: "center",
+    zIndex: 10,
+  },
+  counterText: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  imgWrap: {
+    width: "100%",
+    height: "70%",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fullImg: {
+    width: "100%",
+    height: "100%",
+  },
+  navBtn: {
+    position: "absolute",
+    top: "50%",
+    zIndex: 10,
+    marginTop: -24,
+  },
+  navLeft: { left: 12 },
+  navRight: { right: 12 },
+  navBtnBg: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dotsRow: {
+    position: "absolute",
+    bottom: 36,
+    flexDirection: "row",
+    gap: 6,
+    alignSelf: "center",
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(255,255,255,0.35)",
+  },
+  dotActive: {
+    backgroundColor: "#fff",
+    width: 18,
+  },
 });
 
 const styles = StyleSheet.create({
