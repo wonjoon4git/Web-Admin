@@ -57,9 +57,19 @@ const FILTER_MAP: Record<DetailedFilter, { status?: string; repairStep?: string 
   "CANCELLED":{ status: "CANCELLED" },
 };
 
-interface Filters { search: string; dateFrom: string; dateTo: string; }
-const EMPTY: Filters = { search: "", dateFrom: "", dateTo: "" };
+interface Filters { search: string; dateFrom: string; dateTo: string; paymentStatus: string; }
+const EMPTY: Filters = { search: "", dateFrom: "", dateTo: "", paymentStatus: "" };
 function activeCount(f: Filters) { return Object.values(f).filter(v => v !== "").length; }
+
+const PAYMENT_FILTER_OPTIONS = [
+  { value: "",         label: "전체 (결제 상태)" },
+  { value: "NONE",     label: "미요청" },
+  { value: "PENDING",  label: "요청됨 (결제 대기)" },
+  { value: "PAID",     label: "결제완료 (에스크로)" },
+  { value: "RELEASED", label: "정산완료" },
+  { value: "CANCELLED",label: "취소됨" },
+  { value: "REFUNDED", label: "환불됨" },
+];
 
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
@@ -256,12 +266,13 @@ export default function ReservationList() {
 
   const { data, isLoading } = useListReservations({
     page, limit: 20,
-    status:     apiParams.status    || undefined,
-    repairStep: apiParams.repairStep || undefined,
-    search:     applied.search      || undefined,
-    dateFrom:   applied.dateFrom    || undefined,
-    dateTo:     applied.dateTo      || undefined,
-    sortBy:     sortKey,
+    status:        apiParams.status     || undefined,
+    repairStep:    apiParams.repairStep  || undefined,
+    search:        applied.search        || undefined,
+    dateFrom:      applied.dateFrom      || undefined,
+    dateTo:        applied.dateTo        || undefined,
+    paymentStatus: applied.paymentStatus || undefined,
+    sortBy:        sortKey,
     sortDir,
   } as any);
 
@@ -348,6 +359,18 @@ export default function ReservationList() {
             </div>
           </div>
           <div>
+            <label className="filter-label">결제 상태</label>
+            <select
+              className="filter-input w-full text-[13px]"
+              value={draft.paymentStatus}
+              onChange={e => set("paymentStatus", e.target.value)}
+            >
+              {PAYMENT_FILTER_OPTIONS.map(o => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label className="filter-label">예약 일시</label>
             <div className="flex gap-1.5 items-center">
               <input type="date" className="filter-input flex-1 text-[12px] px-2" value={draft.dateFrom} onChange={e => set("dateFrom", e.target.value)} />
@@ -366,6 +389,7 @@ export default function ReservationList() {
       {ac > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-4">
           {applied.search && <FilterChip label={`검색: "${applied.search}"`} onRemove={() => { setApplied(a => ({...a, search:""})); setDraft(d => ({...d, search:""})); setPage(1); }} />}
+          {applied.paymentStatus && <FilterChip label={`결제: ${PAYMENT_FILTER_OPTIONS.find(o => o.value === applied.paymentStatus)?.label ?? applied.paymentStatus}`} onRemove={() => { setApplied(a => ({...a, paymentStatus:""})); setDraft(d => ({...d, paymentStatus:""})); setPage(1); }} />}
           {(applied.dateFrom || applied.dateTo) && <FilterChip label={`예약일시: ${applied.dateFrom || "~"} ~ ${applied.dateTo || "~"}`} onRemove={() => { setApplied(a => ({...a, dateFrom:"", dateTo:""})); setDraft(d => ({...d, dateFrom:"", dateTo:""})); setPage(1); }} />}
         </div>
       )}

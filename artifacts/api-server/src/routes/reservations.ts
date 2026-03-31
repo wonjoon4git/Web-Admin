@@ -13,11 +13,12 @@ router.get("/", async (req, res) => {
     const limit  = Number(req.query.limit) || 20;
     const offset = (page - 1) * limit;
 
-    const search    = req.query.search    as string | undefined;
-    const status    = req.query.status    as string | undefined;
-    const repairStep = req.query.repairStep as string | undefined;
-    const dateFrom  = req.query.dateFrom  as string | undefined;
-    const dateTo    = req.query.dateTo    as string | undefined;
+    const search        = req.query.search        as string | undefined;
+    const status        = req.query.status        as string | undefined;
+    const repairStep    = req.query.repairStep    as string | undefined;
+    const dateFrom      = req.query.dateFrom      as string | undefined;
+    const dateTo        = req.query.dateTo        as string | undefined;
+    const paymentStatus = req.query.paymentStatus as string | undefined;
 
     const conditions: any[] = [];
 
@@ -51,6 +52,12 @@ router.get("/", async (req, res) => {
 
     if (dateFrom) conditions.push(gte(reservationsTable.scheduledAt, new Date(dateFrom)));
     if (dateTo)   { const d = new Date(dateTo); d.setHours(23,59,59,999); conditions.push(lte(reservationsTable.scheduledAt, d)); }
+
+    if (paymentStatus === "NONE") {
+      conditions.push(sql`NOT EXISTS (SELECT 1 FROM payment_requests WHERE payment_requests.reservation_id = reservations.id)`);
+    } else if (paymentStatus && ["PENDING","PAID","RELEASED","CANCELLED","REFUNDED"].includes(paymentStatus)) {
+      conditions.push(sql`EXISTS (SELECT 1 FROM payment_requests WHERE payment_requests.reservation_id = reservations.id AND payment_requests.status = ${paymentStatus})`);
+    }
 
     const sortBy  = req.query.sortBy  as string | undefined;
     const sortDir = req.query.sortDir === "asc" ? "asc" : "desc";
