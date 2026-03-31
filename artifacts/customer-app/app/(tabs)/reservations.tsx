@@ -112,15 +112,14 @@ function RepairProgressBar({ repairStep }: { repairStep: RepairStep | null }) {
           const isLast = i === REPAIR_STEPS.length - 1;
           const isCurrent = i === currentIdx;
           return (
-            <View key={step} style={[prog.stepWrap, { zIndex: REPAIR_STEPS.length - i }]}>
-              {/* connector line before this circle */}
+            <View key={step} style={prog.stepWrap}>
+              {/* 왼쪽 반 선 */}
               {i > 0 && (
-                <View
-                  style={[
-                    prog.line,
-                    { backgroundColor: done ? PRIMARY : "#D4D4D4" },
-                  ]}
-                />
+                <View style={[prog.lineHalfLeft, { backgroundColor: done ? PRIMARY : "#D4D4D4" }]} />
+              )}
+              {/* 오른쪽 반 선 */}
+              {!isLast && (
+                <View style={[prog.lineHalfRight, { backgroundColor: i < currentIdx ? PRIMARY : "#D4D4D4" }]} />
               )}
               {/* circle */}
               <View
@@ -499,13 +498,21 @@ const prog = StyleSheet.create({
     alignItems: "center",
     position: "relative",
   },
-  line: {
+  lineHalfLeft: {
     position: "absolute",
-    top: 13,
+    top: 12,
+    left: 0,
     right: "50%",
-    left: "-50%",
     height: 2,
-    zIndex: 0,
+    marginRight: 14,
+  },
+  lineHalfRight: {
+    position: "absolute",
+    top: 12,
+    left: "50%",
+    right: 0,
+    height: 2,
+    marginLeft: 14,
   },
   circle: {
     width: 26,

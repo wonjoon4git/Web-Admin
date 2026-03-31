@@ -241,9 +241,14 @@ function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paym
           const isLast = i === PROGRESS_LABELS.length - 1;
           const isCollectionStep = label === "수거완료";
           return (
-            <View key={label} style={[prog.stepWrap, { zIndex: PROGRESS_LABELS.length - i }]}>
+            <View key={label} style={prog.stepWrap}>
+              {/* 왼쪽 반 선: 이전 원 끝 → 이 원 왼쪽 */}
               {i > 0 && (
-                <View style={[prog.line, done && { backgroundColor: PRIMARY }]} />
+                <View style={[prog.lineHalfLeft, { backgroundColor: done ? PRIMARY : "#D0EED9" }]} />
+              )}
+              {/* 오른쪽 반 선: 이 원 오른쪽 → 다음 원 시작 */}
+              {!isLast && (
+                <View style={[prog.lineHalfRight, { backgroundColor: i < idx ? PRIMARY : "#D0EED9" }]} />
               )}
               <View style={[prog.circle, done ? prog.circleDone : prog.circleEmpty]}>
                 <Text style={[prog.circleText, done ? prog.circleTextDone : prog.circleTextEmpty]}>
@@ -846,14 +851,21 @@ const prog = StyleSheet.create({
     flex: 1,
     position: "relative",
   },
-  line: {
+  lineHalfLeft: {
     position: "absolute",
-    top: 12,
-    left: "-50%",
+    top: 11,
+    left: 0,
+    right: "50%",
     height: 2,
-    width: "100%",
-    backgroundColor: "#D0EED9",
-    zIndex: 0,
+    marginRight: 14,
+  },
+  lineHalfRight: {
+    position: "absolute",
+    top: 11,
+    left: "50%",
+    right: 0,
+    height: 2,
+    marginLeft: 14,
   },
   circle: {
     width: 24,
