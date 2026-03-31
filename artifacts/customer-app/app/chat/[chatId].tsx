@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -128,6 +128,7 @@ export default function ChatRoomScreen() {
   const [counterModalVisible, setCounterModalVisible] = useState(false);
   const [counterAmountStr, setCounterAmountStr] = useState("");
   const [counterOfferId, setCounterOfferId] = useState<number | null>(null);
+  const [counterExpertAmount, setCounterExpertAmount] = useState(0);
   const [offerActionLoading, setOfferActionLoading] = useState(false);
 
   const scrollRef = useRef<ScrollView>(null);
@@ -245,8 +246,15 @@ export default function ChatRoomScreen() {
     }
   };
 
-  const openCounterModal = (offerId: number) => {
+  const counterAmt = useMemo(() => parseInt(counterAmountStr.replace(/,/g, ""), 10), [counterAmountStr]);
+  const isTooLow = useMemo(
+    () => counterExpertAmount > 0 && !isNaN(counterAmt) && counterAmt > 0 && counterAmt < counterExpertAmount * 0.8,
+    [counterAmt, counterExpertAmount]
+  );
+
+  const openCounterModal = (offerId: number, expertAmount: number) => {
     setCounterOfferId(offerId);
+    setCounterExpertAmount(expertAmount);
     setCounterAmountStr("");
     setCounterModalVisible(true);
   };
@@ -373,7 +381,7 @@ export default function ChatRoomScreen() {
                     offerActionLoading={offerActionLoading}
                     onAccept={latestOfferMsg ? () => handleOfferAccept((latestOfferMsg.metadata as OfferMeta).offerId) : undefined}
                     onReject={latestOfferMsg ? () => handleOfferReject((latestOfferMsg.metadata as OfferMeta).offerId) : undefined}
-                    onCounter={latestOfferMsg ? () => openCounterModal((latestOfferMsg.metadata as OfferMeta).offerId) : undefined}
+                    onCounter={latestOfferMsg ? () => openCounterModal((latestOfferMsg.metadata as OfferMeta).offerId, (latestOfferMsg.metadata as OfferMeta).expertAmount) : undefined}
                   />
                 ) : isMine ? (
                   <View style={styles.rowRight}>
@@ -498,11 +506,41 @@ export default function ChatRoomScreen() {
         <Pressable style={counterModalStyles.overlay} onPress={() => setCounterModalVisible(false)}>
           <Pressable style={counterModalStyles.sheet} onPress={e => e.stopPropagation()}>
             <Text style={counterModalStyles.title}>역제안 금액 입력</Text>
-            <Text style={counterModalStyles.sub}>원하시는 금액을 입력해주세요</Text>
+            {counterExpertAmount > 0 && (
+              <Text style={counterModalStyles.expertAmtLabel}>
+                전문가 제안 금액: <Text style={{ fontWeight: "700" }}>{counterExpertAmount.toLocaleString()}원</Text>
+              </Text>
+            )}
+
+            {/* 퍼센트 빠른선택 버튼 */}
+            {counterExpertAmount > 0 && (
+              <View style={counterModalStyles.pctRow}>
+                {[5, 10, 15].map((pct) => {
+                  const discountedAmt = Math.round(counterExpertAmount * (1 - pct / 100));
+                  const selectedAmt = parseInt(counterAmountStr.replace(/,/g, ""), 10);
+                  const isActive = selectedAmt === discountedAmt;
+                  return (
+                    <Pressable
+                      key={pct}
+                      style={[counterModalStyles.pctBtn, isActive && counterModalStyles.pctBtnActive]}
+                      onPress={() => setCounterAmountStr(discountedAmt.toLocaleString())}
+                    >
+                      <Text style={[counterModalStyles.pctBtnTxt, isActive && counterModalStyles.pctBtnTxtActive]}>
+                        -{pct}%
+                      </Text>
+                      <Text style={[counterModalStyles.pctBtnAmt, isActive && counterModalStyles.pctBtnTxtActive]}>
+                        {discountedAmt.toLocaleString()}원
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+
             <View style={counterModalStyles.inputRow}>
               <TextInput
                 style={counterModalStyles.amtInput}
-                placeholder="금액 입력"
+                placeholder="금액 직접 입력"
                 placeholderTextColor="#AAA"
                 keyboardType="numeric"
                 value={counterAmountStr}
@@ -511,6 +549,13 @@ export default function ChatRoomScreen() {
               />
               <Text style={counterModalStyles.wonLabel}>원</Text>
             </View>
+
+            {isTooLow && (
+              <Text style={counterModalStyles.tooLowWarn}>
+                전문가 제안 금액의 20% 이상 낮은 금액은 제안할 수 없습니다.
+              </Text>
+            )}
+
             <View style={counterModalStyles.btnRow}>
               <Pressable
                 style={counterModalStyles.cancelBtn}
@@ -519,9 +564,9 @@ export default function ChatRoomScreen() {
                 <Text style={counterModalStyles.cancelBtnTxt}>취소</Text>
               </Pressable>
               <Pressable
-                style={[counterModalStyles.submitBtn, offerActionLoading && { opacity: 0.6 }]}
+                style={[counterModalStyles.submitBtn, (offerActionLoading || isTooLow) && { opacity: 0.4 }]}
                 onPress={submitCounter}
-                disabled={offerActionLoading}
+                disabled={offerActionLoading || isTooLow}
               >
                 {offerActionLoading
                   ? <ActivityIndicator size="small" color="#fff" />
@@ -540,10 +585,25 @@ const counterModalStyles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "center", alignItems: "center", padding: 24 },
   sheet: { backgroundColor: "#fff", borderRadius: 16, padding: 24, width: "100%", gap: 12 },
   title: { fontSize: 17, fontWeight: "700", color: "#131415" },
-  sub: { fontSize: 13, color: "#888" },
+  expertAmtLabel: { fontSize: 13, color: "#666" },
+  pctRow: { flexDirection: "row", gap: 8 },
+  pctBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#DDD",
+    borderRadius: 10,
+    paddingVertical: 8,
+    alignItems: "center",
+    gap: 2,
+  },
+  pctBtnActive: { borderColor: PRIMARY, backgroundColor: "#EAF6EE" },
+  pctBtnTxt: { fontSize: 13, fontWeight: "700", color: "#555" },
+  pctBtnAmt: { fontSize: 11, color: "#888" },
+  pctBtnTxtActive: { color: PRIMARY },
   inputRow: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#DDD", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, gap: 6 },
   amtInput: { flex: 1, fontSize: 18, fontWeight: "600", color: "#1A1A1A", outlineStyle: "none" } as never,
   wonLabel: { fontSize: 16, color: "#555" },
+  tooLowWarn: { fontSize: 12, color: "#E53935", lineHeight: 17 },
   btnRow: { flexDirection: "row", gap: 10, marginTop: 4 },
   cancelBtn: { flex: 1, borderWidth: 1, borderColor: "#DDD", borderRadius: 10, paddingVertical: 12, alignItems: "center" },
   cancelBtnTxt: { fontSize: 15, fontWeight: "600", color: "#666" },
