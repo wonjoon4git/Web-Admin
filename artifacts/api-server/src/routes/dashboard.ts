@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { shopsTable, expertsTable, reservationsTable, inquiriesTable, usersTable, paymentRequestsTable } from "@workspace/db/schema";
-import { eq, sql, gte, or, and } from "drizzle-orm";
+import { eq, sql, gte, or, and, isNotNull } from "drizzle-orm";
 import { reviewDisputesTable } from "@workspace/db/schema";
 
 const router = Router();
@@ -28,6 +28,7 @@ router.get("/stats", async (req, res) => {
       monthlyRevenueResult,
       escrowHeldResult,
       totalReleasedResult,
+      pendingSettlementsResult,
     ] = await Promise.all([
       db.select({ count: sql<number>`count(*)` }).from(expertsTable).where(eq(expertsTable.approvalStatus, "PENDING")),
       db.select({ count: sql<number>`count(*)` }).from(reservationsTable).where(eq(reservationsTable.status, "PENDING")),
@@ -45,6 +46,8 @@ router.get("/stats", async (req, res) => {
         .where(eq(paymentRequestsTable.status, "PAID")),
       db.select({ total: sql<number>`coalesce(sum(total_amount), 0)` }).from(paymentRequestsTable)
         .where(eq(paymentRequestsTable.status, "RELEASED")),
+      db.select({ count: sql<number>`count(*)` }).from(paymentRequestsTable)
+        .where(and(eq(paymentRequestsTable.status, "PAID"), isNotNull(paymentRequestsTable.settlementRequestedAt))),
     ]);
 
     res.json({
@@ -61,6 +64,7 @@ router.get("/stats", async (req, res) => {
       monthlyRevenue: Number(monthlyRevenueResult[0]?.total || 0),
       escrowHeld: Number(escrowHeldResult[0]?.total || 0),
       totalReleased: Number(totalReleasedResult[0]?.total || 0),
+      pendingSettlements: Number(pendingSettlementsResult[0]?.count || 0),
     });
   } catch (err) {
     console.error(err);

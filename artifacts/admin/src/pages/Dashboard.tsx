@@ -115,7 +115,7 @@ export default function Dashboard() {
 
       {/* Action required */}
       <SectionTitle>조치 필요</SectionTitle>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
         <StatCard
           label="전문가 승인대기"
           value={s?.pendingExperts ?? 0}
@@ -141,6 +141,15 @@ export default function Dashboard() {
           iconBg="hsl(213 94% 58% / 0.1)"
           iconColor="hsl(213 94% 45%)"
           link="/reservations?status=PENDING"
+          highlight
+        />
+        <StatCard
+          label="정산 승인 대기"
+          value={s?.pendingSettlements ?? 0}
+          icon={<Banknote size={18} />}
+          iconBg="hsl(148 60% 40% / 0.12)"
+          iconColor="hsl(148 60% 35%)"
+          link="/settlements"
           highlight
         />
       </div>

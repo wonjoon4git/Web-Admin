@@ -869,6 +869,41 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
   }
 });
 
+router.post("/reservations/:reservationId/settlement-request", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    if (reservation.status !== "COMPLETED") {
+      return void res.status(400).json({ error: "수선완료 상태에서만 정산을 신청할 수 있습니다." });
+    }
+
+    const [payment] = await db.select().from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .limit(1);
+    if (!payment) return void res.status(404).json({ error: "결제 정보가 없습니다." });
+    if (payment.status !== "PAID") {
+      return void res.status(400).json({ error: "결제완료 상태에서만 정산을 신청할 수 있습니다." });
+    }
+    if (payment.settlementRequestedAt) {
+      return void res.status(409).json({ error: "이미 정산 신청이 완료되었습니다." });
+    }
+
+    const [updated] = await db.update(paymentRequestsTable)
+      .set({ settlementRequestedAt: new Date() })
+      .where(eq(paymentRequestsTable.id, payment.id))
+      .returning();
+
+    return void res.json({ paymentRequest: updated });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 router.delete("/reservations/:reservationId/payment-request", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
@@ -1327,6 +1362,7 @@ function fmtPayment(p: typeof paymentRequestsTable.$inferSelect) {
     status: p.status,
     requestedAt: p.requestedAt instanceof Date ? p.requestedAt.toISOString() : p.requestedAt,
     paidAt: p.paidAt instanceof Date ? p.paidAt.toISOString() : (p.paidAt ?? null),
+    settlementRequestedAt: p.settlementRequestedAt instanceof Date ? p.settlementRequestedAt.toISOString() : (p.settlementRequestedAt ?? null),
     releasedAt: p.releasedAt instanceof Date ? p.releasedAt.toISOString() : (p.releasedAt ?? null),
     cancelledAt: p.cancelledAt instanceof Date ? p.cancelledAt.toISOString() : (p.cancelledAt ?? null),
   };

@@ -9,6 +9,7 @@ import dashboardRouter from "./dashboard";
 import usersRouter from "./users";
 import reviewDisputesRouter from "./review-disputes";
 import noticesRouter from "./notices";
+import settlementsRouter from "./settlements";
 import { requireAuth } from "../middleware/auth";
 
 const router = Router();
@@ -25,5 +26,6 @@ router.use("/dashboard", dashboardRouter);
 router.use("/users", usersRouter);
 router.use("/review-disputes", reviewDisputesRouter);
 router.use("/notices", noticesRouter);
+router.use("/settlements", settlementsRouter);
 
 export default router;

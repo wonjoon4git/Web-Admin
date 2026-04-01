@@ -34,6 +34,7 @@ interface PaymentRequest {
   status: string;
   requestedAt: string;
   paidAt: string | null;
+  settlementRequestedAt: string | null;
   releasedAt: string | null;
   cancelledAt: string | null;
 }
@@ -82,6 +83,7 @@ export default function ReservationDetailScreen() {
   const [extraReason, setExtraReason] = useState("");
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentConfirming, setPaymentConfirming] = useState(false);
+  const [settlementLoading, setSettlementLoading] = useState(false);
 
   const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 
@@ -174,8 +176,42 @@ export default function ReservationDetailScreen() {
     }
   };
 
+  const handleSettlementRequest = async () => {
+    if (!reservation || settlementLoading) return;
+    Alert.alert(
+      "정산 신청",
+      "관리자에게 정산을 신청하시겠습니까? 신청 후 관리자 승인 시 정산이 완료됩니다.",
+      [
+        { text: "취소", style: "cancel" },
+        {
+          text: "신청",
+          onPress: async () => {
+            setSettlementLoading(true);
+            try {
+              const res = await fetch(`${BASE_URL}/expert/reservations/${reservation.id}/settlement-request`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` },
+              });
+              const data = await res.json() as { paymentRequest?: PaymentRequest; error?: string };
+              if (res.ok && data.paymentRequest) {
+                setReservation(prev => prev ? { ...prev, paymentRequest: data.paymentRequest! } : prev);
+              } else {
+                Alert.alert("오류", data.error ?? "정산 신청에 실패했습니다.");
+              }
+            } catch {
+              Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+            } finally {
+              setSettlementLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const isPending = reservation?.status === "PENDING";
   const isCollectionStep = reservation?.repairStep === "수거완료";
+  const isCompleted = reservation?.status === "COMPLETED";
   const paymentReq = reservation?.paymentRequest ?? null;
   const itemsTotal = reservation?.serviceItems?.reduce((s, i) => s + i.price, 0) ?? null;
   const baseAmount = reservation?.totalPrice ?? itemsTotal ?? 0;
@@ -279,6 +315,45 @@ export default function ReservationDetailScreen() {
                   <Text style={styles.infoValue}>{reservation.customerPhone ?? "정보 없음"}</Text>
                 </View>
               </View>
+
+              {/* 정산 신청 섹션 — 수선완료 + 결제완료 상태에서만 노출 */}
+              {isCompleted && paymentReq?.status === "PAID" && (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>정산 신청</Text>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>결제 금액</Text>
+                    <Text style={[styles.infoValue, { fontWeight: "700" }]}>
+                      {(paymentReq.totalAmount).toLocaleString()}원
+                    </Text>
+                  </View>
+                  {paymentReq.settlementRequestedAt ? (
+                    <View style={styles.settlementRequestedChip}>
+                      <Text style={styles.settlementRequestedChipText}>✓ 정산 신청 완료 · 관리자 검토중</Text>
+                    </View>
+                  ) : (
+                    <Pressable
+                      style={[styles.settlementBtn, settlementLoading && { opacity: 0.6 }]}
+                      onPress={handleSettlementRequest}
+                      disabled={settlementLoading}
+                    >
+                      {settlementLoading
+                        ? <ActivityIndicator color="#fff" size="small" />
+                        : <Text style={styles.settlementBtnText}>정산 신청</Text>
+                      }
+                    </Pressable>
+                  )}
+                </View>
+              )}
+
+              {/* 수선완료 후 RELEASED */}
+              {isCompleted && paymentReq?.status === "RELEASED" && (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>정산</Text>
+                  <View style={[styles.payReleasedChip, { marginTop: 0 }]}>
+                    <Text style={styles.payReleasedChipText}>✓ 정산 완료</Text>
+                  </View>
+                </View>
+              )}
 
               {/* 결제 요청 섹션 — 수거완료 단계에서만 노출 */}
               {isCollectionStep && (
@@ -605,6 +680,27 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   payReleasedChipText: { fontSize: 13, fontWeight: "600", color: "#666" },
+
+  settlementBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 10,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 10,
+  },
+  settlementBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+
+  settlementRequestedChip: {
+    backgroundColor: "#EDF7F1",
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: "center",
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: "#C3E6D0",
+  },
+  settlementRequestedChipText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
 
   bottomBar: {
     position: "absolute",

@@ -310,6 +310,7 @@ export const paymentRequestsTable = pgTable("payment_requests", {
   status: text("status").notNull().default("PENDING"),
   requestedAt: timestamp("requested_at").defaultNow().notNull(),
   paidAt: timestamp("paid_at"),
+  settlementRequestedAt: timestamp("settlement_requested_at"),
   releasedAt: timestamp("released_at"),
   cancelledAt: timestamp("cancelled_at"),
 });

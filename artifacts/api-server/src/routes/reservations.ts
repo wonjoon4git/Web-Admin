@@ -144,6 +144,31 @@ router.get("/:reservationId", async (req, res) => {
   } catch (err) { console.error(err); return void res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.patch("/:reservationId/payment/release", async (req, res) => {
+  try {
+    const reservationId = Number(req.params.reservationId);
+
+    const [payment] = await db.select().from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .limit(1);
+
+    if (!payment) return void res.status(404).json({ error: "결제 정보가 없습니다." });
+    if (payment.status !== "PAID") {
+      return void res.status(400).json({ error: "결제완료(PAID) 상태에서만 정산 승인이 가능합니다." });
+    }
+
+    const [updated] = await db.update(paymentRequestsTable)
+      .set({ status: "RELEASED", releasedAt: new Date() })
+      .where(eq(paymentRequestsTable.id, payment.id))
+      .returning();
+
+    return void res.json({ paymentRequest: updated });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 function fmt(r: any) {
   return {
     ...r,

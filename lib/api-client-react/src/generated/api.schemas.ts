@@ -24,6 +24,7 @@ export interface DashboardStats {
   publicShops: number;
   totalExperts: number;
   approvedExperts: number;
+  pendingSettlements: number;
 }
 
 export interface Shop {
@@ -228,6 +229,7 @@ export interface Inquiry {
   targetType?: string | null;
   targetId?: number | null;
   adminMemo?: string | null;
+  adminReply?: string | null;
   relatedReservationId?: number | null;
   createdAt: string;
   updatedAt: string;
