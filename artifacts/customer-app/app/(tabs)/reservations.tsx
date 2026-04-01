@@ -159,7 +159,7 @@ export default function ReservationsScreen() {
   const { token } = useAuth();
   const params = useLocalSearchParams<{ subtab?: string }>();
 
-  const { unreadCount } = useNotification();
+  const { chatUnreadCount } = useNotification();
   const [topTab, setTopTab] = useState<TopTab>("예약");
   const [subTab, setSubTab] = useState<SubTab>("예약신청");
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -245,7 +245,7 @@ export default function ReservationsScreen() {
               <Text style={[styles.tabLabel, topTab === t && styles.tabLabelActive]}>
                 {t === "예약" ? "나의 예약" : "문의"}
               </Text>
-              {t === "문의" && unreadCount > 0 && topTab !== "문의" && (
+              {t === "문의" && chatUnreadCount > 0 && topTab !== "문의" && (
                 <View style={styles.tabBadgeDot} />
               )}
             </View>

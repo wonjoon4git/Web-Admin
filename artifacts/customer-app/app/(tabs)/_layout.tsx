@@ -77,8 +77,8 @@ function NativeTabIconWithBadge({ source, routeName, showBadge }: { source: numb
 }
 
 function NativeTabLayout() {
-  const { unreadCount } = useNotification();
-  const hasUnread = unreadCount > 0;
+  const { hasAnyUnread } = useNotification();
+  const hasUnread = hasAnyUnread;
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
@@ -111,8 +111,8 @@ function ClassicTabLayout() {
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
   const safeAreaInsets = useSafeAreaInsets();
-  const { unreadCount } = useNotification();
-  const hasUnread = unreadCount > 0;
+  const { hasAnyUnread } = useNotification();
+  const hasUnread = hasAnyUnread;
 
   return (
     <Tabs

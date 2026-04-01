@@ -1104,8 +1104,9 @@ const quoteCardStyles = StyleSheet.create({
 });
 
 function SystemMessage({ msg }: { msg: Message }) {
-  const reservationId = msg.metadata?.reservationId;
-  const actionLabel = msg.metadata?.actionLabel ?? "예약 상세보기";
+  const meta = msg.metadata as { reservationId?: number; actionLabel?: string } | null;
+  const reservationId = meta?.reservationId;
+  const actionLabel = meta?.actionLabel ?? "예약 상세보기";
 
   return (
     <View style={styles.sysWrap}>

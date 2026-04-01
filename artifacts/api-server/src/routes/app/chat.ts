@@ -25,6 +25,20 @@ function fmtMsg(m: Record<string, unknown>) {
   };
 }
 
+router.get("/unread-count", async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const result = await db
+      .select({ total: sql<number>`coalesce(sum(${chatRoomsTable.userUnreadCount}), 0)` })
+      .from(chatRoomsTable)
+      .where(eq(chatRoomsTable.userId, userId));
+    return void res.json({ count: Number(result[0]?.total ?? 0) });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 router.get("/rooms", async (req, res) => {
   try {
     const userId = req.appUser!.id;

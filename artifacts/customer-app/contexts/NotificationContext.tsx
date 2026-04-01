@@ -5,12 +5,16 @@ import { useAuth } from "./AuthContext";
 
 interface NotificationContextValue {
   unreadCount: number;
+  chatUnreadCount: number;
+  hasAnyUnread: boolean;
   refresh: () => void;
   markRead: () => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextValue>({
   unreadCount: 0,
+  chatUnreadCount: 0,
+  hasAnyUnread: false,
   refresh: () => {},
   markRead: async () => {},
 });
@@ -20,17 +24,23 @@ const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sseAbortRef = useRef<AbortController | null>(null);
 
   const fetchCount = useCallback(async () => {
     if (!token) {
       setUnreadCount(0);
+      setChatUnreadCount(0);
       return;
     }
     try {
-      const data = await apiFetch<{ count: number }>("/notifications/unread-count");
-      setUnreadCount(data.count ?? 0);
+      const [notifData, chatData] = await Promise.all([
+        apiFetch<{ count: number }>("/notifications/unread-count"),
+        apiFetch<{ count: number }>("/chat/unread-count"),
+      ]);
+      setUnreadCount(notifData.count ?? 0);
+      setChatUnreadCount(chatData.count ?? 0);
     } catch {
       // silent
     }
@@ -58,7 +68,6 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       if (!active) return;
       try {
         if (Platform.OS === "web" && typeof EventSource !== "undefined") {
-          // EventSource cannot set custom headers on web; pass token via query param
           const es = new EventSource(`${BASE_URL}/notifications/stream?token=${encodeURIComponent(token)}`);
           es.addEventListener("message", (e) => {
             try {
@@ -66,13 +75,15 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
               if (msg.type === "NOTIFICATION") {
                 setUnreadCount(prev => prev + 1);
               }
+              if (msg.type === "CHAT_MESSAGE") {
+                setChatUnreadCount(prev => prev + 1);
+              }
             } catch {
               // ignore
             }
           });
           controller.signal.addEventListener("abort", () => es.close());
         } else {
-          // Native: fetch-based SSE
           const response = await fetch(`${BASE_URL}/notifications/stream`, {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -99,6 +110,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                   if (msg.type === "NOTIFICATION") {
                     setUnreadCount(prev => prev + 1);
                   }
+                  if (msg.type === "CHAT_MESSAGE") {
+                    setChatUnreadCount(prev => prev + 1);
+                  }
                 } catch {
                   // ignore
                 }
@@ -108,7 +122,6 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         }
       } catch (err: unknown) {
         if ((err as Error)?.name === "AbortError") return;
-        // Reconnect after a delay on error
         if (active) setTimeout(connectSse, 5000);
       }
     };
@@ -121,10 +134,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     };
   }, [token]);
 
-  // Polling fallback + initial count
+  // Polling fallback + initial count (30초 간격으로 채팅 미읽음도 갱신)
   useEffect(() => {
     fetchCount();
-    intervalRef.current = setInterval(fetchCount, 60_000);
+    intervalRef.current = setInterval(fetchCount, 30_000);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
@@ -137,8 +150,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     return () => sub.remove();
   }, [fetchCount]);
 
+  const hasAnyUnread = unreadCount > 0 || chatUnreadCount > 0;
+
   return (
-    <NotificationContext.Provider value={{ unreadCount, refresh: fetchCount, markRead }}>
+    <NotificationContext.Provider value={{ unreadCount, chatUnreadCount, hasAnyUnread, refresh: fetchCount, markRead }}>
       {children}
     </NotificationContext.Provider>
   );
