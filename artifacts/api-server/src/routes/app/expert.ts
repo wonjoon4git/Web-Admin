@@ -835,6 +835,7 @@ router.post("/reservations/:reservationId/payment-request", async (req, res) => 
           paidAt: null,
           releasedAt: null,
           cancelledAt: null,
+          settlementRequestedAt: null,
         })
         .where(eq(paymentRequestsTable.id, existingPayment.id))
         .returning();
