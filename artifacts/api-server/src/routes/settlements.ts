@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { reservationsTable, paymentRequestsTable, expertsTable, shopsTable } from "@workspace/db/schema";
+import { reservationsTable, paymentRequestsTable } from "@workspace/db/schema";
 import { eq, isNotNull, and, desc } from "drizzle-orm";
 
 const router = Router();
