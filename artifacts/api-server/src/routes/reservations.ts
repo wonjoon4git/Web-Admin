@@ -156,6 +156,9 @@ router.patch("/:reservationId/payment/release", async (req, res) => {
     if (payment.status !== "PAID") {
       return void res.status(400).json({ error: "결제완료(PAID) 상태에서만 정산 승인이 가능합니다." });
     }
+    if (!payment.settlementRequestedAt) {
+      return void res.status(400).json({ error: "전문가가 정산 신청을 먼저 해야 합니다." });
+    }
 
     const [updated] = await db.update(paymentRequestsTable)
       .set({ status: "RELEASED", releasedAt: new Date() })
