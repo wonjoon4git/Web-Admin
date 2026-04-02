@@ -950,10 +950,10 @@ function BusinessOnboardingSection() {
             </div>
             <div>
               <p style={{ fontSize: 14, fontWeight: 700, color: "#0F1A12", margin: "0 0 2px" }}>
-                전문가 앱 다운로드 방법이 궁금하신가요?
+                전문가 앱 출시 알림을 받고 싶으신가요?
               </p>
               <p style={{ fontSize: 13, color: "#6B7A6E", margin: 0 }}>
-                아래 앱 다운로드 섹션에서 QR 코드와 스토어 링크를 확인하세요.
+                아래 앱 다운로드 섹션에서 이메일 알림 신청을 해주세요.
               </p>
             </div>
           </div>
