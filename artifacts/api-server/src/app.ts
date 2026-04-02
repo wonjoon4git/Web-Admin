@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import router from "./routes";
 import authRouter from "./routes/auth";
 import appRouter from "./routes/app";
+import publicRouter from "./routes/public";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,6 +38,7 @@ app.use(session({
 app.use("/api/uploads", express.static(path.join(__dirname, "../uploads")));
 app.use("/api/auth", authRouter);
 app.use("/api/app", appRouter);
+app.use("/api/public", publicRouter);
 app.use("/api", router);
 
 export default app;

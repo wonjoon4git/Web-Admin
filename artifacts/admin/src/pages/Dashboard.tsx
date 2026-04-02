@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { useGetDashboardStats } from "@workspace/api-client-react";
-import { Users, Store, CalendarCheck, MessageSquare, CheckCircle, Eye, UserCircle, UserPlus, TrendingUp, AlertCircle, Banknote, Wallet, BadgeCheck } from "lucide-react";
+import { Users, Store, CalendarCheck, MessageSquare, CheckCircle, Eye, UserCircle, UserPlus, TrendingUp, AlertCircle, Banknote, Wallet, BadgeCheck, ClipboardList } from "lucide-react";
 
 interface StatCardProps {
   label: string;
@@ -150,6 +150,15 @@ export default function Dashboard() {
           iconBg="hsl(148 60% 40% / 0.12)"
           iconColor="hsl(148 60% 35%)"
           link="/settlements"
+          highlight
+        />
+        <StatCard
+          label="입점 신청 대기"
+          value={s?.pendingApplications ?? 0}
+          icon={<ClipboardList size={18} />}
+          iconBg="hsl(263 70% 58% / 0.1)"
+          iconColor="hsl(263 70% 52%)"
+          link="/shop-applications"
           highlight
         />
       </div>

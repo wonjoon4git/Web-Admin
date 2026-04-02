@@ -25,6 +25,7 @@ export interface DashboardStats {
   totalExperts: number;
   approvedExperts: number;
   pendingSettlements: number;
+  pendingApplications: number;
 }
 
 export interface Shop {

@@ -19,6 +19,7 @@ import InquiryList from "@/pages/InquiryList";
 import ReviewDisputeList from "@/pages/ReviewDisputeList";
 import NoticeList from "@/pages/NoticeList";
 import SettlementList from "@/pages/SettlementList";
+import ShopApplicationList from "@/pages/ShopApplicationList";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -48,6 +49,7 @@ function Router() {
         <Route path="/review-disputes" component={ReviewDisputeList} />
         <Route path="/notices" component={NoticeList} />
         <Route path="/settlements" component={SettlementList} />
+        <Route path="/shop-applications" component={ShopApplicationList} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

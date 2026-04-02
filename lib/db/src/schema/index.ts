@@ -315,3 +315,22 @@ export const paymentRequestsTable = pgTable("payment_requests", {
   cancelledAt: timestamp("cancelled_at"),
 });
 export type PaymentRequest = typeof paymentRequestsTable.$inferSelect;
+
+export const shopApplicationsTable = pgTable("shop_applications", {
+  id: serial("id").primaryKey(),
+  shopName: text("shop_name").notNull(),
+  ownerName: text("owner_name").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email").notNull(),
+  address: text("address").notNull(),
+  businessType: text("business_type"),
+  message: text("message"),
+  status: text("status").notNull().default("PENDING"),
+  adminMemo: text("admin_memo"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertShopApplicationSchema = createInsertSchema(shopApplicationsTable).omit({ id: true, status: true, adminMemo: true, createdAt: true, updatedAt: true });
+export type InsertShopApplication = z.infer<typeof insertShopApplicationSchema>;
+export type ShopApplication = typeof shopApplicationsTable.$inferSelect;

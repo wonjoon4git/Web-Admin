@@ -1,0 +1,611 @@
+import { useState, useRef } from "react";
+import { CheckCircle, MapPin, Clock, Star, ChevronDown, Send, Phone, Mail, ArrowRight, Scissors } from "lucide-react";
+
+const PRIMARY = "#2DB25E";
+const PRIMARY_DARK = "#239A4F";
+const PRIMARY_LIGHT = "#E8FFF2";
+const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function getApiUrl(path: string) {
+  return `${API_BASE}${path}`.replace(/\/website\/api\//, "/api/");
+}
+
+function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const scrollTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+    setMenuOpen(false);
+  };
+
+  return (
+    <header style={{
+      position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",
+      backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",
+      boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+    }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }} onClick={() => scrollTo("hero")}>
+          <div style={{ background: PRIMARY, borderRadius: 10, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Scissors size={20} color="white" />
+          </div>
+          <span style={{ fontWeight: 800, fontSize: 20, color: "#1A1A1A", letterSpacing: "-0.5px" }}>수선집</span>
+        </div>
+        <nav style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {[
+            { label: "서비스 소개", id: "features" },
+            { label: "앱 다운로드", id: "download" },
+            { label: "입점 신청", id: "apply" },
+          ].map(item => (
+            <button
+              key={item.id}
+              onClick={() => scrollTo(item.id)}
+              style={{
+                background: "none", border: "none", cursor: "pointer",
+                padding: "8px 14px", borderRadius: 8, fontSize: 14, fontWeight: 600,
+                color: "#444",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; (e.currentTarget as HTMLButtonElement).style.color = PRIMARY; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "none"; (e.currentTarget as HTMLButtonElement).style.color = "#444"; }}
+            >
+              {item.label}
+            </button>
+          ))}
+          <button
+            onClick={() => scrollTo("apply")}
+            style={{
+              background: PRIMARY, color: "white", border: "none", cursor: "pointer",
+              padding: "8px 18px", borderRadius: 20, fontSize: 14, fontWeight: 700,
+              marginLeft: 8, transition: "background 0.2s",
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
+          >
+            입점 신청하기
+          </button>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function HeroSection() {
+  const scrollTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
+
+  return (
+    <section id="hero" style={{
+      background: `linear-gradient(135deg, ${PRIMARY_LIGHT} 0%, #F0FFF8 60%, white 100%)`,
+      padding: "80px 24px 100px",
+      textAlign: "center",
+    }}>
+      <div style={{ maxWidth: 760, margin: "0 auto" }}>
+        <div style={{
+          display: "inline-flex", alignItems: "center", gap: 6,
+          background: "white", border: `1px solid ${PRIMARY}30`, borderRadius: 20,
+          padding: "6px 14px", marginBottom: 28, fontSize: 13, color: PRIMARY, fontWeight: 600,
+          boxShadow: "0 2px 8px rgba(45,178,94,0.1)",
+        }}>
+          <span style={{ width: 7, height: 7, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
+          수선·리폼 전문가 연결 플랫폼
+        </div>
+        <h1 style={{
+          fontSize: "clamp(36px, 6vw, 60px)", fontWeight: 900, lineHeight: 1.15,
+          color: "#0F1A12", letterSpacing: "-1.5px", marginBottom: 20,
+        }}>
+          옷 수선, 이제
+          <span style={{ color: PRIMARY }}> 수선집 </span>에서<br />
+          간편하게 맡기세요
+        </h1>
+        <p style={{ fontSize: 18, color: "#5A6B5E", lineHeight: 1.7, marginBottom: 36, maxWidth: 520, margin: "0 auto 36px" }}>
+          가까운 수선 전문가와 연결되어<br />
+          소중한 옷을 새것처럼 되찾으세요
+        </p>
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+          <button
+            onClick={() => scrollTo("download")}
+            style={{
+              background: PRIMARY, color: "white", border: "none", cursor: "pointer",
+              padding: "14px 28px", borderRadius: 14, fontSize: 16, fontWeight: 700,
+              display: "flex", alignItems: "center", gap: 8,
+              boxShadow: `0 4px 16px ${PRIMARY}40`,
+              transition: "all 0.2s",
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 8px 24px ${PRIMARY}50`; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 4px 16px ${PRIMARY}40`; }}
+          >
+            앱 다운로드 <ArrowRight size={18} />
+          </button>
+          <button
+            onClick={() => scrollTo("apply")}
+            style={{
+              background: "white", color: PRIMARY, border: `2px solid ${PRIMARY}`,
+              cursor: "pointer", padding: "14px 28px", borderRadius: 14, fontSize: 16, fontWeight: 700,
+              transition: "all 0.2s",
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "white"; }}
+          >
+            전문가 입점 신청
+          </button>
+        </div>
+
+        <div style={{ display: "flex", gap: 32, justifyContent: "center", marginTop: 52, flexWrap: "wrap" }}>
+          {[
+            { num: "2,000+", label: "등록 전문가" },
+            { num: "15,000+", label: "완료된 수선" },
+            { num: "4.8", label: "평균 별점" },
+          ].map(stat => (
+            <div key={stat.label} style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 28, fontWeight: 800, color: PRIMARY }}>{stat.num}</div>
+              <div style={{ fontSize: 13, color: "#6B7A6E", marginTop: 2 }}>{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FeaturesSection() {
+  const features = [
+    {
+      icon: <MapPin size={28} />,
+      title: "내 근처 전문가 찾기",
+      desc: "위치 기반으로 가까운 수선 전문가를 빠르게 찾고, 포트폴리오와 리뷰를 보고 직접 선택하세요.",
+      color: "#4F80E1",
+      bg: "#EEF3FF",
+    },
+    {
+      icon: <Star size={28} />,
+      title: "검증된 수선 전문가",
+      desc: "모든 전문가는 심사를 거쳐 등록되며, 실제 고객 리뷰로 품질을 미리 확인할 수 있습니다.",
+      color: "#F5A623",
+      bg: "#FFF8EC",
+    },
+    {
+      icon: <Clock size={28} />,
+      title: "간편한 예약과 채팅",
+      desc: "앱에서 바로 예약하고, 전문가와 1:1 채팅으로 수선 내용을 꼼꼼히 조율하세요.",
+      color: PRIMARY,
+      bg: PRIMARY_LIGHT,
+    },
+    {
+      icon: <CheckCircle size={28} />,
+      title: "안전한 결제 시스템",
+      desc: "수선 완료 후 결제가 이루어지는 에스크로 방식으로, 안심하고 서비스를 이용하세요.",
+      color: "#E85454",
+      bg: "#FFF0F0",
+    },
+  ];
+
+  return (
+    <section id="features" style={{ padding: "80px 24px", background: "white" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 52 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+            서비스 소개
+          </div>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
+            수선집이 특별한 이유
+          </h2>
+          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 12, maxWidth: 480, margin: "12px auto 0" }}>
+            소중한 옷을 믿고 맡길 수 있도록 수선집이 함께합니다
+          </p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 24 }}>
+          {features.map(f => (
+            <div
+              key={f.title}
+              style={{
+                background: "white", borderRadius: 20, padding: "32px 28px",
+                border: "1px solid #EDF2ED",
+                boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
+                transition: "all 0.25s",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-4px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 8px 28px rgba(0,0,0,0.08)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = ""; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 2px 12px rgba(0,0,0,0.04)"; }}
+            >
+              <div style={{ width: 52, height: 52, borderRadius: 14, background: f.bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20, color: f.color }}>
+                {f.icon}
+              </div>
+              <h3 style={{ fontSize: 18, fontWeight: 700, color: "#1A1A1A", marginBottom: 10 }}>{f.title}</h3>
+              <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7 }}>{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HowItWorksSection() {
+  const steps = [
+    { num: "01", title: "전문가 검색", desc: "지역·카테고리로 전문가를 검색하고 리뷰와 서비스를 확인하세요." },
+    { num: "02", title: "채팅 & 예약", desc: "전문가와 채팅으로 수선 내용을 상담하고 예약을 완료하세요." },
+    { num: "03", title: "수선 진행", desc: "전문가가 수선을 진행하고 단계별 진행 상황을 알려드립니다." },
+    { num: "04", title: "완료 & 결제", desc: "수선이 완료되면 결제를 진행하고 리뷰를 남겨보세요." },
+  ];
+
+  return (
+    <section style={{ padding: "80px 24px", background: "#F8FBF8" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 52 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+            이용 방법
+          </div>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
+            4단계로 간단하게
+          </h2>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 24 }}>
+          {steps.map((step, i) => (
+            <div key={step.num} style={{ position: "relative" }}>
+              {i < steps.length - 1 && (
+                <div style={{
+                  position: "absolute", top: 28, left: "calc(100% - 12px)", width: "24px",
+                  borderTop: `2px dashed ${PRIMARY}40`, zIndex: 1,
+                  display: window.innerWidth > 640 ? "block" : "none",
+                }} />
+              )}
+              <div style={{ background: "white", borderRadius: 20, padding: "28px 24px", border: "1px solid #EDF2ED", height: "100%" }}>
+                <div style={{
+                  width: 44, height: 44, borderRadius: 12, background: PRIMARY, color: "white",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 16, fontWeight: 800, marginBottom: 16,
+                }}>
+                  {step.num}
+                </div>
+                <h3 style={{ fontSize: 17, fontWeight: 700, color: "#1A1A1A", marginBottom: 8 }}>{step.title}</h3>
+                <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7 }}>{step.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AppDownloadSection() {
+  return (
+    <section id="download" style={{
+      padding: "80px 24px",
+      background: `linear-gradient(135deg, ${PRIMARY} 0%, ${PRIMARY_DARK} 100%)`,
+    }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto", display: "grid", gridTemplateColumns: "1fr auto", gap: 48, alignItems: "center" }}>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.7)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+            앱 다운로드
+          </div>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "white", letterSpacing: "-0.5px", marginBottom: 16 }}>
+            지금 수선집 앱을<br />다운로드하세요
+          </h2>
+          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.8)", lineHeight: 1.7, marginBottom: 32 }}>
+            iOS와 Android에서 모두 이용 가능합니다.<br />
+            언제 어디서든 수선 전문가를 찾아보세요.
+          </p>
+          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+            <button
+              style={{
+                background: "white", color: "#1A1A1A", border: "none", cursor: "pointer",
+                padding: "12px 24px", borderRadius: 12, fontSize: 15, fontWeight: 700,
+                display: "flex", alignItems: "center", gap: 8,
+              }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+              </svg>
+              App Store
+            </button>
+            <button
+              style={{
+                background: "rgba(255,255,255,0.15)", color: "white",
+                border: "2px solid rgba(255,255,255,0.4)", cursor: "pointer",
+                padding: "12px 24px", borderRadius: 12, fontSize: 15, fontWeight: 700,
+                display: "flex", alignItems: "center", gap: 8, backdropFilter: "blur(4px)",
+              }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3.18 23.99C3.45 24 3.73 23.93 4 23.78l11.34-6.38-2.5-2.5L3.18 23.99zm17.12-12.64c.44-.25.71-.72.7-1.23a1.44 1.44 0 0 0-.71-1.22L18 7.52l-2.83 2.83 2.83 2.83 2.3-1.83zM3 .22C2.73.06 2.45 0 2.18 0a1.5 1.5 0 0 0-1.5 1.5v21c0 .83.67 1.5 1.5 1.5.27 0 .55-.07.82-.22L15 17.46l-2.5-2.5L3 .22zM14.5 12l-11-11 2.5-2.5 11 11-2.5 2.5z" />
+              </svg>
+              Google Play
+            </button>
+          </div>
+        </div>
+        <div style={{
+          background: "rgba(255,255,255,0.12)", borderRadius: 24, padding: "32px",
+          textAlign: "center", minWidth: 200,
+          border: "1px solid rgba(255,255,255,0.2)",
+        }}>
+          <div style={{
+            width: 140, height: 140, background: "white", borderRadius: 16,
+            margin: "0 auto 16px", display: "flex", alignItems: "center", justifyContent: "center",
+            flexDirection: "column", gap: 8,
+          }}>
+            <Scissors size={32} color={PRIMARY} />
+            <span style={{ fontSize: 13, fontWeight: 700, color: PRIMARY }}>수선집 QR</span>
+          </div>
+          <p style={{ fontSize: 13, color: "rgba(255,255,255,0.8)", lineHeight: 1.6 }}>
+            QR 코드를 스캔하여<br />앱을 설치하세요
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ApplicationSection() {
+  const [form, setForm] = useState({
+    shopName: "", ownerName: "", phone: "", email: "",
+    address: "", businessType: "", message: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setForm(f => ({ ...f, [e.target.name]: e.target.value }));
+    setError("");
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.shopName || !form.ownerName || !form.phone || !form.email || !form.address) {
+      setError("필수 항목을 모두 입력해주세요.");
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/public/shop-apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json() as { success?: boolean; error?: string };
+      if (res.ok && data.success) {
+        setSubmitted(true);
+      } else {
+        setError(data.error ?? "신청에 실패했습니다. 다시 시도해주세요.");
+      }
+    } catch {
+      setError("네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const inputStyle: React.CSSProperties = {
+    width: "100%", padding: "12px 14px", borderRadius: 10, fontSize: 14,
+    border: "1.5px solid #D8E4DC", outline: "none", boxSizing: "border-box",
+    background: "white", color: "#1A1A1A", fontFamily: "inherit",
+    transition: "border-color 0.2s",
+  };
+
+  const labelStyle: React.CSSProperties = {
+    display: "block", fontSize: 13, fontWeight: 600, color: "#374140", marginBottom: 6,
+  };
+
+  return (
+    <section id="apply" style={{ padding: "80px 24px", background: "white" }}>
+      <div style={{ maxWidth: 680, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 40 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+            입점 신청
+          </div>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
+            수선 전문가로 함께하세요
+          </h2>
+          <p style={{ fontSize: 16, color: "#6B7A6E", lineHeight: 1.7, marginTop: 12 }}>
+            수선집에 입점하면 더 많은 고객과 연결될 수 있습니다.<br />
+            신청 후 검토 과정을 거쳐 최대 3일 내에 연락드립니다.
+          </p>
+        </div>
+
+        {submitted ? (
+          <div style={{
+            background: PRIMARY_LIGHT, border: `1.5px solid ${PRIMARY}40`, borderRadius: 20,
+            padding: "48px 32px", textAlign: "center",
+          }}>
+            <div style={{ width: 56, height: 56, background: PRIMARY, borderRadius: "50%", margin: "0 auto 20px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <CheckCircle size={28} color="white" />
+            </div>
+            <h3 style={{ fontSize: 22, fontWeight: 800, color: "#0F1A12", marginBottom: 10 }}>신청이 완료되었습니다!</h3>
+            <p style={{ fontSize: 15, color: "#5A6B5E", lineHeight: 1.7 }}>
+              입점 신청을 받았습니다. 검토 후 입력하신 이메일/전화번호로 연락드리겠습니다.
+            </p>
+            <p style={{ fontSize: 13, color: "#8A9E8E", marginTop: 8 }}>처리 기간: 영업일 기준 1~3일</p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} style={{
+            background: "#FAFCFA", borderRadius: 20, padding: "36px",
+            border: "1px solid #E5F0E8",
+            boxShadow: "0 4px 20px rgba(45,178,94,0.06)",
+          }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
+              <div>
+                <label style={labelStyle}>업체명 <span style={{ color: "#E85454" }}>*</span></label>
+                <input
+                  name="shopName" value={form.shopName} onChange={handleChange}
+                  placeholder="예) 홍길동 수선점"
+                  style={inputStyle}
+                  onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>대표자명 <span style={{ color: "#E85454" }}>*</span></label>
+                <input
+                  name="ownerName" value={form.ownerName} onChange={handleChange}
+                  placeholder="예) 홍길동"
+                  style={inputStyle}
+                  onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
+              <div>
+                <label style={labelStyle}>연락처 <span style={{ color: "#E85454" }}>*</span></label>
+                <input
+                  name="phone" value={form.phone} onChange={handleChange}
+                  placeholder="010-0000-0000"
+                  style={inputStyle}
+                  onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>이메일 <span style={{ color: "#E85454" }}>*</span></label>
+                <input
+                  name="email" value={form.email} onChange={handleChange}
+                  type="email" placeholder="예) shop@example.com"
+                  style={inputStyle}
+                  onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+                />
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 20 }}>
+              <label style={labelStyle}>업체 주소 <span style={{ color: "#E85454" }}>*</span></label>
+              <input
+                name="address" value={form.address} onChange={handleChange}
+                placeholder="예) 서울특별시 강남구 역삼동 123-45"
+                style={inputStyle}
+                onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+              />
+            </div>
+
+            <div style={{ marginBottom: 20 }}>
+              <label style={labelStyle}>수선 분야</label>
+              <select
+                name="businessType" value={form.businessType} onChange={handleChange}
+                style={{ ...inputStyle, cursor: "pointer" }}
+                onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+              >
+                <option value="">분야를 선택해주세요</option>
+                <option value="의류수선">의류수선</option>
+                <option value="가죽수선">가죽수선</option>
+                <option value="신발수선">신발수선</option>
+                <option value="가방수선">가방수선</option>
+                <option value="리폼">리폼·리메이크</option>
+                <option value="기타">기타</option>
+              </select>
+            </div>
+
+            <div style={{ marginBottom: 24 }}>
+              <label style={labelStyle}>추가 메시지 <span style={{ color: "#A0B0A4", fontWeight: 400 }}>(선택)</span></label>
+              <textarea
+                name="message" value={form.message} onChange={handleChange}
+                placeholder="경력, 전문 분야 등 추가 정보를 자유롭게 기재해주세요"
+                rows={4}
+                style={{ ...inputStyle, resize: "vertical", lineHeight: 1.6 }}
+                onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+              />
+            </div>
+
+            {error && (
+              <div style={{
+                background: "#FFF0F0", border: "1px solid #FECACA", borderRadius: 10,
+                padding: "12px 14px", fontSize: 14, color: "#B91C1C", marginBottom: 20,
+              }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              style={{
+                width: "100%", background: submitting ? "#A0C8B0" : PRIMARY, color: "white",
+                border: "none", cursor: submitting ? "not-allowed" : "pointer",
+                padding: "14px", borderRadius: 12, fontSize: 16, fontWeight: 700,
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+                transition: "background 0.2s",
+              }}
+              onMouseEnter={e => { if (!submitting) (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
+              onMouseLeave={e => { if (!submitting) (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
+            >
+              <Send size={16} />
+              {submitting ? "신청 중..." : "입점 신청하기"}
+            </button>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer style={{
+      background: "#0F1A12",
+      color: "rgba(255,255,255,0.6)",
+      padding: "48px 24px 32px",
+    }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <div style={{ display: "flex", gap: 48, flexWrap: "wrap", marginBottom: 32 }}>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+              <div style={{ background: PRIMARY, borderRadius: 10, width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Scissors size={16} color="white" />
+              </div>
+              <span style={{ fontWeight: 800, fontSize: 18, color: "white" }}>수선집</span>
+            </div>
+            <p style={{ fontSize: 14, lineHeight: 1.7, maxWidth: 280 }}>
+              소중한 옷을 믿고 맡길 수 있는 수선 전문가 연결 플랫폼
+            </p>
+          </div>
+          <div>
+            <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>서비스</h4>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+              {["서비스 소개", "앱 다운로드", "입점 신청", "이용약관", "개인정보처리방침"].map(t => (
+                <li key={t}><a href="#" style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}>{t}</a></li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>연락처</h4>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+              <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+                <Mail size={14} /> contact@suseonzip.kr
+              </li>
+              <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+                <Phone size={14} /> 1588-0000
+              </li>
+              <li style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginTop: 4 }}>
+                평일 10:00 ~ 18:00
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 24, fontSize: 13, textAlign: "center" }}>
+          © 2024 수선집. All rights reserved.
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export default function LandingPage() {
+  return (
+    <div style={{ fontFamily: "'Noto Sans KR', 'Inter', -apple-system, sans-serif" }}>
+      <Header />
+      <HeroSection />
+      <FeaturesSection />
+      <HowItWorksSection />
+      <AppDownloadSection />
+      <ApplicationSection />
+      <Footer />
+    </div>
+  );
+}
