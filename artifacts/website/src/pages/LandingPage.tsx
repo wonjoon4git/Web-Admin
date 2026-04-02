@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors } from "lucide-react";
+import "./LandingPage.css";
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_DARK = "#239A4F";
@@ -26,30 +27,33 @@ function Header() {
           />
         </div>
         <nav style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          {[
-            { label: "서비스 소개", id: "features" },
-            { label: "앱 다운로드", id: "download" },
-          ].map(item => (
-            <button
-              key={item.id}
-              onClick={() => scrollTo(item.id)}
-              style={{
-                background: "none", border: "none", cursor: "pointer",
-                padding: "8px 14px", borderRadius: 8, fontSize: 14, fontWeight: 600,
-                color: "#444",
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; (e.currentTarget as HTMLButtonElement).style.color = PRIMARY; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "none"; (e.currentTarget as HTMLButtonElement).style.color = "#444"; }}
-            >
-              {item.label}
-            </button>
-          ))}
+          <div className="lp-nav-links">
+            {[
+              { label: "서비스 소개", id: "features" },
+              { label: "앱 다운로드", id: "download" },
+            ].map(item => (
+              <button
+                key={item.id}
+                onClick={() => scrollTo(item.id)}
+                style={{
+                  background: "none", border: "none", cursor: "pointer",
+                  padding: "8px 14px", borderRadius: 8, fontSize: 14, fontWeight: 600,
+                  color: "#444",
+                }}
+                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; (e.currentTarget as HTMLButtonElement).style.color = PRIMARY; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "none"; (e.currentTarget as HTMLButtonElement).style.color = "#444"; }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <button
+            className="lp-cta-btn"
             onClick={() => scrollTo("apply")}
             style={{
               background: PRIMARY, color: "white", border: "none", cursor: "pointer",
               padding: "8px 18px", borderRadius: 20, fontSize: 14, fontWeight: 700,
-              marginLeft: 8, transition: "background 0.2s",
+              marginLeft: 8, transition: "background 0.2s", whiteSpace: "nowrap",
             }}
             onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
             onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
@@ -75,12 +79,15 @@ function HeroSection() {
       textAlign: "center",
     }}>
       <div style={{ maxWidth: 760, margin: "0 auto" }}>
-        <div style={{
-          display: "inline-flex", alignItems: "center", gap: 6,
-          background: "white", border: `1px solid ${PRIMARY}30`, borderRadius: 20,
-          padding: "6px 14px", marginBottom: 28, fontSize: 13, color: PRIMARY, fontWeight: 600,
-          boxShadow: "0 2px 8px rgba(45,178,94,0.1)",
-        }}>
+        <div
+          className="lp-hero-badge"
+          style={{
+            display: "inline-flex", alignItems: "center", gap: 6,
+            background: "white", border: `1px solid ${PRIMARY}30`, borderRadius: 20,
+            padding: "6px 14px", marginBottom: 28, fontSize: 13, color: PRIMARY, fontWeight: 600,
+            boxShadow: "0 2px 8px rgba(45,178,94,0.1)",
+          }}
+        >
           <span style={{ width: 7, height: 7, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
           수선 · 리폼 · 세탁 전문가 연결 플랫폼
         </div>
@@ -352,7 +359,7 @@ function AppDownloadSection() {
             iOS와 Android에서 모두 이용 가능합니다
           </p>
         </div>
-        <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+        <div className="lp-app-cards">
           <AppCard
             title="이용자 앱"
             desc="가까운 수선 전문가를 검색하고 예약·결제까지 한 번에. 수선 진행 상황을 실시간으로 확인하세요."
@@ -454,12 +461,12 @@ function ApplicationSection() {
             <p style={{ fontSize: 13, color: "#8A9E8E", marginTop: 8 }}>처리 기간: 영업일 기준 1~3일</p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{
+          <form onSubmit={handleSubmit} className="lp-form-box" style={{
             background: "#FAFCFA", borderRadius: 20, padding: "36px",
             border: "1px solid #E5F0E8",
             boxShadow: "0 4px 20px rgba(45,178,94,0.06)",
           }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
+            <div className="lp-form-row" style={{ marginBottom: 20 }}>
               <div>
                 <label style={labelStyle}>업체명 <span style={{ color: "#E85454" }}>*</span></label>
                 <input
@@ -482,7 +489,7 @@ function ApplicationSection() {
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
+            <div className="lp-form-row" style={{ marginBottom: 20 }}>
               <div>
                 <label style={labelStyle}>연락처 <span style={{ color: "#E85454" }}>*</span></label>
                 <input

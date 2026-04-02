@@ -1,0 +1,86 @@
+/* Landing Page Responsive Styles */
+
+/* Nav text links container (desktop: flex row, mobile: hidden) */
+.lp-nav-links {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* App download cards (desktop: side by side, mobile: stacked) */
+.lp-app-cards {
+  display: flex;
+  gap: 24px;
+}
+
+/* Form two-column rows */
+.lp-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+/* ── Mobile (≤ 640px) ────────────────────────────────────── */
+@media (max-width: 640px) {
+  /* Header: hide nav text links */
+  .lp-nav-links {
+    display: none;
+  }
+
+  /* CTA button: no wrapping, compact */
+  .lp-cta-btn {
+    font-size: 13px !important;
+    padding: 8px 14px !important;
+    border-radius: 16px !important;
+    margin-left: 0 !important;
+  }
+
+  /* Hero: reduce vertical padding */
+  #hero {
+    padding-top: 52px !important;
+    padding-bottom: 64px !important;
+  }
+
+  /* Hero badge: smaller font so it fits on one line */
+  .lp-hero-badge {
+    font-size: 11px !important;
+    padding: 5px 12px !important;
+    gap: 5px !important;
+  }
+
+  /* App cards: stack vertically */
+  .lp-app-cards {
+    flex-direction: column;
+  }
+
+  /* Form rows: single column */
+  .lp-form-row {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* Form container: smaller padding */
+  .lp-form-box {
+    padding: 24px 20px !important;
+  }
+
+  /* Sections: reduce vertical padding */
+  #features,
+  #download,
+  #apply {
+    padding-top: 56px !important;
+    padding-bottom: 56px !important;
+  }
+}
+
+/* ── Tablet (641px – 900px) ─────────────────────────────── */
+@media (min-width: 641px) and (max-width: 900px) {
+  .lp-nav-links button {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+
+  .lp-app-cards {
+    flex-direction: column;
+  }
+}
