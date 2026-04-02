@@ -688,14 +688,14 @@ router.patch("/reservations/:reservationId/repair-step", async (req, res) => {
       .where(and(eq(reservationsTable.id, reservationId), eq(reservationsTable.expertId, expertId)));
     if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
 
-    // 수거완료 → 수리중 전환 시 결제 완료 여부 확인
-    if (reservation.repairStep === "수거완료" && repairStep === "수리중") {
+    // 수거완료 → 다음 단계 전환 시 결제 완료 여부 확인 (결제 요청 미발송 포함 차단)
+    if (reservation.repairStep === "수거완료" && repairStep !== "수거완료" && repairStep !== "방문전") {
       const [payment] = await db.select({ status: paymentRequestsTable.status })
         .from(paymentRequestsTable)
         .where(eq(paymentRequestsTable.reservationId, reservationId))
         .limit(1);
-      if (payment && payment.status !== "PAID" && payment.status !== "RELEASED") {
-        return void res.status(400).json({ error: "결제가 완료되지 않아 다음 단계로 진행할 수 없습니다." });
+      if (!payment || (payment.status !== "PAID" && payment.status !== "RELEASED")) {
+        return void res.status(400).json({ error: "결제 요청 후 이용자 결제가 완료되어야 다음 단계로 진행할 수 있습니다." });
       }
     }
 

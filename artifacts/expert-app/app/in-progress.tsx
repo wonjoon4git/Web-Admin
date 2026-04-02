@@ -443,7 +443,8 @@ export default function InProgressScreen() {
           await fetchReservations();
         }
       } else {
-        Alert.alert("오류", "단계 변경에 실패했습니다.");
+        const data = await res.json().catch(() => ({}));
+        Alert.alert("오류", data?.error ?? "단계 변경에 실패했습니다.");
       }
     } catch {
       Alert.alert("오류", "네트워크 오류가 발생했습니다.");
