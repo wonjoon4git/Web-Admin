@@ -675,9 +675,12 @@ export default function InProgressScreen() {
                     </Text>
                   )}
                   {paymentNotDone && (
-                    <Text style={styles.paymentBlockNote}>
-                      결제 요청 후 이용자 결제가 완료되어야 다음 단계로 진행할 수 있습니다.
-                    </Text>
+                    <View style={styles.paymentBlockBanner}>
+                      <Text style={styles.paymentBlockBannerIcon}>⚠️</Text>
+                      <Text style={styles.paymentBlockBannerText}>
+                        결제 요청 및 이용자 결제 완료 후{"\n"}다음 단계로 진행할 수 있습니다.
+                      </Text>
+                    </View>
                   )}
 
                   {/* 결제 요청 섹션 — 수거완료 이후 */}
@@ -989,13 +992,29 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   nextBtnText: { fontSize: 13, fontWeight: "700", color: "#fff" },
-  btnDisabled: { opacity: 0.35 },
+  btnDisabled: { opacity: 0.3 },
 
-  paymentBlockNote: {
+  paymentBlockBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFF3E0",
+    borderWidth: 1,
+    borderColor: "#FFB74D",
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginTop: 10,
+    gap: 8,
+  },
+  paymentBlockBannerIcon: {
+    fontSize: 16,
+  },
+  paymentBlockBannerText: {
+    flex: 1,
     fontSize: 12,
     color: "#E65100",
-    marginTop: 6,
-    textAlign: "center",
+    fontWeight: "600",
+    lineHeight: 18,
   },
   dateBlockNote: {
     fontSize: 12,
