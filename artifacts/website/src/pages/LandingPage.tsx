@@ -28,7 +28,6 @@ function Header() {
           {[
             { label: "서비스 소개", id: "features" },
             { label: "앱 다운로드", id: "download" },
-            { label: "입점 신청", id: "apply" },
           ].map(item => (
             <button
               key={item.id}
