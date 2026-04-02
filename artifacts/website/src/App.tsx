@@ -21,6 +21,7 @@ function Router() {
       <Route path="/ad-policy" component={AdPolicyPage} />
       <Route path="/finance-terms" component={FinancePage} />
       <Route path="/data-policy" component={DataPolicyPage} />
+      <Route path="/location-terms" component={LocationTermsPage} />
       <Route component={NotFound} />
     </Switch>
   );
