@@ -896,15 +896,18 @@ function Footer() {
     }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ display: "flex", gap: 48, flexWrap: "wrap", marginBottom: 32 }}>
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-              <div style={{ background: PRIMARY, borderRadius: 10, width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Scissors size={16} color="white" />
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ background: "white", borderRadius: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "6px 12px" }}>
+                <img
+                  src={`${import.meta.env.BASE_URL}logo.png`}
+                  alt="수선집 로고"
+                  style={{ height: 32, mixBlendMode: "multiply" }}
+                />
               </div>
-              <span style={{ fontWeight: 800, fontSize: 18, color: "white" }}>수선집</span>
             </div>
-            <p style={{ fontSize: 14, lineHeight: 1.7, maxWidth: 280 }}>
-              소중한 옷을 믿고 맡길 수 있는 수선 전문가 연결 플랫폼
+            <p style={{ fontSize: 13, lineHeight: 1.8, maxWidth: 280 }}>
+              소중한 옷을 믿고 맡길 수 있는<br />수선 전문가 연결 플랫폼
             </p>
           </div>
           <div>
@@ -927,38 +930,55 @@ function Footer() {
             </ul>
           </div>
           <div>
-            <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>법적 고지</h4>
+            <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>약관 및 정책</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
               {[
-                { label: "이용약관", href: "/website/terms" },
-                { label: "개인정보처리방침", href: "/website/privacy" },
-                { label: "광고서비스 운영원칙", href: "/website/ad-policy" },
-                { label: "전자금융거래 이용약관", href: "/website/finance-terms" },
-                { label: "데이터 제공 정책", href: "/website/data-policy" },
+                { label: "이용약관" },
+                { label: "개인정보처리방침" },
+                { label: "위치기반서비스 이용약관" },
+                { label: "전자금융거래 이용약관" },
+                { label: "광고서비스 운영정책" },
               ].map(item => (
                 <li key={item.label}>
-                  <a href={item.href} style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}>{item.label}</a>
+                  <span style={{ color: "rgba(255,255,255,0.55)", fontSize: 14 }}>{item.label}</span>
                 </li>
               ))}
             </ul>
           </div>
           <div>
-            <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>연락처</h4>
+            <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>고객센터</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-              <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
-                <Mail size={14} />
-                <a href="mailto:contact-info@suseonzip.com" style={{ color: "rgba(255,255,255,0.6)", textDecoration: "none" }}>
-                  contact-info@suseonzip.com
+              <li style={{ fontSize: 13, color: "rgba(255,255,255,0.55)" }}>
+                운영시간 평일 09:00 – 18:00<br />(주말·공휴일 휴무)
+              </li>
+              <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, marginTop: 4 }}>
+                <Mail size={13} />
+                <a href="mailto:contact@suseonzip.com" style={{ color: "rgba(255,255,255,0.6)", textDecoration: "none" }}>
+                  contact@suseonzip.com
                 </a>
               </li>
             </ul>
           </div>
         </div>
-        <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 24, fontSize: 13, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-          <span>© 2024 수선집. All rights reserved.</span>
-          <div style={{ display: "flex", gap: 20 }}>
-            <a href="/website/terms" style={{ color: "rgba(255,255,255,0.4)", textDecoration: "none", fontSize: 12 }}>이용약관</a>
-            <a href="/website/privacy" style={{ color: "rgba(255,255,255,0.4)", textDecoration: "none", fontSize: 12 }}>개인정보처리방침</a>
+
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 24, marginBottom: 20 }}>
+          <p style={{ fontSize: 12, lineHeight: 2, color: "rgba(255,255,255,0.35)", margin: 0 }}>
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>상호명</strong> 주식회사 수선집&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>대표</strong> 홍길동&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업자등록번호</strong> 000-00-00000&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>통신판매업신고번호</strong> 제2025-서울강남-00000호<br />
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업장 주소</strong> 서울특별시 강남구 테헤란로 123, 456호&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>대표번호</strong> 1588-0000&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>이메일</strong> contact@suseonzip.com<br />
+            수선집은 통신판매중개자로서 거래 당사자가 아니며, 전문가가 제공하는 서비스 및 재화에 관한 의무와 책임은 해당 전문가에게 있습니다.
+          </p>
+        </div>
+
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 16, fontSize: 12, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, color: "rgba(255,255,255,0.3)" }}>
+          <span>© 2025 주식회사 수선집. All rights reserved.</span>
+          <div style={{ display: "flex", gap: 16 }}>
+            <span style={{ cursor: "default" }}>이용약관</span>
+            <span style={{ cursor: "default" }}>개인정보처리방침</span>
           </div>
         </div>
       </div>
