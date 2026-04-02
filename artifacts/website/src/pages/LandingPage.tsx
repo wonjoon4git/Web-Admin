@@ -82,19 +82,18 @@ function HeroSection() {
           boxShadow: "0 2px 8px rgba(45,178,94,0.1)",
         }}>
           <span style={{ width: 7, height: 7, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
-          수선·리폼 전문가 연결 플랫폼
+          수선 · 리폼 · 세탁 전문가 연결 플랫폼
         </div>
         <h1 style={{
           fontSize: "clamp(36px, 6vw, 60px)", fontWeight: 900, lineHeight: 1.15,
           color: "#0F1A12", letterSpacing: "-1.5px", marginBottom: 20,
         }}>
-          옷 수선, 이제
-          <span style={{ color: PRIMARY }}> 수선집 </span>에서<br />
-          간편하게 맡기세요
+          수선이 이렇게<br />
+          <span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span>
         </h1>
         <p style={{ fontSize: 18, color: "#5A6B5E", lineHeight: 1.7, marginBottom: 36, maxWidth: 520, margin: "0 auto 36px" }}>
-          가까운 수선 전문가와 연결되어<br />
-          소중한 옷을 새것처럼 되찾으세요
+          어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,<br />
+          지금 바로 가까운 전문가에게 맡겨보세요
         </p>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
           <button
