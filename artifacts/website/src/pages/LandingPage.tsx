@@ -149,7 +149,7 @@ function HeroSection() {
           <img
             src={`${import.meta.env.BASE_URL}mascot-sewing.png`}
             alt="수선 전문가 마스코트"
-            style={{ width: "100%", maxWidth: 300, mixBlendMode: "multiply" }}
+            style={{ width: "100%", maxWidth: 300 }}
           />
         </div>
       </div>
@@ -199,7 +199,7 @@ function FeaturesSection() {
             className="lp-features-mascot"
             style={{
               position: "absolute", right: -20, top: -30,
-              width: 130, mixBlendMode: "multiply", pointerEvents: "none",
+              width: 130, pointerEvents: "none",
             }}
           />
           <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
@@ -455,7 +455,7 @@ function ApplicationSection() {
           <img
             src={`${import.meta.env.BASE_URL}mascot-curious.png`}
             alt="두리번 마스코트"
-            style={{ width: 110, marginBottom: 8, mixBlendMode: "multiply" }}
+            style={{ width: 110, marginBottom: 8 }}
           />
           <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             입점 신청
