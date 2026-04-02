@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors, ChevronLeft, ChevronRight } from "lucide-react";
 import "./LandingPage.css";
 
 const PRIMARY = "#2DB25E";
@@ -66,92 +66,249 @@ function Header() {
   );
 }
 
-function HeroSection() {
+function BannerCarousel() {
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
+  const slides = [
+    {
+      key: "intro",
+      bg: `linear-gradient(135deg, ${PRIMARY_LIGHT} 0%, #F0FFF8 60%, white 100%)`,
+      badge: "수선 · 리폼 · 세탁 전문가 연결 플랫폼",
+      badgeDot: PRIMARY,
+      heading: (<>수선이 이렇게<br /><span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span></>),
+      headingColor: "#0F1A12",
+      sub: "어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,\n지금 바로 가까운 전문가에게 맡겨보세요",
+      subColor: "#5A6B5E",
+      mascot: "mascot-sewing.png",
+      actions: [
+        {
+          label: "앱 다운로드", icon: <ArrowRight size={18} />,
+          style: { background: PRIMARY, color: "white", boxShadow: `0 4px 16px ${PRIMARY}40` },
+          hoverBg: PRIMARY_DARK, onClick: () => scrollTo("download"),
+        },
+        {
+          label: "전문가 입점 신청", icon: null,
+          style: { background: "white", color: PRIMARY, border: `2px solid ${PRIMARY}` },
+          hoverBg: PRIMARY_LIGHT, onClick: () => scrollTo("apply"),
+        },
+      ],
+      stats: [
+        { num: "2,000+", label: "등록 전문가" },
+        { num: "15,000+", label: "완료된 수선" },
+        { num: "4.8", label: "평균 별점" },
+      ],
+      statsColor: PRIMARY,
+    },
+    {
+      key: "expert",
+      bg: `linear-gradient(135deg, #1A3A26 0%, #0F2A1A 60%, #0A1F14 100%)`,
+      badge: "전문가 입점 안내",
+      badgeDot: "#7EDBA4",
+      heading: (<>내 가게를 더 많은<br /><span style={{ color: "#7EDBA4" }}>고객에게 알리세요</span></>),
+      headingColor: "white",
+      sub: "수선집에 입점하면 주변 고객과 바로 연결됩니다.\n별도 마케팅 없이도 꾸준한 예약을 받아보세요.",
+      subColor: "rgba(255,255,255,0.75)",
+      mascot: "mascot-front.png",
+      actions: [
+        {
+          label: "입점 신청하기", icon: <ArrowRight size={18} />,
+          style: { background: "#7EDBA4", color: "#0F2A1A", boxShadow: "0 4px 16px rgba(126,219,164,0.4)" },
+          hoverBg: "#5ED090", onClick: () => scrollTo("apply"),
+        },
+        {
+          label: "서비스 소개 보기", icon: null,
+          style: { background: "rgba(255,255,255,0.12)", color: "white", border: "1.5px solid rgba(255,255,255,0.3)" },
+          hoverBg: "rgba(255,255,255,0.2)", onClick: () => scrollTo("features"),
+        },
+      ],
+      stats: [
+        { num: "15,000+", label: "월 활성 고객" },
+        { num: "3일", label: "평균 심사 기간" },
+        { num: "0원", label: "초기 입점비" },
+      ],
+      statsColor: "#7EDBA4",
+    },
+    {
+      key: "app",
+      bg: `linear-gradient(135deg, #1E3A5F 0%, #2D5F8A 60%, #1A4A7A 100%)`,
+      badge: "앱 출시 준비 중",
+      badgeDot: "#7EB8DA",
+      heading: (<>언제 어디서나,<br /><span style={{ color: "#7EB8DA" }}>수선집 앱 하나로</span></>),
+      headingColor: "white",
+      sub: "찾고, 예약하고, 결제까지 한 번에.\niOS와 Android에서 곧 만나보세요.",
+      subColor: "rgba(255,255,255,0.75)",
+      mascot: "mascot-curious.png",
+      actions: [
+        {
+          label: "앱 출시 알림 받기", icon: <ArrowRight size={18} />,
+          style: { background: "#7EB8DA", color: "#1E3A5F", boxShadow: "0 4px 16px rgba(126,184,218,0.4)" },
+          hoverBg: "#5AA8D0", onClick: () => scrollTo("download"),
+        },
+      ],
+      stats: [
+        { num: "iOS", label: "App Store" },
+        { num: "Android", label: "Google Play" },
+        { num: "2025", label: "출시 예정" },
+      ],
+      statsColor: "#7EB8DA",
+    },
+  ];
+
+  const [current, setCurrent] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [animating, setAnimating] = useState(false);
+
+  const goTo = useCallback((idx: number) => {
+    if (animating) return;
+    setAnimating(true);
+    setCurrent(idx);
+    setTimeout(() => setAnimating(false), 500);
+  }, [animating]);
+
+  const prev = () => goTo((current - 1 + slides.length) % slides.length);
+  const next = () => goTo((current + 1) % slides.length);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      setCurrent(c => (c + 1) % slides.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [paused, slides.length]);
+
+  const slide = slides[current];
+
   return (
-    <section id="hero" style={{
-      background: `linear-gradient(135deg, ${PRIMARY_LIGHT} 0%, #F0FFF8 60%, white 100%)`,
-      padding: "80px 24px 100px",
-    }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
-        {/* Text content */}
-        <div className="lp-hero-text" style={{ flex: 1 }}>
+    <section
+      id="hero"
+      style={{ position: "relative", overflow: "hidden" }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* Slides track */}
+      <div style={{
+        display: "flex",
+        transform: `translateX(-${current * 100}%)`,
+        transition: "transform 0.55s cubic-bezier(0.4,0,0.2,1)",
+      }}>
+        {slides.map((s) => (
           <div
-            className="lp-hero-badge"
+            key={s.key}
             style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              background: "white", border: `1px solid ${PRIMARY}30`, borderRadius: 20,
-              padding: "6px 14px", marginBottom: 28, fontSize: 13, color: PRIMARY, fontWeight: 600,
-              boxShadow: "0 2px 8px rgba(45,178,94,0.1)",
+              minWidth: "100%",
+              background: s.bg,
+              padding: "80px 24px 88px",
             }}
           >
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
-            수선 · 리폼 · 세탁 전문가 연결 플랫폼
-          </div>
-          <h1 style={{
-            fontSize: "clamp(36px, 5vw, 58px)", fontWeight: 900, lineHeight: 1.15,
-            color: "#0F1A12", letterSpacing: "-1.5px", marginBottom: 20,
-          }}>
-            수선이 이렇게<br />
-            <span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span>
-          </h1>
-          <p style={{ fontSize: 18, color: "#5A6B5E", lineHeight: 1.7, marginBottom: 36, maxWidth: 460 }}>
-            어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,<br />
-            지금 바로 가까운 전문가에게 맡겨보세요
-          </p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <button
-              onClick={() => scrollTo("download")}
-              style={{
-                background: PRIMARY, color: "white", border: "none", cursor: "pointer",
-                padding: "14px 28px", borderRadius: 14, fontSize: 16, fontWeight: 700,
-                display: "flex", alignItems: "center", gap: 8,
-                boxShadow: `0 4px 16px ${PRIMARY}40`,
-                transition: "all 0.2s",
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 8px 24px ${PRIMARY}50`; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 4px 16px ${PRIMARY}40`; }}
-            >
-              앱 다운로드 <ArrowRight size={18} />
-            </button>
-            <button
-              onClick={() => scrollTo("apply")}
-              style={{
-                background: "white", color: PRIMARY, border: `2px solid ${PRIMARY}`,
-                cursor: "pointer", padding: "14px 28px", borderRadius: 14, fontSize: 16, fontWeight: 700,
-                transition: "all 0.2s",
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "white"; }}
-            >
-              전문가 입점 신청
-            </button>
-          </div>
-          <div style={{ display: "flex", gap: 32, marginTop: 48, flexWrap: "wrap" }}>
-            {[
-              { num: "2,000+", label: "등록 전문가" },
-              { num: "15,000+", label: "완료된 수선" },
-              { num: "4.8", label: "평균 별점" },
-            ].map(stat => (
-              <div key={stat.label}>
-                <div style={{ fontSize: 28, fontWeight: 800, color: PRIMARY }}>{stat.num}</div>
-                <div style={{ fontSize: 13, color: "#6B7A6E", marginTop: 2 }}>{stat.label}</div>
+            <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
+              {/* Text */}
+              <div className="lp-hero-text" style={{ flex: 1 }}>
+                <div
+                  className="lp-hero-badge"
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 6,
+                    background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.3)",
+                    backdropFilter: "blur(8px)",
+                    borderRadius: 20, padding: "6px 14px", marginBottom: 28,
+                    fontSize: 13, color: s.headingColor === "white" ? "rgba(255,255,255,0.9)" : PRIMARY,
+                    fontWeight: 600,
+                    boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+                  }}
+                >
+                  <span style={{ width: 7, height: 7, borderRadius: "50%", background: s.badgeDot, display: "inline-block" }} />
+                  {s.badge}
+                </div>
+                <h1 style={{
+                  fontSize: "clamp(34px, 5vw, 56px)", fontWeight: 900, lineHeight: 1.15,
+                  color: s.headingColor, letterSpacing: "-1.5px", marginBottom: 20,
+                }}>
+                  {s.heading}
+                </h1>
+                <p style={{
+                  fontSize: 17, color: s.subColor, lineHeight: 1.8,
+                  marginBottom: 36, maxWidth: 460, whiteSpace: "pre-line",
+                }}>
+                  {s.sub}
+                </p>
+                <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  {s.actions.map(a => (
+                    <button
+                      key={a.label}
+                      onClick={a.onClick}
+                      style={{
+                        ...a.style, border: (a.style as { border?: string }).border ?? "none",
+                        cursor: "pointer", padding: "13px 26px", borderRadius: 14,
+                        fontSize: 15, fontWeight: 700,
+                        display: "flex", alignItems: "center", gap: 8,
+                        transition: "all 0.2s",
+                      }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = a.hoverBg; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = (a.style.background as string); }}
+                    >
+                      {a.label} {a.icon}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
+                  {s.stats.map(st => (
+                    <div key={st.label}>
+                      <div style={{ fontSize: 26, fontWeight: 800, color: s.statsColor }}>{st.num}</div>
+                      <div style={{ fontSize: 12, color: s.subColor, marginTop: 2 }}>{st.label}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
+              {/* Mascot */}
+              <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <img
+                  src={`${import.meta.env.BASE_URL}${s.mascot}`}
+                  alt="마스코트"
+                  style={{ width: "100%", maxWidth: 280 }}
+                />
+              </div>
+            </div>
           </div>
-        </div>
-        {/* Mascot: sewing pose on the right */}
-        <div className="lp-hero-mascot" style={{ flex: "0 0 320px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <img
-            src={`${import.meta.env.BASE_URL}mascot-sewing.png`}
-            alt="수선 전문가 마스코트"
-            style={{ width: "100%", maxWidth: 300 }}
+        ))}
+      </div>
+
+      {/* Arrow buttons */}
+      <button
+        className="lp-banner-arrow lp-banner-arrow-left"
+        onClick={prev}
+        aria-label="이전 슬라이드"
+      >
+        <ChevronLeft size={22} />
+      </button>
+      <button
+        className="lp-banner-arrow lp-banner-arrow-right"
+        onClick={next}
+        aria-label="다음 슬라이드"
+      >
+        <ChevronRight size={22} />
+      </button>
+
+      {/* Dot indicators */}
+      <div style={{
+        position: "absolute", bottom: 20, left: "50%", transform: "translateX(-50%)",
+        display: "flex", gap: 8,
+      }}>
+        {slides.map((s, i) => (
+          <button
+            key={s.key}
+            onClick={() => goTo(i)}
+            style={{
+              width: i === current ? 24 : 8, height: 8,
+              borderRadius: 4, border: "none", cursor: "pointer",
+              background: i === current ? "white" : "rgba(255,255,255,0.45)",
+              transition: "all 0.3s ease",
+              padding: 0,
+            }}
+            aria-label={`슬라이드 ${i + 1}`}
           />
-        </div>
+        ))}
       </div>
     </section>
   );
@@ -693,7 +850,7 @@ export default function LandingPage() {
   return (
     <div style={{ fontFamily: "'Noto Sans KR', 'Inter', -apple-system, sans-serif" }}>
       <Header />
-      <HeroSection />
+      <BannerCarousel />
       <FeaturesSection />
       <HowItWorksSection />
       <AppDownloadSection />

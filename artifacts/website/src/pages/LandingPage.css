@@ -1,5 +1,39 @@
 /* Landing Page Responsive Styles */
 
+/* ── Banner Carousel ────────────────────────────────────── */
+.lp-banner-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  color: white;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s, transform 0.2s;
+  padding: 0;
+}
+
+.lp-banner-arrow:hover {
+  background: rgba(255, 255, 255, 0.35);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.lp-banner-arrow-left {
+  left: 20px;
+}
+
+.lp-banner-arrow-right {
+  right: 20px;
+}
+
 /* Nav text links container (desktop: flex row, mobile: hidden) */
 .lp-nav-links {
   display: flex;
@@ -53,9 +87,10 @@
     margin-left: 0 !important;
   }
 
-  /* Hero: stack vertically, hide mascot, center text */
-  #hero > div {
+  /* Banner carousel: stack text+mascot vertically, hide mascot, center text */
+  .lp-banner-inner {
     flex-direction: column !important;
+    text-align: center;
   }
 
   .lp-hero-mascot {
@@ -67,10 +102,15 @@
     width: 100%;
   }
 
-  /* Hero: reduce vertical padding */
-  #hero {
+  /* Arrow buttons: hide on mobile */
+  .lp-banner-arrow {
+    display: none;
+  }
+
+  /* Slide padding: reduce on mobile */
+  #hero > div > div {
     padding-top: 52px !important;
-    padding-bottom: 64px !important;
+    padding-bottom: 72px !important;
   }
 
   /* Hero badge: smaller font so it fits on one line */
