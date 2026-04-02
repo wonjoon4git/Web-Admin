@@ -7,6 +7,7 @@ import PrivacyPage from "@/pages/PrivacyPage";
 import AdPolicyPage from "@/pages/AdPolicyPage";
 import FinancePage from "@/pages/FinancePage";
 import DataPolicyPage from "@/pages/DataPolicyPage";
+import LocationTermsPage from "@/pages/LocationTermsPage";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();

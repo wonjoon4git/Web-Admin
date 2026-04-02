@@ -1,83 +1,60 @@
-import { Scissors } from "lucide-react";
 import { useLocation } from "wouter";
 
-const PRIMARY = "#2DB25E";
+  const BASE_URL = import.meta.env.BASE_URL;
 
-export default function DataPolicyPage() {
-  const [, navigate] = useLocation();
+  const CONTENT = `<p>[현행] 2023년 07월 12일 시행안</p><ul><li>[현행] 2023년 07월 12일 시행안</li></ul><p><strong>수선집 데이터 제공 정책</strong></p><p><strong>제 1장 : 목적</strong></p><p>이 원칙은 수선집(이하 “회사”)이 서비스를 운영하면서 구축하는 데이터 또는 데이터베이스를 외부에 제공함에 있어 적절한 기준을 제시하는 것을 목적으로 합니다. 이를 통하여 회사의 중요한 자산인 시스템과 데이터 권리를 보호하고, 서비스가 안정적으로 유지될 수 있도록 합니다.</p><p><strong>제2장 : 기본 원칙</strong></p><p>1. 회사의 데이터(데이터베이스를 포함. 이하 같음)는 회사가 상당한 노력과 투자를 통하여 구축한 성과물로서 관련법에 의거 보호를 받습니다.</p><p>2. 누구든지 회사의 노력으로 만들어진 성과물인 데이터를 회사와 사전 협의 없이 무단으로 수집 또는 이용하거나 제3자에게 제공할 수 없습니다.</p><p>3. 누구든지 수선집 데이터 제공 정책을 위반할 경우, 회사는 회원의 경우 회원이 가입한 약관에서 정한 조치를, 회원이 아닐 경우 법적 조치를 포함하여 접근 차단 조치를 취할 수 있습니다.</p><p>4. 회사는 데이터를 제공함에 있어 회사의 서비스 안정성을 최우선으로 고려하고, 제3자의 권리가 침해될 수 있는 데이터(개인정보, 리뷰 등)에 대한 제공과 접근은 허용하지 않습니다.</p><p><strong>제3장 : 데이터 제공의 방식</strong></p><p>1. 데이터의 제공은 원칙적으로 개별적인 API(Application Programming Interface) 구축을 통해서만 가능하며, 이를 위하여 사전에 회사와 데이터 제공 및 제반 비용 부담 등에 대한 별도 약정을 체결하여야 합니다(이러한 방식을 API 서비스라 함).</p><p>2. 회사는 API 서비스를 제공함에 있어서 API 서비스의 범위, 이용 가능 시간, 이용 가능 횟수 등을 지정할 수 있으며, 회사의 데이터를 이용하고자 하는 모든 자(이하 이용자)는 그와 같이 정해진 제공 조건에 따라서만 API 서비스를 이용할 수 있습니다.</p><p>3. 이용자는 API 서비스 이용에 있어 당사가 별도로 규정하는 API 이용 정책을 따라야 합니다.</p><p><strong>제4장 : 데이터 접근의 제한</strong></p><p>1. 회사는 회사 서비스를 운영하여 구축되는 데이터를 robots.txt파일등의 보호장치로써 보호하고 있습니다. 따라서 robots.txt로 보호되고 있는 데이터에 접근하여 이를 수집하는 행위를 원칙적으로 불허합니다.</p><p>2. 그 외 회사는 회사의 데이터 보호를 위하여 아래의 행위를 금지합니다.</p><ul><li>정당한 접근권한 없이 또는 허용된 접근권한을 넘어 회사 서비스의 정보통신망에 침입하는 행위( ID, PW를 양도, 대여받아 사용하는 행위를 포함함)</li></ul><ul><li> 회사 서비스에 가입한 자가 자신의 ID, PW를 제3자에게 양도, 대여하는 것은 물론 단순 이용하도록 하는 행위</li></ul><ul><li> 회사의 상당한 투자나 노력으로 만들어진 성과를 무단으로 사용하거나 부정하게 사용하는 행위</li></ul><ul><li> 리버스엔지니어링, 디컴파일, 디스어셈블 및 기타 일체의 가공행위를 통해 회사 서비스 또는 데이터를 복제, 분해, 모방 또는 기타의 방법으로 변형하는 행위</li></ul><ul><li> 자동 접속 프로그램 또는 해킹 프로그램 등을 사용하는 등 “회사”가 제공하지 않은 일체의 크롤링 방법을 통하여 “회사”의 앱/웹/서버에 접근하여 데이터를 수집, 이용하는 행위</li></ul><ul><li> 회사 서비스 제공 목적과 부합하지 않는 목적으로 서비스를 이용하여 회사의 서버, DB 등 정보처리자원을 소모하게 하는 행위</li></ul><ul><li> 기타 형법, 저작권법, 정보통신망 이용촉진 및 정보보호 등에 관한 법률, 전기통신사업법, 개인정보보호법, 부정경쟁방지 및 영업비밀보호에 관한 법률 등 관련 법령에 위반되는 행위</li></ul><p>3. 제3장의 약정 체결이 불가능한 사정이 존재하는 이용자가 회사의 데이터에 접근하기 위해서는 회사와 데이터 접근 범위 및 방식 등을 정하여 별도로 약정을 체결해야 합니다. 회사와 합의하지 않은 방식 또는 허용된 범위를 초과한 접근에 대해서는 법적 조치를 포함하여 접근 차단 조치를 취할 수 있습니다.</p>`;
 
-  return (
-    <div style={{ minHeight: "100vh", background: "#FAFAFA" }}>
-      <header style={{
-        position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",
-        backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-      }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", height: 64 }}>
-          <button
-            onClick={() => navigate("/")}
-            style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}
-          >
-            <div style={{ background: PRIMARY, borderRadius: 10, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Scissors size={20} color="white" />
-            </div>
-            <span style={{ fontWeight: 800, fontSize: 20, color: "#1A1A1A", letterSpacing: "-0.5px" }}>수선집</span>
-          </button>
-        </div>
-      </header>
+  export default function DataPolicyPage() {
+    const [, navigate] = useLocation();
 
-      <main style={{ maxWidth: 760, margin: "0 auto", padding: "56px 24px 80px" }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, color: "#0F1A12", marginBottom: 8, letterSpacing: "-0.5px" }}>데이터 제공 정책</h1>
-        <p style={{ fontSize: 14, color: "#888", marginBottom: 40 }}>최종 수정일: 2024년 1월 1일</p>
+    return (
+      <div style={{ minHeight: "100vh", background: "#FAFAFA" }}>
+        <header style={{
+          position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",
+          backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+        }}>
+          <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", height: 64 }}>
+            <button
+              onClick={() => navigate("/")}
+              style={{ background: "none", border: "none", cursor: "pointer" }}
+            >
+              <div style={{ background: "white", borderRadius: 10, display: "inline-flex", alignItems: "center", padding: "4px 10px" }}>
+                <img src={`${BASE_URL}logo.png`} alt="수선집" style={{ height: 28, mixBlendMode: "multiply" as const }} />
+              </div>
+            </button>
+          </div>
+        </header>
 
-        {[
-          {
-            title: "1. 개요",
-            content: `수선집(이하 "회사")은 플랫폼 내에서 생성·수집된 데이터를 전문가 파트너(이하 "파트너")에게 제공함으로써 파트너가 더 나은 수선 서비스를 제공하고 사업을 성장시킬 수 있도록 지원합니다. 본 정책은 회사가 파트너에게 데이터를 제공하는 방식, 범위, 조건 등을 규정합니다.`,
-          },
-          {
-            title: "2. 제공되는 데이터의 범위",
-            content: `회사는 파트너에게 다음과 같은 데이터를 제공할 수 있습니다.\n\n① 주문·예약 데이터: 파트너의 수선 서비스 주문 건수, 완료율, 취소율\n② 매출 데이터: 파트너의 매출액, 정산 내역\n③ 리뷰·평점 데이터: 이용자가 남긴 리뷰 내용 및 평점\n④ 트래픽 데이터: 파트너 프로필 조회수, 노출수, 클릭률\n⑤ 이용자 행동 데이터: 집계·익명화된 이용자 패턴 정보`,
-          },
-          {
-            title: "3. 데이터 제공 방식",
-            content: `파트너에게 제공되는 데이터는 다음의 방식으로 제공됩니다.\n\n① 대시보드: 전문가 앱 내 통계 화면을 통해 실시간 조회 가능\n② 정기 리포트: 월별 수선 실적 및 매출 현황 리포트 이메일 발송\n③ API 연동: 별도 계약을 통해 데이터 API 접근 권한 부여 (기업 파트너 대상)`,
-          },
-          {
-            title: "4. 데이터 제공의 목적",
-            content: `제공되는 데이터는 다음 목적으로만 사용되어야 합니다.\n\n① 파트너의 수선 서비스 품질 개선\n② 파트너의 마케팅 및 사업 전략 수립\n③ 이용자와의 소통 및 서비스 개선\n\n파트너는 제공받은 데이터를 본 정책에서 허용하지 않은 용도로 사용하거나 제3자에게 제공·판매할 수 없습니다.`,
-          },
-          {
-            title: "5. 개인정보 보호",
-            content: `회사는 이용자의 개인정보를 보호하기 위해 파트너에게 제공하는 데이터에서 개인 식별 정보를 최소화합니다.\n\n① 이용자의 이름, 연락처, 주소 등 직접 식별 정보는 거래 이행에 필요한 경우에만 제공됩니다.\n② 통계 및 분석 데이터는 집계·익명화 처리 후 제공됩니다.\n③ 파트너는 회사로부터 제공받은 이용자 정보를 수선 서비스 이행 외의 목적으로 사용할 수 없습니다.`,
-          },
-          {
-            title: "6. 데이터 보안",
-            content: `파트너는 회사로부터 제공받은 데이터를 안전하게 관리할 의무가 있습니다.\n\n① 무단 접근, 유출, 변조 등을 방지하기 위한 보안 조치를 시행하여야 합니다.\n② 계약 종료 또는 파트너십 해지 시 제공받은 데이터를 파기하여야 합니다.\n③ 데이터 유출 사고 발생 시 즉시 회사에 통보하고 함께 대응 조치를 취하여야 합니다.`,
-          },
-          {
-            title: "7. 데이터 제공 중단",
-            content: `회사는 다음의 경우 데이터 제공을 중단하거나 제한할 수 있습니다.\n\n① 파트너가 본 정책을 위반한 경우\n② 파트너와의 계약이 종료된 경우\n③ 법령 또는 규제 변경으로 인해 데이터 제공이 불가능한 경우\n④ 시스템 점검·장애 등 기술적 사유`,
-          },
-          {
-            title: "8. 정책의 변경",
-            content: `회사는 법령 개정, 서비스 정책 변경 등의 사유로 본 정책을 변경할 수 있으며, 변경 시 플랫폼 내 공지사항 또는 이메일을 통해 파트너에게 사전 안내합니다.`,
-          },
-          {
-            title: "9. 문의",
-            content: `데이터 제공 정책 관련 문의사항은 아래 연락처로 문의해 주시기 바랍니다.\n\n이메일: contact-info@suseonzip.com`,
-          },
-        ].map(section => (
-          <section key={section.title} style={{ marginBottom: 36 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, color: "#0F1A12", marginBottom: 10 }}>{section.title}</h2>
-            <p style={{ fontSize: 14, color: "#4A5A4E", lineHeight: 1.85, whiteSpace: "pre-line" }}>{section.content}</p>
-          </section>
-        ))}
+        <main style={{ maxWidth: 760, margin: "0 auto", padding: "56px 24px 80px" }}>
+          <h1 style={{ fontSize: 26, fontWeight: 800, color: "#0F1A12", marginBottom: 6, letterSpacing: "-0.5px" }}>데이터 제공 정책</h1>
+          <p style={{ fontSize: 12, color: "#999", marginBottom: 40 }}>시행일: 2023년 7월 12일</p>
 
-        <div style={{ marginTop: 56, padding: "20px 24px", background: "#F0F8F3", borderRadius: 12, fontSize: 13, color: "#5A6B5E" }}>
-          문의사항이 있으시면 <a href="mailto:contact-info@suseonzip.com" style={{ color: PRIMARY, fontWeight: 600 }}>contact-info@suseonzip.com</a>으로 연락해 주세요.
-        </div>
-      </main>
-    </div>
-  );
-}
+          <style>{`
+            .policy-content h1 { font-size: 18px; font-weight: 800; color: #0F1A12; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #E5F0E8; }
+            .policy-content h2 { font-size: 15px; font-weight: 700; color: #0F1A12; margin: 24px 0 8px; }
+            .policy-content p { margin: 6px 0; font-size: 13.5px; color: #444; line-height: 1.9; }
+            .policy-content strong { font-weight: 700; color: #1A1A1A; }
+            .policy-content ul { margin: 6px 0 6px 18px; padding: 0; }
+            .policy-content li { margin: 3px 0; font-size: 13.5px; color: #444; line-height: 1.85; }
+            .policy-content table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+            .policy-content th { background: #F0F7F0; font-weight: 700; padding: 8px 12px; border: 1px solid #D8E4DC; text-align: left; }
+            .policy-content td { padding: 8px 12px; border: 1px solid #D8E4DC; vertical-align: top; line-height: 1.7; }
+            .policy-content br { display: block; margin: 1px 0; }
+          `}</style>
+
+          <div
+            className="policy-content"
+            dangerouslySetInnerHTML={{ __html: CONTENT }}
+          />
+
+          <div style={{ marginTop: 56, paddingTop: 24, borderTop: "1px solid #E5F0E8", fontSize: 12, color: "#999" }}>
+            <p style={{ margin: "3px 0" }}>수선집 | 대표: 김성진 | 사업자등록번호: 770-04-03725</p>
+            <p style={{ margin: "3px 0" }}>경기도 고양시 덕양구 청초로 66, 덕은리버워크 A동 1519호</p>
+            <p style={{ margin: "3px 0" }}>이메일: contact@suseonzip.com</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+  
