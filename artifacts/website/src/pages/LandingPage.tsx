@@ -501,13 +501,19 @@ function HowItWorksSection() {
   );
 }
 
-function AppCard({ title, desc, badge, badgeColor }: { title: string; desc: string; badge: string; badgeColor: string }) {
-  const [notice, setNotice] = useState<string | null>(null);
+const APPLE_ICON = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+  </svg>
+);
+const PLAY_ICON = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M3.18 23.99C3.45 24 3.73 23.93 4 23.78l11.34-6.38-2.5-2.5L3.18 23.99zm17.12-12.64c.44-.25.71-.72.7-1.23a1.44 1.44 0 0 0-.71-1.22L18 7.52l-2.83 2.83 2.83 2.83 2.3-1.83zM3 .22C2.73.06 2.45 0 2.18 0a1.5 1.5 0 0 0-1.5 1.5v21c0 .83.67 1.5 1.5 1.5.27 0 .55-.07.82-.22L15 17.46l-2.5-2.5L3 .22zM14.5 12l-11-11 2.5-2.5 11 11-2.5 2.5z" />
+  </svg>
+);
 
-  const handleStoreClick = (store: string) => {
-    setNotice(`${store} 출시 준비 중입니다. 조금만 기다려 주세요!`);
-    setTimeout(() => setNotice(null), 3000);
-  };
+function AppCard({ title, desc, badge, badgeColor }: { title: string; desc: string; badge: string; badgeColor: string }) {
+  const [activeStore, setActiveStore] = useState<"app" | "play">("app");
 
   return (
     <div style={{
@@ -520,56 +526,50 @@ function AppCard({ title, desc, badge, badgeColor }: { title: string; desc: stri
       }}>{badge}</div>
       <h3 style={{ fontSize: 20, fontWeight: 800, color: "white", marginBottom: 10 }}>{title}</h3>
       <p style={{ fontSize: 14, color: "rgba(255,255,255,0.75)", lineHeight: 1.7, marginBottom: 20 }}>{desc}</p>
+
+      {/* Store tab buttons */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+        {(["app", "play"] as const).map(store => {
+          const isActive = activeStore === store;
+          const label = store === "app" ? "App Store" : "Google Play";
+          const icon = store === "app" ? APPLE_ICON : PLAY_ICON;
+          return (
+            <button
+              key={store}
+              onClick={() => setActiveStore(store)}
+              style={{
+                flex: 1,
+                background: isActive ? "white" : "rgba(255,255,255,0.12)",
+                color: isActive ? "#1A1A1A" : "rgba(255,255,255,0.45)",
+                border: isActive ? "none" : "1.5px solid rgba(255,255,255,0.2)",
+                cursor: "pointer",
+                padding: "9px 14px", borderRadius: 10, fontSize: 13, fontWeight: 700,
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                transition: "all 0.2s",
+                opacity: isActive ? 1 : 0.6,
+              }}
+            >
+              {icon} {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* QR placeholder */}
       <div style={{
         width: 110, height: 110, background: "white", borderRadius: 14,
         display: "flex", alignItems: "center", justifyContent: "center",
-        flexDirection: "column", gap: 6, marginBottom: 14,
+        flexDirection: "column", gap: 6, marginBottom: 10,
       }}>
         <Scissors size={28} color={PRIMARY} />
         <span style={{ fontSize: 10, fontWeight: 700, color: PRIMARY }}>QR CODE</span>
       </div>
-      <p style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>QR을 스캔하면 앱 스토어로 이동합니다</p>
-
-      {notice && (
-        <div style={{
-          marginTop: 12, padding: "10px 14px", borderRadius: 10,
-          background: "rgba(255,255,255,0.2)", fontSize: 12, color: "white",
-          fontWeight: 600, lineHeight: 1.5,
-          animation: "fadeIn 0.2s ease",
-        }}>
-          🔔 {notice}
-        </div>
-      )}
-
-      <div style={{ display: "flex", gap: 10, marginTop: 12, flexWrap: "wrap" }}>
-        <button
-          onClick={() => handleStoreClick("App Store")}
-          style={{
-            background: "white", color: "#1A1A1A", border: "none", cursor: "pointer",
-            padding: "8px 16px", borderRadius: 8, fontSize: 13, fontWeight: 700,
-            display: "flex", alignItems: "center", gap: 6,
-          }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
-          </svg>
-          App Store
-        </button>
-        <button
-          onClick={() => handleStoreClick("Google Play")}
-          style={{
-            background: "rgba(255,255,255,0.15)", color: "white",
-            border: "1.5px solid rgba(255,255,255,0.35)", cursor: "pointer",
-            padding: "8px 16px", borderRadius: 8, fontSize: 13, fontWeight: 700,
-            display: "flex", alignItems: "center", gap: 6,
-          }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M3.18 23.99C3.45 24 3.73 23.93 4 23.78l11.34-6.38-2.5-2.5L3.18 23.99zm17.12-12.64c.44-.25.71-.72.7-1.23a1.44 1.44 0 0 0-.71-1.22L18 7.52l-2.83 2.83 2.83 2.83 2.3-1.83zM3 .22C2.73.06 2.45 0 2.18 0a1.5 1.5 0 0 0-1.5 1.5v21c0 .83.67 1.5 1.5 1.5.27 0 .55-.07.82-.22L15 17.46l-2.5-2.5L3 .22zM14.5 12l-11-11 2.5-2.5 11 11-2.5 2.5z" />
-          </svg>
-          Google Play
-        </button>
-      </div>
+      <p style={{ fontSize: 12, color: "rgba(255,255,255,0.55)" }}>
+        {activeStore === "app" ? "App Store" : "Google Play"} QR을 스캔하면 앱으로 이동합니다
+      </p>
+      <p style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 6 }}>
+        출시 준비 중입니다. 조금만 기다려 주세요!
+      </p>
     </div>
   );
 }
