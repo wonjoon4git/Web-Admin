@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors, ChevronLeft, ChevronRight, Search, Building2, Smartphone, UserCheck } from "lucide-react";
 import "./LandingPage.css";
 
 declare global {
@@ -41,6 +41,7 @@ function Header() {
             {[
               { label: "서비스 소개", id: "features" },
               { label: "앱 다운로드", id: "download" },
+              { label: "입점 안내", id: "onboarding" },
             ].map(item => (
               <button
                 key={item.id}
@@ -580,6 +581,222 @@ function AppDownloadSection() {
   );
 }
 
+function BusinessOnboardingSection() {
+  const scrollTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const shopSteps = [
+    {
+      num: "01",
+      icon: <Building2 size={22} />,
+      title: "입점 신청 폼 작성",
+      desc: "아래 입점 신청 폼에서 업체명, 대표자, 연락처 등 기본 정보를 입력하고 신청합니다.",
+    },
+    {
+      num: "02",
+      icon: <CheckCircle size={22} />,
+      title: "Admin 검토 및 업장 생성",
+      desc: "수선집 운영팀이 신청 내용을 검토하고 영업일 기준 1~3일 내 업장을 생성합니다.",
+    },
+    {
+      num: "03",
+      icon: <Smartphone size={22} />,
+      title: "소속 전문가에게 앱 안내",
+      desc: "업장 생성 후, 소속 전문가들에게 수선집 전문가 앱 다운로드를 안내해 주세요.",
+    },
+  ];
+
+  const expertSteps = [
+    {
+      num: "01",
+      icon: <Smartphone size={22} />,
+      title: "전문가 앱 다운로드",
+      desc: "App Store 또는 Google Play에서 '수선집 전문가' 앱을 다운로드합니다.",
+    },
+    {
+      num: "02",
+      icon: <Building2 size={22} />,
+      title: "소속 상호명 입력 후 가입",
+      desc: "앱 가입 시 소속 업체명을 정확하게 입력하면 해당 업장에 연결됩니다.",
+    },
+    {
+      num: "03",
+      icon: <UserCheck size={22} />,
+      title: "Admin이 전문가 할당",
+      desc: "운영팀이 가입한 전문가를 업장에 최종 할당하면 서비스 이용이 시작됩니다.",
+    },
+  ];
+
+  return (
+    <section id="onboarding" style={{ padding: "80px 24px", background: "#F8FBF8" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        {/* Header */}
+        <div style={{ textAlign: "center", marginBottom: 52 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+            입점 안내
+          </div>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px", marginBottom: 14 }}>
+            입점 전체 흐름 안내
+          </h2>
+          <p style={{ fontSize: 16, color: "#6B7A6E", lineHeight: 1.7, maxWidth: 560, margin: "0 auto" }}>
+            상호 입점 후 소속 전문가들이 앱에 가입해야 서비스가 시작됩니다.<br />
+            두 단계를 함께 진행해야 원활한 서비스 운영이 가능합니다.
+          </p>
+        </div>
+
+        {/* Two columns */}
+        <div className="lp-onboarding-cols">
+          {/* Column 1: 상호 대표 */}
+          <div className="lp-onboarding-card" style={{
+            background: "white", borderRadius: 24, padding: "36px 32px",
+            border: "1.5px solid #E5F0E8",
+            boxShadow: "0 4px 20px rgba(45,178,94,0.07)",
+            flex: 1,
+          }}>
+            <div style={{
+              display: "inline-flex", alignItems: "center", gap: 8,
+              background: PRIMARY_LIGHT, borderRadius: 20, padding: "6px 16px",
+              fontSize: 13, fontWeight: 700, color: PRIMARY, marginBottom: 28,
+            }}>
+              <Building2 size={15} />
+              상호 대표 흐름
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+              {shopSteps.map((step, i) => (
+                <React.Fragment key={step.num}>
+                  <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+                    <div style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>
+                      <div style={{
+                        width: 44, height: 44, borderRadius: "50%",
+                        background: PRIMARY, color: "white",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        boxShadow: `0 4px 12px ${PRIMARY}35`,
+                      }}>
+                        {step.icon}
+                      </div>
+                    </div>
+                    <div style={{ flex: 1, paddingBottom: 28 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: PRIMARY, background: `${PRIMARY}15`, borderRadius: 20, padding: "2px 8px" }}>
+                          STEP {step.num}
+                        </span>
+                        <span style={{ fontSize: 15, fontWeight: 700, color: "#0F1A12" }}>{step.title}</span>
+                      </div>
+                      <p style={{ fontSize: 13, color: "#6B7A6E", lineHeight: 1.7, margin: 0 }}>{step.desc}</p>
+                    </div>
+                  </div>
+                  {i < shopSteps.length - 1 && (
+                    <div style={{
+                      width: 2, height: 20, background: `${PRIMARY}30`,
+                      marginLeft: 21, marginBottom: 8, marginTop: -20,
+                    }} />
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          {/* Connection bridge */}
+          <div className="lp-onboarding-bridge" style={{
+            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+            gap: 8, padding: "0 8px",
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: PRIMARY, textAlign: "center", lineHeight: 1.5 }}>
+              소속 전문가<br />앱 가입 안내
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <ArrowRight size={20} color={PRIMARY} />
+            </div>
+          </div>
+
+          {/* Column 2: 소속 전문가 */}
+          <div className="lp-onboarding-card" style={{
+            background: "white", borderRadius: 24, padding: "36px 32px",
+            border: "1.5px solid #E5F0E8",
+            boxShadow: "0 4px 20px rgba(45,178,94,0.07)",
+            flex: 1,
+          }}>
+            <div style={{
+              display: "inline-flex", alignItems: "center", gap: 8,
+              background: "#EEF3FF", borderRadius: 20, padding: "6px 16px",
+              fontSize: 13, fontWeight: 700, color: "#4F80E1", marginBottom: 28,
+            }}>
+              <Smartphone size={15} />
+              소속 전문가 흐름
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+              {expertSteps.map((step, i) => (
+                <React.Fragment key={step.num}>
+                  <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+                    <div style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>
+                      <div style={{
+                        width: 44, height: 44, borderRadius: "50%",
+                        background: "#4F80E1", color: "white",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        boxShadow: "0 4px 12px #4F80E135",
+                      }}>
+                        {step.icon}
+                      </div>
+                    </div>
+                    <div style={{ flex: 1, paddingBottom: 28 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#4F80E1", background: "#4F80E115", borderRadius: 20, padding: "2px 8px" }}>
+                          STEP {step.num}
+                        </span>
+                        <span style={{ fontSize: 15, fontWeight: 700, color: "#0F1A12" }}>{step.title}</span>
+                      </div>
+                      <p style={{ fontSize: 13, color: "#6B7A6E", lineHeight: 1.7, margin: 0 }}>{step.desc}</p>
+                    </div>
+                  </div>
+                  {i < expertSteps.length - 1 && (
+                    <div style={{
+                      width: 2, height: 20, background: "#4F80E130",
+                      marginLeft: 21, marginBottom: 8, marginTop: -20,
+                    }} />
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom CTA note */}
+        <div style={{
+          marginTop: 40, background: `linear-gradient(135deg, ${PRIMARY_LIGHT}, #F0FFF8)`,
+          border: `1.5px solid ${PRIMARY}30`, borderRadius: 18,
+          padding: "24px 32px", display: "flex", alignItems: "center",
+          justifyContent: "space-between", gap: 20, flexWrap: "wrap",
+        }}>
+          <div>
+            <p style={{ fontSize: 15, fontWeight: 700, color: "#0F1A12", margin: "0 0 4px" }}>
+              전문가 앱 다운로드 방법이 궁금하신가요?
+            </p>
+            <p style={{ fontSize: 13, color: "#5A6B5E", margin: 0 }}>
+              앱 다운로드 섹션에서 QR 코드와 스토어 링크를 확인하세요.
+            </p>
+          </div>
+          <button
+            onClick={() => scrollTo("download")}
+            style={{
+              background: PRIMARY, color: "white", border: "none", cursor: "pointer",
+              padding: "11px 22px", borderRadius: 12, fontSize: 14, fontWeight: 700,
+              display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap",
+              transition: "background 0.2s", flexShrink: 0,
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
+          >
+            <ArrowRight size={16} />
+            앱 다운로드 섹션으로
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ApplicationSection() {
   const [form, setForm] = useState({
     shopName: "", ownerName: "", phone: "", businessPhone: "", email: "",
@@ -968,6 +1185,7 @@ export default function LandingPage() {
       <FeaturesSection />
       <HowItWorksSection />
       <AppDownloadSection />
+      <BusinessOnboardingSection />
       <ApplicationSection />
       <Footer />
     </div>

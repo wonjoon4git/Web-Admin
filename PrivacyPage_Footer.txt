@@ -1,0 +1,52 @@
+
+  export default function PrivacyPage() {
+    const [, navigate] = useLocation();
+
+    return (
+      <div style={{ minHeight: "100vh", background: "#FAFAFA" }}>
+        <header style={{
+          position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",
+          backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+        }}>
+          <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", height: 64 }}>
+            <button
+              onClick={() => navigate("/")}
+              style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center" }}
+            >
+              <div style={{ background: "white", borderRadius: 10, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "4px 10px" }}>
+                <img src={`${BASE_URL}logo.png`} alt="수선집" style={{ height: 28, mixBlendMode: "multiply" }} />
+              </div>
+            </button>
+          </div>
+        </header>
+
+        <main style={{ maxWidth: 760, margin: "0 auto", padding: "56px 24px 80px" }}>
+          <p style={{ fontSize: 12, color: "#999", marginBottom: 40 }}>시행일: 2026년 3월 30일</p>
+
+          <style>{`
+            .policy-content h1 { font-size: 22px; font-weight: 800; color: #0F1A12; margin: 32px 0 12px; }
+            .policy-content h2 { font-size: 16px; font-weight: 700; color: #0F1A12; margin: 28px 0 10px; }
+            .policy-content h3 { font-size: 14px; font-weight: 700; color: #1A1A1A; margin: 20px 0 8px; }
+            .policy-content p { margin: 8px 0; font-size: 14px; color: #444; line-height: 1.85; }
+            .policy-content strong { font-weight: 700; color: #1A1A1A; }
+            .policy-content ul { margin: 8px 0 8px 20px; padding: 0; }
+            .policy-content li { margin: 4px 0; font-size: 14px; color: #444; line-height: 1.8; }
+            .policy-content hr { border: none; border-top: 1px solid #E5F0E8; margin: 24px 0; }
+            .policy-content table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+            .policy-content th { background: #F0F7F0; font-weight: 700; padding: 8px 12px; border: 1px solid #D8E4DC; text-align: left; }
+            .policy-content td { padding: 8px 12px; border: 1px solid #D8E4DC; vertical-align: top; }
+          `}</style>
+
+          <div className="policy-content" style={contentStyle} dangerouslySetInnerHTML={{ __html: CONTENT }} />
+
+          <div style={{ marginTop: 56, paddingTop: 24, borderTop: "1px solid #E5F0E8", fontSize: 12, color: "#999" }}>
+            <p style={{ margin: "4px 0" }}>수선집 | 대표: 김성진 | 사업자등록번호: 770-04-03725</p>
+            <p style={{ margin: "4px 0" }}>경기도 고양시 덕양구 청초로 66, 덕은리버워크 A동 1519호</p>
+            <p style={{ margin: "4px 0" }}>이메일: contact@suseonzip.com</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+  

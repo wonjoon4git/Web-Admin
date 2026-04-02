@@ -177,6 +177,66 @@
   }
 }
 
+/* ── Business Onboarding Section ────────────────────────── */
+.lp-onboarding-cols {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+  align-items: stretch;
+}
+
+.lp-onboarding-card {
+  flex: 1;
+}
+
+.lp-onboarding-bridge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  min-width: 80px;
+}
+
+@media (max-width: 640px) {
+  .lp-onboarding-cols {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .lp-onboarding-bridge {
+    flex-direction: row;
+    padding: 4px 0;
+    min-width: unset;
+    justify-content: center;
+  }
+
+  .lp-onboarding-bridge > div:first-child {
+    font-size: 12px;
+    text-align: center;
+  }
+
+  #onboarding {
+    padding-top: 56px !important;
+    padding-bottom: 56px !important;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .lp-onboarding-cols {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .lp-onboarding-bridge {
+    flex-direction: row;
+    padding: 4px 0;
+    min-width: unset;
+    justify-content: center;
+  }
+}
+
 /* ── How It Works Stepper ────────────────────────────────── */
 .hiw-stepper {
   display: flex;

@@ -1,0 +1,5 @@
+import { useLocation } from "wouter";
+
+  const PRIMARY = "#2DB25E";
+  const BASE_URL = import.meta.env.BASE_URL;
+
