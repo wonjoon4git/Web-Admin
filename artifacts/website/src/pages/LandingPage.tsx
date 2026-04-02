@@ -18,11 +18,12 @@ function Header() {
       boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
     }}>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }} onClick={() => scrollTo("hero")}>
-          <div style={{ background: PRIMARY, borderRadius: 10, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Scissors size={20} color="white" />
-          </div>
-          <span style={{ fontWeight: 800, fontSize: 20, color: "#1A1A1A", letterSpacing: "-0.5px" }}>수선집</span>
+        <div style={{ display: "flex", alignItems: "center", cursor: "pointer" }} onClick={() => scrollTo("hero")}>
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="수선집"
+            style={{ height: 36, width: "auto", mixBlendMode: "multiply" }}
+          />
         </div>
         <nav style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {[
