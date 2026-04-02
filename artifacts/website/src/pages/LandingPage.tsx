@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import "./LandingPage.css";
 
@@ -407,30 +407,12 @@ function FeaturesSection() {
 
 function HowItWorksSection() {
   const steps = [
-    {
-      num: "01", title: "예약 신청", desc: "앱에서 원하는 전문가를 선택하고 수선 예약을 신청하세요.",
-      badge: null,
-    },
-    {
-      num: "02", title: "방문 전", desc: "예약이 확정되면 전문가가 방문 일정과 수거 준비를 합니다.",
-      badge: null,
-    },
-    {
-      num: "03", title: "수거 완료", desc: "전문가가 물건을 수거한 뒤 최종 견적을 확인하고 결제를 요청합니다.",
-      badge: "결제 요청",
-    },
-    {
-      num: "04", title: "수리 중", desc: "이용자가 결제를 완료하면 전문가가 수선 작업을 시작합니다.",
-      badge: null,
-    },
-    {
-      num: "05", title: "수거 대기", desc: "수선이 완료됐어요! 전문가가 물건을 찾아가기를 기다립니다.",
-      badge: null,
-    },
-    {
-      num: "06", title: "수선 완료", desc: "물건을 수령하면 에스크로 보관 금액이 전문가에게 정산됩니다.",
-      badge: "정산 완료",
-    },
+    { num: "01", title: "예약 신청", desc: "앱에서 전문가를 선택하고 예약", badge: null },
+    { num: "02", title: "방문 전", desc: "전문가가 방문 일정 조율", badge: null },
+    { num: "03", title: "수거 완료", desc: "물건 수거 후 결제 요청", badge: "결제 요청" },
+    { num: "04", title: "수리 중", desc: "결제 완료 후 수선 시작", badge: null },
+    { num: "05", title: "수거 대기", desc: "수선 완료 · 물건 반환 대기", badge: null },
+    { num: "06", title: "수선 완료", desc: "물건 수령 후 전문가 정산", badge: "정산 완료" },
   ];
 
   return (
@@ -445,65 +427,43 @@ function HowItWorksSection() {
           </h2>
         </div>
 
-        {/* Steps grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 20, marginBottom: 36 }}>
+        <div className="hiw-stepper">
           {steps.map((step, i) => (
-            <div key={step.num} style={{ position: "relative" }}>
-              <div style={{
-                background: "white", borderRadius: 20, padding: "24px 20px",
-                border: `1px solid ${step.badge ? `${PRIMARY}30` : "#EDF2ED"}`,
-                height: "100%",
-                boxShadow: step.badge ? `0 4px 16px ${PRIMARY}14` : "none",
-              }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-                  <div style={{
-                    width: 40, height: 40, borderRadius: 12,
-                    background: i === 2 || i === 5 ? PRIMARY : `${PRIMARY}18`,
-                    color: i === 2 || i === 5 ? "white" : PRIMARY,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 14, fontWeight: 800,
-                  }}>
-                    {step.num}
-                  </div>
-                  {step.badge && (
-                    <span style={{
-                      fontSize: 11, fontWeight: 700, color: PRIMARY,
-                      background: `${PRIMARY}15`, borderRadius: 20, padding: "3px 10px",
+            <React.Fragment key={step.num}>
+              <div className="hiw-step">
+                <div className="hiw-step-content">
+                  <div style={{ flexShrink: 0 }}>
+                    <div style={{
+                      width: 40, height: 40, borderRadius: "50%",
+                      background: step.badge ? PRIMARY : "white",
+                      color: step.badge ? "white" : PRIMARY,
+                      border: `2px solid ${step.badge ? PRIMARY : `${PRIMARY}40`}`,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 13, fontWeight: 800,
+                      boxShadow: step.badge ? `0 4px 12px ${PRIMARY}30` : "none",
                     }}>
-                      {step.badge}
-                    </span>
-                  )}
+                      {step.num}
+                    </div>
+                  </div>
+                  <div className="hiw-step-text" style={{ marginTop: 12 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: "#0F1A12" }}>{step.title}</span>
+                      {step.badge && (
+                        <span style={{
+                          fontSize: 10, fontWeight: 700, color: PRIMARY,
+                          background: `${PRIMARY}15`, borderRadius: 20, padding: "2px 8px",
+                          whiteSpace: "nowrap",
+                        }}>
+                          {step.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p style={{ fontSize: 12, color: "#6B7A6E", margin: "4px 0 0", lineHeight: 1.5 }}>{step.desc}</p>
+                  </div>
                 </div>
-                <h3 style={{ fontSize: 16, fontWeight: 700, color: "#1A1A1A", marginBottom: 6 }}>{step.title}</h3>
-                <p style={{ fontSize: 13, color: "#6B7A6E", lineHeight: 1.7, margin: 0 }}>{step.desc}</p>
               </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Payment flow callout */}
-        <div style={{
-          background: "white", borderRadius: 20, padding: "24px 28px",
-          border: `1px solid ${PRIMARY}25`,
-          display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12,
-        }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, whiteSpace: "nowrap" }}>💳 결제 흐름</div>
-          {[
-            "수거 완료 후 전문가 결제 요청",
-            "이용자 결제 (요청됨)",
-            "결제 완료 · 에스크로 보관",
-            "수선 완료 후 전문가 정산",
-          ].map((label, i, arr) => (
-            <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
-              <span style={{
-                fontSize: 13, color: "#334A39", fontWeight: 500,
-                background: "#F0FFF6", borderRadius: 8, padding: "6px 12px",
-                whiteSpace: "nowrap",
-              }}>{label}</span>
-              {i < arr.length - 1 && (
-                <ArrowRight size={14} color={`${PRIMARY}80`} style={{ flexShrink: 0 }} />
-              )}
-            </div>
+              {i < steps.length - 1 && <div className="hiw-connector" />}
+            </React.Fragment>
           ))}
         </div>
       </div>

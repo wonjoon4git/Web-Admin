@@ -176,3 +176,71 @@
     flex-direction: column;
   }
 }
+
+/* ── How It Works Stepper ────────────────────────────────── */
+.hiw-stepper {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.hiw-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  position: relative;
+}
+
+.hiw-connector {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(to right, #2DB25E60, #2DB25E20);
+  margin-top: 19px;
+  min-width: 8px;
+}
+
+.hiw-step-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 4px;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .hiw-stepper {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .hiw-step {
+    flex-direction: row;
+    align-items: flex-start;
+    flex: none;
+  }
+
+  .hiw-connector {
+    width: 2px;
+    height: 28px;
+    background: linear-gradient(to bottom, #2DB25E60, #2DB25E20);
+    margin-top: 0;
+    margin-left: 19px;
+    min-width: unset;
+  }
+
+  .hiw-step-content {
+    flex-direction: row;
+    align-items: flex-start;
+    text-align: left;
+    padding: 0 0 0 16px;
+    gap: 0;
+  }
+
+  .hiw-step-text {
+    padding-left: 14px;
+  }
+}
