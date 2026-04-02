@@ -1,7 +1,6 @@
-import { Scissors } from "lucide-react";
 import { useLocation } from "wouter";
 
-const PRIMARY = "#2DB25E";
+const BASE_URL = import.meta.env.BASE_URL;
 
 export default function TermsPage() {
   const [, navigate] = useLocation();
@@ -13,15 +12,14 @@ export default function TermsPage() {
         backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",
         boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
       }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", height: 64, gap: 16 }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", height: 64 }}>
           <button
             onClick={() => navigate("/")}
-            style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}
+            style={{ background: "none", border: "none", cursor: "pointer" }}
           >
-            <div style={{ background: PRIMARY, borderRadius: 10, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Scissors size={20} color="white" />
+            <div style={{ background: "white", borderRadius: 10, display: "inline-flex", alignItems: "center", padding: "4px 10px" }}>
+              <img src={`${BASE_URL}logo.png`} alt="수선집" style={{ height: 28, mixBlendMode: "multiply" as const }} />
             </div>
-            <span style={{ fontWeight: 800, fontSize: 20, color: "#1A1A1A", letterSpacing: "-0.5px" }}>수선집</span>
           </button>
         </div>
       </header>
@@ -71,7 +69,7 @@ export default function TermsPage() {
         ))}
 
         <div style={{ marginTop: 56, padding: "20px 24px", background: "#F0F8F3", borderRadius: 12, fontSize: 13, color: "#5A6B5E" }}>
-          문의사항이 있으시면 <a href="mailto:contact-info@suseonzip.com" style={{ color: PRIMARY, fontWeight: 600 }}>contact-info@suseonzip.com</a>으로 연락해 주세요.
+          문의사항이 있으시면 <a href="mailto:contact@suseonzip.com" style={{ color: "#2DB25E", fontWeight: 600 }}>contact@suseonzip.com</a>으로 연락해 주세요.
         </div>
       </main>
     </div>
