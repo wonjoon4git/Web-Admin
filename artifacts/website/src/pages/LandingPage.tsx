@@ -76,72 +76,81 @@ function HeroSection() {
     <section id="hero" style={{
       background: `linear-gradient(135deg, ${PRIMARY_LIGHT} 0%, #F0FFF8 60%, white 100%)`,
       padding: "80px 24px 100px",
-      textAlign: "center",
     }}>
-      <div style={{ maxWidth: 760, margin: "0 auto" }}>
-        <div
-          className="lp-hero-badge"
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 6,
-            background: "white", border: `1px solid ${PRIMARY}30`, borderRadius: 20,
-            padding: "6px 14px", marginBottom: 28, fontSize: 13, color: PRIMARY, fontWeight: 600,
-            boxShadow: "0 2px 8px rgba(45,178,94,0.1)",
-          }}
-        >
-          <span style={{ width: 7, height: 7, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
-          수선 · 리폼 · 세탁 전문가 연결 플랫폼
-        </div>
-        <h1 style={{
-          fontSize: "clamp(36px, 6vw, 60px)", fontWeight: 900, lineHeight: 1.15,
-          color: "#0F1A12", letterSpacing: "-1.5px", marginBottom: 20,
-        }}>
-          수선이 이렇게<br />
-          <span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span>
-        </h1>
-        <p style={{ fontSize: 18, color: "#5A6B5E", lineHeight: 1.7, marginBottom: 36, maxWidth: 520, margin: "0 auto 36px" }}>
-          어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,<br />
-          지금 바로 가까운 전문가에게 맡겨보세요
-        </p>
-        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-          <button
-            onClick={() => scrollTo("download")}
+      <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
+        {/* Text content */}
+        <div className="lp-hero-text" style={{ flex: 1 }}>
+          <div
+            className="lp-hero-badge"
             style={{
-              background: PRIMARY, color: "white", border: "none", cursor: "pointer",
-              padding: "14px 28px", borderRadius: 14, fontSize: 16, fontWeight: 700,
-              display: "flex", alignItems: "center", gap: 8,
-              boxShadow: `0 4px 16px ${PRIMARY}40`,
-              transition: "all 0.2s",
+              display: "inline-flex", alignItems: "center", gap: 6,
+              background: "white", border: `1px solid ${PRIMARY}30`, borderRadius: 20,
+              padding: "6px 14px", marginBottom: 28, fontSize: 13, color: PRIMARY, fontWeight: 600,
+              boxShadow: "0 2px 8px rgba(45,178,94,0.1)",
             }}
-            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 8px 24px ${PRIMARY}50`; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 4px 16px ${PRIMARY}40`; }}
           >
-            앱 다운로드 <ArrowRight size={18} />
-          </button>
-          <button
-            onClick={() => scrollTo("apply")}
-            style={{
-              background: "white", color: PRIMARY, border: `2px solid ${PRIMARY}`,
-              cursor: "pointer", padding: "14px 28px", borderRadius: 14, fontSize: 16, fontWeight: 700,
-              transition: "all 0.2s",
-            }}
-            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "white"; }}
-          >
-            전문가 입점 신청
-          </button>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
+            수선 · 리폼 · 세탁 전문가 연결 플랫폼
+          </div>
+          <h1 style={{
+            fontSize: "clamp(36px, 5vw, 58px)", fontWeight: 900, lineHeight: 1.15,
+            color: "#0F1A12", letterSpacing: "-1.5px", marginBottom: 20,
+          }}>
+            수선이 이렇게<br />
+            <span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span>
+          </h1>
+          <p style={{ fontSize: 18, color: "#5A6B5E", lineHeight: 1.7, marginBottom: 36, maxWidth: 460 }}>
+            어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,<br />
+            지금 바로 가까운 전문가에게 맡겨보세요
+          </p>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <button
+              onClick={() => scrollTo("download")}
+              style={{
+                background: PRIMARY, color: "white", border: "none", cursor: "pointer",
+                padding: "14px 28px", borderRadius: 14, fontSize: 16, fontWeight: 700,
+                display: "flex", alignItems: "center", gap: 8,
+                boxShadow: `0 4px 16px ${PRIMARY}40`,
+                transition: "all 0.2s",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 8px 24px ${PRIMARY}50`; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 4px 16px ${PRIMARY}40`; }}
+            >
+              앱 다운로드 <ArrowRight size={18} />
+            </button>
+            <button
+              onClick={() => scrollTo("apply")}
+              style={{
+                background: "white", color: PRIMARY, border: `2px solid ${PRIMARY}`,
+                cursor: "pointer", padding: "14px 28px", borderRadius: 14, fontSize: 16, fontWeight: 700,
+                transition: "all 0.2s",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "white"; }}
+            >
+              전문가 입점 신청
+            </button>
+          </div>
+          <div style={{ display: "flex", gap: 32, marginTop: 48, flexWrap: "wrap" }}>
+            {[
+              { num: "2,000+", label: "등록 전문가" },
+              { num: "15,000+", label: "완료된 수선" },
+              { num: "4.8", label: "평균 별점" },
+            ].map(stat => (
+              <div key={stat.label}>
+                <div style={{ fontSize: 28, fontWeight: 800, color: PRIMARY }}>{stat.num}</div>
+                <div style={{ fontSize: 13, color: "#6B7A6E", marginTop: 2 }}>{stat.label}</div>
+              </div>
+            ))}
+          </div>
         </div>
-
-        <div style={{ display: "flex", gap: 32, justifyContent: "center", marginTop: 52, flexWrap: "wrap" }}>
-          {[
-            { num: "2,000+", label: "등록 전문가" },
-            { num: "15,000+", label: "완료된 수선" },
-            { num: "4.8", label: "평균 별점" },
-          ].map(stat => (
-            <div key={stat.label} style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 28, fontWeight: 800, color: PRIMARY }}>{stat.num}</div>
-              <div style={{ fontSize: 13, color: "#6B7A6E", marginTop: 2 }}>{stat.label}</div>
-            </div>
-          ))}
+        {/* Mascot: sewing pose on the right */}
+        <div className="lp-hero-mascot" style={{ flex: "0 0 320px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <img
+            src={`${import.meta.env.BASE_URL}mascot-sewing.png`}
+            alt="수선 전문가 마스코트"
+            style={{ width: "100%", maxWidth: 300, mixBlendMode: "multiply" }}
+          />
         </div>
       </div>
     </section>
@@ -183,7 +192,16 @@ function FeaturesSection() {
   return (
     <section id="features" style={{ padding: "80px 24px", background: "white" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 52 }}>
+        <div style={{ textAlign: "center", marginBottom: 52, position: "relative" }}>
+          <img
+            src={`${import.meta.env.BASE_URL}mascot-front.png`}
+            alt="마스코트"
+            className="lp-features-mascot"
+            style={{
+              position: "absolute", right: -20, top: -30,
+              width: 130, mixBlendMode: "multiply", pointerEvents: "none",
+            }}
+          />
           <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             서비스 소개
           </div>
@@ -434,6 +452,11 @@ function ApplicationSection() {
     <section id="apply" style={{ padding: "80px 24px", background: "white" }}>
       <div style={{ maxWidth: 680, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 40 }}>
+          <img
+            src={`${import.meta.env.BASE_URL}mascot-curious.png`}
+            alt="두리번 마스코트"
+            style={{ width: 110, marginBottom: 8, mixBlendMode: "multiply" }}
+          />
           <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             입점 신청
           </div>

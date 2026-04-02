@@ -7,6 +7,24 @@
   align-items: center;
 }
 
+/* Hero layout */
+.lp-hero-text {
+  flex: 1;
+}
+
+/* Hero mascot: visible on desktop */
+.lp-hero-mascot {
+  flex: 0 0 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Features section mascot: visible on desktop */
+.lp-features-mascot {
+  display: block;
+}
+
 /* App download cards (desktop: side by side, mobile: stacked) */
 .lp-app-cards {
   display: flex;
@@ -35,6 +53,20 @@
     margin-left: 0 !important;
   }
 
+  /* Hero: stack vertically, hide mascot, center text */
+  #hero > div {
+    flex-direction: column !important;
+  }
+
+  .lp-hero-mascot {
+    display: none !important;
+  }
+
+  .lp-hero-text {
+    text-align: center;
+    width: 100%;
+  }
+
   /* Hero: reduce vertical padding */
   #hero {
     padding-top: 52px !important;
@@ -46,6 +78,22 @@
     font-size: 11px !important;
     padding: 5px 12px !important;
     gap: 5px !important;
+  }
+
+  /* Hero buttons: center align and no wrapping */
+  .lp-hero-text > div > button {
+    white-space: nowrap;
+    justify-content: center;
+  }
+
+  /* Hero stats: center */
+  .lp-hero-text > div[style] {
+    justify-content: center;
+  }
+
+  /* Features mascot: hide on mobile */
+  .lp-features-mascot {
+    display: none;
   }
 
   /* App cards: stack vertically */
@@ -78,6 +126,10 @@
   .lp-nav-links button {
     font-size: 13px;
     padding: 6px 10px;
+  }
+
+  .lp-hero-mascot {
+    flex: 0 0 220px;
   }
 
   .lp-app-cards {
