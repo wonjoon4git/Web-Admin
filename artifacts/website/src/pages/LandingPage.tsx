@@ -923,19 +923,17 @@ function Footer() {
 
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 24, marginBottom: 20 }}>
           <p style={{ fontSize: 12, lineHeight: 2, color: "rgba(255,255,255,0.35)", margin: 0 }}>
-            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>상호명</strong> 주식회사 수선집&nbsp;&nbsp;
-            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>대표</strong> 홍길동&nbsp;&nbsp;
-            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업자등록번호</strong> 000-00-00000&nbsp;&nbsp;
-            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>통신판매업신고번호</strong> 제2025-서울강남-00000호<br />
-            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업장 주소</strong> 서울특별시 강남구 테헤란로 123, 456호&nbsp;&nbsp;
-            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>대표번호</strong> 1588-0000&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>상호명</strong> 수선집&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>대표</strong> 김성진&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업자등록번호</strong> 770-04-03725<br />
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업장 주소</strong> 경기도 고양시 덕양구 청초로 66, 덕은리버워크 A동 1519호&nbsp;&nbsp;
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>이메일</strong> contact@suseonzip.com<br />
             수선집은 통신판매중개자로서 거래 당사자가 아니며, 전문가가 제공하는 서비스 및 재화에 관한 의무와 책임은 해당 전문가에게 있습니다.
           </p>
         </div>
 
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 16, fontSize: 12, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, color: "rgba(255,255,255,0.3)" }}>
-          <span>© 2025 주식회사 수선집. All rights reserved.</span>
+          <span>© 2025 수선집. All rights reserved.</span>
           <div style={{ display: "flex", gap: 16 }}>
             <span style={{ cursor: "default" }}>이용약관</span>
             <span style={{ cursor: "default" }}>개인정보처리방침</span>
