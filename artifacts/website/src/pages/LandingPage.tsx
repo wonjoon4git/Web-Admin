@@ -278,7 +278,7 @@ function BannerCarousel() {
                     </button>
                   ))}
                 </div>
-                <div style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
+                <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
                   {s.stats.map(st => (
                     <div key={st.label}>
                       <div style={{ fontSize: 26, fontWeight: 800, color: s.statsColor }}>{st.num}</div>
@@ -426,7 +426,7 @@ function FeaturesSection() {
           <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
             수선집이 특별한 이유
           </h2>
-          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 12, maxWidth: 480, margin: "12px auto 0" }}>
+          <p className="lp-features-desc" style={{ fontSize: 16, color: "#6B7A6E", marginTop: 12, maxWidth: 480, margin: "12px auto 0", wordBreak: "keep-all" }}>
             이용하는 고객도, 입점한 업주도 모두 만족하는 플랫폼
           </p>
         </div>
@@ -510,7 +510,7 @@ function HowItWorksSection() {
   ];
 
   return (
-    <section style={{ padding: "80px 24px", background: "#F8FBF8" }}>
+    <section className="lp-hiw-section" style={{ padding: "80px 24px", background: "#F8FBF8" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 52 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
@@ -782,7 +782,7 @@ function BusinessOnboardingSection() {
     <section id="onboarding" style={{ padding: "96px 24px", background: "white" }}>
       <div style={{ maxWidth: 1060, margin: "0 auto" }}>
         {/* Header */}
-        <div style={{ textAlign: "center", marginBottom: 64 }}>
+        <div className="lp-onboarding-header" style={{ textAlign: "center", marginBottom: 64 }}>
           <span style={{
             display: "inline-block", fontSize: 12, fontWeight: 700, color: PRIMARY,
             letterSpacing: "0.12em", textTransform: "uppercase",
@@ -1282,7 +1282,7 @@ function Footer() {
       padding: "48px 24px 32px",
     }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ display: "flex", gap: 48, flexWrap: "wrap", marginBottom: 32 }}>
+        <div className="lp-footer-cols" style={{ display: "flex", gap: 48, flexWrap: "wrap", marginBottom: 32 }}>
           <div style={{ flex: 1, minWidth: 220 }}>
             <div style={{ marginBottom: 14 }}>
               <div style={{ background: "white", borderRadius: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "6px 12px" }}>
@@ -1352,7 +1352,7 @@ function Footer() {
         </div>
 
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 24, marginBottom: 20 }}>
-          <p style={{ fontSize: 12, lineHeight: 2, color: "rgba(255,255,255,0.35)", margin: 0 }}>
+          <p className="lp-footer-info" style={{ fontSize: 12, lineHeight: 2, color: "rgba(255,255,255,0.35)", margin: 0 }}>
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>상호명</strong> 수선집&nbsp;&nbsp;
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>대표</strong> 김성진&nbsp;&nbsp;
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업자등록번호</strong> 770-04-03725<br />
