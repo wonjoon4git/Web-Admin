@@ -270,68 +270,85 @@ function HowItWorksSection() {
   );
 }
 
+function AppCard({ title, desc, badge, badgeColor }: { title: string; desc: string; badge: string; badgeColor: string }) {
+  return (
+    <div style={{
+      background: "rgba(255,255,255,0.12)", borderRadius: 24, padding: "28px 24px",
+      border: "1px solid rgba(255,255,255,0.2)", flex: 1,
+    }}>
+      <div style={{
+        display: "inline-block", background: badgeColor, color: "white",
+        fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 20, marginBottom: 16,
+      }}>{badge}</div>
+      <h3 style={{ fontSize: 20, fontWeight: 800, color: "white", marginBottom: 10 }}>{title}</h3>
+      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.75)", lineHeight: 1.7, marginBottom: 20 }}>{desc}</p>
+      <div style={{
+        width: 110, height: 110, background: "white", borderRadius: 14,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        flexDirection: "column", gap: 6, marginBottom: 14,
+      }}>
+        <Scissors size={28} color={PRIMARY} />
+        <span style={{ fontSize: 10, fontWeight: 700, color: PRIMARY }}>QR CODE</span>
+      </div>
+      <p style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>QR을 스캔하면 앱 스토어로 이동합니다</p>
+      <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
+        <button style={{
+          background: "white", color: "#1A1A1A", border: "none", cursor: "pointer",
+          padding: "8px 16px", borderRadius: 8, fontSize: 13, fontWeight: 700,
+          display: "flex", alignItems: "center", gap: 6,
+        }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+          </svg>
+          App Store
+        </button>
+        <button style={{
+          background: "rgba(255,255,255,0.15)", color: "white",
+          border: "1.5px solid rgba(255,255,255,0.35)", cursor: "pointer",
+          padding: "8px 16px", borderRadius: 8, fontSize: 13, fontWeight: 700,
+          display: "flex", alignItems: "center", gap: 6,
+        }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3.18 23.99C3.45 24 3.73 23.93 4 23.78l11.34-6.38-2.5-2.5L3.18 23.99zm17.12-12.64c.44-.25.71-.72.7-1.23a1.44 1.44 0 0 0-.71-1.22L18 7.52l-2.83 2.83 2.83 2.83 2.3-1.83zM3 .22C2.73.06 2.45 0 2.18 0a1.5 1.5 0 0 0-1.5 1.5v21c0 .83.67 1.5 1.5 1.5.27 0 .55-.07.82-.22L15 17.46l-2.5-2.5L3 .22zM14.5 12l-11-11 2.5-2.5 11 11-2.5 2.5z" />
+          </svg>
+          Google Play
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function AppDownloadSection() {
   return (
     <section id="download" style={{
       padding: "80px 24px",
       background: `linear-gradient(135deg, ${PRIMARY} 0%, ${PRIMARY_DARK} 100%)`,
     }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", display: "grid", gridTemplateColumns: "1fr auto", gap: 48, alignItems: "center" }}>
-        <div>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 48 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.7)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             앱 다운로드
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "white", letterSpacing: "-0.5px", marginBottom: 16 }}>
-            지금 수선집 앱을<br />다운로드하세요
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "white", letterSpacing: "-0.5px", marginBottom: 12 }}>
+            지금 수선집 앱을 다운로드하세요
           </h2>
-          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.8)", lineHeight: 1.7, marginBottom: 32 }}>
-            iOS와 Android에서 모두 이용 가능합니다.<br />
-            언제 어디서든 수선 전문가를 찾아보세요.
+          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.8)", lineHeight: 1.7 }}>
+            iOS와 Android에서 모두 이용 가능합니다
           </p>
-          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-            <button
-              style={{
-                background: "white", color: "#1A1A1A", border: "none", cursor: "pointer",
-                padding: "12px 24px", borderRadius: 12, fontSize: 15, fontWeight: 700,
-                display: "flex", alignItems: "center", gap: 8,
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
-              </svg>
-              App Store
-            </button>
-            <button
-              style={{
-                background: "rgba(255,255,255,0.15)", color: "white",
-                border: "2px solid rgba(255,255,255,0.4)", cursor: "pointer",
-                padding: "12px 24px", borderRadius: 12, fontSize: 15, fontWeight: 700,
-                display: "flex", alignItems: "center", gap: 8, backdropFilter: "blur(4px)",
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M3.18 23.99C3.45 24 3.73 23.93 4 23.78l11.34-6.38-2.5-2.5L3.18 23.99zm17.12-12.64c.44-.25.71-.72.7-1.23a1.44 1.44 0 0 0-.71-1.22L18 7.52l-2.83 2.83 2.83 2.83 2.3-1.83zM3 .22C2.73.06 2.45 0 2.18 0a1.5 1.5 0 0 0-1.5 1.5v21c0 .83.67 1.5 1.5 1.5.27 0 .55-.07.82-.22L15 17.46l-2.5-2.5L3 .22zM14.5 12l-11-11 2.5-2.5 11 11-2.5 2.5z" />
-              </svg>
-              Google Play
-            </button>
-          </div>
         </div>
-        <div style={{
-          background: "rgba(255,255,255,0.12)", borderRadius: 24, padding: "32px",
-          textAlign: "center", minWidth: 200,
-          border: "1px solid rgba(255,255,255,0.2)",
-        }}>
-          <div style={{
-            width: 140, height: 140, background: "white", borderRadius: 16,
-            margin: "0 auto 16px", display: "flex", alignItems: "center", justifyContent: "center",
-            flexDirection: "column", gap: 8,
-          }}>
-            <Scissors size={32} color={PRIMARY} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: PRIMARY }}>수선집 QR</span>
-          </div>
-          <p style={{ fontSize: 13, color: "rgba(255,255,255,0.8)", lineHeight: 1.6 }}>
-            QR 코드를 스캔하여<br />앱을 설치하세요
-          </p>
+        <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+          <AppCard
+            title="이용자 앱"
+            desc="가까운 수선 전문가를 검색하고 예약·결제까지 한 번에. 수선 진행 상황을 실시간으로 확인하세요."
+            badge="고객용"
+            badgeColor="rgba(255,255,255,0.25)"
+          />
+          <AppCard
+            title="전문가 앱"
+            desc="수선 예약을 관리하고 고객과 채팅으로 소통하세요. 더 많은 고객과 편리하게 연결됩니다."
+            badge="전문가용"
+            badgeColor="rgba(255,255,255,0.25)"
+          />
         </div>
       </div>
     </section>
@@ -492,11 +509,8 @@ function ApplicationSection() {
                 onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
               >
                 <option value="">분야를 선택해주세요</option>
-                <option value="의류수선">의류수선</option>
-                <option value="가죽수선">가죽수선</option>
-                <option value="신발수선">신발수선</option>
-                <option value="가방수선">가방수선</option>
-                <option value="리폼">리폼·리메이크</option>
+                <option value="수선">수선</option>
+                <option value="세탁">세탁</option>
                 <option value="기타">기타</option>
               </select>
             </div>

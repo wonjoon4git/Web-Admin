@@ -25,7 +25,7 @@ function fmtDate(s: string) {
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
     PENDING: { label: "검토 대기", color: "hsl(32 95% 38%)", bg: "hsl(32 95% 48% / 0.1)", icon: <Clock size={11} /> },
-    APPROVED: { label: "승인됨", color: "hsl(148 60% 35%)", bg: "hsl(148 60% 40% / 0.1)", icon: <CheckCircle size={11} /> },
+    REVIEWED: { label: "검토 완료", color: "hsl(148 60% 35%)", bg: "hsl(148 60% 40% / 0.1)", icon: <CheckCircle size={11} /> },
     REJECTED: { label: "반려됨", color: "hsl(0 84% 50%)", bg: "hsl(0 84% 58% / 0.1)", icon: <XCircle size={11} /> },
   };
   const s = map[status] ?? map["PENDING"];
@@ -75,19 +75,23 @@ export default function ShopApplicationList() {
     setMemo(app.adminMemo ?? "");
   };
 
-  const handleUpdateStatus = async (status: string) => {
+  const handleAction = async (action: "review" | "reject") => {
     if (!selected || updating) return;
+    const actionLabel = action === "review" ? "검토 완료" : "반려";
+    const confirmed = window.confirm(`${selected.shopName} 신청을 ${actionLabel} 처리하시겠습니까?`);
+    if (!confirmed) return;
+
     setUpdating(true);
     try {
-      const res = await fetch(`/api/shop-applications/${selected.id}`, {
+      const res = await fetch(`/api/shop-applications/${selected.id}/${action}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ status, adminMemo: memo }),
+        body: JSON.stringify({ adminMemo: memo }),
       });
       const data = await res.json() as ShopApplication;
       if (res.ok) {
-        toast({ title: status === "APPROVED" ? "승인 완료" : "반려 완료", description: `${selected.shopName} 신청이 ${status === "APPROVED" ? "승인" : "반려"}되었습니다.` });
+        toast({ title: `${actionLabel} 완료`, description: `${selected.shopName} 신청이 처리되었습니다.` });
         setApplications(prev => prev.map(a => a.id === selected.id ? data : a));
         setSelected(data);
       } else {
@@ -123,14 +127,13 @@ export default function ShopApplicationList() {
     }
   };
 
+  const displayed = filterStatus === "all" ? applications : applications.filter(a => a.status === filterStatus);
   const counts = {
     all: applications.length,
     PENDING: applications.filter(a => a.status === "PENDING").length,
-    APPROVED: applications.filter(a => a.status === "APPROVED").length,
+    REVIEWED: applications.filter(a => a.status === "REVIEWED").length,
     REJECTED: applications.filter(a => a.status === "REJECTED").length,
   };
-
-  const displayed = filterStatus === "all" ? applications : applications.filter(a => a.status === filterStatus);
 
   return (
     <div style={{ display: "flex", gap: 0, height: "100%", position: "relative" }}>
@@ -154,7 +157,7 @@ export default function ShopApplicationList() {
           {[
             { key: "all", label: `전체 (${counts.all})` },
             { key: "PENDING", label: `검토 대기 (${counts.PENDING})` },
-            { key: "APPROVED", label: `승인됨 (${counts.APPROVED})` },
+            { key: "REVIEWED", label: `검토 완료 (${counts.REVIEWED})` },
             { key: "REJECTED", label: `반려됨 (${counts.REJECTED})` },
           ].map(tab => (
             <button
@@ -309,17 +312,17 @@ export default function ShopApplicationList() {
               <Button
                 size="sm"
                 className="flex-1 rounded-xl gap-1.5"
-                onClick={() => handleUpdateStatus("APPROVED")}
+                onClick={() => handleAction("review")}
                 disabled={updating}
               >
                 <CheckCircle size={13} />
-                {updating ? "처리중..." : "승인"}
+                {updating ? "처리중..." : "검토 완료"}
               </Button>
               <Button
                 size="sm"
                 variant="destructive"
                 className="flex-1 rounded-xl gap-1.5"
-                onClick={() => handleUpdateStatus("REJECTED")}
+                onClick={() => handleAction("reject")}
                 disabled={updating}
               >
                 <XCircle size={13} />
