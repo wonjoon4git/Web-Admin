@@ -1,6 +1,16 @@
 import { useState, useEffect, useCallback } from "react";
-import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors, ChevronLeft, ChevronRight } from "lucide-react";
+import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import "./LandingPage.css";
+
+declare global {
+  interface Window {
+    daum?: {
+      Postcode: new (cfg: {
+        oncomplete: (d: { address: string; roadAddress: string; jibunAddress: string }) => void;
+      }) => { open(): void };
+    };
+  }
+}
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_DARK = "#239A4F";
@@ -620,6 +630,28 @@ function ApplicationSection() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (document.getElementById("daum-postcode-script")) return;
+    const script = document.createElement("script");
+    script.id = "daum-postcode-script";
+    script.src = "//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+    document.head.appendChild(script);
+  }, []);
+
+  const handleAddressSearch = () => {
+    if (!window.daum?.Postcode) {
+      alert("주소 검색 서비스를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
+      return;
+    }
+    new window.daum.Postcode({
+      oncomplete: (data) => {
+        const addr = data.roadAddress || data.jibunAddress || data.address;
+        setForm(f => ({ ...f, address: addr }));
+        setError("");
+      },
+    }).open();
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm(f => ({ ...f, [e.target.name]: e.target.value }));
     setError("");
@@ -752,13 +784,31 @@ function ApplicationSection() {
 
             <div style={{ marginBottom: 20 }}>
               <label style={labelStyle}>업체 주소 <span style={{ color: "#E85454" }}>*</span></label>
-              <input
-                name="address" value={form.address} onChange={handleChange}
-                placeholder="예) 서울특별시 강남구 역삼동 123-45"
-                style={inputStyle}
-                onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
-                onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
-              />
+              <div style={{ display: "flex", gap: 8 }}>
+                <div
+                  onClick={handleAddressSearch}
+                  style={{
+                    ...inputStyle, flex: 1, cursor: "pointer",
+                    color: form.address ? "#1A1A1A" : "#9CA3AF",
+                    display: "flex", alignItems: "center",
+                    userSelect: "none",
+                  }}
+                >
+                  {form.address || "주소 검색을 클릭해 주소를 검색하세요"}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddressSearch}
+                  style={{
+                    background: PRIMARY, color: "white", border: "none", cursor: "pointer",
+                    padding: "0 16px", borderRadius: 10, fontSize: 13, fontWeight: 700,
+                    display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Search size={15} /> 주소 검색
+                </button>
+              </div>
             </div>
 
             <div style={{ marginBottom: 20 }}>
