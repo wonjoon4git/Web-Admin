@@ -624,7 +624,7 @@ function AppDownloadSection() {
 function ApplicationSection() {
   const [form, setForm] = useState({
     shopName: "", ownerName: "", phone: "", email: "",
-    address: "", businessType: "", message: "",
+    address: "", detailAddress: "", businessType: "", message: "",
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -810,6 +810,17 @@ function ApplicationSection() {
                   <Search size={15} /> 주소 검색
                 </button>
               </div>
+              {form.address && (
+                <input
+                  name="detailAddress"
+                  value={form.detailAddress}
+                  onChange={handleChange}
+                  placeholder="상세주소 입력 (동/호수, 건물명 등)"
+                  style={{ ...inputStyle, marginTop: 8 }}
+                  onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+                />
+              )}
             </div>
 
             <div style={{ marginBottom: 20 }}>
