@@ -407,12 +407,11 @@ function FeaturesSection() {
 
 function HowItWorksSection() {
   const steps = [
-    { num: "01", title: "예약 신청", desc: "앱에서 전문가를 선택하고 예약", badge: null },
-    { num: "02", title: "방문 전", desc: "전문가가 방문 일정 조율", badge: null },
-    { num: "03", title: "수거 완료", desc: "물건 수거 후 결제 요청", badge: "결제 요청" },
-    { num: "04", title: "수리 중", desc: "결제 완료 후 수선 시작", badge: null },
-    { num: "05", title: "수거 대기", desc: "수선 완료 · 물건 반환 대기", badge: null },
-    { num: "06", title: "수선 완료", desc: "물건 수령 후 전문가 정산", badge: "정산 완료" },
+    { num: "01", title: "확인", desc: "리뷰·거리·가격으로 내 주변 전문가를 비교해 선택", badge: null },
+    { num: "02", title: "예약", desc: "원하는 날짜와 서비스를 선택하고 예약 완료", badge: null },
+    { num: "03", title: "방문", desc: "전문가가 직접 방문해 수선할 옷을 수거", badge: null },
+    { num: "04", title: "수리", desc: "전문가가 꼼꼼하게 수선을 진행", badge: null },
+    { num: "05", title: "완료", desc: "수선 완료 후 옷을 돌려받고 결제", badge: null },
   ];
 
   return (
