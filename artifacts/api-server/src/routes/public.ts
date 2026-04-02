@@ -6,7 +6,7 @@ const router = Router();
 
 router.post("/shop-apply", async (req, res) => {
   try {
-    const { shopName, ownerName, phone, email, address, businessType, message } = req.body as Record<string, string>;
+    const { shopName, ownerName, phone, businessPhone, email, address, businessType, message } = req.body as Record<string, string>;
 
     if (!shopName || !ownerName || !phone || !email || !address) {
       return void res.status(400).json({ error: "필수 항목을 모두 입력해주세요." });
@@ -16,6 +16,7 @@ router.post("/shop-apply", async (req, res) => {
       shopName,
       ownerName,
       phone,
+      businessPhone: businessPhone || null,
       email,
       address,
       businessType: businessType || null,

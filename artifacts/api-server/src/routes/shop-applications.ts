@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { shopApplicationsTable } from "@workspace/db/schema";
+import { shopApplicationsTable, shopsTable } from "@workspace/db/schema";
 import { eq, desc, sql } from "drizzle-orm";
 
 const router = Router();
@@ -23,11 +23,24 @@ router.patch("/:id/review", async (req, res) => {
   try {
     const id = Number(req.params["id"]);
     const { adminMemo } = req.body as { adminMemo?: string };
+
+    const [existing] = await db.select().from(shopApplicationsTable).where(eq(shopApplicationsTable.id, id));
+    if (!existing) return void res.status(404).json({ error: "Not found" });
+
     const [updated] = await db.update(shopApplicationsTable)
       .set({ status: "REVIEWED", adminMemo: adminMemo ?? null, updatedAt: new Date() })
       .where(eq(shopApplicationsTable.id, id))
       .returning();
-    if (!updated) return void res.status(404).json({ error: "Not found" });
+
+    if (existing.status !== "REVIEWED") {
+      await db.insert(shopsTable).values({
+        name: existing.shopName,
+        address: existing.address,
+        phone: existing.businessPhone ?? existing.phone,
+        isPublic: false,
+      });
+    }
+
     return void res.json(updated);
   } catch (err) {
     console.error(err);

@@ -8,6 +8,7 @@ interface ShopApplication {
   shopName: string;
   ownerName: string;
   phone: string;
+  businessPhone: string | null;
   email: string;
   address: string;
   businessType: string | null;
@@ -267,7 +268,8 @@ export default function ShopApplicationList() {
           {[
             { label: "업체명", value: selected.shopName },
             { label: "대표자명", value: selected.ownerName },
-            { label: "연락처", value: selected.phone },
+            { label: "담당자 연락처", value: selected.phone },
+            { label: "전화번호(유선)", value: selected.businessPhone ?? "-" },
             { label: "이메일", value: selected.email },
             { label: "주소", value: selected.address },
             { label: "수선 분야", value: selected.businessType ?? "-" },

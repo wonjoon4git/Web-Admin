@@ -321,6 +321,7 @@ export const shopApplicationsTable = pgTable("shop_applications", {
   shopName: text("shop_name").notNull(),
   ownerName: text("owner_name").notNull(),
   phone: text("phone").notNull(),
+  businessPhone: text("business_phone"),
   email: text("email").notNull(),
   address: text("address").notNull(),
   businessType: text("business_type"),

@@ -582,7 +582,7 @@ function AppDownloadSection() {
 
 function ApplicationSection() {
   const [form, setForm] = useState({
-    shopName: "", ownerName: "", phone: "", email: "",
+    shopName: "", ownerName: "", phone: "", businessPhone: "", email: "",
     address: "", detailAddress: "", businessType: "", message: "",
   });
   const [submitting, setSubmitting] = useState(false);
@@ -720,7 +720,7 @@ function ApplicationSection() {
 
             <div className="lp-form-row" style={{ marginBottom: 20 }}>
               <div>
-                <label style={labelStyle}>연락처 <span style={{ color: "#E85454" }}>*</span></label>
+                <label style={labelStyle}>담당자 연락처 <span style={{ color: "#E85454" }}>*</span></label>
                 <input
                   name="phone" value={form.phone} onChange={handleChange}
                   placeholder="010-0000-0000"
@@ -729,6 +729,19 @@ function ApplicationSection() {
                   onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
                 />
               </div>
+              <div>
+                <label style={labelStyle}>전화번호(유선) <span style={{ color: "#A0B0A4", fontWeight: 400 }}>(선택)</span></label>
+                <input
+                  name="businessPhone" value={form.businessPhone} onChange={handleChange}
+                  placeholder="02-0000-0000"
+                  style={inputStyle}
+                  onFocus={e => { e.currentTarget.style.borderColor = PRIMARY; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
+                />
+              </div>
+            </div>
+
+            <div className="lp-form-row" style={{ marginBottom: 20 }}>
               <div>
                 <label style={labelStyle}>이메일 <span style={{ color: "#E85454" }}>*</span></label>
                 <input
@@ -739,6 +752,7 @@ function ApplicationSection() {
                   onBlur={e => { e.currentTarget.style.borderColor = "#D8E4DC"; }}
                 />
               </div>
+              <div />
             </div>
 
             <div style={{ marginBottom: 20 }}>
