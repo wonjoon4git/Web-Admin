@@ -634,7 +634,7 @@ function ApplicationSection() {
     if (document.getElementById("daum-postcode-script")) return;
     const script = document.createElement("script");
     script.id = "daum-postcode-script";
-    script.src = "//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+    script.src = "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
     document.head.appendChild(script);
   }, []);
 
@@ -785,17 +785,18 @@ function ApplicationSection() {
             <div style={{ marginBottom: 20 }}>
               <label style={labelStyle}>업체 주소 <span style={{ color: "#E85454" }}>*</span></label>
               <div style={{ display: "flex", gap: 8 }}>
-                <div
+                <input
+                  readOnly
+                  tabIndex={0}
+                  value={form.address}
+                  placeholder="주소 검색을 클릭해 주소를 검색하세요"
                   onClick={handleAddressSearch}
+                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") handleAddressSearch(); }}
                   style={{
                     ...inputStyle, flex: 1, cursor: "pointer",
                     color: form.address ? "#1A1A1A" : "#9CA3AF",
-                    display: "flex", alignItems: "center",
-                    userSelect: "none",
                   }}
-                >
-                  {form.address || "주소 검색을 클릭해 주소를 검색하세요"}
-                </div>
+                />
                 <button
                   type="button"
                   onClick={handleAddressSearch}
