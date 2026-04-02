@@ -151,7 +151,7 @@ function BannerCarousel() {
       stats: [
         { num: "iOS", label: "App Store" },
         { num: "Android", label: "Google Play" },
-        { num: "2025", label: "출시 예정" },
+        { num: "5월 1일", label: "출시 예정" },
       ],
       statsColor: "#7EDBC8",
     },
@@ -397,10 +397,30 @@ function FeaturesSection() {
 
 function HowItWorksSection() {
   const steps = [
-    { num: "01", title: "전문가 검색", desc: "지역·카테고리로 전문가를 검색하고 리뷰와 서비스를 확인하세요." },
-    { num: "02", title: "채팅 & 예약", desc: "전문가와 채팅으로 수선 내용을 상담하고 예약을 완료하세요." },
-    { num: "03", title: "수선 진행", desc: "전문가가 수선을 진행하고 단계별 진행 상황을 알려드립니다." },
-    { num: "04", title: "완료 & 결제", desc: "수선이 완료되면 결제를 진행하고 리뷰를 남겨보세요." },
+    {
+      num: "01", title: "예약 신청", desc: "앱에서 원하는 전문가를 선택하고 수선 예약을 신청하세요.",
+      badge: null,
+    },
+    {
+      num: "02", title: "방문 전", desc: "예약이 확정되면 전문가가 방문 일정과 수거 준비를 합니다.",
+      badge: null,
+    },
+    {
+      num: "03", title: "수거 완료", desc: "전문가가 물건을 수거한 뒤 최종 견적을 확인하고 결제를 요청합니다.",
+      badge: "결제 요청",
+    },
+    {
+      num: "04", title: "수리 중", desc: "이용자가 결제를 완료하면 전문가가 수선 작업을 시작합니다.",
+      badge: null,
+    },
+    {
+      num: "05", title: "수거 대기", desc: "수선이 완료됐어요! 전문가가 물건을 찾아가기를 기다립니다.",
+      badge: null,
+    },
+    {
+      num: "06", title: "수선 완료", desc: "물건을 수령하면 에스크로 보관 금액이 전문가에게 정산됩니다.",
+      badge: "정산 완료",
+    },
   ];
 
   return (
@@ -411,30 +431,68 @@ function HowItWorksSection() {
             이용 방법
           </div>
           <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
-            4단계로 간단하게
+            수선이 완료되기까지
           </h2>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 24 }}>
+
+        {/* Steps grid */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 20, marginBottom: 36 }}>
           {steps.map((step, i) => (
             <div key={step.num} style={{ position: "relative" }}>
-              {i < steps.length - 1 && (
-                <div style={{
-                  position: "absolute", top: 28, left: "calc(100% - 12px)", width: "24px",
-                  borderTop: `2px dashed ${PRIMARY}40`, zIndex: 1,
-                  display: window.innerWidth > 640 ? "block" : "none",
-                }} />
-              )}
-              <div style={{ background: "white", borderRadius: 20, padding: "28px 24px", border: "1px solid #EDF2ED", height: "100%" }}>
-                <div style={{
-                  width: 44, height: 44, borderRadius: 12, background: PRIMARY, color: "white",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 16, fontWeight: 800, marginBottom: 16,
-                }}>
-                  {step.num}
+              <div style={{
+                background: "white", borderRadius: 20, padding: "24px 20px",
+                border: `1px solid ${step.badge ? `${PRIMARY}30` : "#EDF2ED"}`,
+                height: "100%",
+                boxShadow: step.badge ? `0 4px 16px ${PRIMARY}14` : "none",
+              }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+                  <div style={{
+                    width: 40, height: 40, borderRadius: 12,
+                    background: i === 2 || i === 5 ? PRIMARY : `${PRIMARY}18`,
+                    color: i === 2 || i === 5 ? "white" : PRIMARY,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: 14, fontWeight: 800,
+                  }}>
+                    {step.num}
+                  </div>
+                  {step.badge && (
+                    <span style={{
+                      fontSize: 11, fontWeight: 700, color: PRIMARY,
+                      background: `${PRIMARY}15`, borderRadius: 20, padding: "3px 10px",
+                    }}>
+                      {step.badge}
+                    </span>
+                  )}
                 </div>
-                <h3 style={{ fontSize: 17, fontWeight: 700, color: "#1A1A1A", marginBottom: 8 }}>{step.title}</h3>
-                <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7 }}>{step.desc}</p>
+                <h3 style={{ fontSize: 16, fontWeight: 700, color: "#1A1A1A", marginBottom: 6 }}>{step.title}</h3>
+                <p style={{ fontSize: 13, color: "#6B7A6E", lineHeight: 1.7, margin: 0 }}>{step.desc}</p>
               </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Payment flow callout */}
+        <div style={{
+          background: "white", borderRadius: 20, padding: "24px 28px",
+          border: `1px solid ${PRIMARY}25`,
+          display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12,
+        }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, whiteSpace: "nowrap" }}>💳 결제 흐름</div>
+          {[
+            "수거 완료 후 전문가 결제 요청",
+            "이용자 결제 (요청됨)",
+            "결제 완료 · 에스크로 보관",
+            "수선 완료 후 전문가 정산",
+          ].map((label, i, arr) => (
+            <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
+              <span style={{
+                fontSize: 13, color: "#334A39", fontWeight: 500,
+                background: "#F0FFF6", borderRadius: 8, padding: "6px 12px",
+                whiteSpace: "nowrap",
+              }}>{label}</span>
+              {i < arr.length - 1 && (
+                <ArrowRight size={14} color={`${PRIMARY}80`} style={{ flexShrink: 0 }} />
+              )}
             </div>
           ))}
         </div>
