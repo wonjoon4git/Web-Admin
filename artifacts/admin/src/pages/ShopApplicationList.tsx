@@ -53,10 +53,7 @@ export default function ShopApplicationList() {
   const fetchApplications = useCallback(async () => {
     setLoading(true);
     try {
-      const url = filterStatus !== "all"
-        ? `/api/shop-applications?status=${filterStatus}`
-        : `/api/shop-applications`;
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(`/api/shop-applications`, { credentials: "include" });
       if (res.ok) {
         const data = await res.json() as { applications: ShopApplication[] };
         setApplications(data.applications);
@@ -66,7 +63,7 @@ export default function ShopApplicationList() {
     } finally {
       setLoading(false);
     }
-  }, [filterStatus]);
+  }, []);
 
   useEffect(() => { fetchApplications(); }, [fetchApplications]);
 

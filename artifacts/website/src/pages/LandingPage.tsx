@@ -1,22 +1,14 @@
-import { useState, useRef } from "react";
-import { CheckCircle, MapPin, Clock, Star, ChevronDown, Send, Phone, Mail, ArrowRight, Scissors } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle, MapPin, Clock, Star, Send, Phone, Mail, ArrowRight, Scissors } from "lucide-react";
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_DARK = "#239A4F";
 const PRIMARY_LIGHT = "#E8FFF2";
-const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-function getApiUrl(path: string) {
-  return `${API_BASE}${path}`.replace(/\/website\/api\//, "/api/");
-}
 
 function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth" });
-    setMenuOpen(false);
   };
 
   return (
