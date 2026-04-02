@@ -570,7 +570,6 @@ export default function InProgressScreen() {
             const hasPrev = stepIdx > 0;
             const paymentNotDone =
               step === "수거완료" &&
-              r.paymentRequestStatus != null &&
               r.paymentRequestStatus !== "PAID" &&
               r.paymentRequestStatus !== "RELEASED";
             const dateNotSet = !r.completionDate;
@@ -676,7 +675,7 @@ export default function InProgressScreen() {
                   )}
                   {paymentNotDone && (
                     <Text style={styles.paymentBlockNote}>
-                      결제 요청, 완료 후 다음 단계로 진행할 수 있습니다.
+                      결제 요청 후 이용자 결제가 완료되어야 다음 단계로 진행할 수 있습니다.
                     </Text>
                   )}
 
