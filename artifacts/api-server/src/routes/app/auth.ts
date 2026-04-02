@@ -70,7 +70,7 @@ router.post("/login", async (req, res) => {
 
 router.post("/expert/register", async (req, res) => {
   try {
-    const { name, email, phone, password } = req.body as { name: string; email: string; phone?: string; password: string };
+    const { name, email, phone, password, shopId } = req.body as { name: string; email: string; phone?: string; password: string; shopId?: number };
     if (!name || !email || !password) {
       return void res.status(400).json({ error: "이름, 이메일, 비밀번호는 필수입니다." });
     }
@@ -87,6 +87,7 @@ router.post("/expert/register", async (req, res) => {
       phone: phone ?? null,
       passwordHash,
       approvalStatus: "PENDING",
+      shopId: shopId ? Number(shopId) : null,
     }).returning();
 
     const token = signToken({ id: expert.id, role: "expert", email: expert.email });

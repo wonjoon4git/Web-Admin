@@ -18,7 +18,7 @@ interface AuthContextType {
   user: Expert | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, phone: string, password: string) => Promise<void>;
+  register: (name: string, email: string, phone: string, password: string, shopId?: number) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -92,11 +92,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(data.expert);
   };
 
-  const register = async (name: string, email: string, phone: string, password: string) => {
+  const register = async (name: string, email: string, phone: string, password: string, shopId?: number) => {
     const res = await fetch(`${BASE_URL}/auth/expert/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, phone, password }),
+      body: JSON.stringify({ name, email, phone, password, shopId: shopId ?? null }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({})) as { error?: string };

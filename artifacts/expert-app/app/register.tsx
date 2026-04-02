@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,9 @@ import {
   Platform,
   Alert,
   ActivityIndicator,
+  Modal,
+  FlatList,
+  ScrollView,
 } from "react-native";
 import { router } from "expo-router";
 import { PngIcon } from "@/components/PngIcon";
@@ -17,6 +20,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
 
 const C = Colors.light;
+const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/public`;
+
+interface Shop {
+  id: number;
+  name: string;
+  address: string | null;
+}
 
 export default function RegisterScreen() {
   const insets = useSafeAreaInsets();
@@ -27,6 +37,41 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
+  const [shopModalVisible, setShopModalVisible] = useState(false);
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [shopSearch, setShopSearch] = useState("");
+  const [shopsLoading, setShopsLoading] = useState(false);
+
+  const fetchShops = useCallback(async (q: string) => {
+    setShopsLoading(true);
+    try {
+      const url = `${BASE_URL}/shops${q.trim() ? `?search=${encodeURIComponent(q.trim())}` : ""}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json() as Shop[];
+        setShops(data);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setShopsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (shopModalVisible) {
+      fetchShops(shopSearch);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shopModalVisible]);
+
+  useEffect(() => {
+    if (!shopModalVisible) return;
+    const timer = setTimeout(() => fetchShops(shopSearch), 300);
+    return () => clearTimeout(timer);
+  }, [shopSearch, shopModalVisible, fetchShops]);
 
   const handleRegister = async () => {
     if (!name.trim() || !email.trim() || !phone.trim() || !password.trim()) {
@@ -39,7 +84,7 @@ export default function RegisterScreen() {
     }
     setLoading(true);
     try {
-      await register(name.trim(), email.trim(), phone.trim(), password);
+      await register(name.trim(), email.trim(), phone.trim(), password, selectedShop?.id);
       router.replace("/(tabs)");
     } catch (e: unknown) {
       Alert.alert("회원가입 실패", e instanceof Error ? e.message : "다시 시도해주세요.");
@@ -62,7 +107,12 @@ export default function RegisterScreen() {
         </Pressable>
       </View>
 
-      <View style={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={styles.title}>회원가입</Text>
         <Text style={styles.subtitle}>수선집에 오신 것을 환영합니다</Text>
 
@@ -113,6 +163,31 @@ export default function RegisterScreen() {
             textContentType="newPassword"
           />
 
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionLabel}>소속 상호</Text>
+            <Text style={styles.sectionOptional}>(선택)</Text>
+          </View>
+          <Pressable
+            style={[styles.input, styles.shopPickerBtn]}
+            onPress={() => setShopModalVisible(true)}
+          >
+            <Text
+              style={[
+                styles.shopPickerText,
+                !selectedShop && { color: C.textTertiary },
+              ]}
+              numberOfLines={1}
+            >
+              {selectedShop ? selectedShop.name : "소속 업장 선택"}
+            </Text>
+            <PngIcon name="chevron-right" size={18} color={C.textTertiary} />
+          </Pressable>
+          {selectedShop?.address ? (
+            <Text style={styles.shopAddress} numberOfLines={1}>
+              {selectedShop.address}
+            </Text>
+          ) : null}
+
           <Pressable
             style={[styles.submitBtn, loading && { opacity: 0.7 }]}
             onPress={handleRegister}
@@ -135,7 +210,95 @@ export default function RegisterScreen() {
             <Text style={{ color: C.primary, fontWeight: "600" }}>로그인</Text>
           </Text>
         </Pressable>
-      </View>
+      </ScrollView>
+
+      <Modal
+        visible={shopModalVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShopModalVisible(false)}
+      >
+        <View style={[styles.modalContainer, { paddingTop: insets.top || 20 }]}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>업장 선택</Text>
+            <Pressable
+              onPress={() => setShopModalVisible(false)}
+              style={styles.modalCloseBtn}
+            >
+              <PngIcon name="x" size={22} color={C.text} />
+            </Pressable>
+          </View>
+
+          <View style={styles.searchRow}>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="업장명 또는 주소 검색"
+              placeholderTextColor={C.textTertiary}
+              value={shopSearch}
+              onChangeText={setShopSearch}
+              autoFocus
+              returnKeyType="search"
+            />
+          </View>
+
+          {shopsLoading ? (
+            <View style={styles.modalCenter}>
+              <ActivityIndicator color={C.primary} />
+            </View>
+          ) : shops.length === 0 ? (
+            <View style={styles.modalCenter}>
+              <Text style={styles.emptyText}>
+                {shopSearch.trim() ? "검색 결과가 없습니다" : "등록된 업장이 없습니다"}
+              </Text>
+            </View>
+          ) : (
+            <FlatList
+              data={shops}
+              keyExtractor={(item) => String(item.id)}
+              contentContainerStyle={styles.shopList}
+              keyboardShouldPersistTaps="handled"
+              renderItem={({ item }) => (
+                <Pressable
+                  style={[
+                    styles.shopItem,
+                    selectedShop?.id === item.id && styles.shopItemSelected,
+                  ]}
+                  onPress={() => {
+                    setSelectedShop(item);
+                    setShopModalVisible(false);
+                  }}
+                >
+                  <View style={styles.shopItemInner}>
+                    <Text style={styles.shopItemName} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    {item.address ? (
+                      <Text style={styles.shopItemAddr} numberOfLines={1}>
+                        {item.address}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {selectedShop?.id === item.id && (
+                    <Text style={styles.checkMark}>✓</Text>
+                  )}
+                </Pressable>
+              )}
+            />
+          )}
+
+          <View style={[styles.modalFooter, { paddingBottom: insets.bottom || 16 }]}>
+            <Pressable
+              style={styles.skipBtn}
+              onPress={() => {
+                setSelectedShop(null);
+                setShopModalVisible(false);
+              }}
+            >
+              <Text style={styles.skipText}>소속 없이 가입</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -144,11 +307,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.surface },
   topBar: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 8 },
   backBtn: { padding: 4 },
+  scroll: { flex: 1 },
   content: {
-    flex: 1,
     paddingHorizontal: 24,
-    justifyContent: "center",
-    marginTop: -40,
+    paddingTop: 20,
+    paddingBottom: 40,
   },
   title: { fontSize: 28, fontWeight: "700", color: C.text, marginBottom: 8 },
   subtitle: { fontSize: 15, color: C.textSecondary, marginBottom: 32 },
@@ -163,6 +326,38 @@ const styles = StyleSheet.create({
     color: C.text,
     backgroundColor: C.background,
   },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+    marginBottom: -4,
+  },
+  sectionLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: C.textSecondary,
+  },
+  sectionOptional: {
+    fontSize: 12,
+    color: C.textTertiary,
+  },
+  shopPickerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  shopPickerText: {
+    flex: 1,
+    fontSize: 15,
+    color: C.text,
+  },
+  shopAddress: {
+    fontSize: 12,
+    color: C.textTertiary,
+    marginTop: -6,
+    paddingHorizontal: 4,
+  },
   submitBtn: {
     backgroundColor: C.primary,
     height: 50,
@@ -174,4 +369,93 @@ const styles = StyleSheet.create({
   submitText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   switchBtn: { marginTop: 24, alignItems: "center" },
   switchText: { fontSize: 14, color: C.textSecondary },
+
+  modalContainer: {
+    flex: 1,
+    backgroundColor: C.surface,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: C.text,
+  },
+  modalCloseBtn: { padding: 4 },
+  searchRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+  },
+  searchInput: {
+    height: 44,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    fontSize: 14,
+    color: C.text,
+    backgroundColor: C.background,
+  },
+  modalCenter: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyText: { fontSize: 14, color: C.textTertiary },
+  shopList: { paddingVertical: 8 },
+  shopItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: C.border,
+  },
+  shopItemSelected: {
+    backgroundColor: C.primaryLight ?? "#F0F7FF",
+  },
+  shopItemInner: { flex: 1 },
+  shopItemName: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: C.text,
+    marginBottom: 2,
+  },
+  shopItemAddr: {
+    fontSize: 12,
+    color: C.textSecondary,
+  },
+  modalFooter: {
+    borderTopWidth: 1,
+    borderTopColor: C.border,
+    padding: 16,
+  },
+  skipBtn: {
+    height: 46,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.background,
+  },
+  skipText: {
+    fontSize: 14,
+    color: C.textSecondary,
+    fontWeight: "500",
+  },
+  checkMark: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: C.primary,
+  },
 });

@@ -1,8 +1,34 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { shopApplicationsTable, notifySignupsTable } from "@workspace/db/schema";
+import { shopApplicationsTable, notifySignupsTable, shopsTable } from "@workspace/db/schema";
+import { and, eq, ilike, or } from "drizzle-orm";
 
 const router = Router();
+
+router.get("/shops", async (req, res) => {
+  try {
+    const search = (req.query.search as string | undefined) ?? "";
+    const searchTrimmed = search.trim();
+    const whereClause = searchTrimmed
+      ? and(
+          eq(shopsTable.isPublic, true),
+          or(
+            ilike(shopsTable.name, `%${searchTrimmed}%`),
+            ilike(shopsTable.address, `%${searchTrimmed}%`),
+          ),
+        )
+      : eq(shopsTable.isPublic, true);
+    const shops = await db
+      .select({ id: shopsTable.id, name: shopsTable.name, address: shopsTable.address })
+      .from(shopsTable)
+      .where(whereClause)
+      .limit(50);
+    return void res.json(shops);
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
 
 router.post("/shop-apply", async (req, res) => {
   try {
