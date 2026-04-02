@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle, MapPin, Clock, Star, Send, Phone, Mail, ArrowRight, Scissors } from "lucide-react";
+import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors } from "lucide-react";
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_DARK = "#239A4F";
@@ -552,6 +552,11 @@ function ApplicationSection() {
 }
 
 function Footer() {
+  const scrollTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
     <footer style={{
       background: "#0F1A12",
@@ -574,28 +579,47 @@ function Footer() {
           <div>
             <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>서비스</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-              {["서비스 소개", "앱 다운로드", "입점 신청", "이용약관", "개인정보처리방침"].map(t => (
-                <li key={t}><a href="#" style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}>{t}</a></li>
+              {[
+                { label: "서비스 소개", action: () => scrollTo("features") },
+                { label: "앱 다운로드", action: () => scrollTo("download") },
+                { label: "입점 신청", action: () => scrollTo("apply") },
+              ].map(item => (
+                <li key={item.label}>
+                  <button
+                    onClick={item.action}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.55)", fontSize: 14, padding: 0, textAlign: "left" }}
+                  >
+                    {item.label}
+                  </button>
+                </li>
               ))}
+            </ul>
+          </div>
+          <div>
+            <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>법적 고지</h4>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+              <li><a href="/website/terms" style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}>이용약관</a></li>
+              <li><a href="/website/privacy" style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}>개인정보처리방침</a></li>
             </ul>
           </div>
           <div>
             <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>연락처</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
               <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
-                <Mail size={14} /> contact@suseonzip.kr
-              </li>
-              <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
-                <Phone size={14} /> 1588-0000
-              </li>
-              <li style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginTop: 4 }}>
-                평일 10:00 ~ 18:00
+                <Mail size={14} />
+                <a href="mailto:contact-info@suseonzip.com" style={{ color: "rgba(255,255,255,0.6)", textDecoration: "none" }}>
+                  contact-info@suseonzip.com
+                </a>
               </li>
             </ul>
           </div>
         </div>
-        <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 24, fontSize: 13, textAlign: "center" }}>
-          © 2024 수선집. All rights reserved.
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 24, fontSize: 13, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+          <span>© 2024 수선집. All rights reserved.</span>
+          <div style={{ display: "flex", gap: 20 }}>
+            <a href="/website/terms" style={{ color: "rgba(255,255,255,0.4)", textDecoration: "none", fontSize: 12 }}>이용약관</a>
+            <a href="/website/privacy" style={{ color: "rgba(255,255,255,0.4)", textDecoration: "none", fontSize: 12 }}>개인정보처리방침</a>
+          </div>
         </div>
       </div>
     </footer>
