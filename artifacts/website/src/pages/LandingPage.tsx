@@ -133,10 +133,10 @@ function BannerCarousel() {
     },
     {
       key: "app",
-      bg: `linear-gradient(135deg, #1E3A5F 0%, #2D5F8A 60%, #1A4A7A 100%)`,
+      bg: `linear-gradient(135deg, #1A3A30 0%, #0F2820 60%, #0A1E18 100%)`,
       badge: "앱 출시 준비 중",
-      badgeDot: "#7EB8DA",
-      heading: (<>언제 어디서나,<br /><span style={{ color: "#7EB8DA" }}>수선집 앱 하나로</span></>),
+      badgeDot: "#7EDBC8",
+      heading: (<>언제 어디서나,<br /><span style={{ color: "#7EDBC8" }}>수선집 앱 하나로</span></>),
       headingColor: "white",
       sub: "찾고, 예약하고, 결제까지 한 번에.\niOS와 Android에서 곧 만나보세요.",
       subColor: "rgba(255,255,255,0.75)",
@@ -144,8 +144,8 @@ function BannerCarousel() {
       actions: [
         {
           label: "앱 출시 알림 받기", icon: <ArrowRight size={18} />,
-          style: { background: "#7EB8DA", color: "#1E3A5F", boxShadow: "0 4px 16px rgba(126,184,218,0.4)" },
-          hoverBg: "#5AA8D0", onClick: () => scrollTo("download"),
+          style: { background: "#7EDBC8", color: "#0F2820", boxShadow: "0 4px 16px rgba(126,219,200,0.4)" },
+          hoverBg: "#5ED0BB", onClick: () => scrollTo("download"),
         },
       ],
       stats: [
@@ -153,7 +153,7 @@ function BannerCarousel() {
         { num: "Android", label: "Google Play" },
         { num: "2025", label: "출시 예정" },
       ],
-      statsColor: "#7EB8DA",
+      statsColor: "#7EDBC8",
     },
   ];
 
