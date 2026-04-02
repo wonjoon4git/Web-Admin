@@ -4,6 +4,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import LandingPage from "@/pages/LandingPage";
 import TermsPage from "@/pages/TermsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
+import AdPolicyPage from "@/pages/AdPolicyPage";
+import FinancePage from "@/pages/FinancePage";
+import DataPolicyPage from "@/pages/DataPolicyPage";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -14,6 +17,9 @@ function Router() {
       <Route path="/" component={LandingPage} />
       <Route path="/terms" component={TermsPage} />
       <Route path="/privacy" component={PrivacyPage} />
+      <Route path="/ad-policy" component={AdPolicyPage} />
+      <Route path="/finance-terms" component={FinancePage} />
+      <Route path="/data-policy" component={DataPolicyPage} />
       <Route component={NotFound} />
     </Switch>
   );

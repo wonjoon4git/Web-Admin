@@ -598,8 +598,17 @@ function Footer() {
           <div>
             <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>법적 고지</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-              <li><a href="/website/terms" style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}>이용약관</a></li>
-              <li><a href="/website/privacy" style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}>개인정보처리방침</a></li>
+              {[
+                { label: "이용약관", href: "/website/terms" },
+                { label: "개인정보처리방침", href: "/website/privacy" },
+                { label: "광고서비스 운영원칙", href: "/website/ad-policy" },
+                { label: "전자금융거래 이용약관", href: "/website/finance-terms" },
+                { label: "데이터 제공 정책", href: "/website/data-policy" },
+              ].map(item => (
+                <li key={item.label}>
+                  <a href={item.href} style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}>{item.label}</a>
+                </li>
+              ))}
             </ul>
           </div>
           <div>
