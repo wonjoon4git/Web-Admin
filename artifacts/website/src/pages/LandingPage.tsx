@@ -58,19 +58,34 @@ function Header() {
               </button>
             ))}
           </div>
-          <button
-            className="lp-cta-btn"
-            onClick={() => scrollTo("apply")}
-            style={{
-              background: PRIMARY, color: "white", border: "none", cursor: "pointer",
-              padding: "8px 18px", borderRadius: 20, fontSize: 14, fontWeight: 700,
-              marginLeft: 8, transition: "background 0.2s", whiteSpace: "nowrap",
-            }}
-            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
-          >
-            입점 신청하기
-          </button>
+          <div className="lp-header-actions">
+            <button
+              className="lp-header-download-btn"
+              onClick={() => scrollTo("download")}
+              style={{
+                background: "white", color: PRIMARY, border: `1.5px solid ${PRIMARY}`, cursor: "pointer",
+                padding: "7px 16px", borderRadius: 20, fontSize: 14, fontWeight: 700,
+                transition: "all 0.2s", whiteSpace: "nowrap",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "white"; }}
+            >
+              앱 다운로드
+            </button>
+            <button
+              className="lp-cta-btn"
+              onClick={() => scrollTo("apply")}
+              style={{
+                background: PRIMARY, color: "white", border: "none", cursor: "pointer",
+                padding: "8px 18px", borderRadius: 20, fontSize: 14, fontWeight: 700,
+                transition: "background 0.2s", whiteSpace: "nowrap",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
+            >
+              입점 신청하기
+            </button>
+          </div>
         </nav>
       </div>
     </header>
@@ -326,7 +341,9 @@ function BannerCarousel() {
 }
 
 function FeaturesSection() {
-  const features = [
+  const [activeTab, setActiveTab] = useState<"customer" | "business">("customer");
+
+  const customerFeatures = [
     {
       icon: <MapPin size={28} />,
       title: "내 근처 전문가 찾기",
@@ -357,10 +374,43 @@ function FeaturesSection() {
     },
   ];
 
+  const businessFeatures = [
+    {
+      icon: <Search size={28} />,
+      title: "더 많은 고객에게 노출",
+      desc: "입점만 해도 반경 내 고객에게 자동 노출됩니다. 별도 마케팅 없이 꾸준한 예약을 받으세요.",
+      color: PRIMARY,
+      bg: PRIMARY_LIGHT,
+    },
+    {
+      icon: <CheckCircle size={28} />,
+      title: "투명한 수수료 구조",
+      desc: "복잡한 계약 없이 명확한 수수료 구조로 운영됩니다. 초기 입점비 0원으로 부담 없이 시작하세요.",
+      color: "#4F80E1",
+      bg: "#EEF3FF",
+    },
+    {
+      icon: <Clock size={28} />,
+      title: "간편한 예약 관리",
+      desc: "전문가 앱 하나로 예약 요청을 확인하고 일정을 조율하세요. 복잡한 장부 관리가 필요 없습니다.",
+      color: "#F5A623",
+      bg: "#FFF8EC",
+    },
+    {
+      icon: <Star size={28} />,
+      title: "빠른 정산",
+      desc: "서비스 완료 후 영업일 3일 이내 정산. 안전하고 신속하게 수익을 받아가세요.",
+      color: "#9B59B6",
+      bg: "#F5EEF8",
+    },
+  ];
+
+  const features = activeTab === "customer" ? customerFeatures : businessFeatures;
+
   return (
     <section id="features" style={{ padding: "80px 24px", background: "white" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 52, position: "relative" }}>
+        <div style={{ textAlign: "center", marginBottom: 44, position: "relative" }}>
           <img
             src={`${import.meta.env.BASE_URL}mascot-front.png`}
             alt="마스코트"
@@ -377,9 +427,36 @@ function FeaturesSection() {
             수선집이 특별한 이유
           </h2>
           <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 12, maxWidth: 480, margin: "12px auto 0" }}>
-            소중한 옷을 믿고 맡길 수 있도록 수선집이 함께합니다
+            이용하는 고객도, 입점한 업주도 모두 만족하는 플랫폼
           </p>
         </div>
+
+        {/* Tab switcher */}
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 40 }}>
+          <div style={{
+            display: "inline-flex", background: "#F2F6F2", borderRadius: 14, padding: 4,
+          }}>
+            {([
+              { key: "customer", label: "이용자 (고객)" },
+              { key: "business", label: "업주 · 전문가" },
+            ] as const).map(tab => (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                style={{
+                  padding: "9px 22px", borderRadius: 11, fontSize: 14, fontWeight: 700,
+                  border: "none", cursor: "pointer", transition: "all 0.2s",
+                  background: activeTab === tab.key ? PRIMARY : "transparent",
+                  color: activeTab === tab.key ? "white" : "#6B7A6E",
+                  boxShadow: activeTab === tab.key ? `0 2px 10px ${PRIMARY}40` : "none",
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 24 }}>
           {features.map(f => (
             <div
@@ -401,6 +478,23 @@ function FeaturesSection() {
             </div>
           ))}
         </div>
+
+        {activeTab === "business" && (
+          <div style={{ textAlign: "center", marginTop: 36 }}>
+            <button
+              onClick={() => { const el = document.getElementById("apply"); if (el) el.scrollIntoView({ behavior: "smooth" }); }}
+              style={{
+                background: PRIMARY, color: "white", border: "none", cursor: "pointer",
+                padding: "12px 28px", borderRadius: 14, fontSize: 15, fontWeight: 700,
+                display: "inline-flex", alignItems: "center", gap: 8, transition: "background 0.2s",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
+            >
+              지금 입점 신청하기 <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -482,8 +576,37 @@ const PLAY_ICON = (
   </svg>
 );
 
-function AppCard({ title, desc, badge, badgeColor }: { title: string; desc: string; badge: string; badgeColor: string }) {
-  const [activeStore, setActiveStore] = useState<"app" | "play">("app");
+function AppCard({ title, desc, badge, badgeColor, appType }: { title: string; desc: string; badge: string; badgeColor: string; appType: "customer" | "expert" }) {
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleNotify = async () => {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("유효한 이메일 주소를 입력해주세요.");
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/public/notify-signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, appType }),
+      });
+      const data = await res.json() as { success?: boolean; error?: string };
+      if (res.ok && data.success) {
+        setSubmitted(true);
+      } else {
+        setError(data.error ?? "등록에 실패했습니다. 다시 시도해주세요.");
+      }
+    } catch {
+      setError("네트워크 오류가 발생했습니다.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div style={{
@@ -495,51 +618,81 @@ function AppCard({ title, desc, badge, badgeColor }: { title: string; desc: stri
         fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 20, marginBottom: 16,
       }}>{badge}</div>
       <h3 style={{ fontSize: 20, fontWeight: 800, color: "white", marginBottom: 10 }}>{title}</h3>
-      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.75)", lineHeight: 1.7, marginBottom: 20 }}>{desc}</p>
+      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.75)", lineHeight: 1.7, marginBottom: 24 }}>{desc}</p>
 
-      {/* Store tab buttons */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
-        {(["app", "play"] as const).map(store => {
-          const isActive = activeStore === store;
-          const label = store === "app" ? "App Store" : "Google Play";
-          const icon = store === "app" ? APPLE_ICON : PLAY_ICON;
-          return (
-            <button
-              key={store}
-              onClick={() => setActiveStore(store)}
-              style={{
-                flex: 1,
-                background: isActive ? "white" : "rgba(255,255,255,0.12)",
-                color: isActive ? "#1A1A1A" : "rgba(255,255,255,0.45)",
-                border: isActive ? "none" : "1.5px solid rgba(255,255,255,0.2)",
-                cursor: "pointer",
-                padding: "9px 14px", borderRadius: 10, fontSize: 13, fontWeight: 700,
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                transition: "all 0.2s",
-                opacity: isActive ? 1 : 0.6,
-              }}
-            >
-              {icon} {label}
-            </button>
-          );
-        })}
+      {/* Store badges */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
+        {([
+          { icon: APPLE_ICON, label: "App Store" },
+          { icon: PLAY_ICON, label: "Google Play" },
+        ]).map(store => (
+          <div
+            key={store.label}
+            style={{
+              flex: 1, background: "rgba(255,255,255,0.1)",
+              border: "1.5px solid rgba(255,255,255,0.18)",
+              borderRadius: 10, padding: "9px 14px", fontSize: 13, fontWeight: 700,
+              color: "rgba(255,255,255,0.5)",
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            }}
+          >
+            {store.icon} {store.label}
+          </div>
+        ))}
       </div>
 
-      {/* QR placeholder */}
+      {/* Email notify form */}
       <div style={{
-        width: 110, height: 110, background: "white", borderRadius: 14,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        flexDirection: "column", gap: 6, marginBottom: 10,
+        background: "rgba(255,255,255,0.08)", borderRadius: 16, padding: "20px",
+        border: "1px solid rgba(255,255,255,0.12)",
       }}>
-        <Scissors size={28} color={PRIMARY} />
-        <span style={{ fontSize: 10, fontWeight: 700, color: PRIMARY }}>QR CODE</span>
+        {submitted ? (
+          <div style={{ textAlign: "center", padding: "8px 0" }}>
+            <div style={{ width: 40, height: 40, borderRadius: "50%", background: "rgba(255,255,255,0.15)", margin: "0 auto 10px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <CheckCircle size={20} color="white" />
+            </div>
+            <p style={{ fontSize: 14, fontWeight: 700, color: "white", margin: "0 0 4px" }}>출시 알림 등록 완료!</p>
+            <p style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", margin: 0 }}>출시되면 바로 이메일로 알려드릴게요</p>
+          </div>
+        ) : (
+          <>
+            <p style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.85)", marginBottom: 12 }}>
+              출시 알림 받기
+            </p>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                type="email"
+                value={email}
+                onChange={e => { setEmail(e.target.value); setError(""); }}
+                placeholder="이메일 주소 입력"
+                style={{
+                  flex: 1, padding: "10px 14px", borderRadius: 10, fontSize: 13,
+                  border: error ? "1.5px solid #F87171" : "1.5px solid rgba(255,255,255,0.2)",
+                  background: "rgba(255,255,255,0.1)", color: "white", outline: "none",
+                  fontFamily: "inherit",
+                }}
+                onKeyDown={e => { if (e.key === "Enter") void handleNotify(); }}
+              />
+              <button
+                onClick={() => void handleNotify()}
+                disabled={submitting}
+                style={{
+                  background: "white", color: PRIMARY, border: "none", cursor: submitting ? "not-allowed" : "pointer",
+                  padding: "10px 16px", borderRadius: 10, fontSize: 13, fontWeight: 700,
+                  whiteSpace: "nowrap", transition: "opacity 0.2s",
+                  opacity: submitting ? 0.7 : 1,
+                }}
+              >
+                {submitting ? "..." : "알림 신청"}
+              </button>
+            </div>
+            {error && <p style={{ fontSize: 12, color: "#F87171", marginTop: 8, margin: "6px 0 0" }}>{error}</p>}
+            <p style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 8, margin: "8px 0 0" }}>
+              출시 예정: 2025년 5월 · iOS 및 Android 동시 출시
+            </p>
+          </>
+        )}
       </div>
-      <p style={{ fontSize: 12, color: "rgba(255,255,255,0.55)" }}>
-        {activeStore === "app" ? "App Store" : "Google Play"} QR을 스캔하면 앱으로 이동합니다
-      </p>
-      <p style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 6 }}>
-        출시 준비 중입니다. 조금만 기다려 주세요!
-      </p>
     </div>
   );
 }
@@ -568,12 +721,14 @@ function AppDownloadSection() {
             desc="가까운 수선 전문가를 검색하고 예약·결제까지 한 번에. 수선 진행 상황을 실시간으로 확인하세요."
             badge="고객용"
             badgeColor="rgba(255,255,255,0.25)"
+            appType="customer"
           />
           <AppCard
             title="전문가 앱"
             desc="수선 예약을 관리하고 고객과 채팅으로 소통하세요. 더 많은 고객과 편리하게 연결됩니다."
             badge="전문가용"
             badgeColor="rgba(255,255,255,0.25)"
+            appType="expert"
           />
         </div>
       </div>
@@ -916,12 +1071,22 @@ function ApplicationSection() {
             입점 신청
           </div>
           <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
-            수선 전문가로 함께하세요
+            수선집 입점 신청
           </h2>
           <p style={{ fontSize: 16, color: "#6B7A6E", lineHeight: 1.7, marginTop: 12 }}>
-            수선집에 입점하면 더 많은 고객과 연결될 수 있습니다.<br />
-            신청 후 검토 과정을 거쳐 최대 3일 내에 연락드립니다.
+            이 신청은 <strong style={{ color: "#0F1A12" }}>상호 대표(사업자)</strong> 전용입니다.<br />
+            신청 후 검토를 거쳐 최대 3일 내에 연락드리며, 업장 생성 후 소속 전문가들이 전문가 앱으로 가입합니다.
           </p>
+          <div style={{
+            display: "inline-flex", alignItems: "center", gap: 8, marginTop: 14,
+            background: "#FFF8EC", border: "1px solid #F5A62340",
+            borderRadius: 10, padding: "8px 16px",
+          }}>
+            <UserCheck size={15} color="#F5A623" />
+            <span style={{ fontSize: 13, color: "#8B6914", fontWeight: 600 }}>
+              소속 전문가는 전문가 앱에서 별도로 가입합니다
+            </span>
+          </div>
         </div>
 
         {submitted ? (
@@ -1095,7 +1260,7 @@ function ApplicationSection() {
               onMouseLeave={e => { if (!submitting) (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
             >
               <Send size={16} />
-              {submitting ? "신청 중..." : "입점 신청하기"}
+              {submitting ? "신청 중..." : "입점 신청서 제출"}
             </button>
           </form>
         )}
@@ -1197,12 +1362,8 @@ function Footer() {
           </p>
         </div>
 
-        <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 16, fontSize: 12, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, color: "rgba(255,255,255,0.3)" }}>
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 16, fontSize: 12, color: "rgba(255,255,255,0.3)" }}>
           <span>© 2025 수선집. All rights reserved.</span>
-          <div style={{ display: "flex", gap: 16 }}>
-            <span style={{ cursor: "default" }}>이용약관</span>
-            <span style={{ cursor: "default" }}>개인정보처리방침</span>
-          </div>
         </div>
       </div>
     </footer>
@@ -1216,8 +1377,8 @@ export default function LandingPage() {
       <BannerCarousel />
       <FeaturesSection />
       <HowItWorksSection />
-      <AppDownloadSection />
       <BusinessOnboardingSection />
+      <AppDownloadSection />
       <ApplicationSection />
       <Footer />
     </div>

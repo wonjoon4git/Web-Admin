@@ -335,3 +335,11 @@ export const shopApplicationsTable = pgTable("shop_applications", {
 export const insertShopApplicationSchema = createInsertSchema(shopApplicationsTable).omit({ id: true, status: true, adminMemo: true, createdAt: true, updatedAt: true });
 export type InsertShopApplication = z.infer<typeof insertShopApplicationSchema>;
 export type ShopApplication = typeof shopApplicationsTable.$inferSelect;
+
+export const notifySignupsTable = pgTable("notify_signups", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull(),
+  appType: text("app_type").notNull().default("customer"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+export type NotifySignup = typeof notifySignupsTable.$inferSelect;
