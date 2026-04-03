@@ -11,6 +11,7 @@ import reviewDisputesRouter from "./review-disputes";
 import noticesRouter from "./notices";
 import settlementsRouter from "./settlements";
 import shopApplicationsRouter from "./shop-applications";
+import notifySignupsRouter from "./notify-signups";
 import { requireAuth } from "../middleware/auth";
 
 const router = Router();
@@ -29,5 +30,6 @@ router.use("/review-disputes", reviewDisputesRouter);
 router.use("/notices", noticesRouter);
 router.use("/settlements", settlementsRouter);
 router.use("/shop-applications", shopApplicationsRouter);
+router.use("/notify-signups", notifySignupsRouter);
 
 export default router;
