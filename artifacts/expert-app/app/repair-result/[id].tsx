@@ -174,12 +174,15 @@ export default function RepairResultScreen() {
                   {payReq ? fmtPrice(payReq.totalAmount) : fmtPrice(reservation?.totalPrice)}
                 </Text>
               </View>
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>결제 상태</Text>
-                <Text style={[styles.infoValue, { color: payStatus.color, fontWeight: "600" }]}>
-                  {payStatus.label}
-                </Text>
-              </View>
+              {/* RELEASED는 아래 칩으로 대체하므로 행 숨김 */}
+              {payReq?.status !== "RELEASED" && (
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>결제 상태</Text>
+                  <Text style={[styles.infoValue, { color: payStatus.color, fontWeight: "600" }]}>
+                    {payStatus.label}
+                  </Text>
+                </View>
+              )}
 
               {/* 정산 신청 — 결제완료(PAID) 상태일 때만 */}
               {payReq?.status === "PAID" && (
