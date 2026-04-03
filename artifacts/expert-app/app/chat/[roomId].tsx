@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -79,7 +79,7 @@ interface Message {
   senderType: string;
   content: string;
   msgType: string;
-  metadata: (OfferMeta & { reservationId?: number; actionLabel?: string }) | QuoteRequestMeta | null;
+  metadata: (OfferMeta & { reservationId?: number; actionLabel?: string; repairStep?: string }) | QuoteRequestMeta | null;
   createdAt: string;
 }
 
@@ -127,6 +127,26 @@ export default function ExpertChatRoomScreen() {
   const [reservationsModalVisible, setReservationsModalVisible] = useState(false);
   const [reservationsList, setReservationsList] = useState<ReservationSummary[]>([]);
   const [reservationsLoading, setReservationsLoading] = useState(false);
+  const [expandedReservations, setExpandedReservations] = useState<Set<number>>(new Set());
+
+  const stepMsgGroups = useMemo(() => {
+    const byResId = new Map<number, Message[]>();
+    for (const msg of messages) {
+      const meta = msg.metadata as { repairStep?: string; reservationId?: number } | null;
+      if (msg.msgType === "NOTIFICATION" && meta?.repairStep && meta?.reservationId != null) {
+        const resId = meta.reservationId;
+        if (!byResId.has(resId)) byResId.set(resId, []);
+        byResId.get(resId)!.push(msg);
+      }
+    }
+    const activeIds = new Set<number>();
+    const collapsedById = new Map<number, Message[]>();
+    for (const [resId, msgs] of byResId) {
+      activeIds.add(msgs[msgs.length - 1].id);
+      if (msgs.length > 1) collapsedById.set(resId, msgs.slice(0, -1));
+    }
+    return { activeIds, collapsedById };
+  }, [messages]);
 
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -411,6 +431,13 @@ export default function ExpertChatRoomScreen() {
             const isQuoteRequest = msg.msgType === "QUOTE_REQUEST";
             const isMine = msg.senderType === "EXPERT";
 
+            // 단계 변경 알림 그룹핑
+            const stepMeta = msg.metadata as { repairStep?: string; reservationId?: number } | null;
+            const isStepNotif = isSystem && !!stepMeta?.repairStep;
+            const isActiveStepNotif = isStepNotif && stepMsgGroups.activeIds.has(msg.id);
+            const isCollapsedStepNotif = isStepNotif && !isActiveStepNotif;
+            if (isCollapsedStepNotif) return null;
+
             // 이 견적요청 이후 최신 PRICE_OFFER 메시지 탐색 (이용자 수락/역제안/거절 포함)
             const qrServiceId = isQuoteRequest ? (msg.metadata as { serviceId?: number } | null)?.serviceId : undefined;
             const sentOfferMsg = isQuoteRequest
@@ -434,7 +461,37 @@ export default function ExpertChatRoomScreen() {
                 )}
 
                 {isSystem ? (
-                  <SystemBubble msg={msg} />
+                  <>
+                    <SystemBubble msg={msg} />
+                    {isActiveStepNotif && stepMeta?.reservationId != null && stepMsgGroups.collapsedById.has(stepMeta.reservationId) && (
+                      <>
+                        <Pressable
+                          style={styles.stepToggleBtn}
+                          onPress={() => setExpandedReservations(prev => {
+                            const next = new Set(prev);
+                            if (next.has(stepMeta.reservationId!)) next.delete(stepMeta.reservationId!);
+                            else next.add(stepMeta.reservationId!);
+                            return next;
+                          })}
+                        >
+                          <Text style={styles.stepToggleTxt}>
+                            {expandedReservations.has(stepMeta.reservationId)
+                              ? `이전 알림 ${stepMsgGroups.collapsedById.get(stepMeta.reservationId)!.length}개 ▲`
+                              : `이전 알림 ${stepMsgGroups.collapsedById.get(stepMeta.reservationId)!.length}개 ▼`}
+                          </Text>
+                        </Pressable>
+                        {expandedReservations.has(stepMeta.reservationId) && (
+                          <View style={styles.stepHistoryList}>
+                            {[...stepMsgGroups.collapsedById.get(stepMeta.reservationId)!].reverse().map(old => (
+                              <Text key={old.id} style={styles.stepHistoryItem}>
+                                · {old.content.replace("[알림] ", "")} · {fmtTime(old.createdAt)}
+                              </Text>
+                            ))}
+                          </View>
+                        )}
+                      </>
+                    )}
+                  </>
                 ) : isQuoteRequest ? (
                   <QuoteRequestCard
                     msg={msg}
@@ -1501,4 +1558,9 @@ const styles = StyleSheet.create({
     margin: 0,
   },
   quoteParsedAmount: { fontSize: 13, color: "#888", fontWeight: "500" },
+
+  stepToggleBtn: { alignSelf: "center", paddingVertical: 4, paddingHorizontal: 12, marginTop: 2, marginBottom: 6 },
+  stepToggleTxt: { fontSize: 12, color: "#888", textDecorationLine: "underline" },
+  stepHistoryList: { marginHorizontal: 24, backgroundColor: "#F7F7F7", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8, gap: 4 },
+  stepHistoryItem: { fontSize: 12, color: "#666", lineHeight: 18 },
 });

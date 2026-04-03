@@ -87,7 +87,7 @@ interface Message {
   senderType: string;
   content: string;
   msgType: string;
-  metadata: (OfferMeta & { reservationId?: number; actionLabel?: string }) | QuoteRequestMeta | null;
+  metadata: (OfferMeta & { reservationId?: number; actionLabel?: string; repairStep?: string }) | QuoteRequestMeta | null;
   createdAt: string;
 }
 
@@ -132,6 +132,26 @@ export default function ChatRoomScreen() {
   const [counterOfferId, setCounterOfferId] = useState<number | null>(null);
   const [counterExpertAmount, setCounterExpertAmount] = useState(0);
   const [offerActionLoading, setOfferActionLoading] = useState(false);
+  const [expandedReservations, setExpandedReservations] = useState<Set<number>>(new Set());
+
+  const stepMsgGroups = useMemo(() => {
+    const byResId = new Map<number, Message[]>();
+    for (const msg of messages) {
+      const meta = msg.metadata as { repairStep?: string; reservationId?: number } | null;
+      if (msg.msgType === "NOTIFICATION" && meta?.repairStep && meta?.reservationId != null) {
+        const resId = meta.reservationId;
+        if (!byResId.has(resId)) byResId.set(resId, []);
+        byResId.get(resId)!.push(msg);
+      }
+    }
+    const activeIds = new Set<number>();
+    const collapsedById = new Map<number, Message[]>();
+    for (const [resId, msgs] of byResId) {
+      activeIds.add(msgs[msgs.length - 1].id);
+      if (msgs.length > 1) collapsedById.set(resId, msgs.slice(0, -1));
+    }
+    return { activeIds, collapsedById };
+  }, [messages]);
 
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -350,6 +370,13 @@ export default function ChatRoomScreen() {
             // PRICE_OFFER 메시지는 QuoteRequestCard 내부에서 표시 — 별도 카드 숨김
             if (isPriceOffer) return null;
 
+            // 단계 변경 알림 그룹핑
+            const stepMeta = msg.metadata as { repairStep?: string; reservationId?: number } | null;
+            const isStepNotif = isSystem && !!stepMeta?.repairStep;
+            const isActiveStepNotif = isStepNotif && stepMsgGroups.activeIds.has(msg.id);
+            const isCollapsedStepNotif = isStepNotif && !isActiveStepNotif;
+            if (isCollapsedStepNotif) return null;
+
             // 이 견적요청 이후 가장 최신 PRICE_OFFER 탐색
             const qrServiceId = isQuoteRequest ? (msg.metadata as QuoteRequestMeta | null)?.serviceId : undefined;
             const latestOfferMsg = isQuoteRequest
@@ -377,7 +404,37 @@ export default function ChatRoomScreen() {
                 )}
 
                 {isSystem ? (
-                  <SystemMessage msg={msg} />
+                  <>
+                    <SystemMessage msg={msg} />
+                    {isActiveStepNotif && stepMeta?.reservationId != null && stepMsgGroups.collapsedById.has(stepMeta.reservationId) && (
+                      <>
+                        <Pressable
+                          style={styles.stepToggleBtn}
+                          onPress={() => setExpandedReservations(prev => {
+                            const next = new Set(prev);
+                            if (next.has(stepMeta.reservationId!)) next.delete(stepMeta.reservationId!);
+                            else next.add(stepMeta.reservationId!);
+                            return next;
+                          })}
+                        >
+                          <Text style={styles.stepToggleTxt}>
+                            {expandedReservations.has(stepMeta.reservationId)
+                              ? `이전 알림 ${stepMsgGroups.collapsedById.get(stepMeta.reservationId)!.length}개 ▲`
+                              : `이전 알림 ${stepMsgGroups.collapsedById.get(stepMeta.reservationId)!.length}개 ▼`}
+                          </Text>
+                        </Pressable>
+                        {expandedReservations.has(stepMeta.reservationId) && (
+                          <View style={styles.stepHistoryList}>
+                            {[...stepMsgGroups.collapsedById.get(stepMeta.reservationId)!].reverse().map(old => (
+                              <Text key={old.id} style={styles.stepHistoryItem}>
+                                · {old.content.replace("[알림] ", "")} · {fmtTime(old.createdAt)}
+                              </Text>
+                            ))}
+                          </View>
+                        )}
+                      </>
+                    )}
+                  </>
                 ) : isQuoteRequest ? (
                   <QuoteRequestCard
                     msg={msg}
@@ -1412,4 +1469,9 @@ const styles = StyleSheet.create({
   },
   modalSubmitBtnDisabled: { backgroundColor: "#C8EDD8" },
   modalSubmitTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
+
+  stepToggleBtn: { alignSelf: "center", paddingVertical: 4, paddingHorizontal: 12, marginTop: 2, marginBottom: 6 },
+  stepToggleTxt: { fontSize: 12, color: "#888", textDecorationLine: "underline" },
+  stepHistoryList: { marginHorizontal: 24, backgroundColor: "#F7F7F7", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8, gap: 4 },
+  stepHistoryItem: { fontSize: 12, color: "#666", lineHeight: 18 },
 });
