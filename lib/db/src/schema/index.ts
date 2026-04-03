@@ -280,7 +280,7 @@ export const priceOffersTable = pgTable("price_offers", {
   expertAmount: integer("expert_amount").notNull(),
   userAmount: integer("user_amount"),
   currentRound: integer("current_round").notNull().default(1),
-  maxRounds: integer("max_rounds").notNull().default(2),
+  maxRounds: integer("max_rounds").notNull().default(3),
   proposedBy: text("proposed_by").notNull().default("EXPERT"),
   description: text("description"),
   messageId: integer("message_id"),
