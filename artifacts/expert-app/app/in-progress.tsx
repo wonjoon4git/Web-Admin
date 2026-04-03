@@ -730,7 +730,7 @@ export default function InProgressScreen() {
                   {step === "수거대기" && (
                     <Pressable
                       style={styles.repairResultBtn}
-                      onPress={() => router.push(`/repair-content/${r.id}` as never)}
+                      onPress={() => router.push(`/repair-result/${r.id}` as never)}
                     >
                       <Text style={styles.repairResultBtnText}>
                         {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0)
