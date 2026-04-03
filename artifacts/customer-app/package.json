@@ -54,7 +54,7 @@
   },
   "dependencies": {
     "expo-image-picker": "~17.0.10",
-    "expo-linear-gradient": "~14.0.2",
+    "expo-linear-gradient": "~15.0.8",
     "expo-secure-store": "~15.0.8",
     "leaflet": "^1.9.4",
     "react-leaflet": "^5.0.0"

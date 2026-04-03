@@ -45,23 +45,23 @@ const CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리
 type Category = (typeof CATEGORIES)[number];
 
 const CAT_IMG: Record<string, ReturnType<typeof require>> = {
-  의류: require("../../assets/images/icon-cat-의류.png"),
-  가방: require("../../assets/images/icon-cat-가방.png"),
-  신발: require("../../assets/images/icon-cat-신발.png"),
-  안경: require("../../assets/images/icon-cat-안경.png"),
-  시계: require("../../assets/images/icon-cat-시계.png"),
-  주얼리: require("../../assets/images/icon-cat-주얼리.png"),
-  리폼: require("../../assets/images/icon-cat-리폼.png"),
+  의류: require("../../assets/images/icon-cat-clothing.png"),
+  가방: require("../../assets/images/icon-cat-bag.png"),
+  신발: require("../../assets/images/icon-cat-shoes.png"),
+  안경: require("../../assets/images/icon-cat-glasses.png"),
+  시계: require("../../assets/images/icon-cat-watch.png"),
+  주얼리: require("../../assets/images/icon-cat-jewelry.png"),
+  리폼: require("../../assets/images/icon-cat-reform.png"),
 };
 
 const CAT_IMG_SELECTED: Record<string, ReturnType<typeof require>> = {
-  의류: require("../../assets/images/icon-cat-의류-selected.png"),
-  가방: require("../../assets/images/icon-cat-가방-selected.png"),
-  신발: require("../../assets/images/icon-cat-신발-selected.png"),
-  안경: require("../../assets/images/icon-cat-안경-selected.png"),
-  시계: require("../../assets/images/icon-cat-시계-selected.png"),
-  주얼리: require("../../assets/images/icon-cat-주얼리-selected.png"),
-  리폼: require("../../assets/images/icon-cat-리폼-selected.png"),
+  의류: require("../../assets/images/icon-cat-clothing-selected.png"),
+  가방: require("../../assets/images/icon-cat-bag-selected.png"),
+  신발: require("../../assets/images/icon-cat-shoes-selected.png"),
+  안경: require("../../assets/images/icon-cat-glasses-selected.png"),
+  시계: require("../../assets/images/icon-cat-watch-selected.png"),
+  주얼리: require("../../assets/images/icon-cat-jewelry-selected.png"),
+  리폼: require("../../assets/images/icon-cat-reform-selected.png"),
 };
 
 interface Shop {
