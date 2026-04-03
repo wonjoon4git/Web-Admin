@@ -573,7 +573,7 @@ export default function InProgressScreen() {
               step === "수거완료" &&
               r.paymentRequestStatus !== "PAID" &&
               r.paymentRequestStatus !== "RELEASED";
-            const dateNotSet = !r.completionDate;
+            const dateNotSet = step === "수거완료" && !r.completionDate;
             const hasNext = stepIdx < REPAIR_STEPS.length - 1 && !paymentNotDone && !dateNotSet;
             const isSelected = r.id === selectedId;
 
