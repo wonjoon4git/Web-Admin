@@ -291,7 +291,7 @@ export default function ReservationDetailScreen() {
               {isPending && (
                 <Pressable
                   style={styles.shortcutBtn}
-                  onPress={() => router.push("/(tabs)/" as never)}
+                  onPress={() => router.push("/(tabs)/index" as never)}
                 >
                   <Text style={styles.shortcutBtnText}>예약확정대기 목록 보기</Text>
                   <Image
@@ -301,7 +301,7 @@ export default function ReservationDetailScreen() {
                   />
                 </Pressable>
               )}
-              {!isPending && !isCompleted && reservation.status !== "CANCELLED" && reservation.repairStep && (
+              {reservation.status === "CONFIRMED" && reservation.repairStep && (
                 <Pressable
                   style={styles.shortcutBtn}
                   onPress={() => router.push("/in-progress" as never)}
