@@ -8,7 +8,6 @@ import {
   Pressable,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   ActivityIndicator,
   ScrollView,
 } from "react-native";
@@ -35,13 +34,16 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [loginStatus, setLoginStatus] = useState<LoginStatus>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
-      Alert.alert("알림", "이메일과 비밀번호를 입력해주세요.");
+      setErrorMsg("이메일과 비밀번호를 입력해주세요.");
+      setLoginStatus(null);
       return;
     }
     setLoginStatus(null);
+    setErrorMsg(null);
     setLoading(true);
     try {
       await login(email.trim(), password);
@@ -53,7 +55,7 @@ export default function LoginScreen() {
       } else if (msg.includes("반려")) {
         setLoginStatus("rejected");
       } else {
-        Alert.alert("로그인 실패", msg || "다시 시도해주세요.");
+        setErrorMsg(msg || "로그인에 실패했습니다. 다시 시도해주세요.");
       }
     } finally {
       setLoading(false);
@@ -125,6 +127,13 @@ export default function LoginScreen() {
                 <Text style={styles.submitText}>로그인</Text>
               )}
             </Pressable>
+
+            {errorMsg && (
+              <View style={styles.errorBanner}>
+                <Feather name="alert-circle" size={15} color="#B91C1C" style={{ marginTop: 1 }} />
+                <Text style={styles.errorBannerText}>{errorMsg}</Text>
+              </View>
+            )}
 
             {loginStatus === "pending" && (
               <View style={styles.statusBanner}>
@@ -249,6 +258,24 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "#FFF5F5",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: "#B91C1C",
+    lineHeight: 18,
+  },
 
   statusBanner: {
     flexDirection: "row",
