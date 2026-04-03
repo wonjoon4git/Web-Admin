@@ -368,7 +368,7 @@ function FeaturesSection() {
     {
       icon: <CheckCircle size={28} />,
       title: "안전한 결제 시스템",
-      desc: "수선 완료 후 결제가 이루어지는 에스크로 방식으로, 안심하고 서비스를 이용하세요.",
+      desc: "견적 확인 및 예약 신청 완료 후 결제가 이루어지는 방식으로, 안심하고 서비스를 이용하세요.",
       color: "#E85454",
       bg: "#FFF0F0",
     },
