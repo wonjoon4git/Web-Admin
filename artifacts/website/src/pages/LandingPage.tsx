@@ -992,6 +992,7 @@ function ApplicationSection() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [agreedToPrivacy, setAgreedToPrivacy] = useState(false);
 
   useEffect(() => {
     if (document.getElementById("daum-postcode-script")) return;
@@ -1246,18 +1247,41 @@ function ApplicationSection() {
               </div>
             )}
 
+            <label style={{
+              display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
+              marginBottom: 16, userSelect: "none",
+            }}>
+              <input
+                type="checkbox"
+                checked={agreedToPrivacy}
+                onChange={e => setAgreedToPrivacy(e.target.checked)}
+                style={{
+                  width: 18, height: 18, accentColor: PRIMARY,
+                  cursor: "pointer", flexShrink: 0,
+                }}
+              />
+              <span style={{ fontSize: 14, color: "#374140", lineHeight: 1.5 }}>
+                <span style={{ color: "#B91C1C", fontWeight: 700, marginRight: 2 }}>(필수)</span>
+                개인정보 수집 및 이용에 동의합니다.
+              </span>
+            </label>
+
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !agreedToPrivacy}
               style={{
-                width: "100%", background: submitting ? "#A0C8B0" : PRIMARY, color: "white",
-                border: "none", cursor: submitting ? "not-allowed" : "pointer",
+                width: "100%",
+                background: submitting || !agreedToPrivacy ? "#A0C8B0" : PRIMARY,
+                color: "white",
+                border: "none",
+                cursor: submitting || !agreedToPrivacy ? "not-allowed" : "pointer",
                 padding: "14px", borderRadius: 12, fontSize: 16, fontWeight: 700,
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                 transition: "background 0.2s",
+                opacity: !agreedToPrivacy ? 0.6 : 1,
               }}
-              onMouseEnter={e => { if (!submitting) (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
-              onMouseLeave={e => { if (!submitting) (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
+              onMouseEnter={e => { if (!submitting && agreedToPrivacy) (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
+              onMouseLeave={e => { if (!submitting && agreedToPrivacy) (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
             >
               <Send size={16} />
               {submitting ? "신청 중..." : "입점 신청서 제출"}
