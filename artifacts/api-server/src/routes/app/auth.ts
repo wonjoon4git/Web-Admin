@@ -135,6 +135,19 @@ router.post("/expert/login", async (req, res) => {
       return void res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
     }
 
+    if (expert.approvalStatus === "PENDING") {
+      return void res.status(403).json({
+        error: "관리자 승인 대기 중입니다. 승인 완료 후 이용하실 수 있습니다.",
+        code: "PENDING_APPROVAL",
+      });
+    }
+    if (expert.approvalStatus === "REJECTED") {
+      return void res.status(403).json({
+        error: "가입이 반려되었습니다. 자세한 내용은 관리자에게 문의해주세요.",
+        code: "REJECTED",
+      });
+    }
+
     const token = signToken({ id: expert.id, role: "expert", email: expert.email });
     res.json({
       token,

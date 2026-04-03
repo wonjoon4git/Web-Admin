@@ -25,6 +25,8 @@ const IMG = {
   logoText: require("@/assets/images/login-logo-text.png"),
 };
 
+type LoginStatus = "pending" | "rejected" | null;
+
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
@@ -32,18 +34,27 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [loginStatus, setLoginStatus] = useState<LoginStatus>(null);
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
       Alert.alert("알림", "이메일과 비밀번호를 입력해주세요.");
       return;
     }
+    setLoginStatus(null);
     setLoading(true);
     try {
       await login(email.trim(), password);
       router.replace("/(tabs)");
     } catch (e: unknown) {
-      Alert.alert("로그인 실패", e instanceof Error ? e.message : "다시 시도해주세요.");
+      const msg = e instanceof Error ? e.message : "";
+      if (msg.includes("승인 대기")) {
+        setLoginStatus("pending");
+      } else if (msg.includes("반려")) {
+        setLoginStatus("rejected");
+      } else {
+        Alert.alert("로그인 실패", msg || "다시 시도해주세요.");
+      }
     } finally {
       setLoading(false);
     }
@@ -114,6 +125,34 @@ export default function LoginScreen() {
                 <Text style={styles.submitText}>로그인</Text>
               )}
             </Pressable>
+
+            {loginStatus === "pending" && (
+              <View style={styles.statusBanner}>
+                <View style={styles.statusBannerIconWrap}>
+                  <Feather name="clock" size={20} color="#B45309" />
+                </View>
+                <View style={styles.statusBannerBody}>
+                  <Text style={styles.statusBannerTitle}>승인 검토 중</Text>
+                  <Text style={styles.statusBannerDesc}>
+                    가입 신청이 완료되었습니다.{"\n"}관리자 승인 후 로그인하실 수 있습니다.
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {loginStatus === "rejected" && (
+              <View style={[styles.statusBanner, styles.statusBannerRejected]}>
+                <View style={[styles.statusBannerIconWrap, styles.statusBannerIconRejected]}>
+                  <Feather name="x-circle" size={20} color="#B91C1C" />
+                </View>
+                <View style={styles.statusBannerBody}>
+                  <Text style={[styles.statusBannerTitle, { color: "#B91C1C" }]}>가입 반려됨</Text>
+                  <Text style={[styles.statusBannerDesc, { color: "#7F1D1D" }]}>
+                    가입 신청이 반려되었습니다.{"\n"}자세한 내용은 관리자에게 문의해주세요.
+                  </Text>
+                </View>
+              </View>
+            )}
 
             <Pressable style={styles.registerLink} onPress={() => router.push("/register")}>
               <Text style={styles.registerLinkText}>
@@ -210,6 +249,46 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+
+  statusBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    backgroundColor: "#FFFBEB",
+    borderWidth: 1,
+    borderColor: "#FDE68A",
+    borderRadius: 12,
+    padding: 14,
+  },
+  statusBannerRejected: {
+    backgroundColor: "#FFF5F5",
+    borderColor: "#FECACA",
+  },
+  statusBannerIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#FEF3C7",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  statusBannerIconRejected: {
+    backgroundColor: "#FEE2E2",
+  },
+  statusBannerBody: { flex: 1 },
+  statusBannerTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#B45309",
+    marginBottom: 3,
+  },
+  statusBannerDesc: {
+    fontSize: 13,
+    color: "#78350F",
+    lineHeight: 18,
+  },
+
   registerLink: { alignItems: "center", paddingVertical: 8 },
   registerLinkText: { fontSize: 14, color: C.textSecondary },
 });
