@@ -48,6 +48,11 @@ interface ReservationDetail {
   scheduledAt: string | null;
   status: string;
   repairStep: string | null;
+  completionDate: string | null;
+  repairContent: string | null;
+  repairImageUrls: string[] | null;
+  adminMemo: string | null;
+  createdAt: string;
   customerPhone: string | null;
   paymentRequest: PaymentRequest | null;
 }
@@ -216,6 +221,16 @@ export default function ReservationDetailScreen() {
   const itemsTotal = reservation?.serviceItems?.reduce((s, i) => s + i.price, 0) ?? null;
   const baseAmount = reservation?.totalPrice ?? itemsTotal ?? 0;
 
+  const STATUS_MAP: Record<string, { label: string; color: string; bg: string }> = {
+    PENDING:           { label: "대기중",     color: "#D97706", bg: "#FEF3C7" },
+    CONFIRMED:         { label: "예약 확정",  color: "#2563EB", bg: "#DBEAFE" },
+    CHANGE_REQUESTED:  { label: "변경 요청",  color: "#7C3AED", bg: "#EDE9FE" },
+    COMPLETED:         { label: "수선 완료",  color: "#059669", bg: "#D1FAE5" },
+    CANCELLED:         { label: "취소됨",     color: "#DC2626", bg: "#FEE2E2" },
+  };
+  const statusInfo = reservation ? (STATUS_MAP[reservation.status] ?? { label: reservation.status, color: "#555", bg: "#F0F0F0" }) : null;
+  const hasRepairImages = (reservation?.repairImageUrls?.length ?? 0) > 0;
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -255,7 +270,22 @@ export default function ReservationDetailScreen() {
                 { paddingBottom: insets.bottom + (isPending ? 100 : 40) },
               ]}
             >
-              <Text style={styles.mainTitle}>예약내역을 확인해주세요</Text>
+              {/* 예약 번호 + 상태 배지 */}
+              <View style={styles.topRow}>
+                <Text style={styles.mainTitle}>예약 #{reservation.id}</Text>
+                {statusInfo && (
+                  <View style={[styles.statusBadge, { backgroundColor: statusInfo.bg }]}>
+                    <Text style={[styles.statusBadgeText, { color: statusInfo.color }]}>{statusInfo.label}</Text>
+                  </View>
+                )}
+              </View>
+
+              {reservation.repairStep ? (
+                <View style={styles.repairStepRow}>
+                  <Text style={styles.repairStepLabel}>수선 단계</Text>
+                  <Text style={styles.repairStepValue}>{reservation.repairStep}</Text>
+                </View>
+              ) : null}
 
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
@@ -314,7 +344,52 @@ export default function ReservationDetailScreen() {
                   <Text style={styles.infoLabel}>연락처</Text>
                   <Text style={styles.infoValue}>{reservation.customerPhone ?? "정보 없음"}</Text>
                 </View>
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>예약 일시</Text>
+                  <Text style={styles.infoValue}>{formatScheduledAt(reservation.createdAt)}</Text>
+                </View>
+                {reservation.completionDate && (
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>완료일</Text>
+                    <Text style={styles.infoValue}>{formatScheduledAt(reservation.completionDate)}</Text>
+                  </View>
+                )}
               </View>
+
+              {/* 수선 내용 섹션 */}
+              {reservation.repairContent ? (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>수선 내용</Text>
+                  <Text style={styles.repairContentText}>{reservation.repairContent}</Text>
+                </View>
+              ) : null}
+
+              {/* 수선 이미지 섹션 */}
+              {hasRepairImages && (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>수선 이미지</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+                    <View style={styles.repairImageRow}>
+                      {(reservation.repairImageUrls ?? []).map((url, i) => (
+                        <Image
+                          key={i}
+                          source={{ uri: url.startsWith("http") ? url : `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app/storage${url}` }}
+                          style={styles.repairImage}
+                          resizeMode="cover"
+                        />
+                      ))}
+                    </View>
+                  </ScrollView>
+                </View>
+              )}
+
+              {/* 관리자 메모 */}
+              {reservation.adminMemo ? (
+                <View style={[styles.section, styles.adminMemoSection]}>
+                  <Text style={styles.adminMemoLabel}>관리자 메모</Text>
+                  <Text style={styles.adminMemoText}>{reservation.adminMemo}</Text>
+                </View>
+              ) : null}
 
               {/* 정산 신청 섹션 — 수선완료 + 결제완료 상태에서만 노출 */}
               {isCompleted && paymentReq?.status === "PAID" && (
@@ -506,7 +581,7 @@ export default function ReservationDetailScreen() {
                   {actionLoading ? (
                     <ActivityIndicator color="#fff" />
                   ) : (
-                    <Text style={styles.confirmText}>예약 확정</Text>
+                    <Text style={styles.confirmBtnText}>예약 확정</Text>
                   )}
                 </Pressable>
               </View>
@@ -536,7 +611,40 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 15, color: "#999" },
 
   scroll: { paddingHorizontal: 20, paddingTop: 4 },
-  mainTitle: { fontSize: 22, fontWeight: "700", color: "#111", marginBottom: 24 },
+
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  mainTitle: { fontSize: 22, fontWeight: "700", color: "#111" },
+  statusBadge: {
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  statusBadgeText: { fontSize: 13, fontWeight: "700" },
+
+  repairStepRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#F8F9FA",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  repairStepLabel: { fontSize: 12, color: "#888", flex: 1 },
+  repairStepValue: { fontSize: 13, fontWeight: "700", color: "#2DB25E" },
+
+  repairContentText: { fontSize: 14, color: "#333", lineHeight: 22, marginTop: 8 },
+  repairImageRow: { flexDirection: "row", gap: 10, paddingBottom: 4 },
+  repairImage: { width: 100, height: 100, borderRadius: 10, backgroundColor: "#E4E6EA" },
+  adminMemoSection: { backgroundColor: "#FFFBEB", borderColor: "#FDE68A" },
+  adminMemoLabel: { fontSize: 12, color: "#92400E", fontWeight: "700", marginBottom: 6 },
+  adminMemoText: { fontSize: 14, color: "#78350F", lineHeight: 20 },
 
   section: {
     borderWidth: 1,
@@ -734,5 +842,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  confirmText: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  confirmBtnText: { fontSize: 16, fontWeight: "700", color: "#fff" },
 });
