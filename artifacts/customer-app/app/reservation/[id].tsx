@@ -56,6 +56,8 @@ interface ReservationDetail {
   totalPrice: number | null;
   repairStep: string | null;
   completionDate: string | null;
+  repairContent: string | null;
+  repairImageUrls: string[] | null;
   customerName: string;
   customerPhone: string | null;
   adminMemo: string | null;
@@ -369,6 +371,34 @@ export default function ReservationDetailScreen() {
           </View>
         )}
 
+        {/* ── 수선 결과 ── */}
+        {(reservation.repairStep === "수거대기" || reservation.repairStep === "수선완료") &&
+          (reservation.repairContent || (Array.isArray(reservation.repairImageUrls) && reservation.repairImageUrls.length > 0)) && (
+          <View style={styles.card}>
+            <Text style={styles.cardSectionTitle}>수선 결과</Text>
+            {reservation.repairContent ? (
+              <Text style={styles.repairContentText}>{reservation.repairContent}</Text>
+            ) : null}
+            {Array.isArray(reservation.repairImageUrls) && reservation.repairImageUrls.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginTop: reservation.repairContent ? 12 : 0 }}
+                contentContainerStyle={styles.repairImageRow}
+              >
+                {reservation.repairImageUrls.map((url, i) => (
+                  <Image
+                    key={i}
+                    source={{ uri: url }}
+                    style={styles.repairImage}
+                    resizeMode="cover"
+                  />
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        )}
+
         {/* ── 결제 내역 ── */}
         {reservation.paymentRequest && (
           <View style={styles.payCard}>
@@ -600,6 +630,10 @@ const styles = StyleSheet.create({
 
   memoRow: { flexDirection: "row", gap: 6, alignItems: "flex-start" },
   memoText: { fontSize: 13, color: "#666", flex: 1, lineHeight: 18 },
+
+  repairContentText: { fontSize: 14, color: "#333", lineHeight: 22 },
+  repairImageRow: { gap: 8, paddingBottom: 4 },
+  repairImage: { width: 110, height: 110, borderRadius: 10, backgroundColor: "#E4E6EA" },
 
   progressTitle: { fontSize: 13, fontWeight: "700", color: "#888", marginBottom: 12, textTransform: "uppercase", letterSpacing: 0.5 },
   progressStepper: { gap: 0 },
