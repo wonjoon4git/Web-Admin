@@ -729,7 +729,7 @@ export default function ExpertChatRoomScreen() {
       <Modal visible={counterModalVisible} transparent animationType="fade" onRequestClose={() => setCounterModalVisible(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
           <Pressable style={[styles.modalSheet, { gap: 16 }]} onPress={e => e.stopPropagation()}>
-            <View style={styles.modalHeader}>
+            <View style={styles.resModalHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Feather name="refresh-cw" size={18} color="#2563EB" />
                 <Text style={[styles.quoteSheetTitle, { color: "#2563EB" }]}>역제안 금액 입력</Text>
@@ -1249,8 +1249,9 @@ const quoteCardStyles = StyleSheet.create({
 });
 
 function SystemBubble({ msg }: { msg: Message }) {
-  const reservationId = msg.metadata?.reservationId;
-  const label = msg.metadata?.actionLabel ?? "예약 상세보기";
+  const meta = msg.metadata as { reservationId?: number; actionLabel?: string } | null;
+  const reservationId = meta?.reservationId;
+  const label = meta?.actionLabel ?? "예약 상세보기";
   return (
     <View style={styles.systemRow}>
       <View style={styles.systemIcon}>
