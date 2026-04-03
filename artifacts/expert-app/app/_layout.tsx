@@ -4,6 +4,8 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useFonts } from "expo-font";
+import { Feather } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnreadCountProvider } from "@/contexts/UnreadCountContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -57,6 +59,8 @@ function AppGate() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts(Feather.font);
+  if (!fontsLoaded) return null;
   return (
     <GestureHandlerRootView style={styles.root}>
       <AuthProvider>

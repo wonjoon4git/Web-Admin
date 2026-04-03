@@ -3,6 +3,8 @@ import { Stack, SplashScreen, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { useFonts } from "expo-font";
+import { Feather } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -70,6 +72,8 @@ function AppGate() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts(Feather.font);
+  if (!fontsLoaded) return null;
   return (
     <ErrorBoundary>
       <AuthProvider>
