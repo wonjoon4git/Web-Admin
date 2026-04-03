@@ -734,8 +734,57 @@ function QuoteRequestCard({
         ) : null}
       </View>
 
+      {/* 전문가 견적 도착 시 인라인 액션 카드 */}
+      {isActionable && offerMeta && (
+        <View style={qrStyles.offerActionBox}>
+          <View style={qrStyles.offerAmountRow}>
+            <View>
+              <Text style={qrStyles.offerAmountLabel}>전문가 제시 금액</Text>
+              <Text style={qrStyles.offerAmountValue}>
+                {(offerMeta.expertAmount ?? 0).toLocaleString("ko-KR")}원
+              </Text>
+            </View>
+            <View style={qrStyles.offerRoundPill}>
+              <Text style={qrStyles.offerRoundTxt}>
+                {offerMeta.currentRound - 1} / {offerMeta.maxRounds - 1} 라운드
+              </Text>
+            </View>
+          </View>
+          <View style={qrStyles.offerInlineBtnRow}>
+            <Pressable
+              style={[qrStyles.offerAcceptBtn, offerActionLoading && { opacity: 0.6 }]}
+              onPress={onAccept}
+              disabled={offerActionLoading}
+            >
+              {offerActionLoading
+                ? <ActivityIndicator size="small" color="#fff" />
+                : <><Feather name="check" size={14} color="#fff" /><Text style={qrStyles.offerAcceptBtnTxt}>승락</Text></>
+              }
+            </Pressable>
+            {canCounter && (
+              <Pressable
+                style={[qrStyles.offerCounterBtn, offerActionLoading && { opacity: 0.6 }]}
+                onPress={onCounter}
+                disabled={offerActionLoading}
+              >
+                <Feather name="refresh-cw" size={13} color="#2563EB" />
+                <Text style={qrStyles.offerCounterBtnTxt}>역제안</Text>
+              </Pressable>
+            )}
+            <Pressable
+              style={[qrStyles.offerRejectBtn, offerActionLoading && { opacity: 0.6 }]}
+              onPress={onReject}
+              disabled={offerActionLoading}
+            >
+              <Feather name="x" size={14} color="#EF4444" />
+              <Text style={qrStyles.offerRejectBtnTxt}>거절</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
       <View style={qrStyles.cardFooter}>
-        {latestOffer && !meta?.cancelled ? (
+        {latestOffer && !meta?.cancelled && !isActionable ? (
           <Pressable style={qrStyles.offerDetailBtn} onPress={() => setShowOfferDetail(true)}>
             <Text style={qrStyles.offerDetailBtnTxt}>상세보기</Text>
             <Feather name="chevron-right" size={13} color="#7C3AED" />
@@ -994,6 +1043,31 @@ const qrStyles = StyleSheet.create({
     paddingVertical: 13,
   },
   offerRejectBtnTxt: { fontSize: 14, fontWeight: "700", color: "#EF4444" },
+  offerActionBox: {
+    marginHorizontal: 16,
+    marginBottom: 14,
+    backgroundColor: "#F8F6FF",
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#E4D9FF",
+    gap: 12,
+  },
+  offerAmountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  offerAmountLabel: { fontSize: 12, color: "#7C3AED", fontWeight: "600" },
+  offerAmountValue: { fontSize: 22, fontWeight: "800", color: "#131415", marginTop: 2 },
+  offerRoundPill: {
+    backgroundColor: "#EDE9FE",
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  offerRoundTxt: { fontSize: 11, color: "#7C3AED", fontWeight: "700" },
+  offerInlineBtnRow: { flexDirection: "row", gap: 8 },
 });
 
 function QuoteCard({
