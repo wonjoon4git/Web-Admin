@@ -372,7 +372,7 @@ export default function ChatRoomScreen() {
 
             // 단계 변경 알림 그룹핑
             const stepMeta = msg.metadata as { repairStep?: string; reservationId?: number } | null;
-            const isStepNotif = isSystem && !!stepMeta?.repairStep;
+            const isStepNotif = msg.msgType === "NOTIFICATION" && !!stepMeta?.repairStep && stepMeta?.reservationId != null;
             const isActiveStepNotif = isStepNotif && stepMsgGroups.activeIds.has(msg.id);
             const isCollapsedStepNotif = isStepNotif && !isActiveStepNotif;
             if (isCollapsedStepNotif) return null;
