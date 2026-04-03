@@ -301,7 +301,7 @@ export default function ReservationDetailScreen() {
                   />
                 </Pressable>
               )}
-              {reservation.status === "CONFIRMED" && reservation.repairStep && (
+              {reservation.status === "CONFIRMED" && (
                 <Pressable
                   style={styles.shortcutBtn}
                   onPress={() => router.push("/in-progress" as never)}
