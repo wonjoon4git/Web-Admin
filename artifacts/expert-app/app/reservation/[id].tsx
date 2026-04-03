@@ -287,6 +287,34 @@ export default function ReservationDetailScreen() {
                 </View>
               ) : null}
 
+              {/* 상태별 목록 바로가기 버튼 */}
+              {isPending && (
+                <Pressable
+                  style={styles.shortcutBtn}
+                  onPress={() => router.push("/(tabs)/" as never)}
+                >
+                  <Text style={styles.shortcutBtnText}>예약확정대기 목록 보기</Text>
+                  <Image
+                    source={require("../../assets/images/expert-icon-chevron-left.png")}
+                    style={[styles.shortcutBtnArrow, { tintColor: PRIMARY }]}
+                    resizeMode="contain"
+                  />
+                </Pressable>
+              )}
+              {!isPending && !isCompleted && reservation.status !== "CANCELLED" && reservation.repairStep && (
+                <Pressable
+                  style={styles.shortcutBtn}
+                  onPress={() => router.push("/in-progress" as never)}
+                >
+                  <Text style={styles.shortcutBtnText}>진행중인 수선내역 보기</Text>
+                  <Image
+                    source={require("../../assets/images/expert-icon-chevron-left.png")}
+                    style={[styles.shortcutBtnArrow, { tintColor: PRIMARY }]}
+                    resizeMode="contain"
+                  />
+                </Pressable>
+              )}
+
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <Image
@@ -638,6 +666,21 @@ const styles = StyleSheet.create({
   },
   repairStepLabel: { fontSize: 12, color: "#888", flex: 1 },
   repairStepValue: { fontSize: 13, fontWeight: "700", color: "#2DB25E" },
+
+  shortcutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F0FBF5",
+    borderWidth: 1,
+    borderColor: "#2DB25E",
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  shortcutBtnText: { fontSize: 14, fontWeight: "600", color: "#2DB25E" },
+  shortcutBtnArrow: { width: 16, height: 16, transform: [{ rotate: "180deg" }] },
 
   repairContentText: { fontSize: 14, color: "#333", lineHeight: 22, marginTop: 8 },
   repairImageRow: { flexDirection: "row", gap: 10, paddingBottom: 4 },
