@@ -27,10 +27,33 @@ interface Reservation {
   customerPhone?: string;
   repairContent?: string;
   repairImageUrls?: string[];
+  completionDate?: string | null;
+  totalPrice?: number | null;
+  paymentRequestStatus?: string | null;
+  updatedAt?: string;
+}
+
+function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+
+function fmtPrice(p: number | null | undefined): string {
+  if (p == null) return "—";
+  return p.toLocaleString("ko-KR") + "원";
+}
+
+function fmtPaymentStatus(s: string | null | undefined): { label: string; color: string } {
+  if (s === "RELEASED") return { label: "정산 완료", color: PRIMARY };
+  if (s === "PAID") return { label: "결제 완료 · 에스크로 보관중", color: "#2563EB" };
+  if (s === "PENDING") return { label: "결제 대기중", color: "#F59E0B" };
+  return { label: "미청구", color: TEXT_SUB };
 }
 
 export default function RepairResultScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const isCompleted = from === "completed";
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
@@ -67,20 +90,58 @@ export default function RepairResultScreen() {
   }
 
   const imageUrls: string[] = reservation?.repairImageUrls ?? [];
+  const payStatus = fmtPaymentStatus(reservation?.paymentRequestStatus);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <View style={styles.headerSide} />
-        <Text style={styles.headerTitle}>수선 완료</Text>
+        <Text style={styles.headerTitle}>
+          {isCompleted ? "수선 완료 내역" : "수선 완료"}
+        </Text>
         <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerSide}>
           <Text style={styles.closeText}>✕</Text>
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Text style={styles.pageTitle}>수선 결과를 입력해주세요</Text>
+        {!isCompleted && (
+          <Text style={styles.pageTitle}>수선 결과를 입력해주세요</Text>
+        )}
 
+        {/* 완료된 건 전용: 완료 정보 카드 */}
+        {isCompleted && (
+          <View style={styles.card}>
+            <View style={styles.sectionRow}>
+              <View style={styles.sectionLeft}>
+                <Image
+                  source={require("../../assets/images/expert-icon-service.png")}
+                  style={styles.sectionIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.sectionTitle}>완료 정보</Text>
+              </View>
+            </View>
+            <View style={styles.sectionContent}>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>완료일</Text>
+                <Text style={styles.infoValue}>{fmtDate(reservation?.completionDate)}</Text>
+              </View>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>수선 금액</Text>
+                <Text style={styles.infoValue}>{fmtPrice(reservation?.totalPrice)}</Text>
+              </View>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>결제 상태</Text>
+                <Text style={[styles.infoValue, { color: payStatus.color, fontWeight: "600" }]}>
+                  {payStatus.label}
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* 요청 서비스 */}
         <View style={styles.card}>
           <TouchableOpacity
             style={styles.sectionRow}
@@ -104,6 +165,7 @@ export default function RepairResultScreen() {
           )}
         </View>
 
+        {/* 예약자 정보 */}
         <View style={styles.card}>
           <View style={styles.sectionRow}>
             <View style={styles.sectionLeft}>
@@ -129,6 +191,7 @@ export default function RepairResultScreen() {
           </View>
         </View>
 
+        {/* 수선 내용 */}
         <View style={styles.card}>
           <View style={styles.sectionRow}>
             <View style={styles.sectionLeft}>
@@ -139,20 +202,25 @@ export default function RepairResultScreen() {
               />
               <Text style={styles.sectionTitle}>수선 내용</Text>
             </View>
-            <TouchableOpacity
-              style={styles.editBtn}
-              onPress={() => router.push(`/repair-content/${id}`)}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.editBtnText}>내용 수정</Text>
-            </TouchableOpacity>
+            {/* 수거대기(진행중)에서만 수정 버튼 표시 */}
+            {!isCompleted && (
+              <TouchableOpacity
+                style={styles.editBtn}
+                onPress={() => router.push(`/repair-content/${id}` as never)}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.editBtnText}>내용 수정</Text>
+              </TouchableOpacity>
+            )}
           </View>
           <View style={styles.sectionContent}>
             <Text style={styles.subLabel}>작업 내용</Text>
             {reservation?.repairContent ? (
               <Text style={styles.contentText}>{reservation.repairContent}</Text>
             ) : (
-              <Text style={styles.emptyText}>아직 입력된 수선 내용이 없습니다.</Text>
+              <Text style={styles.emptyText}>
+                {isCompleted ? "입력된 수선 내용이 없습니다." : "아직 입력된 수선 내용이 없습니다."}
+              </Text>
             )}
 
             <Text style={[styles.subLabel, { marginTop: 16 }]}>수선 결과 사진</Text>

@@ -154,7 +154,7 @@ export default function CompletedRepairsScreen() {
                 <Pressable
                   key={r.id}
                   style={styles.card}
-                  onPress={() => router.push(`/repair-result/${r.id}`)}
+                  onPress={() => router.push(`/repair-result/${r.id}?from=completed` as never)}
                 >
                   <View style={styles.cardRow}>
                     <View style={styles.avatarWrap}>
