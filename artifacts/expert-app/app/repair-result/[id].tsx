@@ -20,6 +20,12 @@ const BORDER = "#EBEBEB";
 const TEXT_MAIN = "#111111";
 const TEXT_SUB = "#888888";
 
+interface PaymentRequest {
+  status: string;
+  totalAmount: number;
+  settlementRequestedAt: string | null;
+}
+
 interface Reservation {
   id: number;
   serviceTitle: string;
@@ -29,7 +35,7 @@ interface Reservation {
   repairImageUrls?: string[];
   completionDate?: string | null;
   totalPrice?: number | null;
-  paymentRequestStatus?: string | null;
+  paymentRequest?: PaymentRequest | null;
   updatedAt?: string;
 }
 
@@ -62,6 +68,7 @@ export default function RepairResultScreen() {
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [loading, setLoading] = useState(true);
   const [serviceOpen, setServiceOpen] = useState(false);
+  const [settlementLoading, setSettlementLoading] = useState(false);
 
   const fetchReservation = useCallback(async () => {
     if (!token) { setLoading(false); return; }
@@ -81,6 +88,39 @@ export default function RepairResultScreen() {
 
   useEffect(() => { fetchReservation(); }, [fetchReservation]);
 
+  const handleSettlementRequest = () => {
+    if (!reservation || settlementLoading) return;
+    Alert.alert(
+      "정산 신청",
+      "관리자에게 정산을 신청하시겠습니까? 신청 후 관리자 승인 시 정산이 완료됩니다.",
+      [
+        { text: "취소", style: "cancel" },
+        {
+          text: "신청",
+          onPress: async () => {
+            setSettlementLoading(true);
+            try {
+              const res = await fetch(
+                `${BASE_URL}/expert/reservations/${reservation.id}/settlement-request`,
+                { method: "POST", headers: { Authorization: `Bearer ${token}` } }
+              );
+              if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                Alert.alert("오류", (data as { error?: string }).error ?? "정산 신청에 실패했습니다.");
+              } else {
+                await fetchReservation();
+              }
+            } catch {
+              Alert.alert("오류", "정산 신청 중 문제가 발생했습니다.");
+            } finally {
+              setSettlementLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -90,7 +130,8 @@ export default function RepairResultScreen() {
   }
 
   const imageUrls: string[] = reservation?.repairImageUrls ?? [];
-  const payStatus = fmtPaymentStatus(reservation?.paymentRequestStatus);
+  const payReq = reservation?.paymentRequest ?? null;
+  const payStatus = fmtPaymentStatus(payReq?.status);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -129,7 +170,9 @@ export default function RepairResultScreen() {
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>수선 금액</Text>
-                <Text style={styles.infoValue}>{fmtPrice(reservation?.totalPrice)}</Text>
+                <Text style={styles.infoValue}>
+                  {payReq ? fmtPrice(payReq.totalAmount) : fmtPrice(reservation?.totalPrice)}
+                </Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>결제 상태</Text>
@@ -137,6 +180,39 @@ export default function RepairResultScreen() {
                   {payStatus.label}
                 </Text>
               </View>
+
+              {/* 정산 신청 — 결제완료(PAID) 상태일 때만 */}
+              {payReq?.status === "PAID" && (
+                <View style={styles.settlementSection}>
+                  {payReq.settlementRequestedAt ? (
+                    <View style={styles.settlementRequestedChip}>
+                      <Text style={styles.settlementRequestedChipText}>
+                        ✓ 정산 신청 완료 · 관리자 검토중
+                      </Text>
+                    </View>
+                  ) : (
+                    <Pressable
+                      style={[styles.settlementBtn, settlementLoading && { opacity: 0.6 }]}
+                      onPress={handleSettlementRequest}
+                      disabled={settlementLoading}
+                    >
+                      {settlementLoading
+                        ? <ActivityIndicator color="#fff" size="small" />
+                        : <Text style={styles.settlementBtnText}>정산 신청</Text>
+                      }
+                    </Pressable>
+                  )}
+                </View>
+              )}
+
+              {/* 정산 완료 */}
+              {payReq?.status === "RELEASED" && (
+                <View style={styles.settlementSection}>
+                  <View style={styles.settlementDoneChip}>
+                    <Text style={styles.settlementDoneChipText}>✓ 정산 완료</Text>
+                  </View>
+                </View>
+              )}
             </View>
           </View>
         )}
@@ -309,4 +385,30 @@ const styles = StyleSheet.create({
   imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   thumbImage: { width: THUMB, height: THUMB, borderRadius: 8 },
   thumbPlaceholder: { width: THUMB, height: THUMB, borderRadius: 8, backgroundColor: GRAY_BG },
+
+  settlementSection: { marginTop: 12 },
+  settlementBtn: {
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  settlementBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  settlementRequestedChip: {
+    backgroundColor: "#F0FBF4",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#A7E5BC",
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  settlementRequestedChipText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  settlementDoneChip: {
+    backgroundColor: GRAY_BG,
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  settlementDoneChipText: { fontSize: 13, fontWeight: "600", color: "#666" },
 });
