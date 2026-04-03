@@ -46,7 +46,7 @@ function fmtPrice(p: number | null | undefined): string {
 
 function fmtPaymentStatus(s: string | null | undefined): { label: string; color: string } {
   if (s === "RELEASED") return { label: "정산 완료", color: PRIMARY };
-  if (s === "PAID") return { label: "결제 완료 · 에스크로 보관중", color: "#2563EB" };
+  if (s === "PAID") return { label: "결제 완료", color: "#2563EB" };
   if (s === "PENDING") return { label: "결제 대기중", color: "#F59E0B" };
   return { label: "미청구", color: TEXT_SUB };
 }
