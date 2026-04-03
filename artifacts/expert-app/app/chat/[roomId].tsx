@@ -842,7 +842,7 @@ function QuoteRequestCard({
                     {(offerMeta.userAmount ?? 0).toLocaleString("ko-KR")}원
                   </Text>
                   <Text style={qrStyles.counterRoundTxt}>
-                    {offerMeta.currentRound} / {offerMeta.maxRounds} 라운드
+                    {offerMeta.currentRound - 1} / {offerMeta.maxRounds - 1} 라운드
                   </Text>
                 </View>
                 <View style={qrStyles.counterBtnRow}>
@@ -904,7 +904,7 @@ function QuoteRequestCard({
                 ) : null}
                 <View style={qrStyles.offerDetailRow}>
                   <Text style={qrStyles.offerDetailLabel}>협상 단계</Text>
-                  <Text style={qrStyles.offerDetailValue}>{offerMeta.currentRound} / {offerMeta.maxRounds} 라운드</Text>
+                  <Text style={qrStyles.offerDetailValue}>{offerMeta.currentRound - 1} / {offerMeta.maxRounds - 1} 라운드</Text>
                 </View>
                 <View style={qrStyles.offerDetailRow}>
                   <Text style={qrStyles.offerDetailLabel}>상태</Text>

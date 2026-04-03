@@ -774,7 +774,7 @@ function QuoteRequestCard({
 
               <View style={qrStyles.offerSheetMeta}>
                 <Text style={qrStyles.offerSheetMetaTxt}>
-                  협상 {offerMeta.currentRound}/{offerMeta.maxRounds}회차
+                  협상 {offerMeta.currentRound - 1}/{offerMeta.maxRounds - 1}회차
                 </Text>
                 {statusBadge && (
                   <View style={[qrStyles.categoryPill, { backgroundColor: statusBadge.bg }]}>
