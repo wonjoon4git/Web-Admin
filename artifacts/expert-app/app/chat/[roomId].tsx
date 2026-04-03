@@ -119,6 +119,11 @@ export default function ExpertChatRoomScreen() {
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const [quotePrefillMeta, setQuotePrefillMeta] = useState<QuoteRequestMeta | null>(null);
 
+  const [offerActionLoading, setOfferActionLoading] = useState(false);
+  const [counterModalVisible, setCounterModalVisible] = useState(false);
+  const [counterAmountStr, setCounterAmountStr] = useState("");
+  const [pendingOfferId, setPendingOfferId] = useState<number | null>(null);
+
   const [reservationsModalVisible, setReservationsModalVisible] = useState(false);
   const [reservationsList, setReservationsList] = useState<ReservationSummary[]>([]);
   const [reservationsLoading, setReservationsLoading] = useState(false);
@@ -233,6 +238,65 @@ export default function ExpertChatRoomScreen() {
       }
     };
     fileInputRef.current.click();
+  };
+
+  const handleAcceptOffer = async (offerId: number) => {
+    if (offerActionLoading) return;
+    setOfferActionLoading(true);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${offerId}/accept`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const d = await res.json() as { error?: string };
+        Alert.alert("오류", d.error ?? "수락에 실패했습니다.");
+        return;
+      }
+      await fetchMessages(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+    } finally {
+      setOfferActionLoading(false);
+    }
+  };
+
+  const openCounterModal = (offerId: number) => {
+    setPendingOfferId(offerId);
+    setCounterAmountStr("");
+    setCounterModalVisible(true);
+  };
+
+  const submitCounterOffer = async () => {
+    if (!pendingOfferId || offerActionLoading) return;
+    const amount = parseInt(counterAmountStr.replace(/[^0-9]/g, ""), 10);
+    if (!amount || amount <= 0) {
+      Alert.alert("알림", "역제안 금액을 입력해주세요.");
+      return;
+    }
+    setOfferActionLoading(true);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/offer/${pendingOfferId}/counter`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      });
+      if (!res.ok) {
+        const d = await res.json() as { error?: string };
+        Alert.alert("오류", d.error ?? "역제안 전송에 실패했습니다.");
+        return;
+      }
+      setCounterModalVisible(false);
+      setCounterAmountStr("");
+      setPendingOfferId(null);
+      await fetchMessages(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+    } finally {
+      setOfferActionLoading(false);
+    }
   };
 
   const openQuoteSheet = (meta?: QuoteRequestMeta | null) => {
@@ -376,6 +440,9 @@ export default function ExpertChatRoomScreen() {
                     msg={msg}
                     sentOffer={sentOfferMsg}
                     onWriteOffer={() => openQuoteSheet(msg.metadata as QuoteRequestMeta | null)}
+                    onAcceptOffer={handleAcceptOffer}
+                    onCounterOffer={openCounterModal}
+                    offerActionLoading={offerActionLoading}
                   />
                 ) : isPriceOffer ? null
                 : isMine ? (
@@ -600,11 +667,73 @@ export default function ExpertChatRoomScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* 역제안 금액 입력 모달 */}
+      <Modal visible={counterModalVisible} transparent animationType="fade" onRequestClose={() => setCounterModalVisible(false)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
+          <Pressable style={[styles.modalSheet, { gap: 16 }]} onPress={e => e.stopPropagation()}>
+            <View style={styles.modalHeader}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Feather name="refresh-cw" size={18} color="#2563EB" />
+                <Text style={[styles.quoteSheetTitle, { color: "#2563EB" }]}>역제안 금액 입력</Text>
+              </View>
+              <Pressable onPress={() => setCounterModalVisible(false)} hitSlop={12}>
+                <Feather name="x" size={20} color="#888" />
+              </Pressable>
+            </View>
+
+            <View style={styles.quoteFieldRow}>
+              <Text style={styles.quoteFieldLabel}>제안 금액</Text>
+              <View style={styles.quoteAmountRow}>
+                <Text style={styles.quoteWonPrefix}>₩</Text>
+                <TextInput
+                  style={styles.quoteAmountInput}
+                  placeholder="금액 입력"
+                  placeholderTextColor="#BBB"
+                  keyboardType="numeric"
+                  value={counterAmountStr}
+                  onChangeText={v => setCounterAmountStr(v.replace(/[^0-9]/g, ""))}
+                  autoFocus
+                />
+                {counterAmountStr.length > 0 && (
+                  <Text style={styles.quoteParsedAmount}>
+                    {parseInt(counterAmountStr, 10).toLocaleString("ko-KR")}원
+                  </Text>
+                )}
+              </View>
+            </View>
+
+            <Pressable
+              style={[styles.modalSubmitBtn, { backgroundColor: "#2563EB" }, (!counterAmountStr || offerActionLoading) && styles.modalSubmitBtnDisabled]}
+              onPress={submitCounterOffer}
+              disabled={!counterAmountStr || offerActionLoading}
+            >
+              {offerActionLoading
+                ? <ActivityIndicator color="#fff" />
+                : (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Feather name="send" size={15} color="#fff" />
+                    <Text style={styles.modalSubmitTxt}>역제안 전송</Text>
+                  </View>
+                )}
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
 
-function QuoteRequestCard({ msg, onWriteOffer, sentOffer }: { msg: Message; onWriteOffer: () => void; sentOffer?: Message | null }) {
+function QuoteRequestCard({
+  msg, onWriteOffer, sentOffer, onAcceptOffer, onCounterOffer, offerActionLoading,
+}: {
+  msg: Message;
+  onWriteOffer: () => void;
+  sentOffer?: Message | null;
+  onAcceptOffer?: (offerId: number) => void;
+  onCounterOffer?: (offerId: number) => void;
+  offerActionLoading?: boolean;
+}) {
   const meta = msg.metadata as QuoteRequestMeta | null;
   const [lightboxUrl, setLightboxUrl] = React.useState<string | null>(null);
   const [showOfferDetail, setShowOfferDetail] = React.useState(false);
@@ -685,23 +814,60 @@ function QuoteRequestCard({ msg, onWriteOffer, sentOffer }: { msg: Message; onWr
             <Text style={qrStyles.writeOfferBtnTxt}>이용자가 견적 요청을 취소했습니다</Text>
           </View>
         ) : sentOffer ? (
-          <View style={qrStyles.sentOfferRow}>
-            <View style={qrStyles.sentOfferLeft}>
-              {offerMeta?.status === "ACCEPTED" ? (
-                <><Feather name="check-circle" size={14} color="#2DB25E" /><Text style={[qrStyles.sentOfferTxt, { color: "#2DB25E" }]}>이용자 수락됨</Text></>
-              ) : offerMeta?.status === "REJECTED" ? (
-                <><Feather name="x-circle" size={14} color="#EF4444" /><Text style={[qrStyles.sentOfferTxt, { color: "#EF4444" }]}>이용자 거절</Text></>
-              ) : offerMeta?.proposedBy === "USER" ? (
-                <><Feather name="refresh-cw" size={14} color="#D97706" /><Text style={[qrStyles.sentOfferTxt, { color: "#D97706" }]}>역제안 받음</Text></>
-              ) : (
-                <><Feather name="check-circle" size={14} color="#2DB25E" /><Text style={qrStyles.sentOfferTxt}>견적 전달완료</Text></>
-              )}
+          <>
+            <View style={qrStyles.sentOfferRow}>
+              <View style={qrStyles.sentOfferLeft}>
+                {offerMeta?.status === "ACCEPTED" ? (
+                  <><Feather name="check-circle" size={14} color="#2DB25E" /><Text style={[qrStyles.sentOfferTxt, { color: "#2DB25E" }]}>이용자 수락됨</Text></>
+                ) : offerMeta?.status === "REJECTED" ? (
+                  <><Feather name="x-circle" size={14} color="#EF4444" /><Text style={[qrStyles.sentOfferTxt, { color: "#EF4444" }]}>이용자 거절</Text></>
+                ) : offerMeta?.proposedBy === "USER" ? (
+                  <><Feather name="refresh-cw" size={14} color="#D97706" /><Text style={[qrStyles.sentOfferTxt, { color: "#D97706" }]}>역제안 받음</Text></>
+                ) : (
+                  <><Feather name="check-circle" size={14} color="#2DB25E" /><Text style={qrStyles.sentOfferTxt}>견적 전달완료</Text></>
+                )}
+              </View>
+              <Pressable style={qrStyles.detailBtn} onPress={() => setShowOfferDetail(true)}>
+                <Text style={qrStyles.detailBtnTxt}>상세보기</Text>
+                <Feather name="chevron-right" size={13} color="#7C3AED" />
+              </Pressable>
             </View>
-            <Pressable style={qrStyles.detailBtn} onPress={() => setShowOfferDetail(true)}>
-              <Text style={qrStyles.detailBtnTxt}>상세보기</Text>
-              <Feather name="chevron-right" size={13} color="#7C3AED" />
-            </Pressable>
-          </View>
+
+            {/* 역제안 받았을 때 수락/역제안 액션 버튼 */}
+            {offerMeta?.proposedBy === "USER" && offerMeta?.status === "PENDING" && offerMeta?.offerId && (
+              <View style={qrStyles.counterActionRow}>
+                <View style={qrStyles.counterAmountBox}>
+                  <Text style={qrStyles.counterAmountLabel}>이용자 제안 금액</Text>
+                  <Text style={qrStyles.counterAmountValue}>
+                    {(offerMeta.userAmount ?? 0).toLocaleString("ko-KR")}원
+                  </Text>
+                  <Text style={qrStyles.counterRoundTxt}>
+                    {offerMeta.currentRound} / {offerMeta.maxRounds} 라운드
+                  </Text>
+                </View>
+                <View style={qrStyles.counterBtnRow}>
+                  <Pressable
+                    style={[qrStyles.acceptOfferBtn, offerActionLoading && { opacity: 0.6 }]}
+                    onPress={() => onAcceptOffer?.(offerMeta.offerId)}
+                    disabled={offerActionLoading}
+                  >
+                    <Feather name="check" size={14} color="#fff" />
+                    <Text style={qrStyles.acceptOfferBtnTxt}>수락</Text>
+                  </Pressable>
+                  {offerMeta.currentRound < offerMeta.maxRounds && (
+                    <Pressable
+                      style={[qrStyles.counterOfferBtn, offerActionLoading && { opacity: 0.6 }]}
+                      onPress={() => onCounterOffer?.(offerMeta.offerId)}
+                      disabled={offerActionLoading}
+                    >
+                      <Feather name="refresh-cw" size={14} color="#2563EB" />
+                      <Text style={qrStyles.counterOfferBtnTxt}>역제안</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            )}
+          </>
         ) : (
           <Pressable style={qrStyles.writeOfferBtn} onPress={onWriteOffer}>
             <Feather name="tag" size={14} color="#fff" />
@@ -883,6 +1049,44 @@ const qrStyles = StyleSheet.create({
   sentOfferTxt: { fontSize: 13, fontWeight: "700", color: "#2DB25E" },
   detailBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
   detailBtnTxt: { fontSize: 13, fontWeight: "600", color: "#7C3AED" },
+  counterActionRow: {
+    marginTop: 8,
+    backgroundColor: "#EFF6FF",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    padding: 12,
+    gap: 10,
+  },
+  counterAmountBox: { gap: 2 },
+  counterAmountLabel: { fontSize: 11, color: "#6B7280", fontWeight: "500" },
+  counterAmountValue: { fontSize: 16, fontWeight: "700", color: "#1D4ED8" },
+  counterRoundTxt: { fontSize: 11, color: "#9CA3AF" },
+  counterBtnRow: { flexDirection: "row", gap: 8 },
+  acceptOfferBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    backgroundColor: "#16A34A",
+    borderRadius: 8,
+    paddingVertical: 9,
+  },
+  acceptOfferBtnTxt: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  counterOfferBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    backgroundColor: "#EFF6FF",
+    borderRadius: 8,
+    paddingVertical: 9,
+    borderWidth: 1.5,
+    borderColor: "#2563EB",
+  },
+  counterOfferBtnTxt: { color: "#2563EB", fontSize: 13, fontWeight: "700" },
   offerDetailOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.45)",
