@@ -42,6 +42,8 @@ interface Reservation {
   scheduledAt: string | null;
   completionDate: string | null;
   repairStep: string | null;
+  repairContent: string | null;
+  repairImageUrls: string[] | null;
   status: string;
   paymentRequestStatus: string | null;
 }
@@ -723,6 +725,20 @@ export default function InProgressScreen() {
                       )}
                     </View>
                   )}
+
+                  {/* 수선 결과 입력 — 수거대기 단계에서만 */}
+                  {step === "수거대기" && (
+                    <Pressable
+                      style={styles.repairResultBtn}
+                      onPress={() => router.push(`/repair-content/${r.id}` as never)}
+                    >
+                      <Text style={styles.repairResultBtnText}>
+                        {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0)
+                          ? "수선 결과 수정"
+                          : "수선 결과 입력"}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
               </Pressable>
             );
@@ -1036,6 +1052,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   payRequestBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+
+  repairResultBtn: {
+    marginTop: 10,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  repairResultBtnText: { fontSize: 14, fontWeight: "700", color: PRIMARY },
   payPendingRow: {
     flexDirection: "row",
     alignItems: "center",
