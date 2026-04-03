@@ -111,14 +111,15 @@ function displaySlot(s: string): string {
 
 /* ─────────────────── Screen ─────────────────── */
 export default function ReservationsScreen() {
-  const now = new Date();
+  /* nowKST: 한국 표준시(UTC+9) 기준 현재 시각 */
+  const nowKST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
   const { token } = useAuth();
   const { unreadCount } = useNotifications();
   const tabBarHeight = useBottomTabBarHeight();
 
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
-  const [selectedDay, setSelectedDay] = useState(now.getDate());
+  const [year, setYear] = useState(nowKST.getFullYear());
+  const [month, setMonth] = useState(nowKST.getMonth());
+  const [selectedDay, setSelectedDay] = useState(nowKST.getDate());
 
   const [counts, setCounts] = useState<DashboardCounts>({ pendingCount: 0, inProgressCount: 0, completedCount: 0 });
   const [businessConfig, setBusinessConfig] = useState<BusinessConfig | null>(null);
@@ -249,12 +250,42 @@ export default function ReservationsScreen() {
   /* ── Calendar ── */
   const firstWeekDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const isToday = (d: number) =>
-    d === now.getDate() && month === now.getMonth() && year === now.getFullYear();
+  const todayKST = nowKST.getDate();
+  const thisMonthKST = nowKST.getMonth();
+  const thisYearKST = nowKST.getFullYear();
 
+  const isToday = (d: number) =>
+    d === todayKST && month === thisMonthKST && year === thisYearKST;
+
+  /** 현재 뷰의 day가 오늘(KST) 이전인지 여부 */
+  const isPastDay = (d: number): boolean => {
+    if (year < thisYearKST) return true;
+    if (year === thisYearKST && month < thisMonthKST) return true;
+    if (year === thisYearKST && month === thisMonthKST && d < todayKST) return true;
+    return false;
+  };
+
+  /** 선택된 날이 오늘인지 */
+  const isSelectedToday =
+    year === thisYearKST && month === thisMonthKST && selectedDay === todayKST;
+
+  /** 오늘 선택 시 현재 KST 시각 이전의 슬롯인지 */
+  const nowHHMM = `${pad2(nowKST.getHours())}:${pad2(nowKST.getMinutes())}`;
+  const isPastSlot = (slot: string): boolean => isSelectedToday && slot < nowHHMM;
+
+  /** 이전 달 이동 — 현재 달보다 과거로 못 가게 막음 */
   const prevMonth = () => {
-    if (month === 0) { setYear(y => y - 1); setMonth(11); } else setMonth(m => m - 1);
-    setSelectedDay(1);
+    if (year === thisYearKST && month === thisMonthKST) return;
+    let newYear = year, newMonth = month;
+    if (month === 0) { newYear = year - 1; newMonth = 11; } else newMonth = month - 1;
+    setYear(newYear);
+    setMonth(newMonth);
+    /* 현재 달로 돌아오면 오늘 날짜를 선택 */
+    if (newYear === thisYearKST && newMonth === thisMonthKST) {
+      setSelectedDay(todayKST);
+    } else {
+      setSelectedDay(1);
+    }
   };
   const nextMonth = () => {
     if (month === 11) { setYear(y => y + 1); setMonth(0); } else setMonth(m => m + 1);
@@ -272,13 +303,21 @@ export default function ReservationsScreen() {
   /* ── Slot renderer ── */
   const renderSlot = (slot: string) => {
     const active = effectiveSet.has(slot);
+    const past = isPastSlot(slot);
     return (
       <Pressable
         key={slot}
-        onPress={() => toggleSlot(slot)}
-        style={[styles.slot, { width: slotW }, active ? styles.slotActive : styles.slotInactive]}
+        onPress={() => !past && toggleSlot(slot)}
+        disabled={past}
+        style={[
+          styles.slot, { width: slotW },
+          past ? styles.slotPast : active ? styles.slotActive : styles.slotInactive,
+        ]}
       >
-        <Text style={[styles.slotText, active ? styles.slotTextActive : styles.slotTextInactive]}>
+        <Text style={[
+          styles.slotText,
+          past ? styles.slotTextPast : active ? styles.slotTextActive : styles.slotTextInactive,
+        ]}>
           {displaySlot(slot)}
         </Text>
       </Pressable>
@@ -348,10 +387,17 @@ export default function ReservationsScreen() {
         {/* Calendar */}
         <View style={styles.calendarBox}>
           <View style={styles.monthNav}>
-            <Pressable onPress={prevMonth} hitSlop={12}>
+            <Pressable
+              onPress={prevMonth}
+              hitSlop={12}
+              disabled={year === thisYearKST && month === thisMonthKST}
+            >
               <Image
                 source={require("../../assets/images/expert-icon-chevron-left.png")}
-                style={[styles.navArrow, { tintColor: "#BDBDBD" }]}
+                style={[
+                  styles.navArrow,
+                  { tintColor: year === thisYearKST && month === thisMonthKST ? "#E0E0E0" : "#BDBDBD" },
+                ]}
                 resizeMode="contain"
               />
             </Pressable>
@@ -386,20 +432,23 @@ export default function ReservationsScreen() {
                 if (!day) return <View key={di} style={styles.dayCell} />;
                 const selected = day === selectedDay;
                 const todayMark = isToday(day);
+                const past = isPastDay(day);
                 const isSun = di === 0;
                 const isSat = di === 6;
                 return (
                   <Pressable
                     key={di}
                     style={styles.dayCell}
-                    onPress={() => setSelectedDay(day)}
+                    onPress={() => !past && setSelectedDay(day)}
+                    disabled={past}
                   >
                     <View style={[styles.dayInner, selected && styles.daySelected]}>
                       <Text style={[
                         styles.dayText,
-                        !selected && isSun && { color: SUNDAY_COLOR },
-                        !selected && isSat && { color: SATURDAY_COLOR },
-                        todayMark && !selected && styles.dayTextToday,
+                        past && styles.dayTextPast,
+                        !past && !selected && isSun && { color: SUNDAY_COLOR },
+                        !past && !selected && isSat && { color: SATURDAY_COLOR },
+                        !past && todayMark && !selected && styles.dayTextToday,
                         selected && styles.dayTextSelected,
                       ]}>
                         {day}
@@ -557,6 +606,7 @@ const styles = StyleSheet.create({
   dayText: { fontSize: 14, color: "#111", fontWeight: "400" },
   dayTextToday: { color: PRIMARY, fontWeight: "700" },
   dayTextSelected: { color: "#fff", fontWeight: "600" },
+  dayTextPast: { color: "#D0D0D0" },
   todayDot: {
     width: 4, height: 4, borderRadius: 2, backgroundColor: PRIMARY,
     marginTop: 2,
@@ -595,7 +645,9 @@ const styles = StyleSheet.create({
   },
   slotActive: { backgroundColor: PRIMARY },
   slotInactive: { backgroundColor: "#F0F1F3" },
+  slotPast: { backgroundColor: "#F5F5F5" },
   slotText: { fontSize: 13, fontWeight: "500" },
   slotTextActive: { color: "#fff" },
   slotTextInactive: { color: "#AAAAAA" },
+  slotTextPast: { color: "#D0D0D0", textDecorationLine: "line-through" },
 });
