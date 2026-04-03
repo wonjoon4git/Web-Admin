@@ -285,7 +285,9 @@ router.get("/quotes", async (req, res) => {
         quoteState = "REQUESTED";
       }
 
-      const amount = offer.status === "ACCEPTED" ? offer.expertAmount : null;
+      const amount = offer.status === "ACCEPTED"
+        ? (offer.proposedBy === "USER" ? (offer.userAmount ?? offer.expertAmount) : offer.expertAmount)
+        : null;
       return { serviceId: sid, quoteState, status: offer.status, amount, chatRoomId: offer.chatRoomId ?? qrInfo?.roomId ?? null, offerId: offer.id };
     });
 
@@ -494,28 +496,43 @@ router.patch("/rooms/:roomId/quote-cancel", async (req, res) => {
         .where(eq(messagesTable.id, qrMsg.id));
     }
 
-    // PENDING 상태의 견적 제안도 취소
+    // PENDING 및 ACCEPTED 상태의 견적 제안 취소
+    const existingOffers = await db.select({ status: priceOffersTable.status })
+      .from(priceOffersTable)
+      .where(and(
+        eq(priceOffersTable.chatRoomId, roomId),
+        eq(priceOffersTable.userId, userId),
+        sql`${priceOffersTable.serviceId} = ${serviceId}`,
+        sql`${priceOffersTable.status} IN ('PENDING', 'ACCEPTED')`,
+      ));
+
+    const hadAccepted = existingOffers.some(o => o.status === "ACCEPTED");
+
     await db.update(priceOffersTable)
       .set({ status: "CANCELLED", updatedAt: new Date() })
       .where(and(
         eq(priceOffersTable.chatRoomId, roomId),
         eq(priceOffersTable.userId, userId),
         sql`${priceOffersTable.serviceId} = ${serviceId}`,
-        eq(priceOffersTable.status, "PENDING"),
+        sql`${priceOffersTable.status} IN ('PENDING', 'ACCEPTED')`,
       ));
+
+    const cancelMsg = hadAccepted
+      ? "이용자가 견적 수락을 취소했습니다."
+      : "이용자가 견적 요청을 취소했습니다.";
 
     // 취소 시스템 메시지 전송
     await db.insert(messagesTable).values({
       roomId,
       senderId: userId,
       senderType: "SYSTEM",
-      content: "이용자가 견적 요청을 취소했습니다.",
+      content: cancelMsg,
       msgType: "SYSTEM",
       metadata: null,
     });
 
     await db.update(chatRoomsTable).set({
-      lastMessage: "이용자가 견적 요청을 취소했습니다.",
+      lastMessage: cancelMsg,
       lastMessageAt: new Date(),
       expertUnreadCount: sql`${chatRoomsTable.expertUnreadCount} + 1`,
       updatedAt: new Date(),
@@ -525,8 +542,8 @@ router.patch("/rooms/:roomId/quote-cancel", async (req, res) => {
     createNotification({
       expertId: room.expertId,
       type: "NEW_MESSAGE",
-      title: "견적 요청 취소",
-      body: "이용자가 견적 요청을 취소했습니다.",
+      title: "견적 취소",
+      body: cancelMsg,
       relatedId: roomId,
     }).catch(console.error);
 

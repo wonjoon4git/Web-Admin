@@ -118,12 +118,14 @@ export default function CartScreen() {
 
   const handleRemove = (serviceId: number) => {
     const item = items.find(i => i.serviceId === serviceId);
+    const isQuote = item?.priceType === "QUOTE";
+    const isAccepted = isQuote && item?.quoteStatus === "ACCEPTED" && !!item.chatRoomId;
     const hasActiveQuote =
-      item?.priceType === "QUOTE" &&
-      (item.quoteStatus === "REQUESTED" || item.quoteStatus === "NEGOTIATING") &&
-      !!item.chatRoomId;
+      isQuote &&
+      (item?.quoteStatus === "REQUESTED" || item?.quoteStatus === "NEGOTIATING") &&
+      !!item?.chatRoomId;
 
-    if (!hasActiveQuote) {
+    if (!isAccepted && !hasActiveQuote) {
       removeItem(serviceId);
       return;
     }
@@ -138,20 +140,38 @@ export default function CartScreen() {
       removeItem(serviceId);
     };
 
-    if (Platform.OS === "web") {
-      const confirmed = window.confirm(
-        "이 항목을 삭제하면 진행 중인 견적 요청이 자동으로 취소됩니다.\n삭제하시겠습니까?"
-      );
-      if (confirmed) void doRemove();
+    if (isAccepted) {
+      if (Platform.OS === "web") {
+        const confirmed = window.confirm(
+          "제안받은 견적이 더이상 유효하지 않게 됩니다.\n삭제하면 다시 견적을 요청해야 합니다.\n그래도 삭제하시겠습니까?"
+        );
+        if (confirmed) void doRemove();
+      } else {
+        Alert.alert(
+          "견적 삭제 확인",
+          "제안받은 견적이 더이상 유효하지 않게 됩니다.\n삭제하면 다시 견적을 요청해야 합니다.\n그래도 삭제하시겠습니까?",
+          [
+            { text: "돌아가기", style: "cancel" },
+            { text: "삭제", style: "destructive", onPress: () => void doRemove() },
+          ],
+        );
+      }
     } else {
-      Alert.alert(
-        "견적 요청 취소",
-        "이 항목을 삭제하면 진행 중인 견적 요청이 자동으로 취소됩니다.\n삭제하시겠습니까?",
-        [
-          { text: "돌아가기", style: "cancel" },
-          { text: "삭제", style: "destructive", onPress: () => void doRemove() },
-        ],
-      );
+      if (Platform.OS === "web") {
+        const confirmed = window.confirm(
+          "이 항목을 삭제하면 진행 중인 견적 요청이 자동으로 취소됩니다.\n삭제하시겠습니까?"
+        );
+        if (confirmed) void doRemove();
+      } else {
+        Alert.alert(
+          "견적 요청 취소",
+          "이 항목을 삭제하면 진행 중인 견적 요청이 자동으로 취소됩니다.\n삭제하시겠습니까?",
+          [
+            { text: "돌아가기", style: "cancel" },
+            { text: "삭제", style: "destructive", onPress: () => void doRemove() },
+          ],
+        );
+      }
     }
   };
 
