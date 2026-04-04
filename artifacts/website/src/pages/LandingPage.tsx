@@ -123,8 +123,8 @@ function BannerCarousel() {
       ],
       stats: [
         { num: "내 주변", label: "전문가 연결" },
-        { num: "1:1", label: "맞춤 상담" },
-        { num: "간편한", label: "접수 신청" },
+        { num: "1:1", label: "맞춤 채팅 상담" },
+        { num: "간편", label: "수선 접수" },
       ],
       statsColor: PRIMARY,
     },
@@ -151,9 +151,9 @@ function BannerCarousel() {
         },
       ],
       stats: [
-        { num: "주변 고객", label: "에게 노출" },
-        { num: "예약 문의", label: "연결" },
-        { num: "부담 없는", label: "입점 시작" },
+        { num: "자동 노출", label: "주변 고객에게" },
+        { num: "바로 연결", label: "예약 · 문의" },
+        { num: "0원", label: "초기 입점비" },
       ],
       statsColor: "#7EDBA4",
     },
