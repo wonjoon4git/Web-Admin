@@ -939,10 +939,10 @@ function BusinessOnboardingSection() {
         <div style={{
           marginTop: 40, background: "#F8FBF8",
           border: "1.5px solid #E5F0E8", borderRadius: 16,
-          padding: "20px 28px", display: "flex", alignItems: "center",
-          justifyContent: "space-between", gap: 20, flexWrap: "wrap",
+          padding: "24px 28px", display: "flex", flexDirection: "column",
+          alignItems: "center", gap: 16, textAlign: "center",
         }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "center" }}>
             <div style={{
               width: 36, height: 36, borderRadius: "50%", background: PRIMARY_LIGHT,
               display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
@@ -962,10 +962,10 @@ function BusinessOnboardingSection() {
             onClick={() => scrollTo("download")}
             style={{
               background: "white", color: PRIMARY, border: `1.5px solid ${PRIMARY}`,
-              cursor: "pointer", padding: "9px 20px", borderRadius: 10,
+              cursor: "pointer", padding: "9px 24px", borderRadius: 10,
               fontSize: 13.5, fontWeight: 700,
               display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap",
-              transition: "all 0.2s", flexShrink: 0,
+              transition: "all 0.2s",
             }}
             onMouseEnter={e => {
               (e.currentTarget as HTMLButtonElement).style.background = PRIMARY;
