@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "수선집 랜딩 웹사이트"
+title = "수선집"
 version = "1.0.0"
 id = "artifacts/website"
 router = "path"
