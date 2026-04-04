@@ -1,32 +1,28 @@
 kind = "web"
-previewPath = "/expert-app/"
-title = "수선집 전문가"
-version = "1.0.0"
-id = "artifacts/expert-app"
-router = "path"
+  previewPath = "/expert-app/"
+  title = "수선집 전문가"
+  version = "1.0.0"
+  id = "artifacts/expert-app"
+  router = "path"
 
-[[integratedSkills]]
-name = "react-vite"
-version = "1.0.0"
+  [[integratedSkills]]
+  name = "react-vite"
+  version = "1.0.0"
 
-[[services]]
-name = "web"
-paths = [ "/expert-app/" ]
-localPort = 25297
+  [[services]]
+  name = "web"
+  paths = [ "/expert-app/" ]
+  localPort = 25297
 
-[services.development]
-run = "pnpm --filter @workspace/expert-app run dev"
+  [services.development]
+  run = "pnpm --filter @workspace/expert-app run dev"
 
-[services.production]
-build = [ "pnpm", "--filter", "@workspace/expert-app", "run", "build" ]
+  [services.production]
+  build = ["sh", "-c", "EXPO_PUBLIC_DOMAIN=$REPLIT_DEV_DOMAIN EXPO_PUBLIC_REPL_ID=$REPL_ID pnpm --filter @workspace/expert-app run build"]
+  serve = "static"
+  publicDir = "dist"
 
-[services.production.run]
-args = [ "node", "artifacts/expert-app/server/serve.js" ]
-
-[services.production.run.env]
-PORT = "25297"
-BASE_PATH = "/expert-app/"
-
-[services.env]
-PORT = "25297"
-BASE_PATH = "/expert-app/"
+  [services.env]
+  PORT = "25297"
+  BASE_PATH = "/expert-app/"
+  

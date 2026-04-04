@@ -1,32 +1,28 @@
 kind = "web"
-previewPath = "/customer-app/"
-title = "수선집 이용자"
-version = "1.0.0"
-id = "artifacts/customer-app"
-router = "path"
+  previewPath = "/customer-app/"
+  title = "수선집 이용자"
+  version = "1.0.0"
+  id = "artifacts/customer-app"
+  router = "path"
 
-[[integratedSkills]]
-name = "react-vite"
-version = "1.0.0"
+  [[integratedSkills]]
+  name = "react-vite"
+  version = "1.0.0"
 
-[[services]]
-localPort = 23710
-name = "web"
-paths = [ "/customer-app/" ]
+  [[services]]
+  localPort = 23710
+  name = "web"
+  paths = [ "/customer-app/" ]
 
-[services.development]
-run = "pnpm --filter @workspace/customer-app run dev"
+  [services.development]
+  run = "pnpm --filter @workspace/customer-app run dev"
 
-[services.production]
-build = [ "pnpm", "--filter", "@workspace/customer-app", "run", "build" ]
+  [services.production]
+  build = ["sh", "-c", "EXPO_PUBLIC_DOMAIN=$REPLIT_DEV_DOMAIN EXPO_PUBLIC_REPL_ID=$REPL_ID pnpm --filter @workspace/customer-app run build"]
+  serve = "static"
+  publicDir = "dist"
 
-[services.production.run]
-args = [ "node", "artifacts/customer-app/server/serve.js" ]
-
-[services.production.run.env]
-PORT = "23710"
-BASE_PATH = "/customer-app/"
-
-[services.env]
-PORT = "23710"
-BASE_PATH = "/customer-app/"
+  [services.env]
+  PORT = "23710"
+  BASE_PATH = "/customer-app/"
+  
