@@ -1345,11 +1345,11 @@ function Footer() {
             <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>약관 및 정책</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
               {[
-                { label: "이용약관", href: "/website/terms" },
-                { label: "개인정보처리방침", href: "/website/privacy" },
-                { label: "위치기반서비스 이용약관", href: "/website/location-terms" },
-                { label: "전자금융거래 이용약관", href: "/website/finance-terms" },
-                { label: "광고서비스 운영정책", href: "/website/ad-policy" },
+                { label: "이용약관", href: "/terms" },
+                { label: "개인정보처리방침", href: "/privacy" },
+                { label: "위치기반서비스 이용약관", href: "/location-terms" },
+                { label: "전자금융거래 이용약관", href: "/finance-terms" },
+                { label: "광고서비스 운영정책", href: "/ad-policy" },
               ].map(item => (
                 <li key={item.label}>
                   <a href={item.href} style={{ color: "rgba(255,255,255,0.55)", fontSize: 14, textDecoration: "none" }}
