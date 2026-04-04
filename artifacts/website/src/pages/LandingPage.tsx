@@ -121,7 +121,11 @@ function BannerCarousel() {
           hoverBg: PRIMARY_LIGHT, onClick: () => scrollTo("apply"),
         },
       ],
-      points: ["내 주변 전문가 연결", "1:1 맞춤 상담", "간편한 접수 신청"],
+      stats: [
+        { num: "내 주변", label: "전문가 연결" },
+        { num: "1:1", label: "맞춤 상담" },
+        { num: "간편한", label: "접수 신청" },
+      ],
       statsColor: PRIMARY,
     },
     {
@@ -146,7 +150,11 @@ function BannerCarousel() {
           hoverBg: "rgba(255,255,255,0.2)", onClick: () => scrollTo("features"),
         },
       ],
-      points: ["주변 고객에게 노출", "예약 문의 연결", "부담 없는 입점 시작"],
+      stats: [
+        { num: "주변 고객", label: "에게 노출" },
+        { num: "예약 문의", label: "연결" },
+        { num: "부담 없는", label: "입점 시작" },
+      ],
       statsColor: "#7EDBA4",
     },
     {
@@ -270,25 +278,14 @@ function BannerCarousel() {
                     </button>
                   ))}
                 </div>
-                {"points" in s && s.points ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 40 }}>
-                    {(s.points as string[]).map((p) => (
-                      <div key={p} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14.5, fontWeight: 600, color: s.subColor }}>
-                        <CheckCircle size={16} color={s.statsColor} strokeWidth={2.5} style={{ flexShrink: 0 }} />
-                        {p}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
-                    {("stats" in s && s.stats as { num: string; label: string }[] | undefined)?.map(st => (
-                      <div key={st.label}>
-                        <div style={{ fontSize: 26, fontWeight: 800, color: s.statsColor }}>{st.num}</div>
-                        <div style={{ fontSize: 12, color: s.subColor, marginTop: 2 }}>{st.label}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
+                  {s.stats.map(st => (
+                    <div key={st.label}>
+                      <div style={{ fontSize: 26, fontWeight: 800, color: s.statsColor }}>{st.num}</div>
+                      <div style={{ fontSize: 12, color: s.subColor, marginTop: 2 }}>{st.label}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
               {/* Mascot */}
               <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center" }}>
