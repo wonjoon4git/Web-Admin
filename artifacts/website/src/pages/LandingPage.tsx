@@ -659,14 +659,14 @@ function AppCard({ title, desc, badge, badgeColor, appType }: { title: string; d
             <p style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.85)", marginBottom: 12 }}>
               출시 알림 받기
             </p>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="lp-notify-form" style={{ display: "flex", gap: 8 }}>
               <input
                 type="email"
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError(""); }}
                 placeholder="이메일 주소 입력"
                 style={{
-                  flex: 1, padding: "10px 14px", borderRadius: 10, fontSize: 13,
+                  flex: 1, minWidth: 0, padding: "10px 14px", borderRadius: 10, fontSize: 13,
                   border: error ? "1.5px solid #F87171" : "1.5px solid rgba(255,255,255,0.2)",
                   background: "rgba(255,255,255,0.1)", color: "white", outline: "none",
                   fontFamily: "inherit",
@@ -674,13 +674,14 @@ function AppCard({ title, desc, badge, badgeColor, appType }: { title: string; d
                 onKeyDown={e => { if (e.key === "Enter") void handleNotify(); }}
               />
               <button
+                className="lp-notify-btn"
                 onClick={() => void handleNotify()}
                 disabled={submitting}
                 style={{
                   background: "white", color: PRIMARY, border: "none", cursor: submitting ? "not-allowed" : "pointer",
                   padding: "10px 16px", borderRadius: 10, fontSize: 13, fontWeight: 700,
                   whiteSpace: "nowrap", transition: "opacity 0.2s",
-                  opacity: submitting ? 0.7 : 1,
+                  opacity: submitting ? 0.7 : 1, flexShrink: 0,
                 }}
               >
                 {submitting ? "..." : "알림 신청"}

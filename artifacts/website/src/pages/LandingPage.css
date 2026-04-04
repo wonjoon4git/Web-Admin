@@ -236,11 +236,6 @@
     padding-bottom: 52px !important;
   }
 
-  /* How It Works: fix step text top margin in row layout */
-  .hiw-step-text {
-    margin-top: 0 !important;
-  }
-
   /* How It Works: header margin */
   .lp-hiw-section > div > div:first-child {
     margin-bottom: 36px !important;
@@ -351,34 +346,52 @@
 @media (max-width: 640px) {
   .hiw-stepper {
     flex-direction: column;
-    align-items: stretch;
+    align-items: center;
     gap: 0;
   }
 
   .hiw-step {
-    flex-direction: row;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: center;
     flex: none;
+    width: 100%;
+    max-width: 340px;
   }
 
   .hiw-connector {
     width: 2px;
-    height: 28px;
+    height: 20px;
     background: linear-gradient(to bottom, #2DB25E60, #2DB25E20);
-    margin-top: 0;
-    margin-left: 19px;
+    margin: 2px 0;
     min-width: unset;
   }
 
   .hiw-step-content {
-    flex-direction: row;
-    align-items: flex-start;
-    text-align: left;
-    padding: 0 0 0 16px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 16px 20px;
     gap: 0;
+    background: white;
+    border-radius: 16px;
+    border: 1px solid #E5F0E8;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .hiw-step-text {
-    padding-left: 14px;
+    padding-left: 0;
+    margin-top: 10px !important;
+  }
+
+  .lp-notify-form {
+    flex-direction: column;
+    gap: 8px !important;
+  }
+
+  .lp-notify-btn {
+    width: 100%;
+    text-align: center;
   }
 }
