@@ -33,3 +33,4 @@ channel = "stable-25_05"
 [userenv.shared]
 ADMIN_USERNAME = "suseonzip"
 ADMIN_PASSWORD = "A15410a0!!"
+VITE_SITE_URL = "https://suseonzip.com"
