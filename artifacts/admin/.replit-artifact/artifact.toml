@@ -1,5 +1,5 @@
 kind = "web"
-previewPath = "/"
+previewPath = "/admin/"
 title = "수선집 Admin"
 version = "1.0.0"
 id = "artifacts/admin"
@@ -12,14 +12,14 @@ version = "1.0.0"
 [[services]]
 localPort = 23744
 name = "web"
-paths = ["/"]
+paths = ["/admin/"]
 
 [services.development]
 run = "pnpm --filter @workspace/admin run dev"
 
 [services.env]
 PORT = "23744"
-BASE_PATH = "/"
+BASE_PATH = "/admin/"
 
 [services.production]
 build = ["pnpm", "--filter", "@workspace/admin", "run", "build"]
