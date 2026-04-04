@@ -16,7 +16,6 @@ const allowlist = [
   "cors",
   "date-fns",
   "drizzle-orm",
-  "drizzle-zod",
   "express",
   "express-rate-limit",
   "express-session",
@@ -60,8 +59,12 @@ async function buildAll() {
     bundle: true,
     format: "cjs",
     outfile: path.resolve(distDir, "index.cjs"),
+    banner: {
+      js: "const __cjsImportMetaUrl = require('url').pathToFileURL(__filename).href;",
+    },
     define: {
       "process.env.NODE_ENV": '"production"',
+      "import.meta.url": "__cjsImportMetaUrl",
     },
     minify: true,
     external: externals,

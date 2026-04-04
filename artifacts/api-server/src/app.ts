@@ -20,8 +20,11 @@ app.use(cors({
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
-const SESSION_SECRET = process.env["SESSION_SECRET"]
-  ?? (process.env["NODE_ENV"] === "production" ? (() => { throw new Error("SESSION_SECRET must be set in production"); })() : "fallback_dev_secret");
+const SESSION_SECRET = process.env["SESSION_SECRET"] ?? (() => {
+  const fallback = require("crypto").randomBytes(32).toString("hex");
+  console.warn("[warn] SESSION_SECRET not set — using a random secret. Sessions will be invalidated on restart. Set SESSION_SECRET in production.");
+  return fallback;
+})();
 
 app.use(session({
   secret: SESSION_SECRET,
