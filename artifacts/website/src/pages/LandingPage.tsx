@@ -101,7 +101,7 @@ function BannerCarousel() {
   const slides = [
     {
       key: "intro",
-      bg: `linear-gradient(135deg, ${PRIMARY_LIGHT} 0%, #F0FFF8 60%, white 100%)`,
+      bg: `linear-gradient(135deg, #C2E8D2 0%, #D8F2E6 60%, #EBF7F1 100%)`,
       badge: "수선 · 리폼 · 세탁 전문가 연결 플랫폼",
       badgeDot: PRIMARY,
       heading: (<>수선이 이렇게<br /><span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span></>),
@@ -122,9 +122,9 @@ function BannerCarousel() {
         },
       ],
       stats: [
-        { num: "2,000+", label: "등록 전문가" },
-        { num: "15,000+", label: "완료된 수선" },
-        { num: "4.8", label: "평균 별점" },
+        { num: "전국", label: "서비스 지역" },
+        { num: "1:1", label: "전문가 직접 채팅" },
+        { num: "무료", label: "앱 다운로드" },
       ],
       statsColor: PRIMARY,
     },
@@ -151,7 +151,7 @@ function BannerCarousel() {
         },
       ],
       stats: [
-        { num: "15,000+", label: "월 활성 고객" },
+        { num: "전국", label: "고객 접근 가능" },
         { num: "3일", label: "평균 심사 기간" },
         { num: "0원", label: "초기 입점비" },
       ],
