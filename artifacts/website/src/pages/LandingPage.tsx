@@ -457,10 +457,11 @@ function FeaturesSection() {
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 24 }}>
+        <div className="lp-feature-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 24 }}>
           {features.map(f => (
             <div
               key={f.title}
+              className="lp-feature-card"
               style={{
                 background: "white", borderRadius: 20, padding: "32px 28px",
                 border: "1px solid #EDF2ED",
@@ -470,11 +471,11 @@ function FeaturesSection() {
               onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-4px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 8px 28px rgba(0,0,0,0.08)"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = ""; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 2px 12px rgba(0,0,0,0.04)"; }}
             >
-              <div style={{ width: 52, height: 52, borderRadius: 14, background: f.bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20, color: f.color }}>
+              <div className="lp-feature-icon" style={{ width: 52, height: 52, borderRadius: 14, background: f.bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20, color: f.color, boxShadow: `0 4px 14px ${f.color}25` }}>
                 {f.icon}
               </div>
-              <h3 style={{ fontSize: 18, fontWeight: 700, color: "#1A1A1A", marginBottom: 10 }}>{f.title}</h3>
-              <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7 }}>{f.desc}</p>
+              <h3 className="lp-feature-title" style={{ fontSize: 18, fontWeight: 700, color: "#1A1A1A", marginBottom: 10 }}>{f.title}</h3>
+              <p className="lp-feature-desc" style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7 }}>{f.desc}</p>
             </div>
           ))}
         </div>
