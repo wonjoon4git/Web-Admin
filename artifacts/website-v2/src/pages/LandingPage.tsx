@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight,
   Search, Building2, Smartphone, UserCheck,
@@ -191,90 +191,201 @@ function SplitScreen({ onSelect }: { onSelect: (v: "customer" | "expert") => voi
   );
 }
 
-function CustomerHeroSection() {
-  const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
+// ─── Hero Carousel ─────────────────────────────────────────────────────────
+type CarouselSlide = {
+  badge: string;
+  title: React.ReactNode;
+  desc: string;
+  primaryBtn: { label: string; scrollTo: string };
+  secondaryBtn: { label: string; scrollTo: string };
+  stats: { num: string; label: string }[];
+  mascotSrc: string;
+};
+
+function HeroCarousel({
+  id,
+  slides,
+  theme,
+}: {
+  id: string;
+  slides: CarouselSlide[];
+  theme: "light" | "dark";
+}) {
+  const [idx, setIdx] = useState(0);
+  const [visible, setVisible] = useState(true);
+
+  const goTo = useCallback((next: number) => {
+    setVisible(false);
+    setTimeout(() => { setIdx(next); setVisible(true); }, 280);
+  }, []);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setVisible(false);
+      setTimeout(() => {
+        setIdx(cur => (cur + 1) % slides.length);
+        setVisible(true);
+      }, 280);
+    }, 4500);
+    return () => clearInterval(t);
+  }, [slides.length]);
+
+  const scrollTo = (target: string) => {
+    const el = document.getElementById(target);
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
+  const s = slides[idx];
+  const isLight = theme === "light";
+  const accent = isLight ? PRIMARY : "#7EDBA4";
+  const sectionBg = isLight
+    ? "linear-gradient(135deg, #C2E8D2 0%, #D8F2E6 60%, #EBF7F1 100%)"
+    : "linear-gradient(135deg, #1A3A26 0%, #0F2A1A 60%, #0A1F14 100%)";
+
   return (
-    <section
-      id="customer-hero"
-      style={{
-        background: `linear-gradient(135deg, #C2E8D2 0%, #D8F2E6 60%, #EBF7F1 100%)`,
-        padding: "80px 24px 88px",
-      }}
-    >
+    <section id={id} style={{ background: sectionBg, padding: "80px 24px 72px" }}>
       <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
-        <div className="lp-hero-text" style={{ flex: 1 }}>
+
+        {/* 텍스트 영역 */}
+        <div
+          className="lp-hero-text"
+          style={{
+            flex: 1,
+            opacity: visible ? 1 : 0,
+            transform: visible ? "translateY(0)" : "translateY(10px)",
+            transition: "opacity 0.28s, transform 0.28s",
+          }}
+        >
           <div style={{
             display: "inline-flex", alignItems: "center", gap: 6,
-            background: "rgba(255,255,255,0.6)", border: "1px solid rgba(45,178,94,0.3)",
+            background: isLight ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.1)",
+            border: isLight ? "1px solid rgba(45,178,94,0.3)" : "1px solid rgba(126,219,164,0.3)",
             borderRadius: 20, padding: "6px 14px", marginBottom: 28,
-            fontSize: 13, color: PRIMARY, fontWeight: 600,
+            fontSize: 13, color: accent, fontWeight: 600,
           }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
-            이용자 서비스 안내
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: accent, display: "inline-block" }} />
+            {s.badge}
           </div>
+
           <h1 style={{
             fontSize: "clamp(34px, 5vw, 56px)", fontWeight: 900, lineHeight: 1.15,
-            color: "#0F1A12", letterSpacing: "-1.5px", marginBottom: 20,
+            color: isLight ? "#0F1A12" : "white", letterSpacing: "-1.5px", marginBottom: 20,
           }}>
-            수선이 이렇게<br /><span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span>
+            {s.title}
           </h1>
-          <p style={{ fontSize: 17, color: "#5A6B5E", lineHeight: 1.8, marginBottom: 36, maxWidth: 460, whiteSpace: "pre-line" }}>
-            {"어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,\n지금 바로 가까운 전문가에게 맡겨보세요"}
+
+          <p style={{
+            fontSize: 17, lineHeight: 1.8, marginBottom: 36, maxWidth: 460, whiteSpace: "pre-line",
+            color: isLight ? "#5A6B5E" : "rgba(255,255,255,0.75)",
+          }}>
+            {s.desc}
           </p>
+
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <button
-              onClick={() => scrollTo("download")}
+              onClick={() => scrollTo(s.primaryBtn.scrollTo)}
               style={{
-                background: PRIMARY, color: "white", border: "none", cursor: "pointer",
-                padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
+                background: accent, color: isLight ? "white" : "#0F2A1A",
+                border: "none", cursor: "pointer", padding: "13px 26px",
+                borderRadius: 14, fontSize: 15, fontWeight: 700,
                 display: "flex", alignItems: "center", gap: 8,
-                boxShadow: `0 4px 16px ${PRIMARY}40`, transition: "all 0.2s",
+                boxShadow: isLight ? `0 4px 16px ${PRIMARY}40` : "0 4px 16px rgba(126,219,164,0.4)",
+                transition: "all 0.2s",
               }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? PRIMARY_DARK : "#5ED090"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = accent; }}
             >
-              앱 다운로드 <ArrowRight size={18} />
+              {s.primaryBtn.label} <ArrowRight size={18} />
             </button>
             <button
-              onClick={() => scrollTo("features")}
+              onClick={() => scrollTo(s.secondaryBtn.scrollTo)}
               style={{
-                background: "white", color: PRIMARY, border: `2px solid ${PRIMARY}`,
+                background: isLight ? "white" : "rgba(255,255,255,0.1)",
+                color: isLight ? PRIMARY : "white",
+                border: isLight ? `2px solid ${PRIMARY}` : "1.5px solid rgba(255,255,255,0.25)",
                 cursor: "pointer", padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
                 transition: "all 0.2s",
               }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_LIGHT; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "white"; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? PRIMARY_LIGHT : "rgba(255,255,255,0.18)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "white" : "rgba(255,255,255,0.1)"; }}
             >
-              서비스 소개 보기
+              {s.secondaryBtn.label}
             </button>
           </div>
+
           <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
-            {[
-              { num: "내 주변", label: "전문가 연결" },
-              { num: "1:1", label: "맞춤 채팅 상담" },
-              { num: "간편", label: "수선 접수" },
-            ].map(st => (
+            {s.stats.map(st => (
               <div key={st.label}>
-                <div style={{ fontSize: 26, fontWeight: 800, color: PRIMARY }}>{st.num}</div>
-                <div style={{ fontSize: 12, color: "#5A6B5E", marginTop: 2 }}>{st.label}</div>
+                <div style={{ fontSize: 26, fontWeight: 800, color: accent }}>{st.num}</div>
+                <div style={{ fontSize: 12, marginTop: 2, color: isLight ? "#5A6B5E" : "rgba(255,255,255,0.6)" }}>{st.label}</div>
               </div>
             ))}
           </div>
         </div>
-        <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <img
-            src={`${import.meta.env.BASE_URL}mascot-sewing.png`}
-            alt="마스코트"
-            style={{ width: "100%", maxWidth: 280 }}
-          />
+
+        {/* 마스코트 */}
+        <div
+          className="lp-hero-mascot"
+          style={{
+            flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center",
+            opacity: visible ? 1 : 0,
+            transition: "opacity 0.28s",
+          }}
+        >
+          <img src={s.mascotSrc} alt="마스코트" style={{ width: "100%", maxWidth: 280 }} />
         </div>
+      </div>
+
+      {/* 인디케이터 dots */}
+      <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 36 }}>
+        {slides.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => goTo(i)}
+            style={{
+              width: i === idx ? 24 : 8, height: 8, borderRadius: 4, padding: 0,
+              background: i === idx ? accent : (isLight ? "rgba(45,178,94,0.2)" : "rgba(255,255,255,0.25)"),
+              border: "none", cursor: "pointer",
+              transition: "all 0.35s",
+            }}
+          />
+        ))}
       </div>
     </section>
   );
+}
+
+function CustomerHeroSection() {
+  const BASE = import.meta.env.BASE_URL;
+  const slides: CarouselSlide[] = [
+    {
+      badge: "이용자 서비스 안내",
+      title: <>수선이 이렇게<br /><span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span></>,
+      desc: "어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,\n지금 바로 가까운 전문가에게 맡겨보세요",
+      primaryBtn: { label: "앱 다운로드", scrollTo: "download" },
+      secondaryBtn: { label: "서비스 소개 보기", scrollTo: "features" },
+      stats: [
+        { num: "내 주변", label: "전문가 연결" },
+        { num: "1:1", label: "맞춤 채팅 상담" },
+        { num: "간편", label: "수선 접수" },
+      ],
+      mascotSrc: `${BASE}mascot-sewing.png`,
+    },
+    {
+      badge: "위치 기반 매칭",
+      title: <>내 근처 전문가를<br /><span style={{ color: PRIMARY }}>지금 바로 찾아보세요</span></>,
+      desc: "리뷰와 포트폴리오를 보고 믿을 수 있는 전문가를\n직접 비교하고 선택하세요",
+      primaryBtn: { label: "앱 다운로드", scrollTo: "download" },
+      secondaryBtn: { label: "이용 방법 보기", scrollTo: "how-it-works" },
+      stats: [
+        { num: "검증된", label: "전문가만 등록" },
+        { num: "실시간", label: "리뷰 확인" },
+        { num: "바로", label: "예약 · 결제" },
+      ],
+      mascotSrc: `${BASE}mascot-sewing.png`,
+    },
+  ];
+  return <HeroCarousel id="customer-hero" slides={slides} theme="light" />;
 }
 
 function CustomerFeaturesSection() {
@@ -546,89 +657,36 @@ function AppDownloadSection() {
 }
 
 function ExpertHeroSection() {
-  const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-  };
-
-  return (
-    <section
-      id="expert-hero"
-      style={{
-        background: `linear-gradient(135deg, #1A3A26 0%, #0F2A1A 60%, #0A1F14 100%)`,
-        padding: "80px 24px 88px",
-      }}
-    >
-      <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
-        <div className="lp-hero-text" style={{ flex: 1 }}>
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: 6,
-            background: "rgba(255,255,255,0.1)", border: "1px solid rgba(126,219,164,0.3)",
-            borderRadius: 20, padding: "6px 14px", marginBottom: 28,
-            fontSize: 13, color: "#7EDBA4", fontWeight: 600,
-          }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#7EDBA4", display: "inline-block" }} />
-            전문가 입점 안내
-          </div>
-          <h1 style={{
-            fontSize: "clamp(34px, 5vw, 56px)", fontWeight: 900, lineHeight: 1.15,
-            color: "white", letterSpacing: "-1.5px", marginBottom: 20,
-          }}>
-            내 가게를 더 많은<br /><span style={{ color: "#7EDBA4" }}>고객에게 알리세요</span>
-          </h1>
-          <p style={{ fontSize: 17, color: "rgba(255,255,255,0.75)", lineHeight: 1.8, marginBottom: 36, maxWidth: 460, whiteSpace: "pre-line" }}>
-            {"수선집에 입점하면 주변 고객과 바로 연결됩니다.\n별도 마케팅 없이도 꾸준한 예약을 받아보세요."}
-          </p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <button
-              onClick={() => scrollTo("apply")}
-              style={{
-                background: "#7EDBA4", color: "#0F2A1A", border: "none", cursor: "pointer",
-                padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
-                display: "flex", alignItems: "center", gap: 8,
-                boxShadow: "0 4px 16px rgba(126,219,164,0.4)", transition: "all 0.2s",
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "#5ED090"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "#7EDBA4"; }}
-            >
-              입점 신청하기 <ArrowRight size={18} />
-            </button>
-            <button
-              onClick={() => scrollTo("biz-features")}
-              style={{
-                background: "rgba(255,255,255,0.1)", color: "white", border: "1.5px solid rgba(255,255,255,0.25)",
-                cursor: "pointer", padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
-                transition: "all 0.2s",
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "rgba(255,255,255,0.18)"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "rgba(255,255,255,0.1)"; }}
-            >
-              서비스 소개 보기
-            </button>
-          </div>
-          <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
-            {[
-              { num: "자동 노출", label: "주변 고객에게" },
-              { num: "바로 연결", label: "예약 · 문의" },
-              { num: "0원", label: "초기 입점비" },
-            ].map(st => (
-              <div key={st.label}>
-                <div style={{ fontSize: 26, fontWeight: 800, color: "#7EDBA4" }}>{st.num}</div>
-                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", marginTop: 2 }}>{st.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <img
-            src={`${import.meta.env.BASE_URL}mascot-front.png`}
-            alt="마스코트"
-            style={{ width: "100%", maxWidth: 280 }}
-          />
-        </div>
-      </div>
-    </section>
-  );
+  const BASE = import.meta.env.BASE_URL;
+  const slides: CarouselSlide[] = [
+    {
+      badge: "전문가 입점 안내",
+      title: <>내 가게를 더 많은<br /><span style={{ color: "#7EDBA4" }}>고객에게 알리세요</span></>,
+      desc: "수선집에 입점하면 주변 고객과 바로 연결됩니다.\n별도 마케팅 없이도 꾸준한 예약을 받아보세요.",
+      primaryBtn: { label: "입점 신청하기", scrollTo: "apply" },
+      secondaryBtn: { label: "서비스 소개 보기", scrollTo: "biz-features" },
+      stats: [
+        { num: "자동 노출", label: "주변 고객에게" },
+        { num: "바로 연결", label: "예약 · 문의" },
+        { num: "0원", label: "초기 입점비" },
+      ],
+      mascotSrc: `${BASE}mascot-front.png`,
+    },
+    {
+      badge: "수익 극대화",
+      title: <>초기 비용 없이<br /><span style={{ color: "#7EDBA4" }}>수익을 늘려보세요</span></>,
+      desc: "복잡한 계약 없이 명확한 수수료만으로\n부담 없이 시작할 수 있어요.",
+      primaryBtn: { label: "입점 신청하기", scrollTo: "apply" },
+      secondaryBtn: { label: "수수료 구조 보기", scrollTo: "biz-features" },
+      stats: [
+        { num: "투명한", label: "수수료 구조" },
+        { num: "간편한", label: "정산 시스템" },
+        { num: "무료", label: "홍보 · 마케팅" },
+      ],
+      mascotSrc: `${BASE}mascot-front.png`,
+    },
+  ];
+  return <HeroCarousel id="expert-hero" slides={slides} theme="dark" />;
 }
 
 function BusinessFeaturesSection() {
