@@ -197,8 +197,9 @@ type CarouselSlide = {
   title: React.ReactNode;
   desc: string;
   primaryBtn: { label: string; scrollTo?: string; href?: string };
-  secondaryBtn: { label: string; scrollTo?: string; href?: string };
-  stats: { num: string; label: string }[];
+  secondaryBtn?: { label: string; scrollTo?: string; href?: string };
+  stats?: { num: string; label: string }[];
+  bottomContent?: React.ReactNode;
   mascotSrc?: string;
   bgOverride?: string;
   accentColor?: string;
@@ -307,29 +308,33 @@ function HeroCarousel({
         >
           {s.primaryBtn.label} <ArrowRight size={18} />
         </button>
-        <button
-          onClick={() => handleBtn(s.secondaryBtn)}
-          style={{
-            background: secondaryBtnBg, color: secondaryBtnColor,
-            border: secondaryBtnBorder,
-            cursor: "pointer", padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
-            transition: "all 0.2s",
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = secondaryBtnHoverBg; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = secondaryBtnBg; }}
-        >
-          {s.secondaryBtn.label}
-        </button>
+        {s.secondaryBtn && (
+          <button
+            onClick={() => s.secondaryBtn && handleBtn(s.secondaryBtn)}
+            style={{
+              background: secondaryBtnBg, color: secondaryBtnColor,
+              border: secondaryBtnBorder,
+              cursor: "pointer", padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
+              transition: "all 0.2s",
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = secondaryBtnHoverBg; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = secondaryBtnBg; }}
+          >
+            {s.secondaryBtn.label}
+          </button>
+        )}
       </div>
-      <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
-        {s.stats.map(st => (
-          <div key={st.label}>
-            <div style={{ fontSize: 26, fontWeight: 800, color: accent }}>{st.num}</div>
-            <div style={{ fontSize: 12, marginTop: 2, color: statLabelColor }}>{st.label}</div>
-          </div>
-        ))}
-      </div>
-
+      {s.stats && (
+        <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
+          {s.stats.map(st => (
+            <div key={st.label}>
+              <div style={{ fontSize: 26, fontWeight: 800, color: accent }}>{st.num}</div>
+              <div style={{ fontSize: 12, marginTop: 2, color: statLabelColor }}>{st.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {s.bottomContent}
     </div>
   );
 
@@ -416,15 +421,42 @@ function CustomerHeroSection() {
     },
     {
       badge: "인스타그램",
-      title: <>수선집 일상은<br /><span style={{ color: "#E1306C" }}>인스타그램에서도</span></>,
-      desc: "수선 스토리, 전문가 소식, 꿀팁까지\n@suseonzip 에서 가장 먼저 만나보세요",
+      title: <>수선집 일상은<br /><span style={{ color: "#F77737" }}>인스타에서도</span></>,
+      desc: "수선 스토리, 전문가 소식, 꿀팁까지\n팔로우하고 가장 먼저 확인하세요",
       primaryBtn: { label: "팔로우하기", href: "https://www.instagram.com/suseonzip/" },
-      secondaryBtn: { label: "게시물 보기", href: "https://www.instagram.com/suseonzip/" },
-      stats: [
-        { num: "@suseonzip", label: "인스타그램 계정" },
-        { num: "매일", label: "새로운 수선 이야기" },
-        { num: "팔로우", label: "지금 바로!" },
-      ],
+      bottomContent: (
+        <a
+          href="https://www.instagram.com/suseonzip/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="lp-ig-handle-card"
+          style={{ textDecoration: "none", display: "block", marginTop: 32 }}
+        >
+          <div style={{
+            display: "flex", alignItems: "center", gap: 16,
+            padding: "16px 22px",
+            borderRadius: 20,
+            background: "rgba(255,255,255,0.07)",
+            border: "1.5px solid rgba(255,255,255,0.13)",
+            backdropFilter: "blur(10px)",
+            transition: "all 0.2s",
+          }}>
+            <div style={{
+              width: 56, height: 56, borderRadius: 16, flexShrink: 0,
+              background: "linear-gradient(135deg, #f9ce34 0%, #ee2a7b 50%, #6228d7 100%)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              boxShadow: "0 8px 24px rgba(238,42,123,0.4)",
+            }}>
+              <Instagram size={28} color="white" strokeWidth={1.8} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ color: "white", fontWeight: 800, fontSize: 18, letterSpacing: "-0.5px" }}>@suseonzip</div>
+              <div style={{ color: "rgba(255,255,255,0.55)", fontSize: 12, marginTop: 3 }}>인스타그램에서 팔로우하기</div>
+            </div>
+            <ArrowRight size={18} color="rgba(255,255,255,0.4)" />
+          </div>
+        </a>
+      ),
       bgOverride: "linear-gradient(135deg, #1C0B36 0%, #35113C 50%, #1A0A2E 100%)",
       accentColor: "#E1306C",
       accentHover: "#C72760",
@@ -763,15 +795,42 @@ function ExpertHeroSection() {
     },
     {
       badge: "인스타그램",
-      title: <>수선집 이야기를<br /><span style={{ color: "#E1306C" }}>함께 나눠요</span></>,
-      desc: "전문가로서 수선집 소식을 가장 먼저 확인하고\n수선 커뮤니티의 일원이 되어보세요",
+      title: <>수선집 이야기를<br /><span style={{ color: "#F77737" }}>함께 나눠요</span></>,
+      desc: "전문가 소식, 수선 트렌드, 커뮤니티 이야기\n@suseonzip 에서 가장 먼저 만나보세요",
       primaryBtn: { label: "팔로우하기", href: "https://www.instagram.com/suseonzip/" },
-      secondaryBtn: { label: "게시물 보기", href: "https://www.instagram.com/suseonzip/" },
-      stats: [
-        { num: "@suseonzip", label: "인스타그램 계정" },
-        { num: "매일", label: "새로운 수선 이야기" },
-        { num: "팔로우", label: "지금 바로!" },
-      ],
+      bottomContent: (
+        <a
+          href="https://www.instagram.com/suseonzip/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="lp-ig-handle-card"
+          style={{ textDecoration: "none", display: "block", marginTop: 32 }}
+        >
+          <div style={{
+            display: "flex", alignItems: "center", gap: 16,
+            padding: "16px 22px",
+            borderRadius: 20,
+            background: "rgba(255,255,255,0.07)",
+            border: "1.5px solid rgba(255,255,255,0.13)",
+            backdropFilter: "blur(10px)",
+            transition: "all 0.2s",
+          }}>
+            <div style={{
+              width: 56, height: 56, borderRadius: 16, flexShrink: 0,
+              background: "linear-gradient(135deg, #f9ce34 0%, #ee2a7b 50%, #6228d7 100%)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              boxShadow: "0 8px 24px rgba(238,42,123,0.4)",
+            }}>
+              <Instagram size={28} color="white" strokeWidth={1.8} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ color: "white", fontWeight: 800, fontSize: 18, letterSpacing: "-0.5px" }}>@suseonzip</div>
+              <div style={{ color: "rgba(255,255,255,0.55)", fontSize: 12, marginTop: 3 }}>인스타그램에서 팔로우하기</div>
+            </div>
+            <ArrowRight size={18} color="rgba(255,255,255,0.4)" />
+          </div>
+        </a>
+      ),
       bgOverride: "linear-gradient(135deg, #1C0B36 0%, #35113C 50%, #1A0A2E 100%)",
       accentColor: "#E1306C",
       accentHover: "#C72760",
