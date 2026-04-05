@@ -160,6 +160,7 @@ function SplitScreen({ onSelect }: { onSelect: (v: "customer" | "expert") => voi
           src={`${import.meta.env.BASE_URL}logo.png`}
           alt="수선집"
         />
+        <span className="lp-split-logo-tagline">수선 · 리폼 전문가 연결 플랫폼</span>
       </div>
 
       {/* 전문가 패널 (우 / 하) */}
