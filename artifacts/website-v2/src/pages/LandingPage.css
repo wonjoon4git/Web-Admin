@@ -120,6 +120,7 @@
   /* Banner carousel: stack text+mascot vertically, hide mascot, center text */
   .lp-banner-inner {
     flex-direction: column !important;
+    align-items: center !important;
     text-align: center;
     min-height: 0 !important;
   }

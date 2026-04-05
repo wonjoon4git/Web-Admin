@@ -353,13 +353,14 @@ function HeroCarousel({
       className="lp-hero-mascot"
       style={{
         flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center",
+        alignSelf: "center",
         opacity: visible ? 1 : 0, transition: "opacity 0.3s",
       }}
     >
       <img src={s.mascotSrc} alt="마스코트" style={{ width: "100%", maxWidth: 280 }} />
     </div>
   ) : (
-    <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center", alignSelf: "center" }}>
       {/* Instagram visual */}
       <div style={{
         width: 220, height: 220, borderRadius: 48,
@@ -376,7 +377,7 @@ function HeroCarousel({
 
   return (
     <section id={id} style={{ background: sectionBg, padding: "80px 24px 72px", transition: "background 0.4s" }}>
-      <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32, minHeight: 500 }}>
+      <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "flex-start", gap: 32, minHeight: 500 }}>
         {s.reversed ? <>{mascotBlock}{textBlock}</> : <>{textBlock}{mascotBlock}</>}
       </div>
       {/* ── 슬라이드 컨트롤 pill ── */}
