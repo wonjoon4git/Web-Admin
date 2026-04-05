@@ -1,5 +1,5 @@
 kind = "web"
-previewPath = "/website-v2/"
+previewPath = "/"
 title = "수선집 2.0"
 version = "1.0.0"
 id = "artifacts/website-v2"
@@ -11,7 +11,7 @@ version = "1.0.0"
 
 [[services]]
 name = "web"
-paths = [ "/website-v2/" ]
+paths = [ "/" ]
 localPort = 22918
 
 [services.development]
@@ -28,4 +28,4 @@ to = "/index.html"
 
 [services.env]
 PORT = "22918"
-BASE_PATH = "/website-v2/"
+BASE_PATH = "/"
