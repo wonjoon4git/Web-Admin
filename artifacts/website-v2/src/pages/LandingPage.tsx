@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import {
   CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight,
-  Scissors, ChevronLeft, ChevronRight, Search, Building2, Smartphone, UserCheck,
-  Users, Briefcase, ChevronDown,
+  Search, Building2, Smartphone, UserCheck,
+  Briefcase,
 } from "lucide-react";
 import "./LandingPage.css";
 
@@ -148,40 +148,61 @@ function IntroSection({ onSelect }: { onSelect: (v: "customer" | "expert") => vo
       }} />
 
       <div style={{ maxWidth: 900, width: "100%", textAlign: "center", position: "relative" }}>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 28 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 8 }}>
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
             alt="수선집"
-            style={{ height: 56, mixBlendMode: "multiply" }}
+            style={{ height: 56, mixBlendMode: "multiply", marginBottom: 10 }}
           />
-        </div>
-
-        <div style={{
-          display: "inline-flex", alignItems: "center", gap: 6,
-          background: "rgba(255,255,255,0.7)", border: "1px solid rgba(45,178,94,0.3)",
-          borderRadius: 20, padding: "6px 16px", marginBottom: 24,
-          fontSize: 13, color: PRIMARY, fontWeight: 600,
-          backdropFilter: "blur(8px)",
-        }}>
-          <span style={{ width: 6, height: 6, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
-          수선 · 리폼 · 세탁 전문가 연결 플랫폼
+          <div style={{
+            display: "inline-flex", alignItems: "center", gap: 6,
+            fontSize: 13, color: PRIMARY, fontWeight: 600,
+          }}>
+            <span style={{ width: 6, height: 6, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
+            수선 · 리폼 · 세탁 전문가 연결 플랫폼
+          </div>
         </div>
 
         <h1 style={{
           fontSize: "clamp(36px, 6vw, 68px)", fontWeight: 900,
-          color: "#0F1A12", letterSpacing: "-2px", lineHeight: 1.1, marginBottom: 20,
+          color: "#0F1A12", letterSpacing: "-2px", lineHeight: 1.1, marginBottom: 20, marginTop: 28,
         }}>
           수선이 이렇게<br /><span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span>
         </h1>
 
-        <p style={{ fontSize: 18, color: "#4A5E50", lineHeight: 1.75, marginBottom: 16, wordBreak: "keep-all" }}>
+        <p style={{ fontSize: 18, color: "#4A5E50", lineHeight: 1.75, marginBottom: 28, wordBreak: "keep-all" }}>
           어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,<br />
           지금 바로 가까운 전문가에게 맡겨보세요.
         </p>
 
-        <p style={{ fontSize: 16, color: "#6B8070", marginBottom: 52, fontWeight: 500 }}>
-          어떤 분이세요?
-        </p>
+        {/* Stats with bounding box */}
+        <div style={{
+          display: "inline-flex", gap: 0, justifyContent: "center", flexWrap: "wrap",
+          background: "rgba(255,255,255,0.55)", border: "1.5px solid rgba(45,178,94,0.25)",
+          borderRadius: 20, padding: "20px 36px", marginBottom: 36,
+          backdropFilter: "blur(12px)",
+          boxShadow: "0 4px 20px rgba(45,178,94,0.1)",
+        }}>
+          {[
+            { num: "내 주변", label: "전문가 연결" },
+            { num: "1:1", label: "맞춤 채팅 상담" },
+            { num: "무료", label: "중개 수수료" },
+          ].map((st, i) => (
+            <div key={st.label} style={{
+              textAlign: "center", padding: "0 28px",
+              borderRight: i < 2 ? "1.5px solid rgba(45,178,94,0.2)" : "none",
+            }}>
+              <div style={{ fontSize: 26, fontWeight: 800, color: PRIMARY }}>{st.num}</div>
+              <div style={{ fontSize: 12, color: "#6B8070", marginTop: 4 }}>{st.label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginBottom: 28 }}>
+          <p style={{ fontSize: 20, color: "#1A2E20", fontWeight: 800, letterSpacing: "-0.3px" }}>
+            어떤 분이세요?
+          </p>
+        </div>
 
         <div className="lp-visitor-select" style={{ display: "flex", gap: 20, justifyContent: "center", flexWrap: "wrap" }}>
           <button
@@ -275,31 +296,7 @@ function IntroSection({ onSelect }: { onSelect: (v: "customer" | "expert") => vo
           </button>
         </div>
 
-        <div style={{ marginTop: 60, display: "flex", justifyContent: "center", gap: 40, flexWrap: "wrap" }}>
-          {[
-            { num: "내 주변", label: "전문가 연결" },
-            { num: "1:1", label: "맞춤 채팅 상담" },
-            { num: "0원", label: "초기 입점비" },
-          ].map(st => (
-            <div key={st.label} style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 28, fontWeight: 800, color: PRIMARY }}>{st.num}</div>
-              <div style={{ fontSize: 12, color: "#6B8070", marginTop: 4 }}>{st.label}</div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ marginTop: 56, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, color: "#A0B4A8", fontSize: 13 }}>
-          <span>아래로 스크롤하여 더 알아보기</span>
-          <ChevronDown size={20} style={{ animation: "bounce 1.5s infinite" }} />
-        </div>
       </div>
-
-      <style>{`
-        @keyframes bounce {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(6px); }
-        }
-      `}</style>
     </section>
   );
 }
