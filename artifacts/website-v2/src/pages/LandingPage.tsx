@@ -63,6 +63,7 @@ function Header({ visitorType, setVisitorType }: { visitorType: VisitorType; set
             ))}
             {visitorType === "expert" && [
               { label: "서비스 소개", id: "biz-features" },
+              { label: "앱 다운로드", id: "expert-download" },
               { label: "입점 신청", id: "apply" },
             ].map(item => (
               <button
@@ -848,6 +849,133 @@ function AppDownloadSection() {
   );
 }
 
+function ExpertAppDownloadSection() {
+  const [email, setEmail] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleNotify = async () => {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("유효한 이메일 주소를 입력해주세요.");
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/public/notify-signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, appType: "expert" }),
+      });
+      const data = await res.json() as { success?: boolean; error?: string };
+      if (res.ok && data.success) {
+        setSubmitted(true);
+      } else {
+        setError(data.error ?? "등록에 실패했습니다.");
+      }
+    } catch {
+      setError("네트워크 오류가 발생했습니다.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section id="expert-download" style={{ background: "linear-gradient(135deg, #1A3A26 0%, #0F2A1A 60%, #0A1F14 100%)", padding: "80px 24px" }}>
+      <div style={{ maxWidth: 900, margin: "0 auto" }}>
+        {/* 헤더 */}
+        <div style={{ textAlign: "center", marginBottom: 48 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+            전문가 앱
+          </div>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "white", letterSpacing: "-0.5px" }}>
+            수선집 전문가 앱으로 일감을 받으세요
+          </h2>
+          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.6)", marginTop: 12 }}>
+            예약 관리·채팅·결제를 앱 하나로. iOS와 Android에서 곧 만나보세요.
+          </p>
+        </div>
+
+        {/* 카드 */}
+        <div style={{
+          background: "rgba(255,255,255,0.07)", borderRadius: 28, padding: "36px 32px",
+          border: "1px solid rgba(255,255,255,0.12)", maxWidth: 560, margin: "0 auto",
+        }}>
+          <div style={{
+            display: "inline-block", background: PRIMARY_DARK, color: "white",
+            fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 20, marginBottom: 20,
+          }}>전문가용</div>
+
+          <h3 style={{ fontSize: 22, fontWeight: 800, color: "white", marginBottom: 10 }}>수선집 전문가 앱</h3>
+          <p style={{ fontSize: 14, color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: 28 }}>
+            입점 승인 후 전문가 앱을 다운로드하세요. 일감 알림, 고객 채팅, 예약·결제 내역을 한 곳에서 확인할 수 있습니다.
+          </p>
+
+          {/* 스토어 뱃지 (출시 예정) */}
+          <div style={{ display: "flex", gap: 10, marginBottom: 28 }}>
+            {[{ icon: APPLE_ICON, label: "App Store" }, { icon: PLAY_ICON, label: "Google Play" }].map(store => (
+              <div
+                key={store.label}
+                style={{
+                  flex: 1, background: "rgba(255,255,255,0.07)", border: "1.5px solid rgba(255,255,255,0.13)",
+                  borderRadius: 10, padding: "10px 14px", fontSize: 13, fontWeight: 700,
+                  color: "rgba(255,255,255,0.40)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                }}
+              >
+                {store.icon} {store.label}
+              </div>
+            ))}
+          </div>
+
+          {/* 알림 폼 */}
+          <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 16, padding: 20, border: "1px solid rgba(255,255,255,0.09)" }}>
+            {submitted ? (
+              <div style={{ textAlign: "center", padding: "8px 0" }}>
+                <CheckCircle size={24} color="#7EDBA4" style={{ marginBottom: 8 }} />
+                <p style={{ fontSize: 14, fontWeight: 700, color: "white", margin: "0 0 4px" }}>출시 알림 등록 완료!</p>
+                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", margin: 0 }}>출시되면 바로 이메일로 알려드릴게요</p>
+              </div>
+            ) : (
+              <>
+                <p style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.8)", marginBottom: 10 }}>출시 알림 받기</p>
+                <div className="lp-notify-form" style={{ display: "flex", gap: 8 }}>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => { setEmail(e.target.value); setError(""); }}
+                    placeholder="이메일 주소 입력"
+                    style={{
+                      flex: 1, minWidth: 0, padding: "10px 14px", borderRadius: 10, fontSize: 13,
+                      border: error ? "1.5px solid #F87171" : "1.5px solid rgba(255,255,255,0.18)",
+                      background: "rgba(255,255,255,0.08)", color: "white", outline: "none", fontFamily: "inherit",
+                    }}
+                    onKeyDown={e => { if (e.key === "Enter") void handleNotify(); }}
+                  />
+                  <button
+                    className="lp-notify-btn"
+                    onClick={() => void handleNotify()}
+                    disabled={submitting}
+                    style={{
+                      background: "white", color: PRIMARY_DARK, border: "none", cursor: submitting ? "not-allowed" : "pointer",
+                      padding: "10px 16px", borderRadius: 10, fontSize: 13, fontWeight: 700,
+                      whiteSpace: "nowrap", opacity: submitting ? 0.7 : 1, flexShrink: 0,
+                    }}
+                  >
+                    {submitting ? "..." : "알림 신청"}
+                  </button>
+                </div>
+                {error && <p style={{ fontSize: 12, color: "#F87171", margin: "6px 0 0" }}>{error}</p>}
+                <p style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", margin: "8px 0 0" }}>출시 예정: 2025년 5월 · iOS 및 Android 동시 출시</p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ExpertHeroSection() {
   const BASE = import.meta.env.BASE_URL;
   const slides: CarouselSlide[] = [
@@ -1437,6 +1565,7 @@ export default function LandingPage() {
           <ExpertHeroSection />
           <BusinessFeaturesSection />
           <BusinessOnboardingSection />
+          <ExpertAppDownloadSection />
           <ApplicationSection />
         </>
       )}
