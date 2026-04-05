@@ -156,14 +156,43 @@
     justify-content: center;
   }
 
-  /* Instagram handle card: full width on mobile */
+  /* ── Hero section: 높이 고정으로 슬라이드 전환 시 레이아웃 변동 제거 ── */
+  #customer-hero,
+  #expert-hero {
+    min-height: 620px;
+  }
+
+  /* Instagram handle card: 모바일에서 컴팩트하게 (stats 높이에 맞춤) */
   .lp-ig-handle-card {
     width: 100%;
+    margin-top: 20px !important;
   }
 
   .lp-ig-handle-card > div {
     max-width: 100% !important;
-    padding: 14px 16px !important;
+    padding: 10px 14px !important;
+    gap: 12px !important;
+  }
+
+  /* 인스타그램 아이콘 박스 축소 */
+  .lp-ig-handle-card > div > div:first-child {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px !important;
+  }
+
+  .lp-ig-handle-card > div > div:first-child svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  /* 핸들 텍스트 축소 */
+  .lp-ig-handle-card > div > div:nth-child(2) > div:first-child {
+    font-size: 15px !important;
+  }
+
+  .lp-ig-handle-card > div > div:nth-child(2) > div:last-child {
+    font-size: 11px !important;
   }
 
   /* Hero stats: smaller gap and tighter margin */
