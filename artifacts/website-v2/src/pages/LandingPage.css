@@ -132,6 +132,7 @@
   .lp-hero-text {
     text-align: center;
     width: 100%;
+    min-height: 400px;
   }
 
   /* Arrow buttons: hide on mobile */
