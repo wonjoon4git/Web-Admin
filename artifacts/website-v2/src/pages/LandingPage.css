@@ -597,10 +597,10 @@
 }
 
 .lp-split-logo-tagline {
-  font-size: clamp(9px, 1vw, 11px);
+  font-size: clamp(11px, 1.2vw, 13px);
   font-weight: 600;
-  color: #4A6B55;
-  letter-spacing: 0.03em;
+  color: #2DB25E;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -652,7 +652,7 @@
   }
 
   .lp-split-logo-tagline {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   /* Horizontal divider on mobile */
