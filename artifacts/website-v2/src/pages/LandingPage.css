@@ -124,19 +124,6 @@
     display: none;
   }
 
-  /* Slide padding: reduce on mobile */
-  #hero > div > div {
-    padding-top: 44px !important;
-    padding-bottom: 52px !important;
-  }
-
-  /* Hero badge: smaller font so it fits on one line */
-  .lp-hero-badge {
-    font-size: 11px !important;
-    padding: 5px 12px !important;
-    gap: 5px !important;
-  }
-
   /* Hero subtitle: smaller font on mobile */
   .lp-hero-text p {
     font-size: 15px !important;
@@ -158,65 +145,84 @@
     justify-content: center;
   }
 
-  /* Hero stats: center */
-  .lp-hero-text > div[style] {
-    justify-content: center;
-  }
-
   /* Features mascot: hide on mobile */
   .lp-features-mascot {
     display: none;
   }
 
-  /* Features description: smaller font to prevent orphan */
-  .lp-features-desc {
-    font-size: 14px !important;
-  }
-
-  /* Features section: reduce top padding */
+  /* ── Customer Features: 2-col bento grid ── */
   #features {
     padding-top: 52px !important;
     padding-bottom: 52px !important;
   }
 
-  /* Feature grid: 2 columns on mobile */
-  .lp-feature-grid {
+  #features .lp-feature-grid {
     grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  /* Bento card: no outer padding (inner sections control their own) */
+  #features .lp-feature-card {
+    padding: 0 !important;
+    border-radius: 18px !important;
+  }
+
+  .lp-feature-card-header {
+    padding: 16px 14px 12px !important;
+  }
+
+  .lp-feature-card-icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+  }
+
+  .lp-feature-card-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .lp-feature-card-num {
+    font-size: 34px !important;
+  }
+
+  .lp-feature-card-body {
+    padding: 12px 14px 18px !important;
+  }
+
+  .lp-feature-card-tag {
+    font-size: 10px !important;
+    padding: 2px 8px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .lp-feature-card-title {
+    font-size: 13px !important;
+    margin-bottom: 5px !important;
+    line-height: 1.35 !important;
+    word-break: keep-all;
+  }
+
+  .lp-feature-card-desc {
+    font-size: 11.5px !important;
+    line-height: 1.6 !important;
+    word-break: keep-all;
+  }
+
+  /* ── Business Features: 1-col dark cards ── */
+  #biz-features {
+    padding-top: 52px !important;
+    padding-bottom: 52px !important;
+  }
+
+  #biz-features .lp-feature-grid {
+    grid-template-columns: 1fr !important;
     gap: 14px !important;
   }
 
-  /* Feature cards: compact padding on mobile (2-col) */
-  .lp-feature-card {
-    padding: 20px 16px !important;
-    border-radius: 16px !important;
-  }
-
-  /* Feature icon: smaller on mobile */
-  .lp-feature-icon {
-    width: 42px !important;
-    height: 42px !important;
-    border-radius: 12px !important;
-    margin-bottom: 14px !important;
-  }
-
-  .lp-feature-icon svg {
-    width: 22px !important;
-    height: 22px !important;
-  }
-
-  /* Feature title: smaller on mobile */
-  .lp-feature-title {
-    font-size: 14px !important;
-    margin-bottom: 6px !important;
-    line-height: 1.4 !important;
-    word-break: keep-all;
-  }
-
-  /* Feature desc: smaller on mobile */
-  .lp-feature-desc {
-    font-size: 12px !important;
-    line-height: 1.65 !important;
-    word-break: keep-all;
+  #biz-features .lp-feature-card {
+    padding: 22px 20px !important;
+    border-radius: 18px !important;
   }
 
   /* App cards: stack vertically */
@@ -260,11 +266,6 @@
     line-height: 1.9 !important;
   }
 
-  /* Onboarding header: reduce bottom margin */
-  .lp-onboarding-header {
-    margin-bottom: 40px !important;
-  }
-
   /* How It Works section: reduce padding */
   .lp-hiw-section {
     padding-top: 52px !important;
@@ -273,7 +274,33 @@
 
   /* How It Works: header margin */
   .lp-hiw-section > div > div:first-child {
-    margin-bottom: 36px !important;
+    margin-bottom: 40px !important;
+  }
+
+  /* Hide desktop horizontal connector line */
+  .hiw-desktop-line {
+    display: none !important;
+  }
+
+  /* Each step: space out vertically */
+  .hiw-step {
+    padding: 0 !important;
+    margin-bottom: 8px;
+  }
+
+  /* Vertical connector between steps */
+  .hiw-step:not(:last-child)::after {
+    content: '';
+    display: block;
+    width: 2px;
+    height: 28px;
+    background: linear-gradient(to bottom, #2DB25E60, #2DB25E20);
+    margin: 10px auto 0;
+  }
+
+  /* Business Onboarding: reduce padding */
+  .biz-step-arrow {
+    display: none !important;
   }
 
   /* Korean keep-all text */
@@ -380,8 +407,8 @@
 
 @media (max-width: 640px) {
   .hiw-stepper {
-    flex-direction: column;
-    align-items: center;
+    flex-direction: column !important;
+    align-items: center !important;
     gap: 0;
   }
 
@@ -390,34 +417,7 @@
     align-items: center;
     flex: none;
     width: 100%;
-    max-width: 340px;
-  }
-
-  .hiw-connector {
-    width: 2px;
-    height: 20px;
-    background: linear-gradient(to bottom, #2DB25E60, #2DB25E20);
-    margin: 2px 0;
-    min-width: unset;
-  }
-
-  .hiw-step-content {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 16px 20px;
-    gap: 0;
-    background: white;
-    border-radius: 16px;
-    border: 1px solid #E5F0E8;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .hiw-step-text {
-    padding-left: 0;
-    margin-top: 10px !important;
+    max-width: 360px;
   }
 
   .lp-notify-form {

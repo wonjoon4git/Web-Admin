@@ -508,7 +508,7 @@ function HowItWorksSection() {
           <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 14 }}>5단계로 쉽고 빠르게</p>
         </div>
         <div className="hiw-stepper" style={{ display: "flex", alignItems: "flex-start", position: "relative", gap: 0 }}>
-          <div style={{
+          <div className="hiw-desktop-line" style={{
             position: "absolute", top: 35, left: "calc(10% + 16px)", right: "calc(10% + 16px)",
             height: 2, background: `linear-gradient(to right, ${PRIMARY} 0%, ${PRIMARY}25 100%)`,
             zIndex: 0,
@@ -873,7 +873,7 @@ function BusinessOnboardingSection() {
               <h3 style={{ fontSize: 19, fontWeight: 800, color: "#0F1A12", marginBottom: 10 }}>{step.title}</h3>
               <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{step.desc}</p>
               {i < steps.length - 1 && (
-                <div style={{
+                <div className="biz-step-arrow" style={{
                   position: "absolute", right: -14, top: "50%", transform: "translateY(-50%)",
                   width: 28, height: 28, borderRadius: "50%",
                   background: PRIMARY, color: "white",
