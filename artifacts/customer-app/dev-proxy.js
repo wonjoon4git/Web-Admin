@@ -38,13 +38,17 @@ function stripBase(url) {
 function proxyRequest(req, res) {
   const targetUrl = stripBase(req.url);
 
+  const fwdHeaders = { ...req.headers, host: `localhost:${EXPO_PORT}` };
+  delete fwdHeaders["origin"];
+  delete fwdHeaders["referer"];
+
   const proxyReq = http.request(
     {
       hostname: "localhost",
       port: EXPO_PORT,
       path: targetUrl,
       method: req.method,
-      headers: { ...req.headers, host: `localhost:${EXPO_PORT}` },
+      headers: fwdHeaders,
     },
     (proxyRes) => {
       const ct = proxyRes.headers["content-type"] || "";
