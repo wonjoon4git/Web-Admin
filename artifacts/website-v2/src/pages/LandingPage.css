@@ -138,6 +138,11 @@
     font-size: 14px !important;
   }
 
+  /* Hero button group: center on mobile */
+  .lp-hero-btn-group {
+    justify-content: center;
+  }
+
   /* Hero stats: smaller gap and tighter margin */
   .lp-hero-stats {
     gap: 20px !important;

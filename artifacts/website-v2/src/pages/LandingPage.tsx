@@ -286,7 +286,7 @@ function HeroCarousel({
       }}>
         {s.desc}
       </p>
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+      <div className="lp-hero-btn-group" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         <button
           onClick={() => scrollTo(s.primaryBtn.scrollTo)}
           style={{
