@@ -52,6 +52,7 @@
 /* Hero layout */
 .lp-hero-text {
   flex: 1;
+  min-height: 460px;
 }
 
 /* Hero mascot: visible on desktop */
@@ -342,20 +343,70 @@
     display: none !important;
   }
 
-  /* Each step: space out vertically */
-  .hiw-step {
-    padding: 0 !important;
-    margin-bottom: 8px;
+  /* How It Works: compact horizontal card on mobile */
+  .hiw-stepper {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 10px !important;
   }
 
-  /* Vertical connector between steps */
+  .hiw-step {
+    display: grid !important;
+    grid-template-columns: 48px 1fr !important;
+    grid-template-rows: 1fr !important;
+    gap: 0 14px !important;
+    align-items: center !important;
+    background: white !important;
+    border-radius: 16px !important;
+    padding: 14px 16px !important;
+    border: 1px solid #E8F0E8 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
+    margin-bottom: 0 !important;
+    text-align: left !important;
+    width: 100% !important;
+    max-width: 400px !important;
+  }
+
+  .hiw-step-circle {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    border-radius: 50% !important;
+    margin: 0 !important;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center !important;
+    justify-self: center !important;
+  }
+
+  .hiw-step-circle svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .hiw-step-text {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: left !important;
+  }
+
+  .hiw-step-num {
+    text-align: left !important;
+  }
+
+  .hiw-step-title {
+    text-align: left !important;
+  }
+
+  .hiw-step-desc {
+    text-align: left !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  /* Remove connector after on mobile (cards have their own spacing via gap) */
   .hiw-step:not(:last-child)::after {
-    content: '';
-    display: block;
-    width: 2px;
-    height: 28px;
-    background: linear-gradient(to bottom, #2DB25E60, #2DB25E20);
-    margin: 10px auto 0;
+    display: none !important;
   }
 
   /* Business Onboarding: reduce padding */
@@ -383,6 +434,28 @@
   .lp-app-cards {
     flex-direction: column;
   }
+}
+
+/* ── Korean word-break & typography polish ─────────────── */
+.lp-hero-text h1,
+.lp-hero-text h2 {
+  word-break: keep-all;
+}
+
+section h2 {
+  word-break: keep-all;
+}
+
+/* App download store buttons: indicate coming-soon state */
+.lp-store-btn-inactive {
+  opacity: 0.45;
+  cursor: default;
+  user-select: none;
+}
+
+/* HIW step text block desktop */
+.hiw-step-text {
+  text-align: center;
 }
 
 /* ── Business Onboarding Section ────────────────────────── */

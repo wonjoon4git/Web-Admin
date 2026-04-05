@@ -354,14 +354,13 @@ function HeroCarousel({
       className="lp-hero-mascot"
       style={{
         flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center",
-        alignSelf: "center",
         opacity: visible ? 1 : 0, transition: "opacity 0.3s",
       }}
     >
       <img src={s.mascotSrc} alt="마스코트" style={{ width: "100%", maxWidth: 280 }} />
     </div>
   ) : (
-    <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center", alignSelf: "center" }}>
+    <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center" }}>
       {/* Instagram visual */}
       <div style={{
         width: 220, height: 220, borderRadius: 48,
@@ -378,7 +377,7 @@ function HeroCarousel({
 
   return (
     <section id={id} style={{ background: sectionBg, padding: "80px 24px 72px", transition: "background 0.4s" }}>
-      <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "flex-start", gap: 32, minHeight: 500 }}>
+      <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32, minHeight: 500 }}>
         {s.reversed ? <>{mascotBlock}{textBlock}</> : <>{textBlock}{mascotBlock}</>}
       </div>
       {/* ── 슬라이드 컨트롤 pill ── */}
@@ -673,7 +672,7 @@ function HowItWorksSection() {
           }} />
           {steps.map((step, i) => (
             <div key={step.num} className="hiw-step" style={{ flex: 1, textAlign: "center", padding: "0 6px", position: "relative", zIndex: 1 }}>
-              <div style={{
+              <div className="hiw-step-circle" style={{
                 width: 72, height: 72, borderRadius: "50%",
                 background: i === 0 ? PRIMARY : "white",
                 border: `2.5px solid ${i < 3 ? PRIMARY : `${PRIMARY}35`}`,
@@ -681,14 +680,17 @@ function HowItWorksSection() {
                 margin: "0 auto 18px",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 boxShadow: i === 0 ? `0 6px 20px ${PRIMARY}45` : "0 2px 12px rgba(0,0,0,0.06)",
+                flexShrink: 0,
               }}>
                 {step.icon}
               </div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: `${PRIMARY}70`, letterSpacing: "0.08em", marginBottom: 5 }}>
-                {step.num}
+              <div className="hiw-step-text">
+                <div className="hiw-step-num" style={{ fontSize: 10, fontWeight: 700, color: `${PRIMARY}70`, letterSpacing: "0.08em", marginBottom: 5 }}>
+                  {step.num}
+                </div>
+                <div className="hiw-step-title" style={{ fontWeight: 800, fontSize: 14, color: "#0F1A12", marginBottom: 6 }}>{step.title}</div>
+                <p className="hiw-step-desc" style={{ fontSize: 12, color: "#6B7A6E", lineHeight: 1.6, margin: "0 auto", maxWidth: 100 }}>{step.desc}</p>
               </div>
-              <div style={{ fontWeight: 800, fontSize: 14, color: "#0F1A12", marginBottom: 6 }}>{step.title}</div>
-              <p style={{ fontSize: 12, color: "#6B7A6E", lineHeight: 1.6, margin: "0 auto", maxWidth: 100 }}>{step.desc}</p>
             </div>
           ))}
         </div>
@@ -1435,6 +1437,7 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
   const serviceLinks = visitorType === "expert"
     ? [
       { label: "서비스 소개", action: () => scrollTo("biz-features") },
+      { label: "앱 다운로드", action: () => scrollTo("expert-download") },
       { label: "입점 신청", action: () => scrollTo("apply") },
     ]
     : visitorType === "customer"
