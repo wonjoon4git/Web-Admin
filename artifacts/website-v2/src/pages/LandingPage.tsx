@@ -200,6 +200,10 @@ type CarouselSlide = {
   secondaryBtn: { label: string; scrollTo: string };
   stats: { num: string; label: string }[];
   mascotSrc: string;
+  bgOverride?: string;
+  accentColor?: string;
+  accentHover?: string;
+  reversed?: boolean;
 };
 
 function HeroCarousel({
@@ -216,7 +220,7 @@ function HeroCarousel({
 
   const goTo = useCallback((next: number) => {
     setVisible(false);
-    setTimeout(() => { setIdx(next); setVisible(true); }, 280);
+    setTimeout(() => { setIdx(next); setVisible(true); }, 300);
   }, []);
 
   useEffect(() => {
@@ -225,8 +229,8 @@ function HeroCarousel({
       setTimeout(() => {
         setIdx(cur => (cur + 1) % slides.length);
         setVisible(true);
-      }, 280);
-    }, 4500);
+      }, 300);
+    }, 4800);
     return () => clearInterval(t);
   }, [slides.length]);
 
@@ -237,116 +241,117 @@ function HeroCarousel({
 
   const s = slides[idx];
   const isLight = theme === "light";
-  const accent = isLight ? PRIMARY : "#7EDBA4";
-  const sectionBg = isLight
+  const accent = s.accentColor ?? (isLight ? PRIMARY : "#7EDBA4");
+  const accentHover = s.accentHover ?? (isLight ? PRIMARY_DARK : "#5ED090");
+  const sectionBg = s.bgOverride ?? (isLight
     ? "linear-gradient(135deg, #C2E8D2 0%, #D8F2E6 60%, #EBF7F1 100%)"
-    : "linear-gradient(135deg, #1A3A26 0%, #0F2A1A 60%, #0A1F14 100%)";
+    : "linear-gradient(135deg, #1A3A26 0%, #0F2A1A 60%, #0A1F14 100%)");
+  const titleColor = isLight ? "#0F1A12" : "white";
+  const descColor = isLight ? "#5A6B5E" : "rgba(255,255,255,0.75)";
+  const statLabelColor = isLight ? "#5A6B5E" : "rgba(255,255,255,0.6)";
+  const badgeBg = isLight ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.1)";
+  const primaryBtnTextColor = isLight ? "white" : "#0A0A14";
+  const secondaryBtnBg = isLight ? "white" : "rgba(255,255,255,0.1)";
+  const secondaryBtnColor = isLight ? accent : "white";
+  const secondaryBtnBorder = isLight ? `2px solid ${accent}` : "1.5px solid rgba(255,255,255,0.25)";
+  const secondaryBtnHoverBg = isLight ? `${accent}15` : "rgba(255,255,255,0.18)";
+  const dotInactive = isLight ? "rgba(45,178,94,0.2)" : "rgba(255,255,255,0.25)";
+
+  const fadeStyle: React.CSSProperties = {
+    opacity: visible ? 1 : 0,
+    transform: visible ? "translateY(0)" : "translateY(10px)",
+    transition: "opacity 0.3s, transform 0.3s",
+  };
+
+  const textBlock = (
+    <div className="lp-hero-text" style={{ flex: 1, ...fadeStyle }}>
+      <div style={{
+        display: "inline-flex", alignItems: "center", gap: 6,
+        background: badgeBg, border: `1px solid ${accent}40`,
+        borderRadius: 20, padding: "6px 14px", marginBottom: 28,
+        fontSize: 13, color: accent, fontWeight: 600,
+      }}>
+        <span style={{ width: 7, height: 7, borderRadius: "50%", background: accent, display: "inline-block" }} />
+        {s.badge}
+      </div>
+      <h1 style={{
+        fontSize: "clamp(34px, 5vw, 56px)", fontWeight: 900, lineHeight: 1.15,
+        color: titleColor, letterSpacing: "-1.5px", marginBottom: 20,
+      }}>
+        {s.title}
+      </h1>
+      <p style={{
+        fontSize: 17, lineHeight: 1.8, marginBottom: 36, maxWidth: 460, whiteSpace: "pre-line",
+        color: descColor,
+      }}>
+        {s.desc}
+      </p>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <button
+          onClick={() => scrollTo(s.primaryBtn.scrollTo)}
+          style={{
+            background: accent, color: primaryBtnTextColor,
+            border: "none", cursor: "pointer", padding: "13px 26px",
+            borderRadius: 14, fontSize: 15, fontWeight: 700,
+            display: "flex", alignItems: "center", gap: 8,
+            boxShadow: `0 4px 16px ${accent}50`, transition: "all 0.2s",
+          }}
+          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = accentHover; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = accent; }}
+        >
+          {s.primaryBtn.label} <ArrowRight size={18} />
+        </button>
+        <button
+          onClick={() => scrollTo(s.secondaryBtn.scrollTo)}
+          style={{
+            background: secondaryBtnBg, color: secondaryBtnColor,
+            border: secondaryBtnBorder,
+            cursor: "pointer", padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
+            transition: "all 0.2s",
+          }}
+          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = secondaryBtnHoverBg; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = secondaryBtnBg; }}
+        >
+          {s.secondaryBtn.label}
+        </button>
+      </div>
+      <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
+        {s.stats.map(st => (
+          <div key={st.label}>
+            <div style={{ fontSize: 26, fontWeight: 800, color: accent }}>{st.num}</div>
+            <div style={{ fontSize: 12, marginTop: 2, color: statLabelColor }}>{st.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const mascotBlock = (
+    <div
+      className="lp-hero-mascot"
+      style={{
+        flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center",
+        opacity: visible ? 1 : 0, transition: "opacity 0.3s",
+      }}
+    >
+      <img src={s.mascotSrc} alt="마스코트" style={{ width: "100%", maxWidth: 280 }} />
+    </div>
+  );
 
   return (
-    <section id={id} style={{ background: sectionBg, padding: "80px 24px 72px" }}>
+    <section id={id} style={{ background: sectionBg, padding: "80px 24px 72px", transition: "background 0.4s" }}>
       <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
-
-        {/* 텍스트 영역 */}
-        <div
-          className="lp-hero-text"
-          style={{
-            flex: 1,
-            opacity: visible ? 1 : 0,
-            transform: visible ? "translateY(0)" : "translateY(10px)",
-            transition: "opacity 0.28s, transform 0.28s",
-          }}
-        >
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: 6,
-            background: isLight ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.1)",
-            border: isLight ? "1px solid rgba(45,178,94,0.3)" : "1px solid rgba(126,219,164,0.3)",
-            borderRadius: 20, padding: "6px 14px", marginBottom: 28,
-            fontSize: 13, color: accent, fontWeight: 600,
-          }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: accent, display: "inline-block" }} />
-            {s.badge}
-          </div>
-
-          <h1 style={{
-            fontSize: "clamp(34px, 5vw, 56px)", fontWeight: 900, lineHeight: 1.15,
-            color: isLight ? "#0F1A12" : "white", letterSpacing: "-1.5px", marginBottom: 20,
-          }}>
-            {s.title}
-          </h1>
-
-          <p style={{
-            fontSize: 17, lineHeight: 1.8, marginBottom: 36, maxWidth: 460, whiteSpace: "pre-line",
-            color: isLight ? "#5A6B5E" : "rgba(255,255,255,0.75)",
-          }}>
-            {s.desc}
-          </p>
-
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <button
-              onClick={() => scrollTo(s.primaryBtn.scrollTo)}
-              style={{
-                background: accent, color: isLight ? "white" : "#0F2A1A",
-                border: "none", cursor: "pointer", padding: "13px 26px",
-                borderRadius: 14, fontSize: 15, fontWeight: 700,
-                display: "flex", alignItems: "center", gap: 8,
-                boxShadow: isLight ? `0 4px 16px ${PRIMARY}40` : "0 4px 16px rgba(126,219,164,0.4)",
-                transition: "all 0.2s",
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? PRIMARY_DARK : "#5ED090"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = accent; }}
-            >
-              {s.primaryBtn.label} <ArrowRight size={18} />
-            </button>
-            <button
-              onClick={() => scrollTo(s.secondaryBtn.scrollTo)}
-              style={{
-                background: isLight ? "white" : "rgba(255,255,255,0.1)",
-                color: isLight ? PRIMARY : "white",
-                border: isLight ? `2px solid ${PRIMARY}` : "1.5px solid rgba(255,255,255,0.25)",
-                cursor: "pointer", padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
-                transition: "all 0.2s",
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? PRIMARY_LIGHT : "rgba(255,255,255,0.18)"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "white" : "rgba(255,255,255,0.1)"; }}
-            >
-              {s.secondaryBtn.label}
-            </button>
-          </div>
-
-          <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
-            {s.stats.map(st => (
-              <div key={st.label}>
-                <div style={{ fontSize: 26, fontWeight: 800, color: accent }}>{st.num}</div>
-                <div style={{ fontSize: 12, marginTop: 2, color: isLight ? "#5A6B5E" : "rgba(255,255,255,0.6)" }}>{st.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* 마스코트 */}
-        <div
-          className="lp-hero-mascot"
-          style={{
-            flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center",
-            opacity: visible ? 1 : 0,
-            transition: "opacity 0.28s",
-          }}
-        >
-          <img src={s.mascotSrc} alt="마스코트" style={{ width: "100%", maxWidth: 280 }} />
-        </div>
+        {s.reversed ? <>{mascotBlock}{textBlock}</> : <>{textBlock}{mascotBlock}</>}
       </div>
-
-      {/* 인디케이터 dots */}
       <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 36 }}>
         {slides.map((_, i) => (
           <button
             key={i}
             onClick={() => goTo(i)}
             style={{
-              width: i === idx ? 24 : 8, height: 8, borderRadius: 4, padding: 0,
-              background: i === idx ? accent : (isLight ? "rgba(45,178,94,0.2)" : "rgba(255,255,255,0.25)"),
-              border: "none", cursor: "pointer",
-              transition: "all 0.35s",
+              width: i === idx ? 28 : 8, height: 8, borderRadius: 4, padding: 0,
+              background: i === idx ? accent : dotInactive,
+              border: "none", cursor: "pointer", transition: "all 0.35s",
             }}
           />
         ))}
@@ -373,7 +378,7 @@ function CustomerHeroSection() {
     },
     {
       badge: "위치 기반 매칭",
-      title: <>내 근처 전문가를<br /><span style={{ color: PRIMARY }}>지금 바로 찾아보세요</span></>,
+      title: <>내 근처 전문가를<br /><span style={{ color: "#4F80E1" }}>지금 바로 찾아보세요</span></>,
       desc: "리뷰와 포트폴리오를 보고 믿을 수 있는 전문가를\n직접 비교하고 선택하세요",
       primaryBtn: { label: "앱 다운로드", scrollTo: "download" },
       secondaryBtn: { label: "이용 방법 보기", scrollTo: "how-it-works" },
@@ -382,7 +387,11 @@ function CustomerHeroSection() {
         { num: "실시간", label: "리뷰 확인" },
         { num: "바로", label: "예약 · 결제" },
       ],
-      mascotSrc: `${BASE}mascot-sewing.png`,
+      mascotSrc: `${BASE}mascot-front.png`,
+      bgOverride: "linear-gradient(135deg, #E8F2FF 0%, #D8E8FF 55%, #EEF4FF 100%)",
+      accentColor: "#4F80E1",
+      accentHover: "#3D6ED0",
+      reversed: true,
     },
   ];
   return <HeroCarousel id="customer-hero" slides={slides} theme="light" />;
@@ -391,60 +400,84 @@ function CustomerHeroSection() {
 function CustomerFeaturesSection() {
   const features = [
     {
-      icon: <MapPin size={28} />,
+      icon: <MapPin size={32} />,
       title: "내 근처 전문가 찾기",
       desc: "위치 기반으로 가까운 수선 전문가를 빠르게 찾고, 포트폴리오와 리뷰를 보고 직접 선택하세요.",
-      color: "#4F80E1", bg: "#EEF3FF",
+      color: "#4F80E1",
+      gradient: "linear-gradient(135deg, #EBF0FF 0%, #D5E0FF 100%)",
+      tag: "위치 기반", num: "01",
     },
     {
-      icon: <Star size={28} />,
+      icon: <Star size={32} />,
       title: "검증된 수선 전문가",
       desc: "모든 전문가는 심사를 거쳐 등록되며, 실제 고객 리뷰로 품질을 미리 확인할 수 있습니다.",
-      color: "#F5A623", bg: "#FFF8EC",
+      color: "#F5A623",
+      gradient: "linear-gradient(135deg, #FFF7E6 0%, #FFE8B0 100%)",
+      tag: "신뢰 보장", num: "02",
     },
     {
-      icon: <Clock size={28} />,
+      icon: <Clock size={32} />,
       title: "간편한 예약과 채팅",
       desc: "앱에서 바로 예약하고, 전문가와 1:1 채팅으로 수선 내용을 꼼꼼히 조율하세요.",
-      color: PRIMARY, bg: PRIMARY_LIGHT,
+      color: PRIMARY,
+      gradient: "linear-gradient(135deg, #E5FFF0 0%, #C0F0D8 100%)",
+      tag: "간편 예약", num: "03",
     },
     {
-      icon: <CheckCircle size={28} />,
+      icon: <CheckCircle size={32} />,
       title: "안전한 결제 시스템",
       desc: "견적 확인 및 예약 신청 완료 후 결제가 이루어지는 방식으로, 안심하고 서비스를 이용하세요.",
-      color: "#E85454", bg: "#FFF0F0",
+      color: "#E85454",
+      gradient: "linear-gradient(135deg, #FFF0F0 0%, #FFD8D8 100%)",
+      tag: "안전 결제", num: "04",
     },
   ];
 
   return (
-    <section id="features" style={{ padding: "80px 24px", background: "white" }}>
+    <section id="features" style={{ padding: "88px 24px", background: "#F8FBF8" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 52 }}>
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             서비스 소개
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
             수선집이 특별한 이유
           </h2>
-          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 12 }}>이용자가 더 편하게 수선하는 방법</p>
+          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 14 }}>이용자가 더 편하게 수선하는 4가지 방법</p>
         </div>
-        <div className="lp-feature-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 24 }}>
+        <div className="lp-feature-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 20 }}>
           {features.map(f => (
             <div
               key={f.title}
               className="lp-feature-card"
-              style={{
-                background: "white", borderRadius: 20, padding: "32px 28px",
-                border: "1px solid #EDF2ED", boxShadow: "0 2px 12px rgba(0,0,0,0.04)", transition: "all 0.25s",
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-4px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 8px 28px rgba(0,0,0,0.08)"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = ""; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 2px 12px rgba(0,0,0,0.04)"; }}
+              style={{ borderRadius: 24, overflow: "hidden", background: "white", border: "1px solid #EEEEF0", boxShadow: "0 4px 20px rgba(0,0,0,0.05)", transition: "all 0.25s" }}
+              onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-6px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 16px 44px rgba(0,0,0,0.10)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = ""; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 20px rgba(0,0,0,0.05)"; }}
             >
-              <div className="lp-feature-icon" style={{ width: 52, height: 52, borderRadius: 14, background: f.bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20, color: f.color, boxShadow: `0 4px 14px ${f.color}25` }}>
-                {f.icon}
+              <div style={{ background: f.gradient, padding: "28px 28px 20px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div style={{
+                  width: 60, height: 60, borderRadius: 18,
+                  background: "rgba(255,255,255,0.7)", backdropFilter: "blur(10px)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  color: f.color, boxShadow: `0 4px 14px ${f.color}30`,
+                }}>
+                  {f.icon}
+                </div>
+                <div style={{ fontSize: 52, fontWeight: 900, color: `${f.color}18`, lineHeight: 1, userSelect: "none" }}>
+                  {f.num}
+                </div>
               </div>
-              <h3 className="lp-feature-title" style={{ fontSize: 18, fontWeight: 700, color: "#1A1A1A", marginBottom: 10 }}>{f.title}</h3>
-              <p className="lp-feature-desc" style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7 }}>{f.desc}</p>
+              <div style={{ padding: "20px 28px 28px" }}>
+                <div style={{
+                  display: "inline-block", background: `${f.color}12`, color: f.color,
+                  fontSize: 11, fontWeight: 700, letterSpacing: "0.06em",
+                  padding: "3px 10px", borderRadius: 20, marginBottom: 12,
+                }}>
+                  {f.tag}
+                </div>
+                <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0F1A12", marginBottom: 8 }}>{f.title}</h3>
+                <p style={{ fontSize: 13.5, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
+              </div>
             </div>
           ))}
         </div>
@@ -455,48 +488,50 @@ function CustomerFeaturesSection() {
 
 function HowItWorksSection() {
   const steps = [
-    { num: "01", title: "확인", desc: "리뷰·거리·가격으로 내 주변 전문가를 비교해 선택" },
-    { num: "02", title: "예약", desc: "원하는 날짜와 서비스를 선택하고 예약 완료" },
-    { num: "03", title: "방문", desc: "이용자가 직접 업장을 방문해 수선 의뢰품을 맡김" },
-    { num: "04", title: "수리", desc: "전문가가 꼼꼼하게 수선을 진행" },
-    { num: "05", title: "완료", desc: "수선 완료 후 옷을 돌려받고 결제" },
+    { num: "01", icon: <Search size={22} />, title: "전문가 확인", desc: "리뷰·거리·가격으로 내 주변 전문가를 비교해 선택" },
+    { num: "02", icon: <Smartphone size={22} />, title: "앱으로 예약", desc: "원하는 날짜와 서비스를 선택하고 간편하게 예약 완료" },
+    { num: "03", icon: <MapPin size={22} />, title: "업장 방문", desc: "직접 업장을 방문해 수선 의뢰품을 맡김" },
+    { num: "04", icon: <Clock size={22} />, title: "수선 진행", desc: "전문가가 꼼꼼하게 수선을 진행" },
+    { num: "05", icon: <CheckCircle size={22} />, title: "수령 · 결제", desc: "수선 완료 후 옷을 돌려받고 결제" },
   ];
 
   return (
-    <section className="lp-hiw-section" style={{ padding: "80px 24px", background: "#F8FBF8" }}>
+    <section id="how-it-works" className="lp-hiw-section" style={{ padding: "88px 24px", background: "white" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 52 }}>
+        <div style={{ textAlign: "center", marginBottom: 64 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             이용 방법
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
             수선이 완료되기까지
           </h2>
+          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 14 }}>5단계로 쉽고 빠르게</p>
         </div>
-        <div className="hiw-stepper">
+        <div className="hiw-stepper" style={{ display: "flex", alignItems: "flex-start", position: "relative", gap: 0 }}>
+          <div style={{
+            position: "absolute", top: 35, left: "calc(10% + 16px)", right: "calc(10% + 16px)",
+            height: 2, background: `linear-gradient(to right, ${PRIMARY} 0%, ${PRIMARY}25 100%)`,
+            zIndex: 0,
+          }} />
           {steps.map((step, i) => (
-            <React.Fragment key={step.num}>
-              <div className="hiw-step">
-                <div className="hiw-step-content">
-                  <div style={{ flexShrink: 0 }}>
-                    <div style={{
-                      width: 40, height: 40, borderRadius: "50%",
-                      background: "white", color: PRIMARY,
-                      border: `2px solid ${PRIMARY}40`,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      fontSize: 13, fontWeight: 800,
-                    }}>
-                      {step.num}
-                    </div>
-                  </div>
-                  <div className="hiw-step-text" style={{ marginTop: 12 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: "#0F1A12" }}>{step.title}</span>
-                    <p style={{ fontSize: 12, color: "#6B7A6E", margin: "4px 0 0", lineHeight: 1.5 }}>{step.desc}</p>
-                  </div>
-                </div>
+            <div key={step.num} className="hiw-step" style={{ flex: 1, textAlign: "center", padding: "0 6px", position: "relative", zIndex: 1 }}>
+              <div style={{
+                width: 72, height: 72, borderRadius: "50%",
+                background: i === 0 ? PRIMARY : "white",
+                border: `2.5px solid ${i < 3 ? PRIMARY : `${PRIMARY}35`}`,
+                color: i === 0 ? "white" : PRIMARY,
+                margin: "0 auto 18px",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                boxShadow: i === 0 ? `0 6px 20px ${PRIMARY}45` : "0 2px 12px rgba(0,0,0,0.06)",
+              }}>
+                {step.icon}
               </div>
-              {i < steps.length - 1 && <div className="hiw-connector" />}
-            </React.Fragment>
+              <div style={{ fontSize: 10, fontWeight: 700, color: `${PRIMARY}70`, letterSpacing: "0.08em", marginBottom: 5 }}>
+                {step.num}
+              </div>
+              <div style={{ fontWeight: 800, fontSize: 14, color: "#0F1A12", marginBottom: 6 }}>{step.title}</div>
+              <p style={{ fontSize: 12, color: "#6B7A6E", lineHeight: 1.6, margin: "0 auto", maxWidth: 100 }}>{step.desc}</p>
+            </div>
           ))}
         </div>
       </div>
@@ -674,7 +709,7 @@ function ExpertHeroSection() {
     },
     {
       badge: "수익 극대화",
-      title: <>초기 비용 없이<br /><span style={{ color: "#7EDBA4" }}>수익을 늘려보세요</span></>,
+      title: <>초기 비용 없이<br /><span style={{ color: "#C4B5FD" }}>수익을 늘려보세요</span></>,
       desc: "복잡한 계약 없이 명확한 수수료만으로\n부담 없이 시작할 수 있어요.",
       primaryBtn: { label: "입점 신청하기", scrollTo: "apply" },
       secondaryBtn: { label: "수수료 구조 보기", scrollTo: "biz-features" },
@@ -683,7 +718,11 @@ function ExpertHeroSection() {
         { num: "간편한", label: "정산 시스템" },
         { num: "무료", label: "홍보 · 마케팅" },
       ],
-      mascotSrc: `${BASE}mascot-front.png`,
+      mascotSrc: `${BASE}mascot-sewing.png`,
+      bgOverride: "linear-gradient(135deg, #2D1B69 0%, #1A0F50 55%, #100A30 100%)",
+      accentColor: "#C4B5FD",
+      accentHover: "#A78BFA",
+      reversed: true,
     },
   ];
   return <HeroCarousel id="expert-hero" slides={slides} theme="dark" />;
@@ -695,70 +734,81 @@ function BusinessFeaturesSection() {
       icon: <Search size={28} />,
       title: "더 많은 고객에게 노출",
       desc: "입점만 해도 반경 내 고객에게 자동 노출됩니다. 별도 마케팅 없이 꾸준한 예약을 받으세요.",
-      color: PRIMARY, bg: PRIMARY_LIGHT,
+      color: "#7EDBA4", num: "01",
     },
     {
       icon: <CheckCircle size={28} />,
       title: "투명한 수수료 구조",
       desc: "복잡한 계약 없이 명확한 수수료 구조로 운영됩니다. 초기 입점비 0원으로 부담 없이 시작하세요.",
-      color: "#4F80E1", bg: "#EEF3FF",
+      color: "#6EB5FF", num: "02",
     },
     {
       icon: <Clock size={28} />,
       title: "간편한 예약 관리",
       desc: "전문가 앱 하나로 예약 요청을 확인하고 일정을 조율하세요. 복잡한 장부 관리가 필요 없습니다.",
-      color: "#F5A623", bg: "#FFF8EC",
+      color: "#FFD06B", num: "03",
     },
     {
       icon: <Star size={28} />,
       title: "빠른 정산",
       desc: "서비스 완료 후 영업일 3일 이내 정산. 안전하고 신속하게 수익을 받아가세요.",
-      color: "#9B59B6", bg: "#F5EEF8",
+      color: "#C4B5FD", num: "04",
     },
   ];
 
   return (
-    <section id="biz-features" style={{ padding: "80px 24px", background: "white" }}>
+    <section id="biz-features" style={{ padding: "88px 24px", background: "#0D1A0F" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 52 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             전문가 서비스
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 900, color: "white", letterSpacing: "-1px" }}>
             업주가 수선집을 선택하는 이유
           </h2>
-          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 12 }}>입점부터 정산까지, 모든 게 간편합니다</p>
+          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.55)", marginTop: 14 }}>입점부터 정산까지, 모든 게 간편합니다</p>
         </div>
-        <div className="lp-feature-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 24 }}>
+        <div className="lp-feature-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 18 }}>
           {features.map(f => (
             <div
               key={f.title}
               className="lp-feature-card"
               style={{
-                background: "white", borderRadius: 20, padding: "32px 28px",
-                border: "1px solid #EDF2ED", boxShadow: "0 2px 12px rgba(0,0,0,0.04)", transition: "all 0.25s",
+                background: "rgba(255,255,255,0.05)", borderRadius: 24, padding: "32px 28px",
+                border: "1px solid rgba(255,255,255,0.09)", backdropFilter: "blur(10px)",
+                transition: "all 0.25s",
               }}
-              onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-4px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 8px 28px rgba(0,0,0,0.08)"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = ""; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 2px 12px rgba(0,0,0,0.04)"; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = "rgba(255,255,255,0.1)"; (e.currentTarget as HTMLDivElement).style.transform = "translateY(-5px)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = "rgba(255,255,255,0.05)"; (e.currentTarget as HTMLDivElement).style.transform = ""; }}
             >
-              <div className="lp-feature-icon" style={{ width: 52, height: 52, borderRadius: 14, background: f.bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20, color: f.color, boxShadow: `0 4px 14px ${f.color}25` }}>
-                {f.icon}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
+                <div style={{
+                  width: 56, height: 56, borderRadius: 16,
+                  background: `${f.color}18`, border: `1px solid ${f.color}35`,
+                  display: "flex", alignItems: "center", justifyContent: "center", color: f.color,
+                }}>
+                  {f.icon}
+                </div>
+                <div style={{ fontSize: 48, fontWeight: 900, color: "rgba(255,255,255,0.05)", lineHeight: 1, userSelect: "none" }}>
+                  {f.num}
+                </div>
               </div>
-              <h3 className="lp-feature-title" style={{ fontSize: 18, fontWeight: 700, color: "#1A1A1A", marginBottom: 10 }}>{f.title}</h3>
-              <p className="lp-feature-desc" style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7 }}>{f.desc}</p>
+              <h3 style={{ fontSize: 17, fontWeight: 800, color: "white", marginBottom: 10 }}>{f.title}</h3>
+              <p style={{ fontSize: 13.5, color: "rgba(255,255,255,0.55)", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
             </div>
           ))}
         </div>
-        <div style={{ textAlign: "center", marginTop: 40 }}>
+        <div style={{ textAlign: "center", marginTop: 48 }}>
           <button
             onClick={() => { const el = document.getElementById("apply"); if (el) el.scrollIntoView({ behavior: "smooth" }); }}
             style={{
-              background: PRIMARY, color: "white", border: "none", cursor: "pointer",
-              padding: "12px 28px", borderRadius: 14, fontSize: 15, fontWeight: 700,
-              display: "inline-flex", alignItems: "center", gap: 8, transition: "background 0.2s",
+              background: "#7EDBA4", color: "#0A1A0C", border: "none", cursor: "pointer",
+              padding: "14px 32px", borderRadius: 14, fontSize: 15, fontWeight: 700,
+              display: "inline-flex", alignItems: "center", gap: 8, transition: "all 0.2s",
+              boxShadow: "0 4px 20px rgba(126,219,164,0.35)",
             }}
-            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY_DARK; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = PRIMARY; }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "#5ED090"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "#7EDBA4"; }}
           >
             지금 입점 신청하기 <ArrowRight size={16} />
           </button>
@@ -770,43 +820,69 @@ function BusinessFeaturesSection() {
 
 function BusinessOnboardingSection() {
   const steps = [
-    { icon: <Building2 size={24} />, title: "입점 신청", desc: "아래 신청서를 작성해 제출하세요. 빠른 심사 후 등록 안내를 드립니다." },
-    { icon: <Smartphone size={24} />, title: "앱 설치 및 세팅", desc: "전문가 앱을 설치하고 업장 정보, 수선 분야, 가격을 등록하세요." },
-    { icon: <UserCheck size={24} />, title: "고객 연결 시작", desc: "등록 완료 즉시 주변 고객에게 노출되어 예약을 받기 시작합니다." },
+    { icon: <Building2 size={28} />, title: "입점 신청", desc: "신청서를 작성해 제출하세요. 빠른 심사 후 등록 안내를 드립니다.", color: "#7EDBA4", step: "01" },
+    { icon: <Smartphone size={28} />, title: "앱 설치 및 세팅", desc: "전문가 앱을 설치하고 업장 정보, 수선 분야, 가격을 등록하세요.", color: "#C4B5FD", step: "02" },
+    { icon: <UserCheck size={28} />, title: "고객 연결 시작", desc: "등록 완료 즉시 주변 고객에게 노출되어 예약을 받기 시작합니다.", color: "#FFD06B", step: "03" },
   ];
 
   return (
-    <section style={{ padding: "80px 24px", background: "#F8FBF8" }}>
+    <section style={{ padding: "88px 24px", background: "#F8FBF8" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 52 }}>
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             입점 절차
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
-            3단계로 시작하세요
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
+            단 3단계로 시작하세요
           </h2>
+          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 14 }}>복잡한 절차 없이, 빠르게 시작할 수 있어요</p>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
           {steps.map((step, i) => (
             <div
               key={step.title}
               style={{
-                background: "white", borderRadius: 20, padding: "32px 28px",
-                border: "1px solid #EDF2ED", boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
-                position: "relative",
+                background: "white", borderRadius: 24, padding: "36px 32px",
+                border: "1px solid #EEEEF0", boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
+                position: "relative", overflow: "hidden",
               }}
             >
               <div style={{
-                position: "absolute", top: 20, right: 20,
-                fontSize: 40, fontWeight: 900, color: `${PRIMARY}12`,
+                position: "absolute", top: -10, right: 20,
+                fontSize: 90, fontWeight: 900, color: `${step.color}10`,
+                lineHeight: 1, userSelect: "none", pointerEvents: "none",
               }}>
-                {String(i + 1).padStart(2, "0")}
+                {step.step}
               </div>
-              <div style={{ width: 52, height: 52, borderRadius: 14, background: PRIMARY_LIGHT, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20, color: PRIMARY }}>
+              <div style={{
+                display: "inline-flex", alignItems: "center", gap: 6,
+                background: `${step.color}15`, color: step.color,
+                fontSize: 11, fontWeight: 700, letterSpacing: "0.08em",
+                padding: "4px 12px", borderRadius: 20, marginBottom: 24,
+              }}>
+                STEP {step.step}
+              </div>
+              <div style={{
+                width: 60, height: 60, borderRadius: 18,
+                background: `${step.color}15`, border: `1px solid ${step.color}30`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                marginBottom: 20, color: step.color,
+              }}>
                 {step.icon}
               </div>
-              <h3 style={{ fontSize: 18, fontWeight: 700, color: "#1A1A1A", marginBottom: 10 }}>{step.title}</h3>
-              <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7 }}>{step.desc}</p>
+              <h3 style={{ fontSize: 19, fontWeight: 800, color: "#0F1A12", marginBottom: 10 }}>{step.title}</h3>
+              <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{step.desc}</p>
+              {i < steps.length - 1 && (
+                <div style={{
+                  position: "absolute", right: -14, top: "50%", transform: "translateY(-50%)",
+                  width: 28, height: 28, borderRadius: "50%",
+                  background: PRIMARY, color: "white",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  zIndex: 2, boxShadow: `0 2px 10px ${PRIMARY}60`,
+                }}>
+                  <ArrowRight size={14} />
+                </div>
+              )}
             </div>
           ))}
         </div>
