@@ -454,8 +454,8 @@ function CustomerFeaturesSection() {
               onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-6px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 16px 44px rgba(0,0,0,0.10)"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = ""; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 20px rgba(0,0,0,0.05)"; }}
             >
-              <div style={{ background: f.gradient, padding: "28px 28px 20px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div style={{
+              <div className="lp-feature-card-header" style={{ background: f.gradient, padding: "28px 28px 20px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div className="lp-feature-card-icon" style={{
                   width: 60, height: 60, borderRadius: 18,
                   background: "rgba(255,255,255,0.7)", backdropFilter: "blur(10px)",
                   display: "flex", alignItems: "center", justifyContent: "center",
@@ -463,20 +463,20 @@ function CustomerFeaturesSection() {
                 }}>
                   {f.icon}
                 </div>
-                <div style={{ fontSize: 52, fontWeight: 900, color: `${f.color}18`, lineHeight: 1, userSelect: "none" }}>
+                <div className="lp-feature-card-num" style={{ fontSize: 52, fontWeight: 900, color: `${f.color}18`, lineHeight: 1, userSelect: "none" }}>
                   {f.num}
                 </div>
               </div>
-              <div style={{ padding: "20px 28px 28px" }}>
-                <div style={{
+              <div className="lp-feature-card-body" style={{ padding: "20px 28px 28px" }}>
+                <div className="lp-feature-card-tag" style={{
                   display: "inline-block", background: `${f.color}12`, color: f.color,
                   fontSize: 11, fontWeight: 700, letterSpacing: "0.06em",
                   padding: "3px 10px", borderRadius: 20, marginBottom: 12,
                 }}>
                   {f.tag}
                 </div>
-                <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0F1A12", marginBottom: 8 }}>{f.title}</h3>
-                <p style={{ fontSize: 13.5, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
+                <h3 className="lp-feature-card-title" style={{ fontSize: 17, fontWeight: 800, color: "#0F1A12", marginBottom: 8 }}>{f.title}</h3>
+                <p className="lp-feature-card-desc" style={{ fontSize: 13.5, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
               </div>
             </div>
           ))}
