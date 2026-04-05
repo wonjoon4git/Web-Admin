@@ -1077,7 +1077,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     if (visitorType !== null) {
-      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [visitorType]);
 
