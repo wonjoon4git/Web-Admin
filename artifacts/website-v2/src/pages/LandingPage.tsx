@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight,
   Search, Building2, Smartphone, UserCheck,
-  Briefcase,
+  Briefcase, Instagram,
 } from "lucide-react";
 import "./LandingPage.css";
 
@@ -323,6 +323,50 @@ function HeroCarousel({
           </div>
         ))}
       </div>
+
+      {/* Instagram SNS 링크 */}
+      <a
+        href="https://www.instagram.com/suseonzip/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="lp-hero-sns"
+        style={{
+          marginTop: 28,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
+          padding: "8px 18px 8px 12px",
+          borderRadius: 999,
+          background: isLight
+            ? "rgba(255,255,255,0.75)"
+            : "rgba(255,255,255,0.08)",
+          border: isLight
+            ? "1.5px solid rgba(200,160,220,0.35)"
+            : "1.5px solid rgba(255,255,255,0.15)",
+          backdropFilter: "blur(8px)",
+          textDecoration: "none",
+          cursor: "pointer",
+          transition: "all 0.2s",
+          boxShadow: "0 2px 12px rgba(193,53,132,0.12)",
+        }}
+      >
+        <span style={{
+          width: 28, height: 28, borderRadius: "50%",
+          background: "linear-gradient(135deg, #f9ce34, #ee2a7b, #6228d7)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          flexShrink: 0,
+        }}>
+          <Instagram size={14} color="white" />
+        </span>
+        <span style={{
+          fontSize: 13, fontWeight: 700,
+          color: isLight ? "#7B3F6E" : "rgba(255,255,255,0.85)",
+          letterSpacing: "0.01em",
+        }}>
+          @suseonzip
+        </span>
+        <ArrowRight size={13} color={isLight ? "#C16086" : "rgba(255,255,255,0.5)"} />
+      </a>
     </div>
   );
 

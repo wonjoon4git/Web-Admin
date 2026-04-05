@@ -80,6 +80,12 @@
   gap: 20px;
 }
 
+/* ── Hero SNS Link ─────────────────────────────────────── */
+.lp-hero-sns:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(193, 53, 132, 0.22) !important;
+}
+
 /* ── Mobile (≤ 640px) ────────────────────────────────────── */
 @media (max-width: 640px) {
   /* Header: hide nav text links */
@@ -141,6 +147,11 @@
   /* Hero button group: center on mobile */
   .lp-hero-btn-group {
     justify-content: center;
+  }
+
+  /* Hero SNS link: center on mobile */
+  .lp-hero-sns {
+    align-self: center;
   }
 
   /* Hero stats: smaller gap and tighter margin */
