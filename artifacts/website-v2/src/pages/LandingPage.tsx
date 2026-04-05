@@ -376,7 +376,7 @@ function HeroCarousel({
 
   return (
     <section id={id} style={{ background: sectionBg, padding: "80px 24px 72px", transition: "background 0.4s" }}>
-      <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
+      <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32, minHeight: 500 }}>
         {s.reversed ? <>{mascotBlock}{textBlock}</> : <>{textBlock}{mascotBlock}</>}
       </div>
       {/* ── 슬라이드 컨트롤 pill ── */}

@@ -121,6 +121,7 @@
   .lp-banner-inner {
     flex-direction: column !important;
     text-align: center;
+    min-height: 0 !important;
   }
 
   .lp-hero-mascot {
