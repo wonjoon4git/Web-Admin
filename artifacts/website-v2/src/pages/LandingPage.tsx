@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight,
   Search, Building2, Smartphone, UserCheck,
-  Briefcase, Instagram,
+  Briefcase, Instagram, ChevronLeft, ChevronRight, Pause, Play,
 } from "lucide-react";
 import "./LandingPage.css";
 
@@ -219,13 +219,23 @@ function HeroCarousel({
 }) {
   const [idx, setIdx] = useState(0);
   const [visible, setVisible] = useState(true);
+  const [paused, setPaused] = useState(false);
 
   const goTo = useCallback((next: number) => {
     setVisible(false);
     setTimeout(() => { setIdx(next); setVisible(true); }, 300);
   }, []);
 
+  const prev = useCallback(() => {
+    goTo((idx - 1 + slides.length) % slides.length);
+  }, [idx, slides.length, goTo]);
+
+  const next = useCallback(() => {
+    goTo((idx + 1) % slides.length);
+  }, [idx, slides.length, goTo]);
+
   useEffect(() => {
+    if (paused) return;
     const t = setInterval(() => {
       setVisible(false);
       setTimeout(() => {
@@ -234,7 +244,7 @@ function HeroCarousel({
       }, 300);
     }, 4800);
     return () => clearInterval(t);
-  }, [slides.length]);
+  }, [slides.length, paused]);
 
   const scrollTo = (target: string) => {
     const el = document.getElementById(target);
@@ -369,18 +379,74 @@ function HeroCarousel({
       <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
         {s.reversed ? <>{mascotBlock}{textBlock}</> : <>{textBlock}{mascotBlock}</>}
       </div>
-      <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 36 }}>
-        {slides.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => goTo(i)}
-            style={{
-              width: i === idx ? 28 : 8, height: 8, borderRadius: 4, padding: 0,
-              background: i === idx ? accent : dotInactive,
-              border: "none", cursor: "pointer", transition: "all 0.35s",
-            }}
-          />
-        ))}
+      {/* ── 슬라이드 컨트롤 바 ── */}
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, marginTop: 36 }}>
+        {/* 이전 버튼 */}
+        <button
+          onClick={prev}
+          aria-label="이전 슬라이드"
+          style={{
+            width: 36, height: 36, borderRadius: "50%", padding: 0, border: "none",
+            background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)",
+            color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.85)",
+            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+            transition: "all 0.2s", flexShrink: 0,
+          }}
+          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.22)"; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)"; }}
+        >
+          <ChevronLeft size={18} />
+        </button>
+
+        {/* 도트 인디케이터 */}
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          {slides.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => goTo(i)}
+              aria-label={`슬라이드 ${i + 1}`}
+              style={{
+                width: i === idx ? 24 : 7, height: 7, borderRadius: 4, padding: 0,
+                background: i === idx ? accent : dotInactive,
+                border: "none", cursor: "pointer", transition: "all 0.35s",
+              }}
+            />
+          ))}
+        </div>
+
+        {/* 멈춤/재생 버튼 */}
+        <button
+          onClick={() => setPaused(p => !p)}
+          aria-label={paused ? "재생" : "멈춤"}
+          style={{
+            width: 36, height: 36, borderRadius: "50%", padding: 0, border: "none",
+            background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)",
+            color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.85)",
+            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+            transition: "all 0.2s", flexShrink: 0,
+          }}
+          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.22)"; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)"; }}
+        >
+          {paused ? <Play size={16} style={{ marginLeft: 2 }} /> : <Pause size={16} />}
+        </button>
+
+        {/* 다음 버튼 */}
+        <button
+          onClick={next}
+          aria-label="다음 슬라이드"
+          style={{
+            width: 36, height: 36, borderRadius: "50%", padding: 0, border: "none",
+            background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)",
+            color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.85)",
+            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+            transition: "all 0.2s", flexShrink: 0,
+          }}
+          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.22)"; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)"; }}
+        >
+          <ChevronRight size={18} />
+        </button>
       </div>
     </section>
   );
