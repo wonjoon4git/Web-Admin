@@ -124,181 +124,69 @@ function Header({ visitorType, setVisitorType }: { visitorType: VisitorType; set
   );
 }
 
-function IntroSection({ onSelect }: { onSelect: (v: "customer" | "expert") => void }) {
-  return (
-    <section
-      id="top"
-      style={{
-        minHeight: "100vh",
-        background: `linear-gradient(160deg, #C8EDD8 0%, #E8F8EF 40%, #F2FAF5 100%)`,
-        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-        padding: "80px 24px",
-        position: "relative", overflow: "hidden",
-      }}
-    >
-      <div style={{
-        position: "absolute", top: -80, right: -80, width: 400, height: 400, borderRadius: "50%",
-        background: `radial-gradient(circle, ${PRIMARY}18 0%, transparent 70%)`,
-        pointerEvents: "none",
-      }} />
-      <div style={{
-        position: "absolute", bottom: -60, left: -60, width: 300, height: 300, borderRadius: "50%",
-        background: `radial-gradient(circle, ${PRIMARY}12 0%, transparent 70%)`,
-        pointerEvents: "none",
-      }} />
+function SplitScreen({ onSelect }: { onSelect: (v: "customer" | "expert") => void }) {
+  const [hovered, setHovered] = useState<"customer" | "expert" | null>(null);
 
-      <div style={{ maxWidth: 900, width: "100%", textAlign: "center", position: "relative" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 8 }}>
-          <img
-            src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="수선집"
-            style={{ height: 56, mixBlendMode: "multiply", marginBottom: 6 }}
-          />
-          <div style={{
-            display: "inline-flex", alignItems: "center",
-            fontSize: 13, color: "#166534", fontWeight: 700,
-          }}>
-            수선 · 리폼 · 세탁 전문가 연결 플랫폼
+  return (
+    <div className="lp-split-screen">
+      {/* 이용자 패널 (좌 / 상) */}
+      <div
+        className="lp-split-panel lp-split-customer"
+        style={{ flex: hovered === "customer" ? "1.35" : hovered === "expert" ? "0.65" : "1" }}
+        onClick={() => onSelect("customer")}
+        onMouseEnter={() => setHovered("customer")}
+        onMouseLeave={() => setHovered(null)}
+      >
+        <div className="lp-split-content">
+          <div className="lp-split-icon-wrap lp-split-icon-customer">
+            <Smartphone size={36} />
+          </div>
+          <div className="lp-split-label" style={{ color: "#166534" }}>이용자 (고객)</div>
+          <h2 className="lp-split-title" style={{ color: "#0F1A12" }}>
+            수선을<br />맡기고 싶어요
+          </h2>
+          <p className="lp-split-desc" style={{ color: "#4A5E50" }}>
+            내 근처 전문가를 찾고<br />간편하게 예약·결제하세요
+          </p>
+          <div className="lp-split-cta lp-split-cta-customer">
+            시작하기 <ArrowRight size={18} />
           </div>
         </div>
-
-        <h1 style={{
-          fontSize: "clamp(36px, 6vw, 68px)", fontWeight: 900,
-          color: "#0F1A12", letterSpacing: "-2px", lineHeight: 1.1, marginBottom: 20, marginTop: 28,
-        }}>
-          수선이 이렇게<br /><span style={{ color: PRIMARY }}>쉬울 줄 몰랐어요</span>
-        </h1>
-
-        <p style={{ fontSize: 18, color: "#4A5E50", lineHeight: 1.75, marginBottom: 28, wordBreak: "keep-all" }}>
-          어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,<br />
-          지금 바로 가까운 전문가에게 맡겨보세요.
-        </p>
-
-        {/* Stats with bounding box */}
-        <div style={{
-          display: "flex", justifyContent: "center",
-          background: "rgba(255,255,255,0.55)", border: "1.5px solid rgba(45,178,94,0.25)",
-          borderRadius: 20, padding: "20px 0", marginBottom: 36,
-          backdropFilter: "blur(12px)",
-          boxShadow: "0 4px 20px rgba(45,178,94,0.1)",
-          width: "100%", maxWidth: 520, marginLeft: "auto", marginRight: "auto",
-        }}>
-          {[
-            { num: "내 주변", label: "전문가 연결" },
-            { num: "1:1", label: "맞춤 채팅 상담" },
-            { num: "무료", label: "수수료" },
-          ].map((st, i) => (
-            <div key={st.label} style={{
-              textAlign: "center", flex: 1,
-              borderRight: i < 2 ? "1.5px solid rgba(45,178,94,0.2)" : "none",
-              padding: "0 8px",
-            }}>
-              <div style={{ fontSize: "clamp(18px, 4vw, 26px)", fontWeight: 800, color: PRIMARY, whiteSpace: "nowrap" }}>{st.num}</div>
-              <div style={{ fontSize: "clamp(11px, 2.5vw, 13px)", color: "#6B8070", marginTop: 4, whiteSpace: "nowrap" }}>{st.label}</div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ marginBottom: 28 }}>
-          <p style={{ fontSize: 20, color: "#1A2E20", fontWeight: 800, letterSpacing: "-0.3px" }}>
-            어떤 분이세요?
-          </p>
-        </div>
-
-        <div className="lp-visitor-select" style={{ display: "flex", gap: 20, justifyContent: "center", flexWrap: "wrap" }}>
-          <button
-            onClick={() => onSelect("customer")}
-            className="lp-visitor-card"
-            style={{
-              width: 280, padding: "36px 28px", borderRadius: 24,
-              background: "white",
-              border: `2px solid transparent`,
-              cursor: "pointer", textAlign: "left", transition: "all 0.25s",
-              boxShadow: "0 8px 32px rgba(0,0,0,0.08)",
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLButtonElement).style.border = `2px solid ${PRIMARY}`;
-              (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-6px)";
-              (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 16px 48px ${PRIMARY}22`;
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLButtonElement).style.border = "2px solid transparent";
-              (e.currentTarget as HTMLButtonElement).style.transform = "";
-              (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 8px 32px rgba(0,0,0,0.08)";
-            }}
-          >
-            <div style={{
-              width: 56, height: 56, borderRadius: 16, background: PRIMARY_LIGHT,
-              display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20,
-              color: PRIMARY, boxShadow: `0 4px 14px ${PRIMARY}25`,
-            }}>
-              <Smartphone size={28} />
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 800, color: PRIMARY, letterSpacing: "0.02em", marginBottom: 8 }}>
-              이용자 (고객)
-            </div>
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: "#0F1A12", marginBottom: 12, lineHeight: 1.3 }}>
-              수선을 맡기고 싶어요
-            </h2>
-            <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.7, margin: 0 }}>
-              내 근처 전문가를 찾고<br />간편하게 예약·결제하세요
-            </p>
-            <div style={{
-              marginTop: 20, display: "flex", alignItems: "center", gap: 6,
-              color: PRIMARY, fontWeight: 700, fontSize: 14,
-            }}>
-              이용자 서비스 보기 <ArrowRight size={15} />
-            </div>
-          </button>
-
-          <button
-            onClick={() => onSelect("expert")}
-            className="lp-visitor-card"
-            style={{
-              width: 280, padding: "36px 28px", borderRadius: 24,
-              background: "#0F1A12",
-              border: "2px solid transparent",
-              cursor: "pointer", textAlign: "left", transition: "all 0.25s",
-              boxShadow: "0 8px 32px rgba(15,26,18,0.2)",
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLButtonElement).style.border = "2px solid #7EDBA4";
-              (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-6px)";
-              (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 16px 48px rgba(15,26,18,0.35)";
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLButtonElement).style.border = "2px solid transparent";
-              (e.currentTarget as HTMLButtonElement).style.transform = "";
-              (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 8px 32px rgba(15,26,18,0.2)";
-            }}
-          >
-            <div style={{
-              width: 56, height: 56, borderRadius: 16, background: "rgba(126,219,164,0.15)",
-              display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20,
-              color: "#7EDBA4", boxShadow: "0 4px 14px rgba(126,219,164,0.2)",
-            }}>
-              <Briefcase size={28} />
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 800, color: "#7EDBA4", letterSpacing: "0.02em", marginBottom: 8 }}>
-              업주 · 전문가
-            </div>
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: "white", marginBottom: 12, lineHeight: 1.3 }}>
-              내 가게를 알리고 싶어요
-            </h2>
-            <p style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", lineHeight: 1.7, margin: 0 }}>
-              수선집에 입점하면 주변 고객과<br />바로 연결됩니다
-            </p>
-            <div style={{
-              marginTop: 20, display: "flex", alignItems: "center", gap: 6,
-              color: "#7EDBA4", fontWeight: 700, fontSize: 14,
-            }}>
-              전문가 입점 안내 <ArrowRight size={15} />
-            </div>
-          </button>
-        </div>
-
       </div>
-    </section>
+
+      {/* 중앙 로고 오버레이 */}
+      <div className="lp-split-logo-overlay">
+        <img
+          src={`${import.meta.env.BASE_URL}logo.png`}
+          alt="수선집"
+        />
+      </div>
+
+      {/* 전문가 패널 (우 / 하) */}
+      <div
+        className="lp-split-panel lp-split-expert"
+        style={{ flex: hovered === "expert" ? "1.35" : hovered === "customer" ? "0.65" : "1" }}
+        onClick={() => onSelect("expert")}
+        onMouseEnter={() => setHovered("expert")}
+        onMouseLeave={() => setHovered(null)}
+      >
+        <div className="lp-split-content">
+          <div className="lp-split-icon-wrap lp-split-icon-expert">
+            <Briefcase size={36} />
+          </div>
+          <div className="lp-split-label" style={{ color: "#7EDBA4" }}>업주 · 전문가</div>
+          <h2 className="lp-split-title" style={{ color: "white" }}>
+            내 가게를<br />알리고 싶어요
+          </h2>
+          <p className="lp-split-desc" style={{ color: "rgba(255,255,255,0.65)" }}>
+            수선집에 입점하면 주변 고객과<br />바로 연결됩니다
+          </p>
+          <div className="lp-split-cta lp-split-cta-expert">
+            입점 안내 보기 <ArrowRight size={18} />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1189,17 +1077,17 @@ export default function LandingPage() {
 
   useEffect(() => {
     if (visitorType !== null) {
-      const heroId = visitorType === "customer" ? "customer-hero" : "expert-hero";
-      const el = document.getElementById(heroId);
-      if (el) el.scrollIntoView({ behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     }
   }, [visitorType]);
 
   return (
     <div style={{ fontFamily: "'Noto Sans KR', 'Inter', -apple-system, sans-serif" }}>
-      <Header visitorType={visitorType} setVisitorType={setVisitorType} />
+      {visitorType !== null && (
+        <Header visitorType={visitorType} setVisitorType={setVisitorType} />
+      )}
 
-      <IntroSection onSelect={setVisitorType} />
+      {visitorType === null && <SplitScreen onSelect={setVisitorType} />}
 
       {visitorType === "customer" && (
         <>
@@ -1219,7 +1107,7 @@ export default function LandingPage() {
         </>
       )}
 
-      <Footer visitorType={visitorType} />
+      {visitorType !== null && <Footer visitorType={visitorType} />}
     </div>
   );
 }
