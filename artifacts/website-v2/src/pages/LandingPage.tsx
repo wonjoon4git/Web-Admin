@@ -196,14 +196,15 @@ type CarouselSlide = {
   badge: string;
   title: React.ReactNode;
   desc: string;
-  primaryBtn: { label: string; scrollTo: string };
-  secondaryBtn: { label: string; scrollTo: string };
+  primaryBtn: { label: string; scrollTo?: string; href?: string };
+  secondaryBtn: { label: string; scrollTo?: string; href?: string };
   stats: { num: string; label: string }[];
-  mascotSrc: string;
+  mascotSrc?: string;
   bgOverride?: string;
   accentColor?: string;
   accentHover?: string;
   reversed?: boolean;
+  themeOverride?: "light" | "dark";
 };
 
 function HeroCarousel({
@@ -239,8 +240,13 @@ function HeroCarousel({
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
+  const handleBtn = (btn: { scrollTo?: string; href?: string }) => {
+    if (btn.href) window.open(btn.href, "_blank");
+    else if (btn.scrollTo) scrollTo(btn.scrollTo);
+  };
+
   const s = slides[idx];
-  const isLight = theme === "light";
+  const isLight = (s.themeOverride ?? theme) === "light";
   const accent = s.accentColor ?? (isLight ? PRIMARY : "#7EDBA4");
   const accentHover = s.accentHover ?? (isLight ? PRIMARY_DARK : "#5ED090");
   const sectionBg = s.bgOverride ?? (isLight
@@ -288,7 +294,7 @@ function HeroCarousel({
       </p>
       <div className="lp-hero-btn-group" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         <button
-          onClick={() => scrollTo(s.primaryBtn.scrollTo)}
+          onClick={() => handleBtn(s.primaryBtn)}
           style={{
             background: accent, color: primaryBtnTextColor,
             border: "none", cursor: "pointer", padding: "13px 26px",
@@ -302,7 +308,7 @@ function HeroCarousel({
           {s.primaryBtn.label} <ArrowRight size={18} />
         </button>
         <button
-          onClick={() => scrollTo(s.secondaryBtn.scrollTo)}
+          onClick={() => handleBtn(s.secondaryBtn)}
           style={{
             background: secondaryBtnBg, color: secondaryBtnColor,
             border: secondaryBtnBorder,
@@ -324,53 +330,10 @@ function HeroCarousel({
         ))}
       </div>
 
-      {/* Instagram SNS 링크 */}
-      <a
-        href="https://www.instagram.com/suseonzip/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="lp-hero-sns"
-        style={{
-          marginTop: 28,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 8,
-          padding: "8px 18px 8px 12px",
-          borderRadius: 999,
-          background: isLight
-            ? "rgba(255,255,255,0.75)"
-            : "rgba(255,255,255,0.08)",
-          border: isLight
-            ? "1.5px solid rgba(200,160,220,0.35)"
-            : "1.5px solid rgba(255,255,255,0.15)",
-          backdropFilter: "blur(8px)",
-          textDecoration: "none",
-          cursor: "pointer",
-          transition: "all 0.2s",
-          boxShadow: "0 2px 12px rgba(193,53,132,0.12)",
-        }}
-      >
-        <span style={{
-          width: 28, height: 28, borderRadius: "50%",
-          background: "linear-gradient(135deg, #f9ce34, #ee2a7b, #6228d7)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          flexShrink: 0,
-        }}>
-          <Instagram size={14} color="white" />
-        </span>
-        <span style={{
-          fontSize: 13, fontWeight: 700,
-          color: isLight ? "#7B3F6E" : "rgba(255,255,255,0.85)",
-          letterSpacing: "0.01em",
-        }}>
-          @suseonzip
-        </span>
-        <ArrowRight size={13} color={isLight ? "#C16086" : "rgba(255,255,255,0.5)"} />
-      </a>
     </div>
   );
 
-  const mascotBlock = (
+  const mascotBlock = s.mascotSrc ? (
     <div
       className="lp-hero-mascot"
       style={{
@@ -379,6 +342,20 @@ function HeroCarousel({
       }}
     >
       <img src={s.mascotSrc} alt="마스코트" style={{ width: "100%", maxWidth: 280 }} />
+    </div>
+  ) : (
+    <div className="lp-hero-mascot" style={{ flex: "0 0 300px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      {/* Instagram visual */}
+      <div style={{
+        width: 220, height: 220, borderRadius: 48,
+        background: "linear-gradient(135deg, #f9ce34 0%, #ee2a7b 50%, #6228d7 100%)",
+        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+        boxShadow: "0 24px 64px rgba(238,42,123,0.35)",
+        opacity: visible ? 1 : 0, transition: "opacity 0.3s",
+      }}>
+        <Instagram size={80} color="white" strokeWidth={1.5} />
+        <div style={{ color: "white", fontWeight: 800, fontSize: 18, marginTop: 12, letterSpacing: "-0.5px" }}>@suseonzip</div>
+      </div>
     </div>
   );
 
@@ -436,6 +413,22 @@ function CustomerHeroSection() {
       accentColor: "#4F80E1",
       accentHover: "#3D6ED0",
       reversed: true,
+    },
+    {
+      badge: "인스타그램",
+      title: <>수선집 일상은<br /><span style={{ color: "#E1306C" }}>인스타그램에서도</span></>,
+      desc: "수선 스토리, 전문가 소식, 꿀팁까지\n@suseonzip 에서 가장 먼저 만나보세요",
+      primaryBtn: { label: "팔로우하기", href: "https://www.instagram.com/suseonzip/" },
+      secondaryBtn: { label: "게시물 보기", href: "https://www.instagram.com/suseonzip/" },
+      stats: [
+        { num: "@suseonzip", label: "인스타그램 계정" },
+        { num: "매일", label: "새로운 수선 이야기" },
+        { num: "팔로우", label: "지금 바로!" },
+      ],
+      bgOverride: "linear-gradient(135deg, #1C0B36 0%, #35113C 50%, #1A0A2E 100%)",
+      accentColor: "#E1306C",
+      accentHover: "#C72760",
+      themeOverride: "dark",
     },
   ];
   return <HeroCarousel id="customer-hero" slides={slides} theme="light" />;
@@ -767,6 +760,21 @@ function ExpertHeroSection() {
       accentColor: "#C4B5FD",
       accentHover: "#A78BFA",
       reversed: true,
+    },
+    {
+      badge: "인스타그램",
+      title: <>수선집 이야기를<br /><span style={{ color: "#E1306C" }}>함께 나눠요</span></>,
+      desc: "전문가로서 수선집 소식을 가장 먼저 확인하고\n수선 커뮤니티의 일원이 되어보세요",
+      primaryBtn: { label: "팔로우하기", href: "https://www.instagram.com/suseonzip/" },
+      secondaryBtn: { label: "게시물 보기", href: "https://www.instagram.com/suseonzip/" },
+      stats: [
+        { num: "@suseonzip", label: "인스타그램 계정" },
+        { num: "매일", label: "새로운 수선 이야기" },
+        { num: "팔로우", label: "지금 바로!" },
+      ],
+      bgOverride: "linear-gradient(135deg, #1C0B36 0%, #35113C 50%, #1A0A2E 100%)",
+      accentColor: "#E1306C",
+      accentHover: "#C72760",
     },
   ];
   return <HeroCarousel id="expert-hero" slides={slides} theme="dark" />;
