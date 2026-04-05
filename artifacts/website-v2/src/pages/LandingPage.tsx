@@ -152,13 +152,12 @@ function IntroSection({ onSelect }: { onSelect: (v: "customer" | "expert") => vo
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
             alt="수선집"
-            style={{ height: 56, mixBlendMode: "multiply", marginBottom: 10 }}
+            style={{ height: 56, mixBlendMode: "multiply", marginBottom: 6 }}
           />
           <div style={{
-            display: "inline-flex", alignItems: "center", gap: 6,
-            fontSize: 13, color: PRIMARY, fontWeight: 600,
+            display: "inline-flex", alignItems: "center",
+            fontSize: 13, color: "#166534", fontWeight: 700,
           }}>
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: PRIMARY, display: "inline-block" }} />
             수선 · 리폼 · 세탁 전문가 연결 플랫폼
           </div>
         </div>
@@ -177,23 +176,25 @@ function IntroSection({ onSelect }: { onSelect: (v: "customer" | "expert") => vo
 
         {/* Stats with bounding box */}
         <div style={{
-          display: "inline-flex", gap: 0, justifyContent: "center", flexWrap: "wrap",
+          display: "flex", justifyContent: "center",
           background: "rgba(255,255,255,0.55)", border: "1.5px solid rgba(45,178,94,0.25)",
-          borderRadius: 20, padding: "20px 36px", marginBottom: 36,
+          borderRadius: 20, padding: "20px 0", marginBottom: 36,
           backdropFilter: "blur(12px)",
           boxShadow: "0 4px 20px rgba(45,178,94,0.1)",
+          width: "100%", maxWidth: 520, marginLeft: "auto", marginRight: "auto",
         }}>
           {[
             { num: "내 주변", label: "전문가 연결" },
             { num: "1:1", label: "맞춤 채팅 상담" },
-            { num: "무료", label: "중개 수수료" },
+            { num: "무료", label: "수수료" },
           ].map((st, i) => (
             <div key={st.label} style={{
-              textAlign: "center", padding: "0 28px",
+              textAlign: "center", flex: 1,
               borderRight: i < 2 ? "1.5px solid rgba(45,178,94,0.2)" : "none",
+              padding: "0 8px",
             }}>
-              <div style={{ fontSize: 26, fontWeight: 800, color: PRIMARY }}>{st.num}</div>
-              <div style={{ fontSize: 12, color: "#6B8070", marginTop: 4 }}>{st.label}</div>
+              <div style={{ fontSize: "clamp(18px, 4vw, 26px)", fontWeight: 800, color: PRIMARY, whiteSpace: "nowrap" }}>{st.num}</div>
+              <div style={{ fontSize: "clamp(11px, 2.5vw, 13px)", color: "#6B8070", marginTop: 4, whiteSpace: "nowrap" }}>{st.label}</div>
             </div>
           ))}
         </div>
@@ -233,7 +234,7 @@ function IntroSection({ onSelect }: { onSelect: (v: "customer" | "expert") => vo
             }}>
               <Smartphone size={28} />
             </div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: PRIMARY, letterSpacing: "0.06em", marginBottom: 8, textTransform: "uppercase" }}>
+            <div style={{ fontSize: 15, fontWeight: 800, color: PRIMARY, letterSpacing: "0.02em", marginBottom: 8 }}>
               이용자 (고객)
             </div>
             <h2 style={{ fontSize: 22, fontWeight: 800, color: "#0F1A12", marginBottom: 12, lineHeight: 1.3 }}>
@@ -278,7 +279,7 @@ function IntroSection({ onSelect }: { onSelect: (v: "customer" | "expert") => vo
             }}>
               <Briefcase size={28} />
             </div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.06em", marginBottom: 8, textTransform: "uppercase" }}>
+            <div style={{ fontSize: 15, fontWeight: 800, color: "#7EDBA4", letterSpacing: "0.02em", marginBottom: 8 }}>
               업주 · 전문가
             </div>
             <h2 style={{ fontSize: 22, fontWeight: 800, color: "white", marginBottom: 12, lineHeight: 1.3 }}>
@@ -516,13 +517,9 @@ const PLAY_ICON = (
 
 function AppDownloadSection() {
   const [customerEmail, setCustomerEmail] = useState("");
-  const [expertEmail, setExpertEmail] = useState("");
   const [customerSubmitted, setCustomerSubmitted] = useState(false);
-  const [expertSubmitted, setExpertSubmitted] = useState(false);
   const [customerError, setCustomerError] = useState("");
-  const [expertError, setExpertError] = useState("");
   const [customerSubmitting, setCustomerSubmitting] = useState(false);
-  const [expertSubmitting, setExpertSubmitting] = useState(false);
 
   const handleNotify = async (
     email: string, appType: "customer" | "expert",
@@ -566,17 +563,6 @@ function AppDownloadSection() {
       submitted: customerSubmitted, setSubmitted: setCustomerSubmitted,
       error: customerError, setError: setCustomerError,
       submitting: customerSubmitting, setSubmitting: setCustomerSubmitting,
-    },
-    {
-      title: "수선집 전문가 앱",
-      desc: "예약 관리, 채팅 상담, 정산까지 전문가 앱 하나로 해결하세요.",
-      badge: "전문가용",
-      badgeColor: "#0F2A1A",
-      appType: "expert",
-      email: expertEmail, setEmail: setExpertEmail,
-      submitted: expertSubmitted, setSubmitted: setExpertSubmitted,
-      error: expertError, setError: setExpertError,
-      submitting: expertSubmitting, setSubmitting: setExpertSubmitting,
     },
   ];
 
