@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/website-v2/"
+title = "수선집 2.0"
+version = "1.0.0"
+id = "artifacts/website-v2"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/website-v2/" ]
+localPort = 22918
+
+[services.development]
+run = "pnpm --filter @workspace/website-v2 run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/website-v2", "run", "build" ]
+publicDir = "artifacts/website-v2/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22918"
+BASE_PATH = "/website-v2/"
