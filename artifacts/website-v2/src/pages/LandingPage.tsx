@@ -379,74 +379,95 @@ function HeroCarousel({
       <div className="lp-banner-inner" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", gap: 32 }}>
         {s.reversed ? <>{mascotBlock}{textBlock}</> : <>{textBlock}{mascotBlock}</>}
       </div>
-      {/* ── 슬라이드 컨트롤 바 ── */}
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, marginTop: 36 }}>
-        {/* 이전 버튼 */}
-        <button
-          onClick={prev}
-          aria-label="이전 슬라이드"
-          style={{
-            width: 36, height: 36, borderRadius: "50%", padding: 0, border: "none",
-            background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)",
-            color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.85)",
-            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-            transition: "all 0.2s", flexShrink: 0,
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.22)"; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)"; }}
-        >
-          <ChevronLeft size={18} />
-        </button>
+      {/* ── 슬라이드 컨트롤 pill ── */}
+      <div style={{ display: "flex", justifyContent: "center", marginTop: 32 }}>
+        <div style={{
+          display: "inline-flex", alignItems: "center", gap: 2,
+          background: isLight ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.10)",
+          backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)",
+          border: isLight ? "1.5px solid rgba(0,0,0,0.07)" : "1.5px solid rgba(255,255,255,0.14)",
+          borderRadius: 999,
+          padding: "5px 6px",
+          boxShadow: isLight ? "0 2px 14px rgba(0,0,0,0.09)" : "0 2px 14px rgba(0,0,0,0.35)",
+        }}>
+          {/* 이전 */}
+          <button
+            onClick={prev}
+            aria-label="이전 슬라이드"
+            className="lp-ctrl-btn"
+            style={{
+              width: 30, height: 30, borderRadius: "50%", padding: 0, border: "none",
+              background: "transparent",
+              color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.80)",
+              cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+              transition: "background 0.18s",
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.14)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+          >
+            <ChevronLeft size={15} strokeWidth={2.2} />
+          </button>
 
-        {/* 도트 인디케이터 */}
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => goTo(i)}
-              aria-label={`슬라이드 ${i + 1}`}
-              style={{
-                width: i === idx ? 24 : 7, height: 7, borderRadius: 4, padding: 0,
-                background: i === idx ? accent : dotInactive,
-                border: "none", cursor: "pointer", transition: "all 0.35s",
-              }}
-            />
-          ))}
+          {/* 도트 */}
+          <div style={{ display: "flex", gap: 5, alignItems: "center", padding: "0 6px" }}>
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => goTo(i)}
+                aria-label={`슬라이드 ${i + 1}`}
+                style={{
+                  width: i === idx ? 20 : 6, height: 6, borderRadius: 3, padding: 0,
+                  background: i === idx ? accent : dotInactive,
+                  border: "none", cursor: "pointer", transition: "all 0.35s ease",
+                  flexShrink: 0,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* 구분선 */}
+          <div style={{
+            width: 1, height: 16, margin: "0 3px",
+            background: isLight ? "rgba(0,0,0,0.10)" : "rgba(255,255,255,0.15)",
+            flexShrink: 0,
+          }} />
+
+          {/* 멈춤/재생 */}
+          <button
+            onClick={() => setPaused(p => !p)}
+            aria-label={paused ? "재생" : "멈춤"}
+            style={{
+              width: 30, height: 30, borderRadius: "50%", padding: 0, border: "none",
+              background: "transparent",
+              color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.80)",
+              cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+              transition: "background 0.18s",
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.14)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+          >
+            {paused
+              ? <Play size={13} strokeWidth={2.2} style={{ marginLeft: 1 }} />
+              : <Pause size={13} strokeWidth={2.2} />}
+          </button>
+
+          {/* 다음 */}
+          <button
+            onClick={next}
+            aria-label="다음 슬라이드"
+            style={{
+              width: 30, height: 30, borderRadius: "50%", padding: 0, border: "none",
+              background: "transparent",
+              color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.80)",
+              cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+              transition: "background 0.18s",
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.14)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+          >
+            <ChevronRight size={15} strokeWidth={2.2} />
+          </button>
         </div>
-
-        {/* 멈춤/재생 버튼 */}
-        <button
-          onClick={() => setPaused(p => !p)}
-          aria-label={paused ? "재생" : "멈춤"}
-          style={{
-            width: 36, height: 36, borderRadius: "50%", padding: 0, border: "none",
-            background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)",
-            color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.85)",
-            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-            transition: "all 0.2s", flexShrink: 0,
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.22)"; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)"; }}
-        >
-          {paused ? <Play size={16} style={{ marginLeft: 2 }} /> : <Pause size={16} />}
-        </button>
-
-        {/* 다음 버튼 */}
-        <button
-          onClick={next}
-          aria-label="다음 슬라이드"
-          style={{
-            width: 36, height: 36, borderRadius: "50%", padding: 0, border: "none",
-            background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)",
-            color: isLight ? "#3A4A3E" : "rgba(255,255,255,0.85)",
-            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-            transition: "all 0.2s", flexShrink: 0,
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.22)"; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)"; }}
-        >
-          <ChevronRight size={18} />
-        </button>
       </div>
     </section>
   );
