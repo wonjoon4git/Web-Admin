@@ -1,5 +1,37 @@
 /* Landing Page Responsive Styles */
 
+/* ─── Global Enhancements ───────────────────────────────── */
+
+/* Smooth scroll for the whole page */
+html { scroll-behavior: smooth; }
+
+/* Better font rendering */
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+/* Scroll margin so sticky header doesn't cover anchors */
+section[id] { scroll-margin-top: 72px; }
+
+/* Section entrance animation */
+@keyframes lp-fade-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.lp-animate {
+  animation: lp-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.lp-animate-delay-1 { animation-delay: 0.08s; }
+.lp-animate-delay-2 { animation-delay: 0.16s; }
+.lp-animate-delay-3 { animation-delay: 0.24s; }
+
+/* Focus ring for keyboard accessibility */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2.5px solid #2DB25E;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
 /* ── Banner Carousel ────────────────────────────────────── */
 .lp-banner-arrow {
   position: absolute;
@@ -365,31 +397,32 @@
 
   .hiw-step {
     display: grid !important;
-    grid-template-columns: 48px 1fr !important;
+    grid-template-columns: 52px 1fr !important;
     grid-template-rows: 1fr !important;
-    gap: 0 14px !important;
+    gap: 0 16px !important;
     align-items: center !important;
     background: white !important;
-    border-radius: 16px !important;
-    padding: 14px 16px !important;
-    border: 1px solid #E8F0E8 !important;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
+    border-radius: 18px !important;
+    padding: 16px 18px !important;
+    border: 1px solid #E2F4EA !important;
+    box-shadow: 0 3px 12px rgba(45,178,94,0.07) !important;
     margin-bottom: 0 !important;
     text-align: left !important;
     width: 100% !important;
-    max-width: 400px !important;
+    max-width: 420px !important;
   }
 
   .hiw-step-circle {
-    width: 48px !important;
-    height: 48px !important;
-    min-width: 48px !important;
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
     border-radius: 50% !important;
     margin: 0 !important;
     grid-column: 1;
     grid-row: 1;
     align-self: center !important;
     justify-self: center !important;
+    opacity: 1 !important;
   }
 
   .hiw-step-circle svg {
@@ -882,9 +915,9 @@ section h2 {
 
 /* ── 카테고리 카드 ──────────────────────────────────────────── */
 .lp-cat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(45, 178, 94, 0.18);
-  background: #D4F5E3 !important;
+  transform: translateY(-5px);
+  box-shadow: 0 12px 30px rgba(45, 178, 94, 0.16) !important;
+  border-color: #2DB25E60 !important;
 }
 
 @media (max-width: 767px) {
