@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = useCallback(async (name: string, email: string, password: string) => {
     const data = await apiFetch<{ token: string; user: UserData }>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password, agreedToPrivacy: true }),
     });
     setToken(data.token);
     setUser(data.user);

@@ -51,9 +51,12 @@ const router = Router();
 
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, phone, agreedToPrivacy } = req.body;
     if (!name || !email || !password) {
       return void res.status(400).json({ error: "이름, 이메일, 비밀번호는 필수입니다." });
+    }
+    if (!agreedToPrivacy) {
+      return void res.status(400).json({ error: "개인정보 처리방침에 동의해야 합니다." });
     }
 
     const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email));
