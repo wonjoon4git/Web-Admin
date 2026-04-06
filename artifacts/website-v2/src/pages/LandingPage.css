@@ -785,3 +785,51 @@ section h2 {
     display: none;
   }
 }
+
+/* ── KakaoTalk Floating Action Button ──────────────────── */
+.lp-kakao-fab {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #FEE500;
+  color: #1A1A1A;
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+  padding: 11px 18px 11px 14px;
+  border-radius: 50px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(254, 229, 0, 0.4);
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.18s;
+  white-space: nowrap;
+}
+
+.lp-kakao-fab:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18), 0 4px 14px rgba(254, 229, 0, 0.5);
+  filter: brightness(0.95);
+}
+
+.lp-kakao-fab-icon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .lp-kakao-fab {
+    bottom: 20px;
+    right: 16px;
+    padding: 10px 14px 10px 12px;
+    font-size: 12px;
+    gap: 7px;
+  }
+
+  .lp-kakao-fab-icon svg {
+    width: 17px;
+    height: 16px;
+  }
+}

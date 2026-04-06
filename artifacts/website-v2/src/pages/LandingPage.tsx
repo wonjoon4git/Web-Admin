@@ -699,6 +699,12 @@ function HowItWorksSection() {
   );
 }
 
+const KAKAO_ICON = (
+  <svg width="20" height="19" viewBox="0 0 20 19" fill="currentColor">
+    <path d="M10 0C4.477 0 0 3.358 0 7.5c0 2.674 1.667 5.02 4.19 6.37L3.2 18.5l5.235-3.313C8.792 15.39 9.39 15.5 10 15.5c5.523 0 10-3.358 10-7.5S15.523 0 10 0z"/>
+  </svg>
+);
+
 const APPLE_ICON = (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
     <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
@@ -1508,6 +1514,19 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
                   contact@suseonzip.com
                 </a>
               </li>
+              <li style={{ marginTop: 8 }}>
+                <a
+                  href="https://pf.kakao.com/_lwvuX"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, background: "#FEE500", color: "#1A1A1A", fontWeight: 700, fontSize: 13, padding: "8px 14px", borderRadius: 10, transition: "filter 0.18s" }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.filter = "brightness(0.92)"; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.filter = ""; }}
+                >
+                  {KAKAO_ICON}
+                  카카오 채널 문의
+                </a>
+              </li>
             </ul>
           </div>
         </div>
@@ -1574,6 +1593,18 @@ export default function LandingPage() {
       )}
 
       {visitorType !== null && <Footer visitorType={visitorType} />}
+
+      {/* ── KakaoTalk 플로팅 버튼 ── */}
+      <a
+        href="https://pf.kakao.com/_lwvuX"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="lp-kakao-fab"
+        aria-label="카카오 채널 문의"
+      >
+        <span className="lp-kakao-fab-icon">{KAKAO_ICON}</span>
+        <span className="lp-kakao-fab-label">카카오 채널</span>
+      </a>
     </div>
   );
 }
