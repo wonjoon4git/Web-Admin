@@ -32,7 +32,8 @@ interface Props {
 }
 
 const KAKAO_KEY = process.env.EXPO_PUBLIC_KAKAO_MAP_JS_KEY ?? "";
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? ""}`;
+const _EXPO_DOMAIN = process.env.EXPO_PUBLIC_DOMAIN;
+const BASE_URL: string | undefined = _EXPO_DOMAIN ? `https://${_EXPO_DOMAIN}` : undefined;
 
 const CAT_COLOR_JSON = JSON.stringify({
   의류: "#1FA86A",
@@ -142,7 +143,7 @@ function handleNativeMsg(data){
 document.addEventListener('message',function(e){handleNativeMsg(e.data);});
 window.addEventListener('message',function(e){handleNativeMsg(e.data);});
 </script>
-<script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false" onload="kakao.maps.load(function(){
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false" onload="kakao.maps.load(function(){
   map=new kakao.maps.Map(document.getElementById('map'),{
     center:new kakao.maps.LatLng(37.5445,127.0558),
     level:3
@@ -210,7 +211,7 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
     <View style={{ flex: 1 }}>
       <WebView
         ref={webViewRef}
-        source={{ html: MAP_HTML, baseUrl: BASE_URL }}
+        source={BASE_URL ? { html: MAP_HTML, baseUrl: BASE_URL } : { html: MAP_HTML }}
         onMessage={handleMessage}
         geolocationEnabled
         javaScriptEnabled
