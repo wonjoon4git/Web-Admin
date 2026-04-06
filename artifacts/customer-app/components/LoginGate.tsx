@@ -49,6 +49,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 32,
+    backgroundColor: "#fff",
   },
   card: {
     width: "100%",
