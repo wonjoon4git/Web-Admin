@@ -9,6 +9,14 @@ import { signToken } from "../../middleware/jwt";
 const KAKAO_REST_API_KEY = process.env.KAKAO_REST_API_KEY ?? "";
 const JWT_SECRET = process.env["JWT_SECRET"] ?? "suseonzip_jwt_dev_secret_2026";
 
+function isAllowedKakaoRedirectUri(uri: string): boolean {
+  if (!uri) return false;
+  if (uri === "customer-app://auth/kakao/callback") return true;
+  if (/^exp:\/\/.+\/auth\/kakao\/callback$/.test(uri)) return true;
+  if (/^https?:\/\/.+\/customer-app\/auth\/kakao\/callback$/.test(uri)) return true;
+  return false;
+}
+
 interface KakaoTempPayload {
   purpose: "kakao-pending";
   kakaoId: string;
@@ -187,6 +195,9 @@ router.post("/kakao", async (req, res) => {
     const { code, redirectUri } = req.body as { code: string; redirectUri: string };
     if (!code || !redirectUri) {
       return void res.status(400).json({ error: "code와 redirectUri는 필수입니다." });
+    }
+    if (!isAllowedKakaoRedirectUri(redirectUri)) {
+      return void res.status(400).json({ error: "허용되지 않은 redirect_uri입니다." });
     }
     if (!KAKAO_REST_API_KEY) {
       return void res.status(500).json({ error: "카카오 로그인 설정이 완료되지 않았습니다." });

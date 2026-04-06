@@ -15,6 +15,7 @@ import {
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
+import * as Linking from "expo-linking";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,10 +24,19 @@ import Colors from "@/constants/colors";
 const KAKAO_REST_KEY = process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY ?? "";
 
 function getKakaoRedirectUri(): string {
-  if (typeof window !== "undefined") {
+  if (Platform.OS === "web") {
     return `${window.location.origin}/customer-app/auth/kakao/callback`;
   }
-  return "customer-app://auth/kakao/callback";
+  return Linking.createURL("auth/kakao/callback");
+}
+
+function generateOAuthState(): string {
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    const arr = new Uint8Array(16);
+    crypto.getRandomValues(arr);
+    return Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
+  }
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
 const C = Colors.light;
@@ -75,9 +85,16 @@ export default function LoginScreen() {
       return;
     }
     const redirectUri = getKakaoRedirectUri();
-    const authUrl = `https://kauth.kakao.com/oauth/authorize?client_id=${KAKAO_REST_KEY}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code`;
+    const state = generateOAuthState();
+    const authUrl =
+      `https://kauth.kakao.com/oauth/authorize` +
+      `?client_id=${KAKAO_REST_KEY}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&response_type=code` +
+      `&state=${state}`;
 
     if (Platform.OS === "web") {
+      window.sessionStorage.setItem("kakao_oauth_state", state);
       window.location.href = authUrl;
       return;
     }
@@ -88,9 +105,14 @@ export default function LoginScreen() {
       if (result.type === "success") {
         const url = new URL(result.url);
         const code = url.searchParams.get("code");
+        const returnedState = url.searchParams.get("state");
         const error = url.searchParams.get("error");
         if (error || !code) {
           Alert.alert("카카오 로그인", "로그인이 취소되었습니다.");
+          return;
+        }
+        if (returnedState !== state) {
+          Alert.alert("오류", "보안 검증에 실패했습니다. 다시 시도해주세요.");
           return;
         }
         const { isNewUser } = await loginWithKakaoCode(code, redirectUri);
