@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/api";
 import { TabHeader } from "@/components/TabHeader";
 import { getOrigin } from "@/lib/api";
+import { LoginGate } from "@/components/LoginGate";
 
 const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
@@ -86,19 +87,22 @@ export default function MyScreen() {
 
   if (!token) {
     return (
-      <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={[styles.root, { paddingTop: insets.top, backgroundColor: "#fff" }]}>
         <TabHeader title="MY" />
-        <View style={styles.loginGate}>
-          <Image source={PLACEHOLDER} style={styles.loginGateAvatar} />
-          <Text style={styles.loginGateTitle}>로그인하고 더 많은{"\n"}기능을 이용해보세요</Text>
-          <Text style={styles.loginGateSub}>예약, 찜, 리뷰 등 다양한 서비스를{"\n"}로그인 후 이용할 수 있어요</Text>
-          <Pressable style={styles.loginGateBtn} onPress={() => router.push("/login")}>
-            <Text style={styles.loginGateBtnTxt}>로그인</Text>
-          </Pressable>
-          <View style={styles.loginGateMenu}>
-            <MenuItem label="공지사항 및 이용약관" onPress={() => router.push("/my/notices")} last />
-          </View>
-        </View>
+        <LoginGate
+          iconName="user"
+          title={"로그인하고 더 많은\n기능을 이용해보세요"}
+          subtitle={"예약, 찜, 리뷰 등 다양한 서비스를\n로그인 후 이용할 수 있어요"}
+          footer={
+            <Pressable
+              style={styles.noticesRow}
+              onPress={() => router.push("/my/notices")}
+            >
+              <Text style={styles.noticesLabel}>공지사항 및 이용약관</Text>
+              <PngIcon name="chevron-right" size={16} color="#CCC" />
+            </Pressable>
+          }
+        />
       </View>
     );
   }
@@ -382,47 +386,18 @@ const styles = StyleSheet.create({
   },
   logoutTxt: { fontSize: 14, color: "#EF4444", fontWeight: "500" },
 
-  loginGate: {
-    flex: 1,
+  noticesRow: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-    gap: 0,
-  },
-  loginGateAvatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "#E8E9EC",
-    marginBottom: 20,
-  },
-  loginGateTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#1A1A1A",
-    textAlign: "center",
-    lineHeight: 26,
-    marginBottom: 10,
-  },
-  loginGateSub: {
-    fontSize: 14,
-    color: "#888",
-    textAlign: "center",
-    lineHeight: 21,
-    marginBottom: 24,
-  },
-  loginGateBtn: {
-    backgroundColor: PRIMARY,
-    paddingHorizontal: 48,
-    paddingVertical: 14,
-    borderRadius: 12,
-    marginBottom: 32,
-  },
-  loginGateBtnTxt: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  loginGateMenu: {
-    alignSelf: "stretch",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 18,
     borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
-    marginTop: 8,
+    borderTopColor: "#F0F1F3",
+    backgroundColor: "#fff",
+  },
+  noticesLabel: {
+    fontSize: 15,
+    color: "#444",
   },
 });

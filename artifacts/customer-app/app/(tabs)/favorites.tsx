@@ -14,6 +14,7 @@ import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { TabHeader } from "@/components/TabHeader";
+import { LoginGate } from "@/components/LoginGate";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
@@ -142,14 +143,11 @@ export default function FavoritesScreen() {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <TabHeader title="찜" />
-        <View style={styles.center}>
-          <PngIcon name="heart-outline" size={52} color="#CCC" />
-          <Text style={styles.emptyTitle}>로그인하고 관심 업장을{"\n"}저장해보세요</Text>
-          <Text style={styles.emptySub}>찜한 수선집과 전문가를 한 곳에서{"\n"}편리하게 모아볼 수 있어요</Text>
-          <Pressable style={styles.loginBtn} onPress={() => router.push("/login")}>
-            <Text style={styles.loginBtnTxt}>로그인</Text>
-          </Pressable>
-        </View>
+        <LoginGate
+          iconName="heart"
+          title={"로그인하고 관심 업장을\n저장해보세요"}
+          subtitle={"찜한 수선집과 전문가를 한 곳에서\n편리하게 모아볼 수 있어요"}
+        />
       </View>
     );
   }

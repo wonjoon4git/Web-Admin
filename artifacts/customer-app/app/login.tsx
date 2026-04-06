@@ -119,8 +119,16 @@ export default function LoginScreen() {
                 <PngIcon name="chevron-right" size={14} color="#6F7277" />
               </Pressable>
 
-              <Pressable style={styles.browseBtn} onPress={() => router.replace("/(tabs)")}>
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <Pressable
+                style={({ pressed }) => [styles.browseBtn, pressed && { opacity: 0.6 }]}
+                onPress={() => router.replace("/(tabs)")}
+              >
                 <Text style={styles.browseBtnText}>로그인 없이 둘러보기</Text>
+                <Feather name="chevron-right" size={13} color="#CCCCCC" />
               </Pressable>
             </View>
           ) : (
@@ -330,6 +338,21 @@ const styles = StyleSheet.create({
   registerLink: { alignItems: "center", paddingVertical: 8 },
   registerLinkText: { fontSize: 14, color: C.textSecondary },
 
-  browseBtn: { alignItems: "center", paddingVertical: 10 },
+  dividerRow: {
+    width: "100%",
+    alignItems: "center",
+    paddingVertical: 4,
+  },
+  dividerLine: {
+    width: "50%",
+    height: 1,
+    backgroundColor: "#EEEEEE",
+  },
+  browseBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingVertical: 8,
+  },
   browseBtnText: { fontSize: 14, color: "#AAAAAA", fontWeight: "500" },
 });

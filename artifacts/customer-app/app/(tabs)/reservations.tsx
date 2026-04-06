@@ -19,6 +19,7 @@ import { TabHeader } from "@/components/TabHeader";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
+import { LoginGate } from "@/components/LoginGate";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -217,14 +218,11 @@ export default function ReservationsScreen() {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <TabHeader title="마이수선" />
-        <View style={styles.center}>
-          <Feather name="calendar" size={52} color="#CCC" />
-          <Text style={styles.emptyTitle}>로그인하고 예약 내역을{"\n"}확인해보세요</Text>
-          <Text style={styles.emptySub}>예약 현황, 수선 진행 상태, 전문가와의{"\n"}채팅을 한 곳에서 관리할 수 있어요</Text>
-          <Pressable style={styles.loginBtn} onPress={() => router.push("/login")}>
-            <Text style={styles.loginBtnTxt}>로그인</Text>
-          </Pressable>
-        </View>
+        <LoginGate
+          iconName="calendar"
+          title={"로그인하고 예약 내역을\n확인해보세요"}
+          subtitle={"예약 현황, 수선 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}
+        />
       </View>
     );
   }
