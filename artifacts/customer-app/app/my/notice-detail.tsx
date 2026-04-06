@@ -1,5 +1,6 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams } from "expo-router";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,9 +35,9 @@ export default function NoticeDetailScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
-  content: { padding: 24 },
-  title: { fontSize: 18, fontWeight: "700", color: "#1A1A1A", lineHeight: 26 },
-  date: { fontSize: 13, color: "#888", marginTop: 6 },
-  divider: { height: 1, backgroundColor: "#F0F1F3", marginVertical: 16 },
-  body: { fontSize: 14, color: "#444", lineHeight: 24 },
+  content: { padding: hs(24) },
+  title: { fontSize: ms(18), fontWeight: "700", color: "#1A1A1A", lineHeight: ms(26) },
+  date: { fontSize: ms(13), color: "#888", marginTop: vs(6) },
+  divider: { height: 1, backgroundColor: "#F0F1F3", marginVertical: vs(16) },
+  body: { fontSize: ms(14), color: "#444", lineHeight: ms(24) },
 });

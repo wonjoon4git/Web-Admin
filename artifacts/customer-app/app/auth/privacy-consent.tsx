@@ -5,6 +5,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
+import { ms, hs, vs } from "@/lib/scale";
 
 const C = Colors.light;
 const PRIVACY_URL = "https://suseonzip.com/privacy";
@@ -50,7 +51,7 @@ export default function PrivacyConsentScreen() {
         <View style={styles.card}>
           <Pressable style={styles.row} onPress={() => setAgreed(!agreed)}>
             <View style={[styles.checkbox, agreed && styles.checkboxChecked]}>
-              {agreed && <Feather name="check" size={14} color="#fff" />}
+              {agreed && <Feather name="check" size={ms(14)} color="#fff" />}
             </View>
             <View style={styles.rowTextWrap}>
               <Text style={styles.rowLabel}>
@@ -90,23 +91,23 @@ export default function PrivacyConsentScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  scroll: { padding: 24, paddingTop: 60 },
-  title: { fontSize: 26, fontWeight: "700", color: C.text, marginBottom: 8 },
-  subtitle: { fontSize: 15, color: C.textSecondary, marginBottom: 32, lineHeight: 22 },
+  scroll: { padding: hs(24), paddingTop: vs(60) },
+  title: { fontSize: ms(26), fontWeight: "700", color: C.text, marginBottom: vs(8) },
+  subtitle: { fontSize: ms(15), color: C.textSecondary, marginBottom: vs(32), lineHeight: ms(22) },
   card: {
     backgroundColor: C.surface,
-    borderRadius: 12,
+    borderRadius: hs(12),
     borderWidth: 1,
     borderColor: C.border,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 20,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
+    marginBottom: vs(20),
   },
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: hs(12) },
   checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+    width: hs(22),
+    height: hs(22),
+    borderRadius: hs(6),
     borderWidth: 1.5,
     borderColor: C.border,
     alignItems: "center",
@@ -115,33 +116,33 @@ const styles = StyleSheet.create({
   },
   checkboxChecked: { backgroundColor: C.primary, borderColor: C.primary },
   rowTextWrap: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  rowLabel: { fontSize: 14, color: C.text },
+  rowLabel: { fontSize: ms(14), color: C.text },
   required: { color: C.primary, fontWeight: "600" },
-  link: { fontSize: 13, color: C.primary, fontWeight: "500" },
+  link: { fontSize: ms(13), color: C.primary, fontWeight: "500" },
   notice: {
-    fontSize: 13,
+    fontSize: ms(13),
     color: C.textTertiary,
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   footer: {
-    padding: 20,
-    paddingBottom: 32,
-    gap: 10,
+    padding: hs(20),
+    paddingBottom: vs(32),
+    gap: vs(10),
   },
   agreeBtn: {
     backgroundColor: C.primary,
-    height: 52,
-    borderRadius: 12,
+    height: vs(52),
+    borderRadius: hs(12),
     alignItems: "center",
     justifyContent: "center",
   },
   agreeBtnDisabled: { backgroundColor: C.border },
-  agreeBtnText: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  agreeBtnText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
   agreeBtnTextDisabled: { color: C.textTertiary },
   declineBtn: {
-    height: 44,
+    height: vs(44),
     alignItems: "center",
     justifyContent: "center",
   },
-  declineBtnText: { fontSize: 14, color: C.textSecondary },
+  declineBtnText: { fontSize: ms(14), color: C.textSecondary },
 });

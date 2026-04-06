@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ms, hs, vs } from "@/lib/scale";
 
 const PRIMARY = "#2DB25E";
 
@@ -15,12 +16,12 @@ export default function BookingSuccessScreen() {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom + 24 }]}>
+    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom + vs(24) }]}>
       <View style={styles.body}>
         <View style={styles.illustrationWrap}>
           <Image
             source={require("../assets/images/mascot-booking-complete.png")}
-            style={{ width: 180, height: 220 }}
+            style={{ width: hs(180), height: vs(220) }}
             resizeMode="contain"
           />
         </View>
@@ -49,47 +50,42 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     justifyContent: "space-between",
   },
-
   body: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: hs(32),
     gap: 0,
   },
-
   illustrationWrap: {
-    marginBottom: 32,
+    marginBottom: vs(32),
   },
-
   title: {
-    fontSize: 20,
+    fontSize: ms(20),
     fontWeight: "800",
     color: "#1A1A1A",
     textAlign: "center",
-    marginBottom: 12,
+    marginBottom: vs(12),
   },
-
   subtitle: {
-    fontSize: 14,
+    fontSize: ms(14),
     color: "#888",
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: ms(22),
   },
-
   footer: {
-    paddingHorizontal: 24,
+    paddingHorizontal: hs(24),
   },
   homeBtn: {
-    height: 54,
+    height: vs(54),
     backgroundColor: PRIMARY,
-    borderRadius: 14,
+    borderRadius: hs(14),
     alignItems: "center",
     justifyContent: "center",
   },
   homeBtnText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "700",
   },
 });

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { PngIcon } from "@/components/PngIcon";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
+import { ms, hs, vs } from "@/lib/scale";
 
 interface TabHeaderProps {
   title: string;
@@ -18,7 +19,7 @@ export function TabHeader({ title }: TabHeaderProps) {
       <Text style={styles.title}>{title}</Text>
       <View style={styles.rightSide}>
         <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={styles.iconWrap}>
-          <PngIcon name="bell" size={20} color="#1A1A1A" />
+          <PngIcon name="bell" size={ms(20)} color="#1A1A1A" />
           {unreadCount > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
@@ -26,10 +27,10 @@ export function TabHeader({ title }: TabHeaderProps) {
           )}
         </Pressable>
         <Pressable hitSlop={8} onPress={() => router.push("/search")} style={styles.iconWrap}>
-          <PngIcon name="search-gray" size={20} color="#1A1A1A" />
+          <PngIcon name="search-gray" size={ms(20)} color="#1A1A1A" />
         </Pressable>
         <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconWrap}>
-          <PngIcon name="cart" size={20} color="#1A1A1A" />
+          <PngIcon name="cart" size={ms(20)} color="#1A1A1A" />
           {itemCount > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeTxt}>{itemCount > 9 ? "9+" : itemCount}</Text>
@@ -45,8 +46,8 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    height: 52,
+    paddingHorizontal: hs(16),
+    height: vs(52),
     backgroundColor: "#fff",
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E8E8E8",
@@ -56,7 +57,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     textAlign: "center",
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "600",
     color: "#1A1A1A",
     pointerEvents: "none",
@@ -69,8 +70,8 @@ const styles = StyleSheet.create({
   },
   iconWrap: {
     position: "relative",
-    width: 36,
-    height: 36,
+    width: hs(36),
+    height: hs(36),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -78,13 +79,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 2,
     right: 2,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
+    minWidth: hs(16),
+    height: vs(16),
+    borderRadius: hs(8),
     backgroundColor: "#FF3B30",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 2,
+    paddingHorizontal: hs(2),
   },
-  badgeTxt: { fontSize: 9, fontWeight: "700", color: "#fff" },
+  badgeTxt: { fontSize: ms(9), fontWeight: "700", color: "#fff" },
 });

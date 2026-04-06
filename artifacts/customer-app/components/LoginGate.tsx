@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { ms, hs, vs } from "@/lib/scale";
 
 const PRIMARY = "#2DB25E";
 
@@ -17,7 +18,7 @@ export function LoginGate({ iconName, title, subtitle, footer }: LoginGateProps)
     <View style={styles.root}>
       <View style={styles.card}>
         <View style={styles.iconWrap}>
-          <Feather name={iconName} size={32} color={PRIMARY} />
+          <Feather name={iconName} size={ms(32)} color={PRIMARY} />
         </View>
 
         <Text style={styles.title}>{title}</Text>
@@ -48,7 +49,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: hs(32),
     backgroundColor: "#fff",
   },
   card: {
@@ -57,53 +58,51 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   iconWrap: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: hs(88),
+    height: hs(88),
+    borderRadius: hs(44),
     backgroundColor: "#F0FAF4",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 24,
+    marginBottom: vs(24),
   },
   title: {
-    fontSize: 20,
+    fontSize: ms(20),
     fontWeight: "700",
     color: "#1A1A1A",
     textAlign: "center",
-    lineHeight: 28,
-    marginBottom: 10,
-    letterSpacing: -0.3,
+    lineHeight: ms(28),
+    marginBottom: vs(10),
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: ms(14),
     color: "#888",
     textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 28,
+    lineHeight: ms(22),
+    marginBottom: vs(28),
   },
   loginBtn: {
     width: "100%",
-    height: 52,
+    height: vs(52),
     backgroundColor: PRIMARY,
-    borderRadius: 14,
+    borderRadius: hs(14),
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 14,
+    marginBottom: vs(14),
   },
   loginBtnPressed: { opacity: 0.85 },
   loginBtnTxt: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "700",
-    letterSpacing: -0.2,
   },
   browseBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingVertical: vs(10),
+    paddingHorizontal: hs(16),
   },
   browseBtnPressed: { opacity: 0.6 },
   browseBtnTxt: {
-    fontSize: 14,
+    fontSize: ms(14),
     color: "#AAAAAA",
     fontWeight: "500",
   },

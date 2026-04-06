@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
@@ -91,23 +92,23 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
     borderBottomWidth: 1,
     borderBottomColor: "#F0F1F3",
   },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  headerTitle: { flex: 1, textAlign: "center", fontSize: ms(16), fontWeight: "700", color: "#1A1A1A" },
   body: { flex: 1, position: "relative" },
   loadingOverlay: {
     position: "absolute",
     top: 0, left: 0, right: 0, bottom: 0,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    gap: vs(12),
     backgroundColor: "#fff",
     zIndex: 10,
   },
-  loadingTxt: { fontSize: 14, color: "#AAA" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  errorTxt: { fontSize: 14, color: "#AAA", textAlign: "center" },
+  loadingTxt: { fontSize: ms(14), color: "#AAA" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: vs(12) },
+  errorTxt: { fontSize: ms(14), color: "#AAA", textAlign: "center" },
 });

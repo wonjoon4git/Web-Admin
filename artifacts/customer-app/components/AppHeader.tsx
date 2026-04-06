@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
+import { ms, hs, vs } from "@/lib/scale";
 
 const ICON_BACK = require("../assets/images/icon-chevron-left.png");
 
@@ -36,14 +37,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    height: 52,
+    paddingHorizontal: hs(16),
+    height: vs(52),
     backgroundColor: "#fff",
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E8E8E8",
   },
   side: {
-    minWidth: 40,
+    minWidth: hs(40),
     alignItems: "flex-start",
     justifyContent: "center",
   },
@@ -51,21 +52,21 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   backBtn: {
-    padding: 2,
+    padding: hs(2),
   },
   backIcon: {
-    width: 10,
-    height: 18,
+    width: hs(10),
+    height: vs(18),
   },
   title: {
     flex: 1,
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "600",
     color: "#1A1A1A",
     textAlign: "center",
   },
   titleLeft: {
     textAlign: "left",
-    paddingLeft: 4,
+    paddingLeft: hs(4),
   },
 });

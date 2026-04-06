@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
@@ -109,7 +110,7 @@ export default function AddressRegisterScreen() {
         </View>
 
         {/* 상세 주소 */}
-        <Text style={[styles.label, { marginTop: 20 }]}>상세 주소</Text>
+        <Text style={[styles.label, { marginTop: vs(20) }]}>상세 주소</Text>
         <TextInput
           style={styles.input}
           value={detailAddress}
@@ -120,7 +121,7 @@ export default function AddressRegisterScreen() {
         />
 
         {/* 주소명 */}
-        <Text style={[styles.label, { marginTop: 20 }]}>주소명</Text>
+        <Text style={[styles.label, { marginTop: vs(20) }]}>주소명</Text>
         <View style={styles.presetRow}>
           {["집", "회사", "학교", "기타"].map((preset) => (
             <Pressable
@@ -169,84 +170,84 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
     borderBottomWidth: 1,
     borderBottomColor: "#F0F1F3",
   },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  headerTitle: { flex: 1, textAlign: "center", fontSize: ms(16), fontWeight: "700", color: "#1A1A1A" },
 
-  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24 },
-  pageTitle: { fontSize: 17, fontWeight: "700", color: "#1A1A1A", marginBottom: 24 },
+  content: { paddingHorizontal: hs(24), paddingTop: vs(24), paddingBottom: vs(24) },
+  pageTitle: { fontSize: ms(17), fontWeight: "700", color: "#1A1A1A", marginBottom: vs(24) },
 
   fieldRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: vs(8),
   },
-  label: { fontSize: 14, fontWeight: "600", color: "#1A1A1A", marginBottom: 8 },
+  label: { fontSize: ms(14), fontWeight: "600", color: "#1A1A1A", marginBottom: vs(8) },
   resetBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingHorizontal: hs(12),
+    paddingVertical: vs(5),
+    borderRadius: hs(8),
     borderWidth: 1,
     borderColor: "#D0D2D6",
   },
-  resetBtnTxt: { fontSize: 12, color: "#555" },
+  resetBtnTxt: { fontSize: ms(12), color: "#555" },
 
   addrDisplay: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: hs(8),
     backgroundColor: "#F5F6F8",
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderRadius: hs(10),
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
   },
-  addrTxt: { fontSize: 14, color: "#1A1A1A", flex: 1 },
+  addrTxt: { fontSize: ms(14), color: "#1A1A1A", flex: 1 },
 
   presetRow: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 10,
+    gap: hs(8),
+    marginBottom: vs(10),
     flexWrap: "wrap",
   },
   presetBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(8),
+    borderRadius: hs(20),
     borderWidth: 1,
     borderColor: "#D0D2D6",
     backgroundColor: "#F5F6F8",
   },
   presetBtnActive: { borderColor: PRIMARY, backgroundColor: "#F2FBF6" },
-  presetBtnTxt: { fontSize: 13, color: "#555" },
+  presetBtnTxt: { fontSize: ms(13), color: "#555" },
   presetBtnTxtActive: { color: PRIMARY, fontWeight: "600" },
 
   input: {
-    height: 52,
+    height: vs(52),
     borderWidth: 1,
     borderColor: "#D0D2D6",
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    fontSize: 15,
+    borderRadius: hs(10),
+    paddingHorizontal: hs(16),
+    fontSize: ms(15),
     color: "#1A1A1A",
     outlineStyle: "none" as any,
   },
 
   footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingHorizontal: hs(20),
+    paddingTop: vs(12),
     backgroundColor: "#fff",
     borderTopWidth: 1,
     borderTopColor: "#F0F1F3",
   },
   saveBtn: {
     backgroundColor: PRIMARY,
-    borderRadius: 14,
-    paddingVertical: 16,
+    borderRadius: hs(14),
+    paddingVertical: vs(16),
     alignItems: "center",
   },
-  saveBtnTxt: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  saveBtnTxt: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
 });

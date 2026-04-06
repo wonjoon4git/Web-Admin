@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from "react-native";
+import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
@@ -275,8 +276,8 @@ export default function LoginScreen() {
   );
 }
 
-const BUTTON_W = 295;
-const BUTTON_H = 56;
+const BUTTON_W = hs(295);
+const BUTTON_H = vs(56);
 
 const styles = StyleSheet.create({
   container: {
@@ -287,53 +288,52 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: 40,
+    paddingVertical: vs(40),
   },
   inner: {
-    width: 335,
+    width: hs(335),
     alignItems: "center",
-    gap: 80,
+    gap: vs(80),
   },
   logoSection: {
     alignSelf: "stretch",
     alignItems: "center",
-    gap: 6,
+    gap: vs(6),
   },
   taglineText: {
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "700",
     color: "#13A664",
     textAlign: "center",
-    letterSpacing: -0.16,
-    paddingHorizontal: 20,
+    paddingHorizontal: hs(20),
   },
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: hs(8),
   },
   logoIcon: {
-    width: 56,
-    height: 56,
+    width: hs(56),
+    height: hs(56),
   },
   logoTextImg: {
-    width: 123,
-    height: 53,
+    width: hs(123),
+    height: vs(53),
   },
   btnSection: {
     alignSelf: "stretch",
     alignItems: "center",
-    gap: 20,
+    gap: vs(20),
   },
   btnGroup: {
     alignSelf: "stretch",
     alignItems: "center",
-    gap: 16,
+    gap: vs(16),
   },
   socialBtn: {
     width: BUTTON_W,
     height: BUTTON_H,
-    borderRadius: 8,
+    borderRadius: hs(8),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -346,78 +346,77 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   btnContent: {
-    height: 24,
-    width: 200,
+    height: vs(24),
+    width: hs(200),
   },
   emailLink: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: hs(4),
   },
   emailLinkText: {
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
     color: "#6F7277",
-    letterSpacing: -0.14,
   },
   emailSection: {
     alignSelf: "stretch",
-    gap: 12,
+    gap: vs(12),
   },
   backToSocial: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginBottom: 4,
+    gap: hs(6),
+    marginBottom: vs(4),
   },
   backToSocialText: {
-    fontSize: 13,
+    fontSize: ms(13),
     color: C.primary,
     fontWeight: "600",
   },
   emailTitle: {
-    fontSize: 20,
+    fontSize: ms(20),
     fontWeight: "700",
     color: C.text,
-    marginBottom: 4,
+    marginBottom: vs(4),
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    height: 52,
+    height: vs(52),
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: 12,
+    borderRadius: hs(12),
     backgroundColor: C.background,
-    paddingHorizontal: 14,
+    paddingHorizontal: hs(14),
   },
-  inputIcon: { marginRight: 10 },
+  inputIcon: { marginRight: hs(10) },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: ms(15),
     color: C.text,
   },
   eyeBtn: {
     position: "absolute",
-    right: 14,
-    padding: 4,
+    right: hs(14),
+    padding: hs(4),
   },
   submitBtn: {
-    height: 52,
+    height: vs(52),
     backgroundColor: C.primary,
-    borderRadius: 12,
+    borderRadius: hs(12),
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
+    marginTop: vs(4),
   },
-  submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  registerLink: { alignItems: "center", paddingVertical: 8 },
-  registerLinkText: { fontSize: 14, color: C.textSecondary },
+  submitText: { color: "#fff", fontSize: ms(16), fontWeight: "700" },
+  registerLink: { alignItems: "center", paddingVertical: vs(8) },
+  registerLinkText: { fontSize: ms(14), color: C.textSecondary },
 
   dividerRow: {
     width: "100%",
     alignItems: "center",
-    paddingVertical: 4,
+    paddingVertical: vs(4),
   },
   dividerLine: {
     width: "50%",
@@ -427,8 +426,8 @@ const styles = StyleSheet.create({
   browseBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    paddingVertical: 8,
+    gap: hs(3),
+    paddingVertical: vs(8),
   },
-  browseBtnText: { fontSize: 14, color: "#AAAAAA", fontWeight: "500" },
+  browseBtnText: { fontSize: ms(14), color: "#AAAAAA", fontWeight: "500" },
 });

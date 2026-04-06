@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
@@ -368,17 +369,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    height: 52,
-    paddingHorizontal: 16,
+    height: vs(52),
+    paddingHorizontal: hs(16),
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E8E8E8",
   },
-  backBtn: { width: 32, alignItems: "flex-start" },
-  searchBtn: { width: 32, alignItems: "flex-end" },
+  backBtn: { width: hs(32), alignItems: "flex-start" },
+  searchBtn: { width: hs(32), alignItems: "flex-end" },
   headerTitle: {
     flex: 1,
     textAlign: "center",
-    fontSize: 17,
+    fontSize: ms(17),
     fontWeight: "700",
     color: "#1A1A1A",
   },
@@ -387,15 +388,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#F5F6F8",
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 36,
-    gap: 6,
-    marginHorizontal: 4,
+    borderRadius: hs(10),
+    paddingHorizontal: hs(10),
+    height: vs(36),
+    gap: hs(6),
+    marginHorizontal: hs(4),
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
+    fontSize: ms(14),
     color: "#1A1A1A",
     outlineStyle: "none" as any,
   },
@@ -409,10 +410,10 @@ const styles = StyleSheet.create({
   tabItem: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 12,
+    paddingVertical: vs(12),
     position: "relative",
   },
-  tabLabel: { fontSize: 14, fontWeight: "500", color: "#AAA" },
+  tabLabel: { fontSize: ms(14), fontWeight: "500", color: "#AAA" },
   tabLabelActive: { color: "#1A1A1A", fontWeight: "700" },
   tabUnderline: {
     position: "absolute",
@@ -427,56 +428,56 @@ const styles = StyleSheet.create({
   /* Chips */
   chipWrap: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#EBEBEB" },
   chipRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 8,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(10),
+    gap: hs(8),
   },
   chip: {
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 20,
+    paddingHorizontal: hs(13),
+    paddingVertical: vs(6),
+    borderRadius: hs(20),
     backgroundColor: "#F0F1F3",
   },
   chipActive: { backgroundColor: PRIMARY },
-  chipTxt: { fontSize: 13, fontWeight: "500", color: "#666" },
+  chipTxt: { fontSize: ms(13), fontWeight: "500", color: "#666" },
   chipTxtActive: { color: "#fff" },
 
   /* List */
-  listContent: { paddingTop: 4 },
+  listContent: { paddingTop: vs(4) },
 
   /* Section header */
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
+    gap: hs(6),
+    paddingHorizontal: hs(16),
+    paddingTop: vs(16),
+    paddingBottom: vs(8),
   },
   sectionDivider: {
-    marginTop: 8,
+    marginTop: vs(8),
     borderTopWidth: 6,
     borderTopColor: "#F5F6F8",
   },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
-  sectionCount: { fontSize: 13, color: "#AAA", fontWeight: "500" },
+  sectionTitle: { fontSize: ms(14), fontWeight: "700", color: "#1A1A1A" },
+  sectionCount: { fontSize: ms(13), color: "#AAA", fontWeight: "500" },
 
   /* Card (수선집 & 전문가 공통) */
   card: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 12,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(12),
+    gap: hs(12),
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#F0F0F0",
   },
 
   /* 수선집 이미지 */
   cardImg: {
-    width: 72,
-    height: 72,
-    borderRadius: 10,
+    width: hs(72),
+    height: hs(72),
+    borderRadius: hs(10),
     overflow: "hidden",
     backgroundColor: "#EBEBEB",
     flexShrink: 0,
@@ -486,9 +487,9 @@ const styles = StyleSheet.create({
 
   /* 전문가 아바타 */
   expertAvatarWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: hs(56),
+    height: hs(56),
+    borderRadius: hs(28),
     overflow: "hidden",
     backgroundColor: "#EBEBEB",
     flexShrink: 0,
@@ -496,56 +497,56 @@ const styles = StyleSheet.create({
   expertAvatarImg: { width: "100%", height: "100%" },
 
   /* Card info */
-  cardInfo: { flex: 1, gap: 4 },
+  cardInfo: { flex: 1, gap: vs(4) },
   cardTop: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: hs(6),
   },
-  shopName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  shopName: { fontSize: ms(14), fontWeight: "700", color: "#1A1A1A", flex: 1 },
   ratingBox: { flexDirection: "row", alignItems: "center", flexShrink: 0 },
-  ratingTxt: { fontSize: 12, fontWeight: "600", color: "#333" },
-  reviewTxt: { fontSize: 12, color: "#AAA" },
+  ratingTxt: { fontSize: ms(12), fontWeight: "600", color: "#333" },
+  reviewTxt: { fontSize: ms(12), color: "#AAA" },
 
-  regionRow: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 1 },
-  regionTxt: { fontSize: 12, color: "#AAA", flexShrink: 1 },
-  distTxt: { fontSize: 12, color: "#2DB25E", fontWeight: "600", flexShrink: 0 },
+  regionRow: { flexDirection: "row", alignItems: "center", gap: hs(3), flexShrink: 1 },
+  regionTxt: { fontSize: ms(12), color: "#AAA", flexShrink: 1 },
+  distTxt: { fontSize: ms(12), color: "#2DB25E", fontWeight: "600", flexShrink: 0 },
 
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: hs(5) },
   tag: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    paddingHorizontal: hs(8),
+    paddingVertical: vs(3),
+    borderRadius: hs(10),
     backgroundColor: "#F0F8F4",
   },
-  tagTxt: { fontSize: 11, color: "#2DB25E", fontWeight: "500" },
+  tagTxt: { fontSize: ms(11), color: "#2DB25E", fontWeight: "500" },
 
   /* Heart button */
   heartBtn: {
-    width: 32,
-    height: 32,
+    width: hs(32),
+    height: hs(32),
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
   },
 
   /* Empty states */
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 48, gap: 12, minHeight: 300 },
-  emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
-  emptySub: { fontSize: 14, color: "#BBB", textAlign: "center" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: hs(48), gap: vs(12), minHeight: vs(300) },
+  emptyTitle: { fontSize: ms(16), fontWeight: "600", color: "#888" },
+  emptySub: { fontSize: ms(14), color: "#BBB", textAlign: "center" },
   filterEmpty: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(12),
     alignItems: "center",
   },
-  filterEmptyTxt: { fontSize: 13, color: "#BBB" },
+  filterEmptyTxt: { fontSize: ms(13), color: "#BBB" },
 
   loginBtn: {
     backgroundColor: PRIMARY,
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 10,
-    marginTop: 8,
+    paddingHorizontal: hs(32),
+    paddingVertical: vs(12),
+    borderRadius: hs(10),
+    marginTop: vs(8),
   },
-  loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: 15 },
+  loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: ms(15) },
 });

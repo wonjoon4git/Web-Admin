@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
@@ -83,35 +84,35 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
     borderBottomWidth: 1,
     borderBottomColor: "#F0F1F3",
   },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
-  content: { paddingTop: 4 },
+  headerTitle: { flex: 1, textAlign: "center", fontSize: ms(16), fontWeight: "700", color: "#1A1A1A" },
+  content: { paddingTop: vs(4) },
 
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    gap: hs(14),
+    paddingHorizontal: hs(20),
+    paddingVertical: vs(16),
     borderBottomWidth: 1,
     borderBottomColor: "#F0F1F3",
   },
   megaphoneIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: hs(36),
+    height: hs(36),
+    borderRadius: hs(18),
     backgroundColor: "#E8F5EE",
     alignItems: "center",
     justifyContent: "center",
   },
-  rowInfo: { flex: 1, gap: 3 },
-  rowTitle: { fontSize: 14, fontWeight: "600", color: "#1A1A1A" },
-  rowDate: { fontSize: 12, color: "#888" },
+  rowInfo: { flex: 1, gap: vs(3) },
+  rowTitle: { fontSize: ms(14), fontWeight: "600", color: "#1A1A1A" },
+  rowDate: { fontSize: ms(12), color: "#888" },
 
-  empty: { alignItems: "center", paddingVertical: 80, gap: 12 },
-  emptyTxt: { fontSize: 15, color: "#BBB" },
+  empty: { alignItems: "center", paddingVertical: vs(80), gap: vs(12) },
+  emptyTxt: { fontSize: ms(15), color: "#BBB" },
 });

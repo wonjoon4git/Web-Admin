@@ -17,6 +17,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
+import { ms, hs, vs } from "@/lib/scale";
 
 const PRIVACY_URL = "https://suseonzip.com/privacy";
 
@@ -72,7 +73,7 @@ export default function RegisterScreen() {
     >
       <View style={styles.topBar}>
         <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/login")} style={styles.backBtn}>
-          <PngIcon name="x" size={24} color={C.text} />
+          <PngIcon name="x" size={ms(24)} color={C.text} />
         </Pressable>
       </View>
       <View style={styles.content}>
@@ -86,7 +87,7 @@ export default function RegisterScreen() {
 
           <Pressable style={styles.privacyRow} onPress={() => setPrivacyAgreed(!privacyAgreed)}>
             <View style={[styles.checkbox, privacyAgreed && styles.checkboxChecked]}>
-              {privacyAgreed && <Feather name="check" size={12} color="#fff" />}
+              {privacyAgreed && <Feather name="check" size={ms(12)} color="#fff" />}
             </View>
             <Text style={styles.privacyLabel}>
               <Text style={styles.required}>[필수] </Text>
@@ -113,24 +114,24 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.surface },
-  topBar: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 8 },
-  backBtn: { padding: 4 },
-  content: { flex: 1, paddingHorizontal: 24, justifyContent: "center", marginTop: -40 },
-  title: { fontSize: 28, fontWeight: "700", color: C.text, marginBottom: 8 },
-  subtitle: { fontSize: 15, color: C.textSecondary, marginBottom: 32 },
-  form: { gap: 12 },
-  input: { height: 50, borderWidth: 1, borderColor: C.border, borderRadius: 10, paddingHorizontal: 16, fontSize: 15, color: C.text, backgroundColor: C.background },
-  privacyRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
+  topBar: { flexDirection: "row", paddingHorizontal: hs(16), paddingVertical: vs(8) },
+  backBtn: { padding: hs(4) },
+  content: { flex: 1, paddingHorizontal: hs(24), justifyContent: "center", marginTop: vs(-40) },
+  title: { fontSize: ms(28), fontWeight: "700", color: C.text, marginBottom: vs(8) },
+  subtitle: { fontSize: ms(15), color: C.textSecondary, marginBottom: vs(32) },
+  form: { gap: vs(12) },
+  input: { height: vs(50), borderWidth: 1, borderColor: C.border, borderRadius: hs(10), paddingHorizontal: hs(16), fontSize: ms(15), color: C.text, backgroundColor: C.background },
+  privacyRow: { flexDirection: "row", alignItems: "center", gap: hs(8), paddingVertical: vs(4) },
   checkbox: {
-    width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: C.border,
+    width: hs(20), height: hs(20), borderRadius: hs(5), borderWidth: 1.5, borderColor: C.border,
     alignItems: "center", justifyContent: "center", backgroundColor: C.background,
   },
   checkboxChecked: { backgroundColor: C.primary, borderColor: C.primary },
-  privacyLabel: { flex: 1, fontSize: 13, color: C.text },
+  privacyLabel: { flex: 1, fontSize: ms(13), color: C.text },
   required: { color: C.primary, fontWeight: "600" },
-  privacyLink: { fontSize: 13, color: C.primary, fontWeight: "500" },
-  submitBtn: { backgroundColor: C.primary, height: 50, borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  submitText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  switchBtn: { marginTop: 24, alignItems: "center" },
-  switchText: { fontSize: 14, color: C.textSecondary },
+  privacyLink: { fontSize: ms(13), color: C.primary, fontWeight: "500" },
+  submitBtn: { backgroundColor: C.primary, height: vs(50), borderRadius: hs(10), alignItems: "center", justifyContent: "center", marginTop: vs(4) },
+  submitText: { color: "#fff", fontSize: ms(16), fontWeight: "600" },
+  switchBtn: { marginTop: vs(24), alignItems: "center" },
+  switchText: { fontSize: ms(14), color: C.textSecondary },
 });

@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
 import { AppHeader } from "@/components/AppHeader";
 import { PngIcon } from "@/components/PngIcon";
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F5F6F8" },
   menu: {
     backgroundColor: "#fff",
-    marginTop: 12,
+    marginTop: vs(12),
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: "#EBEBEB",
@@ -45,11 +46,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 18,
+    paddingHorizontal: hs(20),
+    paddingVertical: vs(18),
     borderBottomWidth: 1,
     borderBottomColor: "#F5F6F8",
   },
-  menuLabel: { fontSize: 15, color: "#1A1A1A" },
-  versionTxt: { fontSize: 14, color: "#888" },
+  menuLabel: { fontSize: ms(15), color: "#1A1A1A" },
+  versionTxt: { fontSize: ms(14), color: "#888" },
 });
