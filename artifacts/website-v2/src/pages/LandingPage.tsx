@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight,
   Search, Building2, Smartphone, UserCheck,
-  Briefcase, Instagram, ChevronLeft, ChevronRight, Pause, Play,
+  Briefcase, Instagram, ChevronLeft, ChevronRight, ChevronDown, Pause, Play,
 } from "lucide-react";
 import "./LandingPage.css";
 
@@ -715,6 +715,188 @@ const PLAY_ICON = (
     <path d="M3.18 23.99C3.45 24 3.73 23.93 4 23.78l11.34-6.38-2.5-2.5L3.18 23.99zm17.12-12.64c.44-.25.71-.72.7-1.23a1.44 1.44 0 0 0-.71-1.22L18 7.52l-2.83 2.83 2.83 2.83 2.3-1.83zM3 .22C2.73.06 2.45 0 2.18 0a1.5 1.5 0 0 0-1.5 1.5v21c0 .83.67 1.5 1.5 1.5.27 0 .55-.07.82-.22L15 17.46l-2.5-2.5L3 .22zM14.5 12l-11-11 2.5-2.5 11 11-2.5 2.5z" />
   </svg>
 );
+
+// ─── FAQ ─────────────────────────────────────────────────────────────────────
+type FAQItem = { q: string; a: string };
+
+const CUSTOMER_FAQS: FAQItem[] = [
+  {
+    q: "수선집은 어떤 서비스인가요?",
+    a: "수선집은 동네 수선·리폼 전문가와 이용자를 연결하는 플랫폼입니다. 앱으로 내 근처 전문가를 검색하고, 예약·결제까지 한 번에 해결할 수 있어요.",
+  },
+  {
+    q: "전문가는 어떻게 선택하나요?",
+    a: "위치 기반으로 가까운 전문가가 자동 표시됩니다. 포트폴리오, 리뷰, 가격을 비교한 뒤 원하는 분을 선택하세요. 모든 전문가는 사전 심사를 통과한 분들입니다.",
+  },
+  {
+    q: "결제는 언제 이루어지나요?",
+    a: "전문가가 제시한 견적을 확인하고 예약을 확정하면 결제가 진행됩니다. 예약 취소 시에는 취소 정책에 따라 환불 처리됩니다.",
+  },
+  {
+    q: "수선 결과가 마음에 들지 않으면 어떻게 하나요?",
+    a: "수령 후 7일 이내에 카카오 채널 또는 고객센터로 문의해 주세요. 전문가와 재협의하여 보정 서비스를 받으실 수 있습니다.",
+  },
+  {
+    q: "서비스는 언제 시작되나요?",
+    a: "현재 서비스 출시를 준비 중입니다. 앱 알림 등록을 해 두시면 출시 즉시 이메일로 안내해 드려요.",
+  },
+];
+
+const EXPERT_FAQS: FAQItem[] = [
+  {
+    q: "수선집에 입점하면 어떤 혜택이 있나요?",
+    a: "입점하면 반경 내 고객에게 자동으로 노출됩니다. 별도 마케팅 없이도 꾸준한 예약을 받을 수 있고, 앱 하나로 예약·채팅·결제·정산을 모두 관리하세요.",
+  },
+  {
+    q: "입점 조건이 있나요?",
+    a: "수선·리폼 관련 경력이나 기술을 보유한 분이라면 누구나 신청 가능합니다. 신청서 검토 후 영업일 2~3일 이내에 결과를 안내해 드립니다.",
+  },
+  {
+    q: "수수료는 얼마인가요?",
+    a: "초기 입점비는 0원이며, 거래가 발생할 때만 합리적인 수수료가 적용됩니다. 자세한 수수료 구조는 입점 승인 후 별도로 안내해 드립니다.",
+  },
+  {
+    q: "정산은 어떻게 되나요?",
+    a: "서비스 완료가 확인되면 영업일 3일 이내에 등록된 계좌로 정산됩니다. 별도 신청 없이 자동으로 처리되니 편리하게 이용하세요.",
+  },
+  {
+    q: "전문가 앱은 언제 출시되나요?",
+    a: "전문가 앱은 현재 출시를 준비 중입니다. 입점 신청 시 이메일로 출시 알림을 가장 먼저 받아보실 수 있습니다.",
+  },
+];
+
+function FAQSection({ theme, items }: { theme: "light" | "dark"; items: FAQItem[] }) {
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
+
+  const isDark = theme === "dark";
+  const sectionBg = isDark ? "#0B1810" : "#F8FBF8";
+  const accentColor = isDark ? "#7EDBA4" : PRIMARY;
+  const h2Color = isDark ? "white" : "#0F1A12";
+  const subtitleColor = isDark ? "rgba(255,255,255,0.5)" : "#6B7A6E";
+  const cardBg = isDark ? "rgba(255,255,255,0.05)" : "white";
+  const cardBgOpen = isDark ? "rgba(255,255,255,0.08)" : "white";
+  const cardBorder = isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid #E6EFE8";
+  const cardBorderOpen = isDark ? `1px solid ${accentColor}50` : `1px solid ${accentColor}60`;
+  const qColor = isDark ? "white" : "#0F1A12";
+  const aColor = isDark ? "rgba(255,255,255,0.65)" : "#5A6B5E";
+  const separatorColor = isDark ? "rgba(255,255,255,0.08)" : "#EEF4EE";
+
+  return (
+    <section id={isDark ? "expert-faq" : "customer-faq"} style={{ padding: "88px 24px", background: sectionBg }}>
+      <div style={{ maxWidth: 800, margin: "0 auto" }}>
+        {/* 헤더 */}
+        <div style={{ textAlign: "center", marginBottom: 52 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: accentColor, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+            FAQ
+          </div>
+          <h2 style={{ fontSize: "clamp(30px, 4.5vw, 44px)", fontWeight: 900, color: h2Color, letterSpacing: "-1px" }}>
+            자주 묻는 질문
+          </h2>
+          <p style={{ fontSize: 17, color: subtitleColor, marginTop: 14, wordBreak: "keep-all" }}>
+            궁금한 점이 있으신가요?
+          </p>
+        </div>
+
+        {/* 아코디언 */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {items.map((item, i) => {
+            const isOpen = openIdx === i;
+            return (
+              <div
+                key={i}
+                style={{
+                  background: isOpen ? cardBgOpen : cardBg,
+                  borderRadius: 16,
+                  border: isOpen ? cardBorderOpen : cardBorder,
+                  overflow: "hidden",
+                  transition: "border 0.2s, background 0.2s",
+                  boxShadow: isOpen
+                    ? isDark ? `0 4px 20px ${accentColor}15` : `0 4px 20px ${accentColor}12`
+                    : "none",
+                }}
+              >
+                {/* 질문 버튼 */}
+                <button
+                  onClick={() => setOpenIdx(isOpen ? null : i)}
+                  style={{
+                    width: "100%", display: "flex", alignItems: "center",
+                    justifyContent: "space-between", gap: 16,
+                    padding: "20px 24px", background: "none", border: "none",
+                    cursor: "pointer", textAlign: "left",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1 }}>
+                    <div style={{
+                      width: 30, height: 30, borderRadius: "50%", flexShrink: 0,
+                      background: isOpen ? accentColor : `${accentColor}18`,
+                      border: `1.5px solid ${accentColor}40`,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 13, fontWeight: 800,
+                      color: isOpen ? (isDark ? "#0A1A0C" : "white") : accentColor,
+                      transition: "all 0.2s",
+                    }}>
+                      Q
+                    </div>
+                    <span style={{
+                      fontSize: 16, fontWeight: 700,
+                      color: isOpen ? (isDark ? "white" : "#0F1A12") : qColor,
+                      lineHeight: 1.45, wordBreak: "keep-all",
+                    }}>
+                      {item.q}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    size={20}
+                    color={accentColor}
+                    style={{
+                      flexShrink: 0, transition: "transform 0.25s",
+                      transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                    }}
+                  />
+                </button>
+
+                {/* 답변 패널 */}
+                {isOpen && (
+                  <div className="lp-faq-answer" style={{ borderTop: `1px solid ${separatorColor}`, padding: "18px 24px 22px 68px" }}>
+                    <p style={{
+                      fontSize: 15, color: aColor, lineHeight: 1.85,
+                      margin: 0, wordBreak: "keep-all",
+                    }}>
+                      {item.a}
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* 하단 CTA */}
+        <div style={{ textAlign: "center", marginTop: 44 }}>
+          <p style={{ fontSize: 15, color: subtitleColor, marginBottom: 14, wordBreak: "keep-all" }}>
+            더 궁금한 점이 있으신가요?
+          </p>
+          <a
+            href="https://pf.kakao.com/_lwvuX"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 8,
+              background: "#FEE500", color: "#1A1A1A", fontWeight: 700,
+              fontSize: 14, padding: "11px 20px", borderRadius: 50,
+              textDecoration: "none", transition: "filter 0.18s",
+              boxShadow: "0 4px 14px rgba(254,229,0,0.35)",
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.filter = "brightness(0.93)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.filter = ""; }}
+          >
+            {KAKAO_ICON}&nbsp;카카오 채널로 문의하기
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function AppDownloadSection() {
   const [customerEmail, setCustomerEmail] = useState("");
@@ -1578,6 +1760,7 @@ export default function LandingPage() {
           <CustomerHeroSection />
           <CustomerFeaturesSection />
           <HowItWorksSection />
+          <FAQSection theme="light" items={CUSTOMER_FAQS} />
           <AppDownloadSection />
         </>
       )}
@@ -1587,6 +1770,7 @@ export default function LandingPage() {
           <ExpertHeroSection />
           <BusinessFeaturesSection />
           <BusinessOnboardingSection />
+          <FAQSection theme="dark" items={EXPERT_FAQS} />
           <ExpertAppDownloadSection />
           <ApplicationSection />
         </>

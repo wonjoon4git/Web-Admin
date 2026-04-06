@@ -327,6 +327,19 @@
     line-height: 1.9 !important;
   }
 
+  /* ── FAQ section: compact on mobile ── */
+  #customer-faq,
+  #expert-faq {
+    padding-top: 56px !important;
+    padding-bottom: 56px !important;
+  }
+
+  #customer-faq .lp-faq-answer,
+  #expert-faq .lp-faq-answer {
+    padding-left: 24px !important;
+    padding-right: 16px !important;
+  }
+
   /* How It Works section: reduce padding */
   .lp-hiw-section {
     padding-top: 52px !important;
