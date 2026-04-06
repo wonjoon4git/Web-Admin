@@ -11,6 +11,7 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { hs, vs, ms } from "@/utils/responsive";
 
 const PRIMARY = "#2DB25E";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -194,86 +195,86 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
     borderBottomWidth: 0,
   },
-  backBtn: { width: 32 },
-  backIcon: { width: 10, height: 18 },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
+  backBtn: { width: hs(32) },
+  backIcon: { width: hs(10), height: vs(18) },
+  headerTitle: { fontSize: ms(16), fontWeight: "600", color: "#111" },
 
-  scroll: { paddingHorizontal: 20, paddingBottom: 40 },
+  scroll: { paddingHorizontal: hs(20), paddingBottom: vs(40) },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   mainTitle: {
-    fontSize: 22,
+    fontSize: ms(22),
     fontWeight: "700",
     color: "#111",
-    marginTop: 8,
-    marginBottom: 20,
+    marginTop: vs(8),
+    marginBottom: vs(20),
   },
 
   dateLabel: {
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
     color: PRIMARY,
-    marginBottom: 10,
-    marginTop: 8,
+    marginBottom: vs(10),
+    marginTop: vs(8),
   },
 
   card: {
     borderWidth: 1,
     borderColor: "#E5E5E5",
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+    borderRadius: hs(12),
+    padding: hs(16),
+    marginBottom: vs(12),
     backgroundColor: "#fff",
   },
   cardTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: vs(12),
   },
   avatarRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: hs(10),
   },
   avatarWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: hs(40),
+    height: hs(40),
+    borderRadius: hs(20),
     overflow: "hidden",
     backgroundColor: "#F0F0F0",
   },
-  avatar: { width: 40, height: 40 },
-  customerName: { fontSize: 16, fontWeight: "600", color: "#111" },
-  chevron: { width: 7, height: 13 },
+  avatar: { width: hs(40), height: hs(40) },
+  customerName: { fontSize: ms(16), fontWeight: "600", color: "#111" },
+  chevron: { width: hs(7), height: vs(13) },
 
-  cardDivider: { height: 1, backgroundColor: "#F0F0F0", marginBottom: 12 },
+  cardDivider: { height: 1, backgroundColor: "#F0F0F0", marginBottom: vs(12) },
 
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 6,
+    marginBottom: vs(6),
   },
-  infoLabel: { fontSize: 13, color: "#666" },
-  infoValue: { fontSize: 13, color: "#333" },
-  infoPrice: { fontSize: 13, fontWeight: "700", color: "#111" },
-  totalLabel: { fontSize: 13, fontWeight: "600", color: "#555" },
+  infoLabel: { fontSize: ms(13), color: "#666" },
+  infoValue: { fontSize: ms(13), color: "#333" },
+  infoPrice: { fontSize: ms(13), fontWeight: "700", color: "#111" },
+  totalLabel: { fontSize: ms(13), fontWeight: "600", color: "#555" },
 
-  serviceSection: { marginBottom: 8 },
-  serviceTagsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
+  serviceSection: { marginBottom: vs(8) },
+  serviceTagsRow: { flexDirection: "row", flexWrap: "wrap", gap: hs(6), marginTop: vs(6) },
   serviceTag: {
     backgroundColor: "#F3F4F6",
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: hs(6),
+    paddingHorizontal: hs(10),
+    paddingVertical: vs(4),
   },
-  serviceTagText: { fontSize: 12, fontWeight: "500", color: "#333" },
+  serviceTagText: { fontSize: ms(12), fontWeight: "500", color: "#333" },
 
-  empty: { paddingTop: 60, alignItems: "center" },
-  emptyText: { fontSize: 15, color: "#999" },
+  empty: { paddingTop: vs(60), alignItems: "center" },
+  emptyText: { fontSize: ms(15), color: "#999" },
 });

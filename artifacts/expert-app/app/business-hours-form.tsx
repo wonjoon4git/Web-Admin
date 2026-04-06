@@ -11,6 +11,7 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { hs, vs, ms } from "@/utils/responsive";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -72,7 +73,7 @@ function displayTime(t: string | null): string {
 }
 
 /* ─────────────────── DrumColumn ─────────────────── */
-const ITEM_H = 48;
+const ITEM_H = vs(48);
 const VISIBLE_ITEMS = 5;
 
 function DrumColumn({
@@ -141,16 +142,16 @@ const drum = StyleSheet.create({
   bar: {
     position: "absolute",
     top: ITEM_H * 2,
-    left: 4,
-    right: 4,
+    left: hs(4),
+    right: hs(4),
     height: ITEM_H,
     backgroundColor: "#EDEDEE",
-    borderRadius: 10,
+    borderRadius: hs(10),
     zIndex: 0,
   },
   item: { height: ITEM_H, alignItems: "center", justifyContent: "center" },
-  text: { fontSize: 17, color: "#AAAAAA" },
-  textSelected: { fontSize: 20, color: TEXT_MAIN, fontWeight: "600" },
+  text: { fontSize: ms(17), color: "#AAAAAA" },
+  textSelected: { fontSize: ms(20), color: TEXT_MAIN, fontWeight: "600" },
 });
 
 /* ─────────────────── TimePicker Modal ─────────────────── */
@@ -224,26 +225,26 @@ const tp = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.35)" },
   sheet: {
     backgroundColor: "#fff",
-    borderRadius: 14,
-    marginHorizontal: 8,
-    marginBottom: 8,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
+    borderRadius: hs(14),
+    marginHorizontal: hs(8),
+    marginBottom: vs(8),
+    paddingHorizontal: hs(16),
+    paddingTop: vs(16),
+    paddingBottom: vs(8),
     overflow: "hidden",
   },
-  cols: { flexDirection: "row", gap: 4 },
-  confirmBtn: { paddingVertical: 14, alignItems: "center" },
-  confirmText: { fontSize: 17, fontWeight: "600", color: DRUM_CONFIRM },
+  cols: { flexDirection: "row", gap: hs(4) },
+  confirmBtn: { paddingVertical: vs(14), alignItems: "center" },
+  confirmText: { fontSize: ms(17), fontWeight: "600", color: DRUM_CONFIRM },
   cancelBtn: {
     backgroundColor: "#fff",
-    borderRadius: 14,
-    marginHorizontal: 8,
-    marginBottom: 24,
-    paddingVertical: 14,
+    borderRadius: hs(14),
+    marginHorizontal: hs(8),
+    marginBottom: vs(24),
+    paddingVertical: vs(14),
     alignItems: "center",
   },
-  cancelText: { fontSize: 17, color: TEXT_MAIN },
+  cancelText: { fontSize: ms(17), color: TEXT_MAIN },
 });
 
 /* ─────────────────── Checkbox ─────────────────── */
@@ -258,11 +259,11 @@ function Checkbox({ checked, onToggle }: { checked: boolean; onToggle: () => voi
   );
 }
 const cb = StyleSheet.create({
-  wrap: { flexDirection: "row", alignItems: "center", gap: 6 },
-  box: { width: 20, height: 20, borderWidth: 1.5, borderColor: "#CCC", borderRadius: 4 },
+  wrap: { flexDirection: "row", alignItems: "center", gap: hs(6) },
+  box: { width: hs(20), height: hs(20), borderWidth: 1.5, borderColor: "#CCC", borderRadius: hs(4) },
   boxChecked: { backgroundColor: PRIMARY, borderColor: PRIMARY },
-  check: { fontSize: 12, color: "#fff", textAlign: "center", lineHeight: 19 },
-  label: { fontSize: 14, color: TEXT_SUB },
+  check: { fontSize: ms(12), color: "#fff", textAlign: "center", lineHeight: ms(19) },
+  label: { fontSize: ms(14), color: TEXT_SUB },
   labelChecked: { color: PRIMARY, fontWeight: "600" },
 });
 
@@ -294,14 +295,14 @@ function TimeBox({
 }
 const tbx = StyleSheet.create({
   wrap: {
-    flex: 1, flexDirection: "row", alignItems: "center", gap: 6,
-    borderWidth: 1, borderColor: BORDER, borderRadius: 10,
-    paddingHorizontal: 10, paddingVertical: 12,
+    flex: 1, flexDirection: "row", alignItems: "center", gap: hs(6),
+    borderWidth: 1, borderColor: BORDER, borderRadius: hs(10),
+    paddingHorizontal: hs(10), paddingVertical: vs(12),
   },
   wrapFilled: { borderColor: PRIMARY, backgroundColor: "#F0FAF5" },
   wrapDisabled: { backgroundColor: "#F5F6F8", borderColor: BORDER },
-  labelText: { fontSize: 12, color: TEXT_SUB, flexShrink: 0 },
-  value: { fontSize: 13, fontWeight: "600", color: TEXT_MAIN, flexShrink: 1 },
+  labelText: { fontSize: ms(12), color: TEXT_SUB, flexShrink: 0 },
+  value: { fontSize: ms(13), fontWeight: "600", color: TEXT_MAIN, flexShrink: 1 },
   placeholder: { color: "#C0C2C6", fontWeight: "400" },
   disabledText: { color: "#C0C2C6" },
 });
@@ -651,52 +652,52 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
   },
-  headerSide: { width: 32, alignItems: "flex-end" },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
-  closeText: { fontSize: 18, color: "#555" },
+  headerSide: { width: hs(32), alignItems: "flex-end" },
+  headerTitle: { fontSize: ms(16), fontWeight: "600", color: TEXT_MAIN },
+  closeText: { fontSize: ms(18), color: "#555" },
 
   scroll: { flex: 1 },
 
-  sectionTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN, marginBottom: 14 },
+  sectionTitle: { fontSize: ms(17), fontWeight: "700", color: TEXT_MAIN, marginBottom: vs(14) },
 
   /* Segment toggle */
-  segRow: { flexDirection: "row", gap: 10 },
+  segRow: { flexDirection: "row", gap: hs(10) },
   segBtn: {
     flex: 1,
-    paddingVertical: 13,
-    borderRadius: 12,
+    paddingVertical: vs(13),
+    borderRadius: hs(12),
     borderWidth: 1,
     borderColor: BORDER,
     alignItems: "center",
     backgroundColor: "#fff",
   },
   segBtnActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
-  segText: { fontSize: 15, fontWeight: "600", color: TEXT_SUB },
+  segText: { fontSize: ms(15), fontWeight: "600", color: TEXT_SUB },
   segTextActive: { color: "#fff" },
 
   /* Day row */
-  dayRow: { marginBottom: 14 },
+  dayRow: { marginBottom: vs(14) },
   dayRowHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10,
+    marginBottom: vs(10),
   },
-  dayLabel: { fontSize: 15, fontWeight: "600", color: TEXT_MAIN },
-  timeBoxRow: { flexDirection: "row", gap: 10 },
+  dayLabel: { fontSize: ms(15), fontWeight: "600", color: TEXT_MAIN },
+  timeBoxRow: { flexDirection: "row", gap: hs(10) },
 
   /* Footer */
   footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingHorizontal: hs(20),
+    paddingTop: vs(12),
     backgroundColor: "#fff",
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: "#EBEBEB",
   },
-  errorText: { fontSize: 13, color: ERROR, marginBottom: 8, textAlign: "center" },
-  submitBtn: { backgroundColor: PRIMARY, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
-  submitText: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  errorText: { fontSize: ms(13), color: ERROR, marginBottom: vs(8), textAlign: "center" },
+  submitBtn: { backgroundColor: PRIMARY, borderRadius: hs(14), paddingVertical: vs(16), alignItems: "center" },
+  submitText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
 });

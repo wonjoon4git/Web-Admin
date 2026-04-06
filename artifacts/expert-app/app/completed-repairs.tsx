@@ -11,6 +11,7 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { hs, vs, ms } from "@/utils/responsive";
 
 const PRIMARY = "#2DB25E";
 const LATE_COLOR = "#E53935";
@@ -203,32 +204,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
   },
-  backBtn: { width: 32 },
-  backIcon: { width: 10, height: 18 },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: "#111" },
+  backBtn: { width: hs(32) },
+  backIcon: { width: hs(10), height: vs(18) },
+  headerTitle: { fontSize: ms(16), fontWeight: "600", color: "#111" },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  emptyText: { fontSize: 15, color: "#999" },
+  emptyText: { fontSize: ms(15), color: "#999" },
 
-  scroll: { paddingHorizontal: 20, paddingTop: 8 },
+  scroll: { paddingHorizontal: hs(20), paddingTop: vs(8) },
 
   groupLabel: {
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "700",
     color: PRIMARY,
-    marginTop: 20,
-    marginBottom: 10,
+    marginTop: vs(20),
+    marginBottom: vs(10),
   },
 
   card: {
     borderWidth: 1,
     borderColor: "#EBEBEB",
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 10,
+    borderRadius: hs(14),
+    padding: hs(16),
+    marginBottom: vs(10),
     backgroundColor: "#fff",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -239,32 +240,32 @@ const styles = StyleSheet.create({
   cardRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 12,
+    gap: hs(12),
   },
   avatarWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: hs(44),
+    height: hs(44),
+    borderRadius: hs(22),
     overflow: "hidden",
     backgroundColor: "#F0F0F0",
     flexShrink: 0,
-    marginTop: 2,
+    marginTop: vs(2),
   },
-  avatar: { width: 44, height: 44 },
+  avatar: { width: hs(44), height: hs(44) },
 
   cardInfo: { flex: 1 },
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 4,
+    marginBottom: vs(4),
   },
   customerName: {
-    fontSize: 15,
+    fontSize: ms(15),
     fontWeight: "600",
     color: "#111",
   },
-  chevron: { width: 7, height: 12 },
+  chevron: { width: hs(7), height: vs(12) },
 
   detailRow: {
     flexDirection: "row",
@@ -272,13 +273,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   serviceTitle: {
-    fontSize: 13,
+    fontSize: ms(13),
     color: "#777",
     flex: 1,
-    marginRight: 8,
+    marginRight: hs(8),
   },
   price: {
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
     color: "#111",
     flexShrink: 0,

@@ -13,6 +13,7 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { hs, vs, ms } from "@/utils/responsive";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -218,77 +219,77 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
   },
-  headerSide: { width: 32 },
-  backIcon: { width: 10, height: 18 },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
+  headerSide: { width: hs(32) },
+  backIcon: { width: hs(10), height: vs(18) },
+  headerTitle: { fontSize: ms(16), fontWeight: "600", color: TEXT_MAIN },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  empty: { paddingTop: 80, alignItems: "center" },
-  emptyText: { fontSize: 15, color: TEXT_SUB },
+  empty: { paddingTop: vs(80), alignItems: "center" },
+  emptyText: { fontSize: ms(15), color: TEXT_SUB },
 
   /* 리뷰 목록 헤더 행 */
   listHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: hs(20),
+    paddingVertical: vs(16),
   },
-  listHeaderTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
-  listHeaderCount: { fontSize: 15, fontWeight: "700", color: PRIMARY },
+  listHeaderTitle: { fontSize: ms(17), fontWeight: "700", color: TEXT_MAIN },
+  listHeaderCount: { fontSize: ms(15), fontWeight: "700", color: PRIMARY },
 
   /* 리뷰 아이템 */
   reviewItem: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 10,
+    paddingHorizontal: hs(20),
+    paddingVertical: vs(16),
+    gap: vs(10),
   },
   reviewTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  reviewMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
-  reviewDate: { fontSize: 13, color: TEXT_SUB },
-  starIcon: { width: 14, height: 14 },
-  ratingText: { fontSize: 14, fontWeight: "600", color: TEXT_MAIN },
+  reviewMeta: { flexDirection: "row", alignItems: "center", gap: hs(6) },
+  reviewDate: { fontSize: ms(13), color: TEXT_SUB },
+  starIcon: { width: hs(14), height: hs(14) },
+  ratingText: { fontSize: ms(14), fontWeight: "600", color: TEXT_MAIN },
 
   disputeBtn: {
     borderWidth: 1,
     borderColor: PRIMARY,
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    minWidth: 80,
+    borderRadius: hs(6),
+    paddingHorizontal: hs(12),
+    paddingVertical: vs(5),
+    minWidth: hs(80),
     alignItems: "center",
   },
   disputeBtnDone: { borderColor: "#CCCCCC" },
-  disputeBtnText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  disputeBtnText: { fontSize: ms(13), fontWeight: "600", color: PRIMARY },
   disputeBtnTextDone: { color: "#AAAAAA" },
 
-  photosRow: { marginTop: 4 },
+  photosRow: { marginTop: vs(4) },
   photo: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
-    marginRight: 8,
+    width: hs(80),
+    height: hs(80),
+    borderRadius: hs(8),
+    marginRight: hs(8),
     backgroundColor: "#E4E6EA",
   },
 
-  reviewContent: { fontSize: 14, color: TEXT_MAIN, lineHeight: 22 },
+  reviewContent: { fontSize: ms(14), color: TEXT_MAIN, lineHeight: ms(22) },
 
-  tagsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tagsRow: { flexDirection: "row", flexWrap: "wrap", gap: hs(8) },
   tag: {
     borderWidth: 1,
     borderColor: PRIMARY,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    borderRadius: hs(20),
+    paddingHorizontal: hs(12),
+    paddingVertical: vs(4),
   },
-  tagText: { fontSize: 13, color: PRIMARY },
+  tagText: { fontSize: ms(13), color: PRIMARY },
 
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: BORDER, marginHorizontal: 0 },
 });

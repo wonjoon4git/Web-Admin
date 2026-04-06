@@ -13,6 +13,7 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { hs, vs, ms } from "@/utils/responsive";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -273,12 +274,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
   },
-  headerSide: { width: 32 },
-  backIcon: { width: 10, height: 18 },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
+  headerSide: { width: hs(32) },
+  backIcon: { width: hs(10), height: vs(18) },
+  headerTitle: { fontSize: ms(16), fontWeight: "600", color: TEXT_MAIN },
 
   scroll: { flex: 1 },
 
@@ -286,30 +287,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 16,
+    paddingVertical: vs(16),
   },
-  sectionTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
-  sectionAction: { fontSize: 15, fontWeight: "600", color: PRIMARY },
+  sectionTitle: { fontSize: ms(17), fontWeight: "700", color: TEXT_MAIN },
+  sectionAction: { fontSize: ms(15), fontWeight: "600", color: PRIMARY },
 
   /* 빈 상태 */
   emptyCard: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#F5F6F8",
-    borderRadius: 12,
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    gap: 10,
+    borderRadius: hs(12),
+    paddingVertical: vs(18),
+    paddingHorizontal: hs(20),
+    gap: hs(10),
   },
-  alertIcon: { width: 20, height: 20 },
-  emptyText: { fontSize: 14, color: TEXT_SUB },
+  alertIcon: { width: hs(20), height: hs(20) },
+  emptyText: { fontSize: ms(14), color: TEXT_SUB },
 
   /* 가게 정보 카드 */
-  shopCard: { gap: 14 },
+  shopCard: { gap: vs(14) },
   mapWrap: {
     width: "100%",
-    height: 180,
-    borderRadius: 14,
+    height: vs(180),
+    borderRadius: hs(14),
     overflow: "hidden",
   },
   mapPlaceholder: {
@@ -319,33 +320,33 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  mapPinIcon: { width: 40, height: 40 },
-  shopTextWrap: { paddingHorizontal: 4, gap: 4 },
-  shopName: { fontSize: 16, fontWeight: "700", color: TEXT_MAIN },
-  shopAddress: { fontSize: 14, color: TEXT_SUB, lineHeight: 20 },
+  mapPinIcon: { width: hs(40), height: hs(40) },
+  shopTextWrap: { paddingHorizontal: hs(4), gap: vs(4) },
+  shopName: { fontSize: ms(16), fontWeight: "700", color: TEXT_MAIN },
+  shopAddress: { fontSize: ms(14), color: TEXT_SUB, lineHeight: ms(20) },
 
   /* 영업시간 카드 */
   hoursCard: { gap: 0 },
   hoursRow: {
     flexDirection: "row",
-    paddingVertical: 12,
+    paddingVertical: vs(12),
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: BORDER,
-    gap: 16,
+    gap: hs(16),
   },
-  hoursDay: { fontSize: 15, fontWeight: "600", color: TEXT_MAIN, width: 56 },
-  hoursTime: { fontSize: 15, color: TEXT_MAIN, flex: 1 },
+  hoursDay: { fontSize: ms(15), fontWeight: "600", color: TEXT_MAIN, width: hs(56) },
+  hoursTime: { fontSize: ms(15), color: TEXT_MAIN, flex: 1 },
 
   breakCard: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#F5F6F8",
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginTop: 12,
-    gap: 12,
+    borderRadius: hs(10),
+    paddingVertical: vs(12),
+    paddingHorizontal: hs(16),
+    marginTop: vs(12),
+    gap: hs(12),
   },
-  breakLabel: { fontSize: 13, fontWeight: "700", color: TEXT_MAIN },
-  breakTime: { fontSize: 13, color: TEXT_MAIN },
+  breakLabel: { fontSize: ms(13), fontWeight: "700", color: TEXT_MAIN },
+  breakTime: { fontSize: ms(13), color: TEXT_MAIN },
 });

@@ -13,6 +13,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { hs, vs, ms } from "@/utils/responsive";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -240,22 +241,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
   },
-  headerSide: { width: 32, alignItems: "flex-end" },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: TEXT_MAIN },
-  closeText: { fontSize: 18, color: "#555" },
+  headerSide: { width: hs(32), alignItems: "flex-end" },
+  headerTitle: { fontSize: ms(16), fontWeight: "600", color: TEXT_MAIN },
+  closeText: { fontSize: ms(18), color: "#555" },
 
   scroll: { flex: 1 },
-  pageTitle: { fontSize: 20, fontWeight: "700", color: TEXT_MAIN, marginBottom: 28, marginTop: 4 },
-  label: { fontSize: 15, fontWeight: "700", color: TEXT_MAIN, marginBottom: 12 },
+  pageTitle: { fontSize: ms(20), fontWeight: "700", color: TEXT_MAIN, marginBottom: vs(28), marginTop: vs(4) },
+  label: { fontSize: ms(15), fontWeight: "700", color: TEXT_MAIN, marginBottom: vs(12) },
 
   /* 가게명 */
   input: {
-    borderWidth: 1, borderColor: BORDER, borderRadius: 12,
-    paddingHorizontal: 16, paddingVertical: 15,
-    fontSize: 15, color: TEXT_MAIN, outlineStyle: "none" as any,
+    borderWidth: 1, borderColor: BORDER, borderRadius: hs(12),
+    paddingHorizontal: hs(16), paddingVertical: vs(15),
+    fontSize: ms(15), color: TEXT_MAIN, outlineStyle: "none" as any,
   },
   inputFocused: { borderColor: PRIMARY },
 
@@ -265,22 +266,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: BORDER,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 15,
-    gap: 10,
+    borderRadius: hs(12),
+    paddingHorizontal: hs(14),
+    paddingVertical: vs(15),
+    gap: hs(10),
   },
   searchRowFilled: { borderColor: PRIMARY },
-  searchIcon: { width: 18, height: 18 },
-  searchText: { flex: 1, fontSize: 15, color: "#BEBFC2" },
+  searchIcon: { width: hs(18), height: hs(18) },
+  searchText: { flex: 1, fontSize: ms(15), color: "#BEBFC2" },
   searchTextFilled: { color: TEXT_MAIN },
 
   /* FOOTER */
   footer: {
-    paddingHorizontal: 20, paddingTop: 12, backgroundColor: "#fff",
+    paddingHorizontal: hs(20), paddingTop: vs(12), backgroundColor: "#fff",
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#EBEBEB",
   },
-  errorText: { fontSize: 13, color: ERROR, marginBottom: 8, textAlign: "center" },
-  submitBtn: { backgroundColor: PRIMARY, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
-  submitText: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  errorText: { fontSize: ms(13), color: ERROR, marginBottom: vs(8), textAlign: "center" },
+  submitBtn: { backgroundColor: PRIMARY, borderRadius: hs(14), paddingVertical: vs(16), alignItems: "center" },
+  submitText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
 });
