@@ -156,7 +156,8 @@ window.addEventListener('message',function(e){handleNativeMsg(e.data);});
     var c=map.getCenter();
     post({type:'centerChange',lat:c.getLat(),lng:c.getLng(),zoom:map.getLevel()});
   });
-  post({type:'mapReady'});
+  var initC=map.getCenter();
+  post({type:'mapReady',lat:initC.getLat(),lng:initC.getLng(),zoom:map.getLevel()});
 })"></script>
 </body>
 </html>`;
@@ -196,6 +197,12 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === "mapReady") {
         setMapReady(true);
+        if (msg.lat != null && msg.lng != null) {
+          centerRef.current = { lat: msg.lat, lng: msg.lng };
+        }
+        if (msg.zoom != null) {
+          zoomRef.current = msg.zoom;
+        }
       } else if (msg.type === "centerChange") {
         centerRef.current = { lat: msg.lat, lng: msg.lng };
         zoomRef.current = msg.zoom;
