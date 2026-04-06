@@ -799,49 +799,82 @@ section h2 {
   }
 }
 
-/* ── KakaoTalk Floating Action Button ──────────────────── */
-.lp-kakao-fab {
+/* ── Floating Action Button Stack ──────────────────────── */
+.lp-fab-stack {
   position: fixed;
   bottom: 28px;
   right: 28px;
   z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* 공통 fab 스타일 */
+.lp-kakao-fab,
+.lp-insta-fab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #FEE500;
-  color: #1A1A1A;
   font-weight: 700;
   font-size: 13px;
   text-decoration: none;
   padding: 11px 18px 11px 14px;
   border-radius: 50px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(254, 229, 0, 0.4);
   transition: transform 0.2s, box-shadow 0.2s, filter 0.18s;
   white-space: nowrap;
 }
 
+/* 카카오 */
+.lp-kakao-fab {
+  background: #FEE500;
+  color: #1A1A1A;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(254, 229, 0, 0.4);
+}
 .lp-kakao-fab:hover {
   transform: translateY(-3px);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18), 0 4px 14px rgba(254, 229, 0, 0.5);
   filter: brightness(0.95);
 }
 
-.lp-kakao-fab-icon {
+/* 인스타그램 */
+.lp-insta-fab {
+  background: linear-gradient(135deg, #F58529 0%, #DD2A7B 50%, #8134AF 100%);
+  color: white;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(221, 42, 123, 0.4);
+}
+.lp-insta-fab:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18), 0 4px 14px rgba(221, 42, 123, 0.5);
+  filter: brightness(0.92);
+}
+
+/* 아이콘 / 레이블 공통 */
+.lp-fab-icon {
   display: flex;
   align-items: center;
   flex-shrink: 0;
 }
+.lp-fab-label {
+  /* 레이블 텍스트 */
+}
 
 @media (max-width: 640px) {
-  .lp-kakao-fab {
+  .lp-fab-stack {
     bottom: 20px;
     right: 16px;
+    gap: 8px;
+  }
+
+  .lp-kakao-fab,
+  .lp-insta-fab {
     padding: 10px 14px 10px 12px;
     font-size: 12px;
     gap: 7px;
   }
 
-  .lp-kakao-fab-icon svg {
+  .lp-fab-icon svg {
     width: 17px;
     height: 16px;
   }
