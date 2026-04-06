@@ -19,7 +19,8 @@ const NotificationContext = createContext<NotificationContextValue>({
   markRead: async () => {},
 });
 
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+import { getOrigin } from "@/lib/api";
+const BASE_URL = `${getOrigin()}/api/app`;
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();

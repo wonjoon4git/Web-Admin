@@ -14,6 +14,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -23,7 +24,7 @@ const ERROR = "#E53935";
 
 const ICON_SEARCH = require("../assets/images/icon-search.png");
 
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+const BASE_URL = getApiBaseUrl();
 
 declare global {
   interface Window {

@@ -12,6 +12,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const LATE_COLOR = "#E53935";
@@ -92,7 +93,7 @@ export default function CompletedRepairsScreen() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+  const BASE_URL = getApiBaseUrl();
 
   const fetchReservations = useCallback(async () => {
     if (!token) { setLoading(false); return; }

@@ -16,13 +16,14 @@ import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const SUNDAY_COLOR = "#E53935";
 const SATURDAY_COLOR = "#1565C0";
 
 
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+const BASE_URL = getApiBaseUrl();
 
 /* ─────────────────── Types ─────────────────── */
 interface DashboardCounts {

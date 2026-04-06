@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { useAuth } from "./AuthContext";
+import { getApiBaseUrl } from "@/utils/api";
 
 export interface ExpertNotification {
   id: number;
@@ -38,7 +39,7 @@ const NotificationContext = createContext<NotificationContextValue>({
   deleteNotification: async () => {},
 });
 
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+const BASE_URL = getApiBaseUrl();
 
 const RECONNECT_BASE_MS = 2000;
 const RECONNECT_MAX_MS = 30000;

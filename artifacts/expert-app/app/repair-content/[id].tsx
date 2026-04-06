@@ -16,6 +16,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../contexts/AuthContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const GRAY_BG = "#F5F5F5";
@@ -28,7 +29,7 @@ export default function RepairContentScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
-  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+  const BASE_URL = getApiBaseUrl();
 
   const [initialLoading, setInitialLoading] = useState(true);
   const [saving, setSaving] = useState(false);

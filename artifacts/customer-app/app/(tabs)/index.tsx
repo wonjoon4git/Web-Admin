@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
 import Colors from "@/constants/colors";
+import { getOrigin } from "@/lib/api";
 
 const C = Colors.light;
 
@@ -88,7 +89,7 @@ interface PrimaryAddress {
 }
 
 function getPhotoUrl(objectPath: string): string {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
+  const domain = getOrigin();
   return `https://${domain}/api/app/storage${objectPath}`;
 }
 

@@ -14,6 +14,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -24,7 +25,7 @@ const BG_SECTION = "#F7F8FA";
 const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
 const ICON_CHEVRON = require("../assets/images/expert-icon-chevron-left.png");
 
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+const BASE_URL = getApiBaseUrl();
 
 const SPECIALTIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
 type Specialty = (typeof SPECIALTIES)[number];

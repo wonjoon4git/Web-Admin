@@ -24,7 +24,8 @@ import ShopExpertsSheet from "@/components/ShopExpertsSheet";
 
 const C = Colors.light;
 const PRIMARY = "#2DB25E";
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+import { getOrigin } from "@/lib/api";
+const BASE_URL = getOrigin();
 const ICON_BACK = require("../../assets/images/icon-chevron-left.png");
 function getImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;

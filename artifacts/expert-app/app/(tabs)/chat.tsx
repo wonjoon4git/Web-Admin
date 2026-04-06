@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
@@ -46,7 +47,7 @@ function fmtTime(iso: string | null): string {
 export default function ChatListScreen() {
   const { token } = useAuth();
   const { unreadCount } = useNotifications();
-  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+  const BASE_URL = getApiBaseUrl();
 
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(true);

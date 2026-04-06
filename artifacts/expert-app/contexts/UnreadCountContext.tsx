@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
+import { getApiBaseUrl } from "@/utils/api";
 
 interface UnreadCountContextValue {
   totalUnread: number;
@@ -14,7 +15,7 @@ export function UnreadCountProvider({ children }: { children: React.ReactNode })
   const { token } = useAuth();
   const [totalUnread, setTotalUnread] = useState(0);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+  const BASE_URL = getApiBaseUrl();
 
   const fetchUnread = useCallback(async () => {
     if (!token) { setTotalUnread(0); return; }

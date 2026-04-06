@@ -17,6 +17,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_LIGHT = "#E8F7EE";
@@ -401,7 +402,7 @@ export default function InProgressScreen() {
   const [paymentLoading, setPaymentLoading] = useState<number | null>(null);
   const [paymentModalTarget, setPaymentModalTarget] = useState<Reservation | null>(null);
 
-  const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+  const BASE_URL = getApiBaseUrl();
 
   const fetchReservations = useCallback(async () => {
     try {

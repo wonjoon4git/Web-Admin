@@ -19,9 +19,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getPublicApiBaseUrl } from "@/utils/api";
 
 const C = Colors.light;
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/public`;
+const BASE_URL = getPublicApiBaseUrl();
 
 interface Shop {
   id: number;

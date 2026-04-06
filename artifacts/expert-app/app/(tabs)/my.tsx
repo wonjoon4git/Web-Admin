@@ -14,12 +14,13 @@ import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
 const TEXT_MAIN = "#111111";
 const TEXT_SUB = "#888888";
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+const BASE_URL = getApiBaseUrl();
 
 const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 const ICON_LOGO = require("../../assets/images/expert-logo.png");

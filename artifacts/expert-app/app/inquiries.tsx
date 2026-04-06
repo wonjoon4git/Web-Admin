@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
 
@@ -25,7 +26,7 @@ const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
 const TEXT_MAIN = "#111111";
 const TEXT_SUB = "#888888";
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+const BASE_URL = getApiBaseUrl();
 
 interface Inquiry {
   id: number;

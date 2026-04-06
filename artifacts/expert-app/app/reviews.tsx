@@ -14,6 +14,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms } from "@/utils/responsive";
+import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -23,7 +24,7 @@ const BORDER = "#EBEBEB";
 const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
 const ICON_STAR = require("../assets/images/icon-star-filled.png");
 
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app`;
+const BASE_URL = getApiBaseUrl();
 
 interface Review {
   id: number;

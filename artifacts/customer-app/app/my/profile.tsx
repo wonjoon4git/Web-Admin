@@ -16,6 +16,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { getOrigin } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
 
@@ -23,7 +24,7 @@ const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 const PLUS_ICON = require("../../assets/images/icon-plus-dark.png");
 
 function getBaseUrl(): string {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  const domain = getOrigin();
   if (domain) return `https://${domain}`;
   return "";
 }

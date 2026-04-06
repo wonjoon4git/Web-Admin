@@ -29,7 +29,8 @@ import { haversineKm, formatDistance } from "@/lib/distance";
 
 const PRIMARY = "#2DB25E";
 const { height: SCREEN_H } = Dimensions.get("window");
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+import { getOrigin } from "@/lib/api";
+const BASE_URL = getOrigin();
 function getImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;

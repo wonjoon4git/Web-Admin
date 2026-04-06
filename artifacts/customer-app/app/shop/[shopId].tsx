@@ -17,6 +17,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
+import { getOrigin } from "@/lib/api";
 
 const C = Colors.light;
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -70,7 +71,7 @@ export default function ShopDetailScreen() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
 
-  const baseUrl = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+  const baseUrl = getOrigin();
 
   const fetchShop = useCallback(async () => {
     try {

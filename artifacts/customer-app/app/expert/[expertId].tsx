@@ -20,6 +20,7 @@ import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getOrigin } from "@/lib/api";
 
 const RECENT_KEY = "recently_viewed_experts";
 
@@ -193,7 +194,7 @@ const mapStyles = StyleSheet.create({
 });
 
 function getPhotoUrl(objectPath: string): string {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
+  const domain = getOrigin();
   return `https://${domain}/api/app/storage${objectPath}`;
 }
 

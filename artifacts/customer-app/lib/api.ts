@@ -4,10 +4,14 @@ import { getSecureItem, deleteSecureItem } from "@/lib/secure-storage";
 const AUTH_TOKEN_KEY = "customer_auth_token";
 
 function getBaseUrl(): string {
+  if (typeof window !== "undefined") return window.location.origin;
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
   if (domain) return `https://${domain}`;
-  if (__DEV__) return "";
-  throw new Error("EXPO_PUBLIC_DOMAIN is not configured");
+  return "";
+}
+
+export function getOrigin(): string {
+  return getBaseUrl();
 }
 
 async function clearAuthAndRedirect() {

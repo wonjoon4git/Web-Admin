@@ -15,11 +15,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/api";
 import { TabHeader } from "@/components/TabHeader";
+import { getOrigin } from "@/lib/api";
 
 const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 function getStorageUrl(objectPath: string): string {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  const domain = getOrigin();
   const base = domain ? `https://${domain}` : "";
   return `${base}/api/app/storage${objectPath}`;
 }

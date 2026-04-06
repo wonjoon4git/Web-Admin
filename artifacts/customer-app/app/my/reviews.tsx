@@ -16,6 +16,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import Colors from "@/constants/colors";
+import { getOrigin } from "@/lib/api";
 
 const C = Colors.light;
 
@@ -31,7 +32,7 @@ interface Review {
 }
 
 function getPhotoUrl(objectPath: string): string {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
+  const domain = getOrigin();
   return `https://${domain}/api/app/storage${objectPath}`;
 }
 

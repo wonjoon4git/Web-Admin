@@ -21,7 +21,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { haversineKm, formatDistance } from "@/lib/distance";
 
 const PRIMARY = "#2DB25E";
-const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN || ""}`;
+import { getOrigin } from "@/lib/api";
+const BASE_URL = getOrigin();
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 function getImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
