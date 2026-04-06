@@ -84,6 +84,25 @@ export default function MyScreen() {
     setRefreshing(false);
   }, [fetchReviews]);
 
+  if (!token) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <TabHeader title="MY" />
+        <View style={styles.loginGate}>
+          <Image source={PLACEHOLDER} style={styles.loginGateAvatar} />
+          <Text style={styles.loginGateTitle}>로그인하고 더 많은{"\n"}기능을 이용해보세요</Text>
+          <Text style={styles.loginGateSub}>예약, 찜, 리뷰 등 다양한 서비스를{"\n"}로그인 후 이용할 수 있어요</Text>
+          <Pressable style={styles.loginGateBtn} onPress={() => router.push("/login")}>
+            <Text style={styles.loginGateBtnTxt}>로그인</Text>
+          </Pressable>
+          <View style={styles.loginGateMenu}>
+            <MenuItem label="공지사항 및 이용약관" onPress={() => router.push("/my/notices")} last />
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* HEADER */}
@@ -96,35 +115,25 @@ export default function MyScreen() {
       >
         {/* USER ROW */}
         <View style={styles.userSection}>
-          {token && user ? (
-            <View style={styles.userRow}>
-              <Image
-                source={user.profileImageUrl ? { uri: getStorageUrl(user.profileImageUrl) } : PLACEHOLDER}
-                style={styles.userAvatar}
-              />
-              <Text style={styles.userName}>{user.name}</Text>
-              <Pressable style={styles.editBtn} onPress={() => router.push("/my/profile")}>
-                <Text style={styles.editBtnTxt}>수정</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <View style={styles.userRow}>
-              <Image source={PLACEHOLDER} style={styles.userAvatar} />
-              <Text style={styles.userName}>로그인이 필요합니다</Text>
-              <Pressable style={styles.editBtn} onPress={() => router.push("/login")}>
-                <Text style={styles.editBtnTxt}>로그인</Text>
-              </Pressable>
-            </View>
-          )}
+          <View style={styles.userRow}>
+            <Image
+              source={user?.profileImageUrl ? { uri: getStorageUrl(user.profileImageUrl) } : PLACEHOLDER}
+              style={styles.userAvatar}
+            />
+            <Text style={styles.userName}>{user?.name ?? ""}</Text>
+            <Pressable style={styles.editBtn} onPress={() => router.push("/my/profile")}>
+              <Text style={styles.editBtnTxt}>수정</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* MENU ITEMS */}
         <View style={styles.menuSection}>
-          <MenuItem label="알림" onPress={() => token ? router.push("/notifications") : router.push("/login")} />
-          <MenuItem label="주소관리" onPress={() => token ? router.push("/my/addresses") : router.push("/login")} />
+          <MenuItem label="알림" onPress={() => router.push("/notifications")} />
+          <MenuItem label="주소관리" onPress={() => router.push("/my/addresses")} />
           <MenuItem label="찜" onPress={() => router.push("/(tabs)/favorites")} />
-          <MenuItem label="최근 본 전문가" onPress={() => token ? router.push("/my/recent-experts") : router.push("/login")} />
-          <MenuItem label="1:1 문의" onPress={() => token ? router.push("/my/inquiry") : router.push("/login")} />
+          <MenuItem label="최근 본 전문가" onPress={() => router.push("/my/recent-experts")} />
+          <MenuItem label="1:1 문의" onPress={() => router.push("/my/inquiry")} />
           <MenuItem label="공지사항 및 이용약관" onPress={() => router.push("/my/notices")} last />
         </View>
 
@@ -146,11 +155,9 @@ export default function MyScreen() {
         )}
 
         {/* LOGOUT */}
-        {token && (
-          <Pressable style={styles.logoutBtn} onPress={logout}>
-            <Text style={styles.logoutTxt}>로그아웃</Text>
-          </Pressable>
-        )}
+        <Pressable style={styles.logoutBtn} onPress={logout}>
+          <Text style={styles.logoutTxt}>로그아웃</Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -374,4 +381,48 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   logoutTxt: { fontSize: 14, color: "#EF4444", fontWeight: "500" },
+
+  loginGate: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 32,
+    gap: 0,
+  },
+  loginGateAvatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#E8E9EC",
+    marginBottom: 20,
+  },
+  loginGateTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    textAlign: "center",
+    lineHeight: 26,
+    marginBottom: 10,
+  },
+  loginGateSub: {
+    fontSize: 14,
+    color: "#888",
+    textAlign: "center",
+    lineHeight: 21,
+    marginBottom: 24,
+  },
+  loginGateBtn: {
+    backgroundColor: PRIMARY,
+    paddingHorizontal: 48,
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginBottom: 32,
+  },
+  loginGateBtnTxt: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  loginGateMenu: {
+    alignSelf: "stretch",
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+    marginTop: 8,
+  },
 });

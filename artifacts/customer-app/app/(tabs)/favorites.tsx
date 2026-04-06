@@ -143,8 +143,9 @@ export default function FavoritesScreen() {
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <TabHeader title="찜" />
         <View style={styles.center}>
-          <PngIcon name="heart-outline" size={48} color="#CCC" />
-          <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
+          <PngIcon name="heart-outline" size={52} color="#CCC" />
+          <Text style={styles.emptyTitle}>로그인하고 관심 업장을{"\n"}저장해보세요</Text>
+          <Text style={styles.emptySub}>찜한 수선집과 전문가를 한 곳에서{"\n"}편리하게 모아볼 수 있어요</Text>
           <Pressable style={styles.loginBtn} onPress={() => router.push("/login")}>
             <Text style={styles.loginBtnTxt}>로그인</Text>
           </Pressable>
