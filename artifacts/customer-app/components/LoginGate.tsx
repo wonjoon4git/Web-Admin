@@ -32,7 +32,7 @@ export function LoginGate({ iconName, title, subtitle, footer }: LoginGateProps)
 
         <Pressable
           style={({ pressed }) => [styles.browseBtn, pressed && styles.browseBtnPressed]}
-          onPress={() => router.replace("/(tabs)")}
+          onPress={() => router.replace("/(tabs)/index" as any)}
         >
           <Text style={styles.browseBtnTxt}>로그인 없이 둘러보기</Text>
         </Pressable>

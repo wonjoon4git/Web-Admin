@@ -38,7 +38,7 @@ function AppGate() {
     if (!token && isProtected) {
       router.replace("/login");
     } else if (token && inAuthGroup) {
-      router.replace("/(tabs)");
+      router.replace("/(tabs)/index" as any);
     }
   }, [token, isLoading, segments]);
 
