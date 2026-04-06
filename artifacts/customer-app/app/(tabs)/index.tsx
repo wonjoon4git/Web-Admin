@@ -8,9 +8,11 @@ import {
   RefreshControl,
   ActivityIndicator,
   Image,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
+import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { PngIcon } from "@/components/PngIcon";
@@ -19,10 +21,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
-import Colors from "@/constants/colors";
 import { getOrigin } from "@/lib/api";
-
-const C = Colors.light;
 
 const PRIMARY = "#2DB25E";
 const TEXT_DARK = "#131415";
@@ -33,41 +32,13 @@ const GRAD_START = "#DBFFEF";
 const REVIEW_CATEGORIES = ["가방", "시계", "신발", "의류", "안경", "주얼리", "리폼"];
 
 const REPAIR_CATEGORIES = [
-  {
-    id: "bags",
-    label: "가방",
-    image: require("../../assets/images/cat-bag.png"),
-  },
-  {
-    id: "watches",
-    label: "시계",
-    image: require("../../assets/images/cat-watch.png"),
-  },
-  {
-    id: "shoes",
-    label: "신발",
-    image: require("../../assets/images/cat-shoes.png"),
-  },
-  {
-    id: "clothing",
-    label: "의류",
-    image: require("../../assets/images/cat-clothing.png"),
-  },
-  {
-    id: "glasses",
-    label: "안경",
-    image: require("../../assets/images/cat-glasses.png"),
-  },
-  {
-    id: "jewelry",
-    label: "주얼리",
-    image: require("../../assets/images/cat-jewelry.png"),
-  },
-  {
-    id: "reform",
-    label: "리폼",
-    image: require("../../assets/images/cat-reform.png"),
-  },
+  { id: "bags", label: "가방", image: require("../../assets/images/cat-bag.png") },
+  { id: "watches", label: "시계", image: require("../../assets/images/cat-watch.png") },
+  { id: "shoes", label: "신발", image: require("../../assets/images/cat-shoes.png") },
+  { id: "clothing", label: "의류", image: require("../../assets/images/cat-clothing.png") },
+  { id: "glasses", label: "안경", image: require("../../assets/images/cat-glasses.png") },
+  { id: "jewelry", label: "주얼리", image: require("../../assets/images/cat-jewelry.png") },
+  { id: "reform", label: "리폼", image: require("../../assets/images/cat-reform.png") },
 ];
 
 interface Review {
@@ -102,13 +73,27 @@ function formatDate(iso: string): string {
   return `${yy}.${mm}.${dd}`;
 }
 
+function getVpWidth(): number {
+  if (Platform.OS === "web" && typeof window !== "undefined") return window.innerWidth;
+  return 0;
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const { itemCount } = useCart();
   const { unreadCount } = useNotification();
+  const { isDesktop } = useResponsive();
   const { width: rawWidth } = useWindowDimensions();
-  const width = Math.min(rawWidth, 393);
+  const [vpWidth, setVpWidth] = useState(() => getVpWidth() || rawWidth);
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const update = () => setVpWidth(window.innerWidth);
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
   const [refreshing, setRefreshing] = useState(false);
   const [reviewCat, setReviewCat] = useState("의류");
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -137,7 +122,7 @@ export default function HomeScreen() {
     setReviewsLoading(true);
     try {
       const data = await apiFetch<{ reviews: Review[] }>(
-        `/reviews/recent?limit=5&category=${encodeURIComponent(category)}`
+        `/reviews/recent?limit=6&category=${encodeURIComponent(category)}`
       );
       setReviews(data.reviews || []);
     } catch {
@@ -157,9 +142,49 @@ export default function HomeScreen() {
     setRefreshing(false);
   }, [fetchReviews, fetchPrimaryAddress, reviewCat]);
 
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
+
+  if (isDesktop) {
+    return (
+      <View
+        style={{
+          position: "fixed" as any,
+          top: DESKTOP_NAV_HEIGHT,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 5,
+          display: isFocused ? "flex" : ("none" as any),
+          backgroundColor: "#F8F8F8",
+        }}
+      >
+        <DesktopHome
+          reviews={reviews}
+          reviewCat={reviewCat}
+          setReviewCat={setReviewCat}
+          reviewsLoading={reviewsLoading}
+          serviceTab={serviceTab}
+          setServiceTab={setServiceTab}
+          primaryAddress={primaryAddress}
+          unreadCount={unreadCount}
+          itemCount={itemCount}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          screenWidth={vpWidth}
+        />
+      </View>
+    );
+  }
+
   const pad = 16;
   const gap = 11;
-  const innerW = width - pad * 2;
+  const innerW = rawWidth - pad * 2;
   const largeW = (innerW - gap) / 2;
   const smallW = largeW;
   const smallH = (largeW - gap) / 2;
@@ -168,14 +193,12 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Gradient background layer — top area */}
       <LinearGradient
         colors={[GRAD_START, BG_GRAY]}
         locations={[0, 0.22]}
         style={[StyleSheet.absoluteFill, { height: 280, pointerEvents: "none" }]}
       />
 
-      {/* Header */}
       <View style={styles.header}>
         <Pressable style={styles.addressRow} onPress={() => router.push("/my/addresses")}>
           <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]} numberOfLines={1}>
@@ -214,9 +237,7 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />
         }
       >
-        {/* Hero Section */}
         <View style={styles.heroSection}>
-          {/* Building decorations — absolutely positioned behind character */}
           <View style={styles.heroBuildingLeft}>
             <View style={[styles.heroBuildingBlock, { width: 14, height: 32, opacity: 0.45 }]} />
             <View style={[styles.heroBuildingBlock, { width: 20, height: 52, marginLeft: 4 }]} />
@@ -227,8 +248,6 @@ export default function HomeScreen() {
             <View style={[styles.heroBuildingBlock, { width: 20, height: 52, marginLeft: 4 }]} />
             <View style={[styles.heroBuildingBlock, { width: 14, height: 32, marginLeft: 4, opacity: 0.45 }]} />
           </View>
-
-          {/* Character illustration */}
           <Image
             source={require("../../assets/images/hero-character.png")}
             style={styles.heroImage}
@@ -236,7 +255,6 @@ export default function HomeScreen() {
           />
         </View>
 
-        {/* Search Bar */}
         <View style={styles.searchBarWrapper}>
           <Pressable style={styles.searchBar} onPress={() => router.push("/search")}>
             <PngIcon name="search-gray" size={17} color="#AAAAAA" />
@@ -244,34 +262,27 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        {/* Service Tab Toggle */}
         <View style={styles.serviceTabRow}>
           <Pressable
             style={[styles.serviceTab, serviceTab === "repair" && styles.serviceTabActive]}
             onPress={() => setServiceTab("repair")}
           >
-            <Text style={[styles.serviceTabText, serviceTab === "repair" && styles.serviceTabTextActive]}>
-              수선/수리
-            </Text>
+            <Text style={[styles.serviceTabText, serviceTab === "repair" && styles.serviceTabTextActive]}>수선/수리</Text>
           </Pressable>
           <Pressable
             style={[styles.serviceTab, serviceTab === "laundry" && styles.serviceTabLaundryActive]}
             onPress={() => setServiceTab("laundry")}
           >
-            <Text style={[styles.serviceTabText, serviceTab === "laundry" && styles.serviceTabLaundryTextActive]}>
-              세탁
-            </Text>
+            <Text style={[styles.serviceTabText, serviceTab === "laundry" && styles.serviceTabLaundryTextActive]}>세탁</Text>
           </Pressable>
         </View>
 
-        {/* Category Section */}
         {serviceTab === "laundry" ? (
           <View style={styles.laundryEmpty}>
             <Text style={styles.laundryEmptyText}>준비 중입니다</Text>
           </View>
         ) : (
           <View style={styles.catSection}>
-            {/* Top row: large + 2 stacked small */}
             <View style={[styles.catTopRow, { gap }]}>
               <Pressable
                 style={[styles.catLargeCard, { width: largeW, height: largeH }]}
@@ -280,51 +291,36 @@ export default function HomeScreen() {
                 <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
                 <Image
                   source={REPAIR_CATEGORIES[0].image}
-                  style={{
-                    position: "absolute",
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: Math.round(largeH * 0.72),
-                  }}
+                  style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: Math.round(largeH * 0.72) }}
                   resizeMode="contain"
                 />
               </Pressable>
-
               <View style={{ width: smallW, gap }}>
                 {REPAIR_CATEGORIES.slice(1, 3).map((cat) => {
                   const isShoe = cat.id === "shoes";
                   return (
-                  <Pressable
-                    key={cat.id}
-                    style={[styles.catSmallCard, { height: smallH }]}
-                    onPress={() => router.push(`/category/${cat.id}`)}
-                  >
-                    <Text style={styles.catCardLabel}>{cat.label}</Text>
-                    <Image
-                      source={cat.image}
-                      style={isShoe ? {
-                        position: "absolute",
-                        bottom: 10,
-                        right: 13,
-                        height: Math.round(smallH * 0.75 * 0.7),
-                        width: Math.round(smallW * 0.62 * 0.7),
-                      } : {
-                        position: "absolute",
-                        bottom: 0,
-                        right: 0,
-                        height: Math.round(smallH * 0.75),
-                        width: Math.round(smallW * 0.62),
-                      }}
-                      resizeMode="contain"
-                    />
-                  </Pressable>
+                    <Pressable
+                      key={cat.id}
+                      style={[styles.catSmallCard, { height: smallH }]}
+                      onPress={() => router.push(`/category/${cat.id}`)}
+                    >
+                      <Text style={styles.catCardLabel}>{cat.label}</Text>
+                      <Image
+                        source={cat.image}
+                        style={isShoe ? {
+                          position: "absolute", bottom: 10, right: 13,
+                          height: Math.round(smallH * 0.75 * 0.7), width: Math.round(smallW * 0.62 * 0.7),
+                        } : {
+                          position: "absolute", bottom: 0, right: 0,
+                          height: Math.round(smallH * 0.75), width: Math.round(smallW * 0.62),
+                        }}
+                        resizeMode="contain"
+                      />
+                    </Pressable>
                   );
                 })}
               </View>
             </View>
-
-            {/* Bottom row: 4 icon items */}
             <View style={[styles.catIconRow, { gap, marginTop: gap }]}>
               {REPAIR_CATEGORIES.slice(3).map((cat) => (
                 <Pressable
@@ -346,38 +342,25 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* Review Section */}
         <View style={styles.reviewSection}>
           <Text style={styles.sectionTitle}>수선집 고객들의 실제 리뷰</Text>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipScroll}
-          >
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
             {REVIEW_CATEGORIES.map((cat) => (
               <Pressable
                 key={cat}
                 style={[styles.chip, reviewCat === cat && styles.chipActive]}
                 onPress={() => setReviewCat(cat)}
               >
-                <Text style={[styles.chipText, reviewCat === cat && styles.chipTextActive]}>
-                  {cat}
-                </Text>
+                <Text style={[styles.chipText, reviewCat === cat && styles.chipTextActive]}>{cat}</Text>
               </Pressable>
             ))}
           </ScrollView>
-
           {reviewsLoading ? (
             <ActivityIndicator color={PRIMARY} style={{ marginTop: 16 }} />
           ) : reviews.length === 0 ? (
             <Text style={styles.emptyText}>리뷰가 없습니다.</Text>
           ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.reviewScroll}
-            >
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reviewScroll}>
               {reviews.map((review) => (
                 <Pressable
                   key={review.id}
@@ -397,9 +380,7 @@ export default function HomeScreen() {
                   </View>
                   <Text style={styles.reviewDate}>{formatDate(review.createdAt)}</Text>
                   {review.content && (
-                    <Text style={styles.reviewContent} numberOfLines={3}>
-                      {review.content}
-                    </Text>
+                    <Text style={styles.reviewContent} numberOfLines={3}>{review.content}</Text>
                   )}
                   {review.photos && review.photos.length > 0 && (
                     <Image
@@ -422,8 +403,197 @@ export default function HomeScreen() {
             </ScrollView>
           )}
         </View>
-
         <View style={{ height: 40 }} />
+      </ScrollView>
+    </View>
+  );
+}
+
+interface DesktopHomeProps {
+  reviews: Review[];
+  reviewCat: string;
+  setReviewCat: (c: string) => void;
+  reviewsLoading: boolean;
+  serviceTab: "repair" | "laundry";
+  setServiceTab: (t: "repair" | "laundry") => void;
+  primaryAddress: PrimaryAddress | null;
+  unreadCount: number;
+  itemCount: number;
+  refreshing: boolean;
+  onRefresh: () => void;
+  screenWidth: number;
+}
+
+function DesktopHome({
+  reviews, reviewCat, setReviewCat, reviewsLoading,
+  serviceTab, setServiceTab, refreshing, onRefresh, screenWidth,
+}: DesktopHomeProps) {
+  const contentWidth = Math.min(screenWidth - 80, CONTENT_MAX_WIDTH);
+  const reviewColWidth = Math.floor((contentWidth - 32) / 3);
+
+  return (
+    <View style={dStyles.root}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+      >
+        {/* HERO */}
+        <View style={dStyles.heroOuter}>
+          <LinearGradient
+            colors={["#C8F9E0", "#E8FFF4"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={[dStyles.heroInner, { maxWidth: contentWidth }]}>
+            <View style={dStyles.heroLeft}>
+              <Text style={dStyles.heroTitle}>내 소중한 물건,{"\n"}전문가에게 맡기세요</Text>
+              <Text style={dStyles.heroSub}>가방·시계·신발·의류 전문 수선 서비스</Text>
+              <Pressable style={dStyles.heroSearch} onPress={() => router.push("/search")}>
+                <PngIcon name="search-gray" size={18} color="#AAA" />
+                <Text style={dStyles.heroSearchTxt}>어떤 수선이 필요하신가요?</Text>
+              </Pressable>
+            </View>
+            <View style={dStyles.heroRight}>
+              <View style={dStyles.heroBuildingsRow}>
+                {[
+                  { w: 18, h: 42, op: 0.5 },
+                  { w: 28, h: 68, op: 0.8 },
+                  { w: 16, h: 36, op: 0.6 },
+                ].map((b, i) => (
+                  <View key={i} style={[dStyles.heroBuilding, { width: b.w, height: b.h, opacity: b.op }]} />
+                ))}
+              </View>
+              <Image
+                source={require("../../assets/images/hero-character.png")}
+                style={dStyles.heroChar}
+                resizeMode="contain"
+              />
+              <View style={dStyles.heroBuildingsRow}>
+                {[
+                  { w: 16, h: 36, op: 0.6 },
+                  { w: 28, h: 68, op: 0.8 },
+                  { w: 18, h: 42, op: 0.5 },
+                ].map((b, i) => (
+                  <View key={i} style={[dStyles.heroBuilding, { width: b.w, height: b.h, opacity: b.op }]} />
+                ))}
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* MAIN CONTENT */}
+        <View style={[dStyles.content, { maxWidth: contentWidth }]}>
+
+          {/* SERVICE TABS */}
+          <View style={dStyles.serviceRow}>
+            <Pressable
+              style={[dStyles.serviceTab, serviceTab === "repair" && dStyles.serviceTabActive]}
+              onPress={() => setServiceTab("repair")}
+            >
+              <Text style={[dStyles.serviceTabTxt, serviceTab === "repair" && dStyles.serviceTabTxtActive]}>수선/수리</Text>
+            </Pressable>
+            <Pressable
+              style={[dStyles.serviceTab, serviceTab === "laundry" && dStyles.serviceTabLaundry]}
+              onPress={() => setServiceTab("laundry")}
+            >
+              <Text style={[dStyles.serviceTabTxt, serviceTab === "laundry" && dStyles.serviceTabLaundryTxt]}>세탁</Text>
+            </Pressable>
+          </View>
+
+          {/* CATEGORIES */}
+          {serviceTab === "laundry" ? (
+            <View style={dStyles.laundryEmpty}>
+              <Text style={dStyles.laundryTxt}>준비 중입니다</Text>
+            </View>
+          ) : (
+            <View style={dStyles.catGrid}>
+              {REPAIR_CATEGORIES.map((cat) => (
+                <Pressable
+                  key={cat.id}
+                  style={dStyles.catItem}
+                  onPress={() => router.push(`/category/${cat.id}`)}
+                >
+                  <View style={dStyles.catImgBox}>
+                    <Image source={cat.image} style={dStyles.catImg} resizeMode="contain" />
+                  </View>
+                  <Text style={dStyles.catLabel}>{cat.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+
+          {/* REVIEW SECTION */}
+          <View style={dStyles.reviewHeader}>
+            <Text style={dStyles.reviewTitle}>수선집 고객들의 실제 리뷰</Text>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={dStyles.chipRow}
+          >
+            {REVIEW_CATEGORIES.map((cat) => (
+              <Pressable
+                key={cat}
+                style={[dStyles.chip, reviewCat === cat && dStyles.chipActive]}
+                onPress={() => setReviewCat(cat)}
+              >
+                <Text style={[dStyles.chipTxt, reviewCat === cat && dStyles.chipTxtActive]}>{cat}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          {reviewsLoading ? (
+            <ActivityIndicator color={PRIMARY} style={{ marginVertical: 40 }} />
+          ) : reviews.length === 0 ? (
+            <Text style={dStyles.emptyTxt}>리뷰가 없습니다.</Text>
+          ) : (
+            <View style={dStyles.reviewGrid}>
+              {reviews.map((r) => (
+                <Pressable
+                  key={r.id}
+                  style={[dStyles.reviewCard, { width: reviewColWidth }]}
+                  onPress={() => r.expertId && router.push(`/expert/${r.expertId}?tab=reviews` as any)}
+                >
+                  <View style={dStyles.reviewTopRow}>
+                    <Text style={dStyles.reviewUser}>{r.userName}</Text>
+                    <View style={dStyles.ratingRow}>
+                      <Image
+                        source={require("../../assets/images/icon-star.png")}
+                        style={{ width: 13, height: 13, tintColor: PRIMARY } as any}
+                        resizeMode="contain"
+                      />
+                      <Text style={dStyles.ratingTxt}>{r.rating.toFixed(1)}</Text>
+                    </View>
+                  </View>
+                  <Text style={dStyles.reviewDate}>{formatDate(r.createdAt)}</Text>
+                  {r.content && (
+                    <Text style={dStyles.reviewContent} numberOfLines={4}>{r.content}</Text>
+                  )}
+                  {r.photos && r.photos.length > 0 && (
+                    <Image
+                      source={{ uri: getPhotoUrl(r.photos[0]) }}
+                      style={dStyles.reviewPhoto}
+                      resizeMode="cover"
+                    />
+                  )}
+                  {r.serviceTags && r.serviceTags.length > 0 && (
+                    <View style={dStyles.tagRow}>
+                      {r.serviceTags.slice(0, 3).map((tag, i) => (
+                        <View key={i} style={dStyles.tag}>
+                          <Text style={dStyles.tagTxt}>{tag}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+
+        <View style={{ height: 80 }} />
       </ScrollView>
     </View>
   );
@@ -431,7 +601,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG_GRAY },
-
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -446,218 +615,99 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: "row", gap: hs(18), alignItems: "center" },
   iconBtn: { position: "relative" },
   bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#FF3B30",
-    borderRadius: hs(8),
-    minWidth: hs(16),
-    height: vs(16),
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: hs(3),
+    position: "absolute", top: -4, right: -4,
+    backgroundColor: "#FF3B30", borderRadius: hs(8),
+    minWidth: hs(16), height: vs(16),
+    alignItems: "center", justifyContent: "center", paddingHorizontal: hs(3),
   },
   bellBadgeTxt: { fontSize: ms(9), fontWeight: "700", color: "#fff" },
   badge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#FF3B30",
-    borderRadius: hs(8),
-    minWidth: hs(16),
-    height: vs(16),
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: hs(3),
+    position: "absolute", top: -4, right: -4,
+    backgroundColor: "#FF3B30", borderRadius: hs(8),
+    minWidth: hs(16), height: vs(16),
+    alignItems: "center", justifyContent: "center", paddingHorizontal: hs(3),
   },
   badgeText: { color: "#fff", fontSize: ms(9), fontWeight: "700" },
-
   heroSection: {
-    backgroundColor: HERO_BG,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: vs(8),
-    paddingBottom: vs(4),
-    overflow: "hidden",
+    backgroundColor: HERO_BG, alignItems: "center", justifyContent: "center",
+    paddingTop: vs(8), paddingBottom: vs(4), overflow: "hidden",
   },
   heroBuildingLeft: {
-    position: "absolute",
-    left: 0,
-    bottom: vs(4),
-    flexDirection: "row",
-    alignItems: "flex-end",
-    paddingLeft: hs(8),
+    position: "absolute", left: 0, bottom: vs(4),
+    flexDirection: "row", alignItems: "flex-end", paddingLeft: hs(8),
   },
   heroBuildingRight: {
-    position: "absolute",
-    right: 0,
-    bottom: vs(4),
-    flexDirection: "row",
-    alignItems: "flex-end",
-    paddingRight: hs(8),
+    position: "absolute", right: 0, bottom: vs(4),
+    flexDirection: "row", alignItems: "flex-end", paddingRight: hs(8),
   },
-  heroBuildingBlock: {
-    backgroundColor: "#A8E3C8",
-    borderRadius: hs(3),
-  },
-  heroImage: {
-    width: hs(335),
-    height: vs(76),
-  },
-
-  searchBarWrapper: {
-    paddingHorizontal: hs(16),
-    paddingTop: vs(12),
-    paddingBottom: vs(6),
-  },
+  heroBuildingBlock: { backgroundColor: "#A8E3C8", borderRadius: hs(3) },
+  heroImage: { width: hs(335), height: vs(76) },
+  searchBarWrapper: { paddingHorizontal: hs(16), paddingTop: vs(12), paddingBottom: vs(6) },
   searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: hs(10),
-    backgroundColor: "#FFFFFF",
-    borderRadius: hs(12),
-    paddingHorizontal: hs(14),
-    paddingVertical: vs(13),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 6,
-    elevation: 3,
+    flexDirection: "row", alignItems: "center", gap: hs(10),
+    backgroundColor: "#FFFFFF", borderRadius: hs(12),
+    paddingHorizontal: hs(14), paddingVertical: vs(13),
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07, shadowRadius: 6, elevation: 3,
   },
   searchPlaceholder: { fontSize: ms(14), color: "#AAAAAA" },
-
   serviceTabRow: {
-    flexDirection: "row",
-    gap: hs(8),
-    paddingHorizontal: hs(16),
-    paddingTop: vs(12),
-    paddingBottom: vs(4),
-    justifyContent: "center",
+    flexDirection: "row", gap: hs(8), paddingHorizontal: hs(16),
+    paddingTop: vs(12), paddingBottom: vs(4), justifyContent: "center",
   },
   serviceTab: {
-    paddingHorizontal: hs(20),
-    paddingVertical: vs(8),
-    borderRadius: hs(50),
-    borderWidth: 1.5,
-    borderColor: "#E0E0E0",
-    backgroundColor: "#FFFFFF",
+    paddingHorizontal: hs(20), paddingVertical: vs(8),
+    borderRadius: hs(50), borderWidth: 1.5,
+    borderColor: "#E0E0E0", backgroundColor: "#FFFFFF",
   },
-  serviceTabActive: {
-    backgroundColor: PRIMARY,
-    borderColor: PRIMARY,
-  },
-  serviceTabLaundryActive: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#888888",
-    borderWidth: 2,
-  },
-  serviceTabText: {
-    fontSize: ms(15),
-    fontWeight: "600",
-    color: "#777",
-  },
-  serviceTabTextActive: {
-    color: "#FFFFFF",
-  },
-  serviceTabLaundryTextActive: {
-    color: TEXT_DARK,
-    fontWeight: "700",
-  },
-
-  laundryEmpty: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: vs(48),
-  },
+  serviceTabActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  serviceTabLaundryActive: { backgroundColor: "#FFFFFF", borderColor: "#888888", borderWidth: 2 },
+  serviceTabText: { fontSize: ms(15), fontWeight: "600", color: "#777" },
+  serviceTabTextActive: { color: "#FFFFFF" },
+  serviceTabLaundryTextActive: { color: TEXT_DARK, fontWeight: "700" },
+  laundryEmpty: { alignItems: "center", justifyContent: "center", paddingVertical: vs(48) },
   laundryEmptyText: { fontSize: ms(14), color: "#AAAAAA" },
-
   catSection: { paddingHorizontal: hs(16), paddingTop: vs(8), paddingBottom: vs(8) },
   catTopRow: { flexDirection: "row" },
   catLargeCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: hs(12),
-    padding: hs(14),
-    justifyContent: "space-between",
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: "#FFFFFF", borderRadius: hs(12),
+    padding: hs(14), justifyContent: "space-between", overflow: "hidden",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05, shadowRadius: 4, elevation: 2,
   },
   catSmallCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: hs(12),
-    padding: hs(12),
-    justifyContent: "space-between",
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: "#FFFFFF", borderRadius: hs(12),
+    padding: hs(12), justifyContent: "space-between", overflow: "hidden",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05, shadowRadius: 4, elevation: 2,
   },
   catCardLabel: { fontSize: ms(14), fontWeight: "700", color: TEXT_DARK },
-  catLargeImage: {
-    width: "100%",
-    height: vs(90),
-    alignSelf: "flex-end",
-  },
-  catSmallImage: {
-    width: "100%",
-    height: vs(55),
-    alignSelf: "flex-end",
-  },
-
   catIconRow: { flexDirection: "row" },
   catIconItem: { alignItems: "center", gap: vs(6) },
   catIconBox: {
-    width: hs(60),
-    height: hs(60),
-    borderRadius: hs(12),
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    borderRadius: hs(12), backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05, shadowRadius: 4, elevation: 2,
   },
-  catIconImage: { width: hs(44), height: hs(44) },
   catIconLabel: { fontSize: ms(12), fontWeight: "600", color: TEXT_DARK },
-
   reviewSection: { paddingHorizontal: hs(16), paddingTop: vs(16), paddingBottom: vs(8) },
   sectionTitle: { fontSize: ms(16), fontWeight: "700", color: TEXT_DARK, marginBottom: vs(12) },
   chipScroll: { gap: hs(8), paddingBottom: vs(12) },
   chip: {
-    paddingHorizontal: hs(14),
-    paddingVertical: vs(7),
-    borderRadius: hs(20),
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    backgroundColor: "#fff",
+    paddingHorizontal: hs(14), paddingVertical: vs(7),
+    borderRadius: hs(20), borderWidth: 1, borderColor: "#E0E0E0", backgroundColor: "#fff",
   },
   chipActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
   chipText: { fontSize: ms(13), color: "#777" },
   chipTextActive: { color: "#fff", fontWeight: "600" },
   emptyText: { fontSize: ms(13), color: "#AAAAAA", paddingVertical: vs(16) },
-
   reviewScroll: { gap: hs(10), paddingBottom: vs(4) },
   reviewCard: {
-    width: hs(220),
-    backgroundColor: "#FFFFFF",
-    borderRadius: hs(14),
-    padding: hs(14),
-    borderWidth: 1,
-    borderColor: "#EBEBEB",
+    width: hs(220), backgroundColor: "#FFFFFF",
+    borderRadius: hs(14), padding: hs(14),
+    borderWidth: 1, borderColor: "#EBEBEB",
   },
-  reviewTopRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: vs(2),
-  },
+  reviewTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: vs(2) },
   reviewUser: { fontSize: ms(13), fontWeight: "700", color: TEXT_DARK },
   reviewRatingRow: { flexDirection: "row", alignItems: "center", gap: hs(3) },
   reviewRatingText: { fontSize: ms(12), fontWeight: "600", color: TEXT_DARK },
@@ -667,4 +717,100 @@ const styles = StyleSheet.create({
   tagRow: { flexDirection: "row", gap: hs(6), flexWrap: "wrap" },
   tag: { paddingHorizontal: hs(10), paddingVertical: vs(4), borderRadius: hs(20), backgroundColor: "#EAF6EE" },
   tagText: { fontSize: ms(11), color: PRIMARY, fontWeight: "600" },
+});
+
+const dStyles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: "#F8F8F8" },
+
+  heroOuter: { width: "100%", height: 280, justifyContent: "center", overflow: "hidden" },
+  heroInner: {
+    alignSelf: "center", width: "100%",
+    flexDirection: "row", alignItems: "center",
+    paddingHorizontal: 40, paddingVertical: 32,
+    justifyContent: "space-between",
+  },
+  heroLeft: { flex: 1, paddingRight: 40 },
+  heroTitle: { fontSize: 32, fontWeight: "800", color: "#0A3B22", lineHeight: 44, marginBottom: 8 },
+  heroSub: { fontSize: 16, color: "#2D7A50", marginBottom: 24, lineHeight: 24 },
+  heroSearch: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    backgroundColor: "#fff", borderRadius: 12,
+    paddingHorizontal: 18, paddingVertical: 14,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08, shadowRadius: 8, elevation: 4,
+    maxWidth: 480,
+  },
+  heroSearchTxt: { fontSize: 15, color: "#AAAAAA" },
+  heroRight: {
+    flexDirection: "row", alignItems: "flex-end",
+    gap: 8, paddingBottom: 0,
+  },
+  heroBuildingsRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
+  heroBuilding: { backgroundColor: "#75D4A8", borderRadius: 4 },
+  heroChar: { width: 180, height: 120 },
+
+  content: {
+    alignSelf: "center", width: "100%",
+    paddingHorizontal: 40, paddingTop: 40,
+  },
+
+  serviceRow: { flexDirection: "row", gap: 8, marginBottom: 32 },
+  serviceTab: {
+    paddingHorizontal: 24, paddingVertical: 10,
+    borderRadius: 50, borderWidth: 1.5,
+    borderColor: "#E0E0E0", backgroundColor: "#FFFFFF",
+  },
+  serviceTabActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  serviceTabLaundry: { backgroundColor: "#FFFFFF", borderColor: "#888", borderWidth: 2 },
+  serviceTabTxt: { fontSize: 15, fontWeight: "600", color: "#777" },
+  serviceTabTxtActive: { color: "#fff" },
+  serviceTabLaundryTxt: { color: TEXT_DARK, fontWeight: "700" },
+  laundryEmpty: { alignItems: "center", paddingVertical: 60 },
+  laundryTxt: { fontSize: 15, color: "#AAA" },
+
+  catGrid: {
+    flexDirection: "row", flexWrap: "wrap",
+    gap: 16, marginBottom: 48, justifyContent: "flex-start",
+  },
+  catItem: { alignItems: "center", width: 110 },
+  catImgBox: {
+    width: 96, height: 96, borderRadius: 20,
+    backgroundColor: "#fff", alignItems: "center", justifyContent: "center",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07, shadowRadius: 8, elevation: 3,
+    marginBottom: 10,
+  },
+  catImg: { width: 64, height: 64 },
+  catLabel: { fontSize: 14, fontWeight: "700", color: TEXT_DARK, textAlign: "center" },
+
+  reviewHeader: { marginBottom: 16 },
+  reviewTitle: { fontSize: 22, fontWeight: "800", color: TEXT_DARK },
+  chipRow: { gap: 8, paddingBottom: 20, flexDirection: "row" },
+  chip: {
+    paddingHorizontal: 16, paddingVertical: 8,
+    borderRadius: 20, borderWidth: 1,
+    borderColor: "#E0E0E0", backgroundColor: "#fff",
+  },
+  chipActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  chipTxt: { fontSize: 14, color: "#777" },
+  chipTxtActive: { color: "#fff", fontWeight: "600" },
+  emptyTxt: { fontSize: 14, color: "#AAA", paddingVertical: 40 },
+
+  reviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginBottom: 20 },
+  reviewCard: {
+    backgroundColor: "#fff", borderRadius: 16,
+    padding: 20, borderWidth: 1, borderColor: "#EBEBEB",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
+  },
+  reviewTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
+  reviewUser: { fontSize: 14, fontWeight: "700", color: TEXT_DARK },
+  ratingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  ratingTxt: { fontSize: 13, fontWeight: "600", color: TEXT_DARK },
+  reviewDate: { fontSize: 12, color: "#AAAAAA", marginBottom: 10 },
+  reviewContent: { fontSize: 14, color: "#444", lineHeight: 22, marginBottom: 10 },
+  reviewPhoto: { width: "100%", height: 140, borderRadius: 10, marginBottom: 10, backgroundColor: "#E5E7EB" },
+  tagRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
+  tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: "#EAF6EE" },
+  tagTxt: { fontSize: 12, color: PRIMARY, fontWeight: "600" },
 });
