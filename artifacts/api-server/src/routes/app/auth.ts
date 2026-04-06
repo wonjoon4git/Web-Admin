@@ -3,9 +3,28 @@ import { db } from "@workspace/db";
 import { usersTable, expertsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { signToken } from "../../middleware/jwt";
 
 const KAKAO_REST_API_KEY = process.env.KAKAO_REST_API_KEY ?? "";
+const JWT_SECRET = process.env["JWT_SECRET"] ?? "suseonzip_jwt_dev_secret_2026";
+
+interface KakaoTempPayload {
+  purpose: "kakao-pending";
+  kakaoId: string;
+  name: string;
+  email: string | null;
+}
+
+function signKakaoTempToken(payload: Omit<KakaoTempPayload, "purpose">): string {
+  return jwt.sign({ purpose: "kakao-pending", ...payload }, JWT_SECRET, { expiresIn: "10m" });
+}
+
+function verifyKakaoTempToken(token: string): KakaoTempPayload {
+  const decoded = jwt.verify(token, JWT_SECRET) as KakaoTempPayload;
+  if (decoded.purpose !== "kakao-pending") throw new Error("invalid purpose");
+  return decoded;
+}
 
 const router = Router();
 
@@ -210,22 +229,52 @@ router.post("/kakao", async (req, res) => {
       });
     }
 
+    const tempToken = signKakaoTempToken({ kakaoId, name: kakaoName, email: kakaoEmail });
+    return void res.json({ tempToken, isNewUser: true });
+  } catch (err) {
+    console.error("[/auth/kakao]", err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/kakao/confirm", async (req, res) => {
+  try {
+    const { tempToken } = req.body as { tempToken: string };
+    if (!tempToken) {
+      return void res.status(400).json({ error: "tempToken은 필수입니다." });
+    }
+
+    let payload: KakaoTempPayload;
+    try {
+      payload = verifyKakaoTempToken(tempToken);
+    } catch {
+      return void res.status(400).json({ error: "유효하지 않은 임시 토큰입니다." });
+    }
+
+    const [existing] = await db.select().from(usersTable).where(eq(usersTable.kakaoId, payload.kakaoId));
+    if (existing) {
+      const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
+      return void res.json({
+        token,
+        user: { id: existing.id, name: existing.name, email: existing.email, phone: existing.phone },
+      });
+    }
+
     const [newUser] = await db.insert(usersTable).values({
-      name: kakaoName,
-      email: kakaoEmail,
+      name: payload.name,
+      email: payload.email,
       loginMethod: "카카오",
       hasPassword: false,
-      kakaoId,
+      kakaoId: payload.kakaoId,
     }).returning();
 
     const token = signToken({ id: newUser.id, role: "user", email: newUser.email ?? "" });
     return void res.status(201).json({
       token,
       user: { id: newUser.id, name: newUser.name, email: newUser.email, phone: newUser.phone },
-      isNewUser: true,
     });
   } catch (err) {
-    console.error("[/auth/kakao]", err);
+    console.error("[/auth/kakao/confirm]", err);
     return void res.status(500).json({ error: "서버 오류" });
   }
 });

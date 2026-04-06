@@ -57,8 +57,9 @@ export default function RegisterScreen() {
     try {
       await register(name.trim(), email.trim(), password);
       router.replace("/(tabs)");
-    } catch (e: any) {
-      Alert.alert("회원가입 실패", e.message || "다시 시도해주세요.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
+      Alert.alert("회원가입 실패", msg);
     } finally {
       setLoading(false);
     }

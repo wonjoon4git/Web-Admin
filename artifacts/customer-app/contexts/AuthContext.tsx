@@ -19,7 +19,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   loginWithKakaoCode: (code: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
-  loginWithToken: (token: string, user: UserData) => Promise<void>;
+  confirmKakaoConsent: () => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (user: UserData) => Promise<void>;
 }
@@ -30,6 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [kakaoTempToken, setKakaoTempToken] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -77,31 +78,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loginWithKakaoCode = useCallback(async (code: string, redirectUri: string): Promise<{ isNewUser: boolean }> => {
-    const data = await apiFetch<{ token: string; user: UserData; isNewUser: boolean }>("/auth/kakao", {
+    const data = await apiFetch<
+      | { token: string; user: UserData; isNewUser: false }
+      | { tempToken: string; isNewUser: true }
+    >("/auth/kakao", {
       method: "POST",
       body: JSON.stringify({ code, redirectUri }),
     });
+
+    if (!data.isNewUser) {
+      const existing = data as { token: string; user: UserData; isNewUser: false };
+      setToken(existing.token);
+      setUser(existing.user);
+      await Promise.all([
+        setSecureItem(AUTH_TOKEN_KEY, existing.token),
+        setSecureItem(AUTH_USER_KEY, JSON.stringify(existing.user)),
+      ]);
+    } else {
+      const pending = data as { tempToken: string; isNewUser: true };
+      setKakaoTempToken(pending.tempToken);
+    }
+
+    return { isNewUser: data.isNewUser };
+  }, []);
+
+  const confirmKakaoConsent = useCallback(async () => {
+    if (!kakaoTempToken) throw new Error("임시 토큰이 없습니다.");
+    const data = await apiFetch<{ token: string; user: UserData }>("/auth/kakao/confirm", {
+      method: "POST",
+      body: JSON.stringify({ tempToken: kakaoTempToken }),
+    });
+    setKakaoTempToken(null);
     setToken(data.token);
     setUser(data.user);
     await Promise.all([
       setSecureItem(AUTH_TOKEN_KEY, data.token),
       setSecureItem(AUTH_USER_KEY, JSON.stringify(data.user)),
     ]);
-    return { isNewUser: data.isNewUser };
-  }, []);
-
-  const loginWithToken = useCallback(async (newToken: string, newUser: UserData) => {
-    setToken(newToken);
-    setUser(newUser);
-    await Promise.all([
-      setSecureItem(AUTH_TOKEN_KEY, newToken),
-      setSecureItem(AUTH_USER_KEY, JSON.stringify(newUser)),
-    ]);
-  }, []);
+  }, [kakaoTempToken]);
 
   const logout = useCallback(async () => {
     setToken(null);
     setUser(null);
+    setKakaoTempToken(null);
     await Promise.all([
       deleteSecureItem(AUTH_TOKEN_KEY),
       deleteSecureItem(AUTH_USER_KEY),
@@ -114,7 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, user, isLoading, login, register, loginWithKakaoCode, loginWithToken, logout, updateUser }}>
+    <AuthContext.Provider value={{ token, user, isLoading, login, register, loginWithKakaoCode, confirmKakaoConsent, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

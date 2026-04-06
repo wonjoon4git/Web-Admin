@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from "react-native";
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator, Alert } from "react-native";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Feather } from "@expo/vector-icons";
@@ -11,7 +11,8 @@ const PRIVACY_URL = "https://suseonzip.com/privacy";
 
 export default function PrivacyConsentScreen() {
   const [agreed, setAgreed] = useState(false);
-  const { logout } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const { confirmKakaoConsent, logout } = useAuth();
 
   const openPrivacy = async () => {
     if (Platform.OS === "web") {
@@ -21,9 +22,18 @@ export default function PrivacyConsentScreen() {
     }
   };
 
-  const handleAgree = () => {
+  const handleAgree = async () => {
     if (!agreed) return;
-    router.replace("/(tabs)");
+    setLoading(true);
+    try {
+      await confirmKakaoConsent();
+      router.replace("/(tabs)");
+    } catch {
+      Alert.alert("오류", "계정 생성에 실패했습니다. 다시 로그인해주세요.");
+      router.replace("/login");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDecline = async () => {
@@ -40,7 +50,7 @@ export default function PrivacyConsentScreen() {
         <View style={styles.card}>
           <Pressable style={styles.row} onPress={() => setAgreed(!agreed)}>
             <View style={[styles.checkbox, agreed && styles.checkboxChecked]}>
-              {agreed && <Feather name="check" size={ms(14)} color="#fff" />}
+              {agreed && <Feather name="check" size={14} color="#fff" />}
             </View>
             <View style={styles.rowTextWrap}>
               <Text style={styles.rowLabel}>
@@ -62,13 +72,15 @@ export default function PrivacyConsentScreen() {
 
       <View style={styles.footer}>
         <Pressable
-          style={[styles.agreeBtn, !agreed && styles.agreeBtnDisabled]}
+          style={[styles.agreeBtn, (!agreed || loading) && styles.agreeBtnDisabled]}
           onPress={handleAgree}
-          disabled={!agreed}
+          disabled={!agreed || loading}
         >
-          <Text style={[styles.agreeBtnText, !agreed && styles.agreeBtnTextDisabled]}>동의하고 시작하기</Text>
+          {loading
+            ? <ActivityIndicator size="small" color="#fff" />
+            : <Text style={[styles.agreeBtnText, !agreed && styles.agreeBtnTextDisabled]}>동의하고 시작하기</Text>}
         </Pressable>
-        <Pressable style={styles.declineBtn} onPress={handleDecline}>
+        <Pressable style={styles.declineBtn} onPress={handleDecline} disabled={loading}>
           <Text style={styles.declineBtnText}>동의하지 않음</Text>
         </Pressable>
       </View>

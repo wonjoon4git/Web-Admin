@@ -61,8 +61,9 @@ export default function LoginScreen() {
     try {
       await login(email.trim(), password);
       router.replace("/(tabs)");
-    } catch (e: any) {
-      Alert.alert("로그인 실패", e.message || "다시 시도해주세요.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
+      Alert.alert("로그인 실패", msg);
     } finally {
       setLoading(false);
     }
@@ -99,8 +100,9 @@ export default function LoginScreen() {
           router.replace("/(tabs)");
         }
       }
-    } catch (e: any) {
-      Alert.alert("카카오 로그인 실패", e.message || "다시 시도해주세요.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
+      Alert.alert("카카오 로그인 실패", msg);
     } finally {
       setKakaoLoading(false);
     }
