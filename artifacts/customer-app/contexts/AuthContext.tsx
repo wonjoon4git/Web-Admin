@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!kakaoTempToken) throw new Error("임시 토큰이 없습니다.");
     const data = await apiFetch<{ token: string; user: UserData }>("/auth/kakao/confirm", {
       method: "POST",
-      body: JSON.stringify({ tempToken: kakaoTempToken }),
+      body: JSON.stringify({ tempToken: kakaoTempToken, agreedToPrivacy: true }),
     });
     setKakaoTempToken(null);
     setToken(data.token);

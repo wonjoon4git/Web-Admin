@@ -250,9 +250,12 @@ router.post("/kakao", async (req, res) => {
 
 router.post("/kakao/confirm", async (req, res) => {
   try {
-    const { tempToken } = req.body as { tempToken: string };
+    const { tempToken, agreedToPrivacy } = req.body as { tempToken: string; agreedToPrivacy: boolean };
     if (!tempToken) {
       return void res.status(400).json({ error: "tempToken은 필수입니다." });
+    }
+    if (!agreedToPrivacy) {
+      return void res.status(400).json({ error: "개인정보 처리방침에 동의해야 합니다." });
     }
 
     let payload: KakaoTempPayload;
