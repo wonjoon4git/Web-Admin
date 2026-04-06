@@ -849,6 +849,7 @@ section h2 {
 .lp-insta-fab {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   font-weight: 700;
   font-size: 13px;
@@ -857,6 +858,7 @@ section h2 {
   border-radius: 50px;
   transition: transform 0.2s, box-shadow 0.2s, filter 0.18s;
   white-space: nowrap;
+  min-width: 148px;
 }
 
 /* 카카오 */
@@ -896,20 +898,30 @@ section h2 {
 @media (max-width: 640px) {
   .lp-fab-stack {
     bottom: 20px;
-    right: 16px;
-    gap: 8px;
+    right: 14px;
+    gap: 10px;
   }
 
+  /* 모바일: 아이콘 전용 정사각 버튼 */
   .lp-kakao-fab,
   .lp-insta-fab {
-    padding: 10px 14px 10px 12px;
-    font-size: 12px;
-    gap: 7px;
+    width: 48px;
+    height: 48px;
+    min-width: unset;
+    padding: 0;
+    border-radius: 50%;
+    gap: 0;
+    justify-content: center;
+  }
+
+  /* 레이블 숨김 */
+  .lp-fab-label {
+    display: none;
   }
 
   .lp-fab-icon svg {
-    width: 17px;
-    height: 16px;
+    width: 22px;
+    height: 22px;
   }
 }
 
