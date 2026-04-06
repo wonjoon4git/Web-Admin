@@ -143,7 +143,9 @@ function handleNativeMsg(data){
 document.addEventListener('message',function(e){handleNativeMsg(e.data);});
 window.addEventListener('message',function(e){handleNativeMsg(e.data);});
 </script>
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false" onload="kakao.maps.load(function(){
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false"
+  onerror="post({type:'sdkError',msg:'Kakao SDK load failed'})"
+  onload="kakao.maps.load(function(){
   map=new kakao.maps.Map(document.getElementById('map'),{
     center:new kakao.maps.LatLng(37.5445,127.0558),
     level:3
@@ -207,6 +209,8 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
         centerRef.current = { lat: msg.lat, lng: msg.lng };
         zoomRef.current = msg.zoom;
         onMapMoveRef.current?.(msg.lat, msg.lng, msg.zoom);
+      } else if (msg.type === "sdkError") {
+        console.warn("[KakaoMap] SDK 로드 실패:", msg.msg);
       } else if (msg.type === "shopSelect") {
         const shop = shopsRef.current.find((s) => s.id === msg.shopId);
         if (shop) onShopSelectRef.current(shop);

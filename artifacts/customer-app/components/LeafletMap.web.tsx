@@ -117,7 +117,8 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
 
   useEffect(() => {
     let mounted = true;
-    loadKakaoMaps().then(() => {
+    loadKakaoMaps()
+    .then(() => {
       if (!mounted || !containerRef.current || mapRef.current) return;
       const { kakao } = window as any;
       const map = new kakao.maps.Map(containerRef.current, {
@@ -132,7 +133,10 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
       kakao.maps.event.addListener(map, "zoom_changed", fireMove);
       mapRef.current = map;
       if (mounted) setMapReady(true);
-    }).catch(() => {});
+    })
+    .catch((err: Error) => {
+      console.error("[KakaoMap] SDK 로드 실패:", err.message);
+    });
 
     return () => {
       mounted = false;
