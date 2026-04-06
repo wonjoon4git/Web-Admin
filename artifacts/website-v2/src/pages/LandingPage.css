@@ -165,7 +165,7 @@ input:focus-visible {
   .lp-hero-text {
     text-align: center;
     width: 100%;
-    min-height: 400px;
+    min-height: 460px;
   }
 
   /* Arrow buttons: hide on mobile */
@@ -192,10 +192,10 @@ input:focus-visible {
     justify-content: center;
   }
 
-  /* ── Hero section: 높이 고정으로 슬라이드 전환 시 레이아웃 변동 제거 ── */
+  /* ── Hero section: 모바일에서 모든 슬라이드 높이 동일하게 고정 ── */
   #customer-hero,
   #expert-hero {
-    min-height: 620px;
+    min-height: 700px;
   }
 
   /* Instagram handle card: 모바일에서 컴팩트하게 (stats 높이에 맞춤) */
