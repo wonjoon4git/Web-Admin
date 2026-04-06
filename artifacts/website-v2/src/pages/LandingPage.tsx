@@ -287,19 +287,19 @@ function HeroCarousel({
         display: "inline-flex", alignItems: "center", gap: 6,
         background: badgeBg, border: `1px solid ${accent}40`,
         borderRadius: 20, padding: "6px 14px", marginBottom: 28,
-        fontSize: 13, color: accent, fontWeight: 600,
+        fontSize: 14, color: accent, fontWeight: 600,
       }}>
         <span style={{ width: 7, height: 7, borderRadius: "50%", background: accent, display: "inline-block" }} />
         {s.badge}
       </div>
       <h1 style={{
-        fontSize: "clamp(34px, 5vw, 56px)", fontWeight: 900, lineHeight: 1.15,
-        color: titleColor, letterSpacing: "-1.5px", marginBottom: 20,
+        fontSize: "clamp(38px, 5.5vw, 62px)", fontWeight: 900, lineHeight: 1.15,
+        color: titleColor, letterSpacing: "-1.5px", marginBottom: 22,
       }}>
         {s.title}
       </h1>
       <p style={{
-        fontSize: 17, lineHeight: 1.8, marginBottom: 36, maxWidth: 460, whiteSpace: "pre-line",
+        fontSize: 18, lineHeight: 1.8, marginBottom: 36, maxWidth: 480, whiteSpace: "pre-line",
         color: descColor,
       }}>
         {s.desc}
@@ -310,7 +310,7 @@ function HeroCarousel({
           style={{
             background: accent, color: primaryBtnTextColor,
             border: "none", cursor: "pointer", padding: "13px 26px",
-            borderRadius: 14, fontSize: 15, fontWeight: 700,
+            borderRadius: 14, fontSize: 16, fontWeight: 700,
             display: "flex", alignItems: "center", gap: 8,
             boxShadow: `0 4px 16px ${accent}50`, transition: "all 0.2s",
           }}
@@ -325,7 +325,7 @@ function HeroCarousel({
             style={{
               background: secondaryBtnBg, color: secondaryBtnColor,
               border: secondaryBtnBorder,
-              cursor: "pointer", padding: "13px 26px", borderRadius: 14, fontSize: 15, fontWeight: 700,
+              cursor: "pointer", padding: "13px 26px", borderRadius: 14, fontSize: 16, fontWeight: 700,
               transition: "all 0.2s",
             }}
             onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = secondaryBtnHoverBg; }}
@@ -339,8 +339,8 @@ function HeroCarousel({
         <div className="lp-hero-stats" style={{ display: "flex", gap: 32, marginTop: 44, flexWrap: "wrap" }}>
           {s.stats.map(st => (
             <div key={st.label}>
-              <div style={{ fontSize: 26, fontWeight: 800, color: accent }}>{st.num}</div>
-              <div style={{ fontSize: 12, marginTop: 2, color: statLabelColor }}>{st.label}</div>
+              <div style={{ fontSize: 28, fontWeight: 800, color: accent }}>{st.num}</div>
+              <div style={{ fontSize: 13, marginTop: 2, color: statLabelColor }}>{st.label}</div>
             </div>
           ))}
         </div>
@@ -594,13 +594,13 @@ function CustomerFeaturesSection() {
     <section id="features" style={{ padding: "88px 24px", background: "#F8FBF8" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 56 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             서비스 소개
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
+          <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
             수선집이 특별한 이유
           </h2>
-          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 14 }}>이용자가 더 편하게 수선하는 4가지 방법</p>
+          <p style={{ fontSize: 17, color: "#6B7A6E", marginTop: 14 }}>이용자가 더 편하게 수선하는 4가지 방법</p>
         </div>
         <div className="lp-feature-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 20 }}>
           {features.map(f => (
@@ -627,13 +627,13 @@ function CustomerFeaturesSection() {
               <div className="lp-feature-card-body" style={{ padding: "20px 28px 28px" }}>
                 <div className="lp-feature-card-tag" style={{
                   display: "inline-block", background: `${f.color}12`, color: f.color,
-                  fontSize: 11, fontWeight: 700, letterSpacing: "0.06em",
+                  fontSize: 12, fontWeight: 700, letterSpacing: "0.06em",
                   padding: "3px 10px", borderRadius: 20, marginBottom: 12,
                 }}>
                   {f.tag}
                 </div>
-                <h3 className="lp-feature-card-title" style={{ fontSize: 17, fontWeight: 800, color: "#0F1A12", marginBottom: 8 }}>{f.title}</h3>
-                <p className="lp-feature-card-desc" style={{ fontSize: 13.5, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
+                <h3 className="lp-feature-card-title" style={{ fontSize: 18, fontWeight: 800, color: "#0F1A12", marginBottom: 8 }}>{f.title}</h3>
+                <p className="lp-feature-card-desc" style={{ fontSize: 15, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
               </div>
             </div>
           ))}
@@ -656,13 +656,13 @@ function HowItWorksSection() {
     <section id="how-it-works" className="lp-hiw-section" style={{ padding: "88px 24px", background: "white" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 64 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             이용 방법
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
+          <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
             수선이 완료되기까지
           </h2>
-          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 14 }}>5단계로 쉽고 빠르게</p>
+          <p style={{ fontSize: 17, color: "#6B7A6E", marginTop: 14 }}>5단계로 쉽고 빠르게</p>
         </div>
         <div className="hiw-stepper" style={{ display: "flex", alignItems: "flex-start", position: "relative", gap: 0 }}>
           <div className="hiw-desktop-line" style={{
@@ -685,11 +685,11 @@ function HowItWorksSection() {
                 {step.icon}
               </div>
               <div className="hiw-step-text">
-                <div className="hiw-step-num" style={{ fontSize: 10, fontWeight: 700, color: `${PRIMARY}70`, letterSpacing: "0.08em", marginBottom: 5 }}>
+                <div className="hiw-step-num" style={{ fontSize: 11, fontWeight: 700, color: `${PRIMARY}70`, letterSpacing: "0.08em", marginBottom: 5 }}>
                   {step.num}
                 </div>
-                <div className="hiw-step-title" style={{ fontWeight: 800, fontSize: 14, color: "#0F1A12", marginBottom: 6 }}>{step.title}</div>
-                <p className="hiw-step-desc" style={{ fontSize: 12, color: "#6B7A6E", lineHeight: 1.6, margin: "0 auto", maxWidth: 100 }}>{step.desc}</p>
+                <div className="hiw-step-title" style={{ fontWeight: 800, fontSize: 15, color: "#0F1A12", marginBottom: 6 }}>{step.title}</div>
+                <p className="hiw-step-desc" style={{ fontSize: 13, color: "#6B7A6E", lineHeight: 1.6, margin: "0 auto", maxWidth: 110 }}>{step.desc}</p>
               </div>
             </div>
           ))}
@@ -771,13 +771,13 @@ function AppDownloadSection() {
     <section id="download" style={{ background: `linear-gradient(135deg, #1A3A26 0%, #0F2A1A 60%, #0A1F14 100%)`, padding: "80px 24px" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 52 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             앱 다운로드
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "white", letterSpacing: "-0.5px" }}>
+          <h2 style={{ fontSize: "clamp(32px, 4.5vw, 46px)", fontWeight: 800, color: "white", letterSpacing: "-0.5px" }}>
             언제 어디서나, 수선집 앱
           </h2>
-          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.6)", marginTop: 12 }}>출시 시 바로 알림 받으세요</p>
+          <p style={{ fontSize: 17, color: "rgba(255,255,255,0.6)", marginTop: 12 }}>출시 시 바로 알림 받으세요</p>
         </div>
         <div className="lp-download-cards" style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           {apps.map(app => (
@@ -792,15 +792,15 @@ function AppDownloadSection() {
                 display: "inline-block", background: app.badgeColor, color: "white",
                 fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 20, marginBottom: 16,
               }}>{app.badge}</div>
-              <h3 style={{ fontSize: 20, fontWeight: 800, color: "white", marginBottom: 10 }}>{app.title}</h3>
-              <p style={{ fontSize: 14, color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: 24 }}>{app.desc}</p>
+              <h3 style={{ fontSize: 22, fontWeight: 800, color: "white", marginBottom: 10 }}>{app.title}</h3>
+              <p style={{ fontSize: 15, color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: 24 }}>{app.desc}</p>
               <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
                 {[{ icon: APPLE_ICON, label: "App Store" }, { icon: PLAY_ICON, label: "Google Play" }].map(store => (
                   <div
                     key={store.label}
                     style={{
                       flex: 1, background: "rgba(255,255,255,0.08)", border: "1.5px solid rgba(255,255,255,0.15)",
-                      borderRadius: 10, padding: "9px 14px", fontSize: 13, fontWeight: 700,
+                      borderRadius: 10, padding: "9px 14px", fontSize: 14, fontWeight: 700,
                       color: "rgba(255,255,255,0.45)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                     }}
                   >
@@ -812,12 +812,12 @@ function AppDownloadSection() {
                 {app.submitted ? (
                   <div style={{ textAlign: "center", padding: "8px 0" }}>
                     <CheckCircle size={24} color="#7EDBA4" style={{ marginBottom: 8 }} />
-                    <p style={{ fontSize: 14, fontWeight: 700, color: "white", margin: "0 0 4px" }}>출시 알림 등록 완료!</p>
-                    <p style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", margin: 0 }}>출시되면 바로 이메일로 알려드릴게요</p>
+                    <p style={{ fontSize: 15, fontWeight: 700, color: "white", margin: "0 0 4px" }}>출시 알림 등록 완료!</p>
+                    <p style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", margin: 0 }}>출시되면 바로 이메일로 알려드릴게요</p>
                   </div>
                 ) : (
                   <>
-                    <p style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.8)", marginBottom: 10 }}>출시 알림 받기</p>
+                    <p style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.8)", marginBottom: 10 }}>출시 알림 받기</p>
                     <div className="lp-notify-form" style={{ display: "flex", gap: 8 }}>
                       <input
                         type="email"
@@ -825,7 +825,7 @@ function AppDownloadSection() {
                         onChange={e => { app.setEmail(e.target.value); app.setError(""); }}
                         placeholder="이메일 주소 입력"
                         style={{
-                          flex: 1, minWidth: 0, padding: "10px 14px", borderRadius: 10, fontSize: 13,
+                          flex: 1, minWidth: 0, padding: "10px 14px", borderRadius: 10, fontSize: 14,
                           border: app.error ? "1.5px solid #F87171" : "1.5px solid rgba(255,255,255,0.18)",
                           background: "rgba(255,255,255,0.08)", color: "white", outline: "none", fontFamily: "inherit",
                         }}
@@ -894,13 +894,13 @@ function ExpertAppDownloadSection() {
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
         {/* 헤더 */}
         <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             전문가 앱
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "white", letterSpacing: "-0.5px" }}>
+          <h2 style={{ fontSize: "clamp(32px, 4.5vw, 46px)", fontWeight: 800, color: "white", letterSpacing: "-0.5px" }}>
             수선집 전문가 앱으로 일감을 받으세요
           </h2>
-          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.6)", marginTop: 12 }}>
+          <p style={{ fontSize: 17, color: "rgba(255,255,255,0.6)", marginTop: 12 }}>
             예약 관리·채팅·결제를 앱 하나로. iOS와 Android에서 곧 만나보세요.
           </p>
         </div>
@@ -915,8 +915,8 @@ function ExpertAppDownloadSection() {
             fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 20, marginBottom: 20,
           }}>전문가용</div>
 
-          <h3 style={{ fontSize: 22, fontWeight: 800, color: "white", marginBottom: 10 }}>수선집 전문가 앱</h3>
-          <p style={{ fontSize: 14, color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: 28 }}>
+          <h3 style={{ fontSize: 24, fontWeight: 800, color: "white", marginBottom: 10 }}>수선집 전문가 앱</h3>
+          <p style={{ fontSize: 15, color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: 28 }}>
             입점 승인 후 전문가 앱을 다운로드하세요. 일감 알림, 고객 채팅, 예약·결제 내역을 한 곳에서 확인할 수 있습니다.
           </p>
 
@@ -927,7 +927,7 @@ function ExpertAppDownloadSection() {
                 key={store.label}
                 style={{
                   flex: 1, background: "rgba(255,255,255,0.07)", border: "1.5px solid rgba(255,255,255,0.13)",
-                  borderRadius: 10, padding: "10px 14px", fontSize: 13, fontWeight: 700,
+                  borderRadius: 10, padding: "10px 14px", fontSize: 14, fontWeight: 700,
                   color: "rgba(255,255,255,0.40)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                 }}
               >
@@ -941,12 +941,12 @@ function ExpertAppDownloadSection() {
             {submitted ? (
               <div style={{ textAlign: "center", padding: "8px 0" }}>
                 <CheckCircle size={24} color="#7EDBA4" style={{ marginBottom: 8 }} />
-                <p style={{ fontSize: 14, fontWeight: 700, color: "white", margin: "0 0 4px" }}>출시 알림 등록 완료!</p>
-                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", margin: 0 }}>출시되면 바로 이메일로 알려드릴게요</p>
+                <p style={{ fontSize: 15, fontWeight: 700, color: "white", margin: "0 0 4px" }}>출시 알림 등록 완료!</p>
+                <p style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", margin: 0 }}>출시되면 바로 이메일로 알려드릴게요</p>
               </div>
             ) : (
               <>
-                <p style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.8)", marginBottom: 10 }}>출시 알림 받기</p>
+                <p style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.8)", marginBottom: 10 }}>출시 알림 받기</p>
                 <div className="lp-notify-form" style={{ display: "flex", gap: 8 }}>
                   <input
                     type="email"
@@ -1095,13 +1095,13 @@ function BusinessFeaturesSection() {
     <section id="biz-features" style={{ padding: "88px 24px", background: "#0D1A0F" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 56 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#7EDBA4", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             전문가 서비스
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 900, color: "white", letterSpacing: "-1px" }}>
+          <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)", fontWeight: 900, color: "white", letterSpacing: "-1px" }}>
             업주가 수선집을 선택하는 이유
           </h2>
-          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.55)", marginTop: 14 }}>입점부터 정산까지, 모든 게 간편합니다</p>
+          <p style={{ fontSize: 17, color: "rgba(255,255,255,0.55)", marginTop: 14 }}>입점부터 정산까지, 모든 게 간편합니다</p>
         </div>
         <div className="lp-feature-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 18 }}>
           {features.map(f => (
@@ -1128,8 +1128,8 @@ function BusinessFeaturesSection() {
                   {f.num}
                 </div>
               </div>
-              <h3 style={{ fontSize: 17, fontWeight: 800, color: "white", marginBottom: 10 }}>{f.title}</h3>
-              <p style={{ fontSize: 13.5, color: "rgba(255,255,255,0.55)", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
+              <h3 style={{ fontSize: 18, fontWeight: 800, color: "white", marginBottom: 10 }}>{f.title}</h3>
+              <p style={{ fontSize: 15, color: "rgba(255,255,255,0.55)", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
             </div>
           ))}
         </div>
@@ -1164,13 +1164,13 @@ function BusinessOnboardingSection() {
     <section style={{ padding: "88px 24px", background: "#F8FBF8" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 56 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             입점 절차
           </div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
+          <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-1px" }}>
             단 3단계로 시작하세요
           </h2>
-          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 14 }}>복잡한 절차 없이, 빠르게 시작할 수 있어요</p>
+          <p style={{ fontSize: 17, color: "#6B7A6E", marginTop: 14 }}>복잡한 절차 없이, 빠르게 시작할 수 있어요</p>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
           {steps.map((step, i) => (
@@ -1192,7 +1192,7 @@ function BusinessOnboardingSection() {
               <div style={{
                 display: "inline-flex", alignItems: "center", gap: 6,
                 background: `${step.color}15`, color: step.color,
-                fontSize: 11, fontWeight: 700, letterSpacing: "0.08em",
+                fontSize: 12, fontWeight: 700, letterSpacing: "0.08em",
                 padding: "4px 12px", borderRadius: 20, marginBottom: 24,
               }}>
                 STEP {step.step}
@@ -1205,8 +1205,8 @@ function BusinessOnboardingSection() {
               }}>
                 {step.icon}
               </div>
-              <h3 style={{ fontSize: 19, fontWeight: 800, color: "#0F1A12", marginBottom: 10 }}>{step.title}</h3>
-              <p style={{ fontSize: 14, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{step.desc}</p>
+              <h3 style={{ fontSize: 21, fontWeight: 800, color: "#0F1A12", marginBottom: 10 }}>{step.title}</h3>
+              <p style={{ fontSize: 15, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{step.desc}</p>
               {i < steps.length - 1 && (
                 <div className="biz-step-arrow" style={{
                   position: "absolute", right: -14, top: "50%", transform: "translateY(-50%)",
@@ -1281,23 +1281,23 @@ function ApplicationSection() {
   };
 
   const inputStyle: React.CSSProperties = {
-    width: "100%", padding: "12px 14px", borderRadius: 10, fontSize: 14,
+    width: "100%", padding: "12px 14px", borderRadius: 10, fontSize: 15,
     border: "1.5px solid #D8E4DC", outline: "none", fontFamily: "inherit",
     boxSizing: "border-box", transition: "border-color 0.2s", background: "white",
   };
-  const labelStyle: React.CSSProperties = { display: "block", fontSize: 13, fontWeight: 700, color: "#374140", marginBottom: 7 };
+  const labelStyle: React.CSSProperties = { display: "block", fontSize: 14, fontWeight: 700, color: "#374140", marginBottom: 7 };
 
   return (
     <section id="apply" style={{ padding: "80px 24px", background: "white" }}>
       <div style={{ maxWidth: 600, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 44 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
             입점 신청
           </div>
-          <h2 style={{ fontSize: "clamp(24px, 4vw, 36px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, color: "#0F1A12", letterSpacing: "-0.5px" }}>
             지금 바로 신청하세요
           </h2>
-          <p style={{ fontSize: 15, color: "#6B7A6E", marginTop: 12 }}>
+          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 12 }}>
             신청서 검토 후 영업일 2~3일 내 연락드립니다
           </p>
         </div>
@@ -1417,7 +1417,7 @@ function ApplicationSection() {
                 background: submitting || !agreedToPrivacy ? "#A0C8B0" : PRIMARY,
                 color: "white", border: "none",
                 cursor: submitting || !agreedToPrivacy ? "not-allowed" : "pointer",
-                padding: "14px", borderRadius: 12, fontSize: 16, fontWeight: 700,
+                padding: "14px", borderRadius: 12, fontSize: 17, fontWeight: 700,
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                 transition: "background 0.2s", opacity: !agreedToPrivacy ? 0.6 : 1,
               }}
@@ -1466,7 +1466,7 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
                 <img src={`${import.meta.env.BASE_URL}logo.png`} alt="수선집 로고" style={{ height: 32, mixBlendMode: "multiply" }} />
               </div>
             </div>
-            <p style={{ fontSize: 13, lineHeight: 1.8, maxWidth: 280 }}>
+            <p style={{ fontSize: 14, lineHeight: 1.8, maxWidth: 280 }}>
               소중한 옷을 믿고 맡길 수 있는<br />수선 전문가 연결 플랫폼
             </p>
           </div>
@@ -1505,7 +1505,7 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
           <div>
             <h4 style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>고객센터</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-              <li style={{ fontSize: 13, color: "rgba(255,255,255,0.55)" }}>
+              <li style={{ fontSize: 14, color: "rgba(255,255,255,0.55)" }}>
                 운영시간 평일 09:00 – 18:00<br />(주말·공휴일 휴무)
               </li>
               <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, marginTop: 4 }}>
@@ -1519,7 +1519,7 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
                   href="https://pf.kakao.com/_lwvuX"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, background: "#FEE500", color: "#1A1A1A", fontWeight: 700, fontSize: 13, padding: "8px 14px", borderRadius: 10, transition: "filter 0.18s" }}
+                  style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, background: "#FEE500", color: "#1A1A1A", fontWeight: 700, fontSize: 14, padding: "8px 14px", borderRadius: 10, transition: "filter 0.18s" }}
                   onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.filter = "brightness(0.92)"; }}
                   onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.filter = ""; }}
                 >
@@ -1531,7 +1531,7 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
           </div>
         </div>
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 24, marginBottom: 20 }}>
-          <p className="lp-footer-info" style={{ fontSize: 12, lineHeight: 2, color: "rgba(255,255,255,0.35)", margin: 0 }}>
+          <p className="lp-footer-info" style={{ fontSize: 13, lineHeight: 2, color: "rgba(255,255,255,0.35)", margin: 0 }}>
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>상호명</strong> 수선집&nbsp;&nbsp;
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>대표</strong> 김성진&nbsp;&nbsp;
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업자등록번호</strong> 770-04-03725<br />
@@ -1540,7 +1540,7 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
             수선집은 통신판매중개자로서 거래 당사자가 아니며, 전문가가 제공하는 서비스 및 재화에 관한 의무와 책임은 해당 전문가에게 있습니다.
           </p>
         </div>
-        <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 16, fontSize: 12, color: "rgba(255,255,255,0.3)" }}>
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 16, fontSize: 13, color: "rgba(255,255,255,0.3)" }}>
           <span>© 2025 수선집. All rights reserved.</span>
         </div>
       </div>
