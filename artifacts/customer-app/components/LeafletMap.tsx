@@ -226,8 +226,7 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
         originWhitelist={["*"]}
         style={{ flex: 1 }}
         scrollEnabled={false}
-        allowFileAccess
-        mixedContentMode="always"
+        mixedContentMode="compatibility"
       />
     </View>
   );

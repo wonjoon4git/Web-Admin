@@ -14,9 +14,18 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "지도에서 내 위치를 확인하고 주변 수선집을 검색하기 위해 위치 접근이 필요합니다.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "지도에서 내 위치를 확인하고 주변 수선집을 검색하기 위해 위치 접근이 필요합니다."
+      }
     },
-    "android": {},
+    "android": {
+      "permissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ]
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },
