@@ -846,3 +846,33 @@ section h2 {
     height: 16px;
   }
 }
+
+/* ── 카테고리 카드 ──────────────────────────────────────────── */
+.lp-cat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(45, 178, 94, 0.18);
+  background: #D4F5E3 !important;
+}
+
+@media (max-width: 767px) {
+  .lp-cat-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .lp-cat-card {
+    padding: 16px 4px !important;
+    border-radius: 14px !important;
+  }
+
+  .lp-cat-card > div:first-child {
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 22px !important;
+    border-radius: 12px !important;
+  }
+
+  .lp-cat-card span {
+    font-size: 12px !important;
+  }
+}

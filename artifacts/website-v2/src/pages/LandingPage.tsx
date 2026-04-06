@@ -555,6 +555,86 @@ function CustomerHeroSection() {
   return <HeroCarousel id="customer-hero" slides={slides} theme="light" />;
 }
 
+// ─── 카테고리 섹션 ────────────────────────────────────────────────────────────
+const CATEGORIES = [
+  { emoji: "👜", label: "가방" },
+  { emoji: "⌚", label: "시계" },
+  { emoji: "👟", label: "신발" },
+  { emoji: "👔", label: "의류" },
+  { emoji: "👓", label: "안경" },
+  { emoji: "💍", label: "주얼리" },
+  { emoji: "✂️",  label: "리폼" },
+];
+
+function CustomerCategoriesSection() {
+  return (
+    <section style={{ padding: "56px 24px 52px", background: "white" }}>
+      <div style={{ maxWidth: 900, margin: "0 auto" }}>
+        {/* 헤더 */}
+        <div style={{ textAlign: "center", marginBottom: 40 }}>
+          <div style={{
+            display: "inline-block",
+            fontSize: 13, fontWeight: 700,
+            color: PRIMARY, letterSpacing: "0.08em",
+            textTransform: "uppercase", marginBottom: 12,
+          }}>
+            수선 카테고리
+          </div>
+          <h2 style={{
+            fontSize: "clamp(26px, 4vw, 38px)", fontWeight: 900,
+            color: "#0F1A12", letterSpacing: "-0.8px", margin: 0,
+          }}>
+            어떤 물건이든 맡겨보세요
+          </h2>
+          <p style={{ fontSize: 16, color: "#6B7A6E", marginTop: 12, wordBreak: "keep-all" }}>
+            가방부터 주얼리까지, 수선집 전문가가 꼼꼼히 케어합니다
+          </p>
+        </div>
+
+        {/* 카테고리 그리드 */}
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(7, 1fr)",
+          gap: 12,
+        }} className="lp-cat-grid">
+          {CATEGORIES.map(({ emoji, label }) => (
+            <div
+              key={label}
+              className="lp-cat-card"
+              style={{
+                display: "flex", flexDirection: "column",
+                alignItems: "center", justifyContent: "center",
+                gap: 10, padding: "22px 8px",
+                borderRadius: 20,
+                background: PRIMARY_LIGHT,
+                border: `1.5px solid ${PRIMARY}22`,
+                transition: "transform 0.18s, box-shadow 0.18s, background 0.18s",
+                cursor: "default",
+              }}
+            >
+              <div style={{
+                width: 56, height: 56, borderRadius: 16,
+                background: "white",
+                boxShadow: `0 4px 14px ${PRIMARY}20`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 28, lineHeight: 1,
+              }}>
+                {emoji}
+              </div>
+              <span style={{
+                fontSize: 14, fontWeight: 700,
+                color: "#1A3320", letterSpacing: "-0.3px",
+              }}>
+                {label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function CustomerFeaturesSection() {
   const features = [
     {
@@ -1828,6 +1908,7 @@ export default function LandingPage() {
       {visitorType === "customer" && (
         <>
           <CustomerHeroSection />
+          <CustomerCategoriesSection />
           <CustomerFeaturesSection />
           <HowItWorksSection />
           <FAQSection theme="light" items={CUSTOMER_FAQS} />
