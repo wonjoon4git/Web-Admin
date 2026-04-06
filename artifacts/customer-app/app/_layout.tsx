@@ -28,9 +28,14 @@ function AppGate() {
     if (isLoading) return;
     setReady(true);
     const seg0 = segments[0] as string | undefined;
+    const seg1 = segments[1] as string | undefined;
     const inAuthGroup = seg0 === "login" || seg0 === "register";
-    const PROTECTED = ["cart", "booking", "booking-success", "review", "reservation", "chat", "my", "notifications"];
-    if (!token && seg0 && PROTECTED.includes(seg0)) {
+    const PROTECTED_TOP = ["cart", "booking", "booking-success", "review", "reservation", "chat", "notifications"];
+    const MY_PROTECTED_SUBS = ["profile", "addresses", "address-search", "address-register", "recent-experts", "inquiry", "reviews"];
+    const isProtected =
+      (seg0 && PROTECTED_TOP.includes(seg0)) ||
+      (seg0 === "my" && seg1 && MY_PROTECTED_SUBS.includes(seg1));
+    if (!token && isProtected) {
       router.replace("/login");
     } else if (token && inAuthGroup) {
       router.replace("/(tabs)");
