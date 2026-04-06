@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,11 +10,11 @@ import {
   Text,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
@@ -44,15 +45,66 @@ function fmtTime(iso: string | null): string {
   return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
+function RoomRow({ room, isDesktop, idx, total }: { room: ChatRoom; isDesktop: boolean; idx: number; total: number }) {
+  const isLast = idx === total - 1;
+  return (
+    <Pressable
+      style={[
+        isDesktop ? dStyles.row : styles.row,
+        !isLast && (isDesktop ? dStyles.rowBorder : styles.rowBorder),
+      ]}
+      onPress={() => router.push(`/chat/${room.id}`)}
+      android_ripple={{ color: "#F0F0F0" }}
+    >
+      <View style={isDesktop ? dStyles.avatar : styles.avatar}>
+        <Image
+          source={require("../../assets/images/icon-profile-placeholder.png")}
+          style={isDesktop ? dStyles.avatarImg : styles.avatarImg}
+          resizeMode="cover"
+        />
+      </View>
+      <View style={styles.content}>
+        <View style={styles.topRow}>
+          <Text style={isDesktop ? dStyles.name : styles.name} numberOfLines={1}>
+            {room.userName ? `${room.userName} 님` : "이용자"}
+          </Text>
+          <Text style={isDesktop ? dStyles.time : styles.time}>{fmtTime(room.lastMessageAt)}</Text>
+        </View>
+        <View style={styles.bottomRow}>
+          <Text style={isDesktop ? dStyles.lastMsg : styles.lastMsg} numberOfLines={1}>
+            {room.lastMessage ?? "대화를 시작해보세요"}
+          </Text>
+          {room.expertUnreadCount > 0 && (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadBadgeText}>
+                {room.expertUnreadCount > 9 ? "9+" : room.expertUnreadCount}
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 export default function ChatListScreen() {
   const { token } = useAuth();
   const { unreadCount } = useNotifications();
+  const { isDesktop } = useResponsive();
   const BASE_URL = getApiBaseUrl();
 
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
 
   const fetchRooms = useCallback(async (silent = false) => {
     if (!token) { if (!silent) setLoading(false); return; }
@@ -88,6 +140,65 @@ export default function ChatListScreen() {
     setRefreshing(false);
   }, [fetchRooms]);
 
+  /* ── Desktop layout ── */
+  if (isDesktop) {
+    return (
+      <View
+        style={{
+          position: "fixed" as any,
+          top: DESKTOP_NAV_HEIGHT,
+          left: 0, right: 0, bottom: 0,
+          zIndex: 5,
+          display: isFocused ? "flex" : ("none" as any),
+          backgroundColor: "#F5F6F8",
+        }}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+          contentContainerStyle={{ flexGrow: 1 }}
+        >
+          <View style={dStyles.outer}>
+            {/* Page header */}
+            <View style={dStyles.pageHeader}>
+              <Text style={dStyles.pageTitle}>채팅</Text>
+              {unreadCount > 0 && (
+                <View style={dStyles.unreadPill}>
+                  <Text style={dStyles.unreadPillTxt}>읽지 않은 메시지 {unreadCount}개</Text>
+                </View>
+              )}
+            </View>
+
+            {/* Chat rooms */}
+            <View style={dStyles.card}>
+              {loading ? (
+                <View style={dStyles.center}>
+                  <ActivityIndicator color={PRIMARY} size="large" />
+                </View>
+              ) : rooms.length === 0 ? (
+                <View style={dStyles.emptyWrap}>
+                  <Image
+                    source={require("../../assets/images/expert-tab-chat.png")}
+                    style={dStyles.emptyIcon}
+                    resizeMode="contain"
+                  />
+                  <Text style={dStyles.emptyText}>채팅 내역이 없습니다</Text>
+                  <Text style={dStyles.emptySubText}>이용자가 문의하면 여기에 표시됩니다</Text>
+                </View>
+              ) : (
+                rooms.map((room, idx) => (
+                  <RoomRow key={room.id} room={room} isDesktop idx={idx} total={rooms.length} />
+                ))
+              )}
+            </View>
+          </View>
+          <View style={{ height: 60 }} />
+        </ScrollView>
+      </View>
+    );
+  }
+
+  /* ── Mobile layout ── */
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
@@ -135,41 +246,7 @@ export default function ChatListScreen() {
             </View>
           ) : (
             rooms.map((room, idx) => (
-              <Pressable
-                key={room.id}
-                style={[styles.row, idx < rooms.length - 1 && styles.rowBorder]}
-                onPress={() => router.push(`/chat/${room.id}`)}
-                android_ripple={{ color: "#F0F0F0" }}
-              >
-                <View style={styles.avatar}>
-                  <Image
-                    source={require("../../assets/images/icon-profile-placeholder.png")}
-                    style={styles.avatarImg}
-                    resizeMode="cover"
-                  />
-                </View>
-
-                <View style={styles.content}>
-                  <View style={styles.topRow}>
-                    <Text style={styles.name} numberOfLines={1}>
-                      {room.userName ? `${room.userName} 님` : "이용자"}
-                    </Text>
-                    <Text style={styles.time}>{fmtTime(room.lastMessageAt)}</Text>
-                  </View>
-                  <View style={styles.bottomRow}>
-                    <Text style={styles.lastMsg} numberOfLines={1}>
-                      {room.lastMessage ?? "대화를 시작해보세요"}
-                    </Text>
-                    {room.expertUnreadCount > 0 && (
-                      <View style={styles.unreadBadge}>
-                        <Text style={styles.unreadBadgeText}>
-                          {room.expertUnreadCount > 9 ? "9+" : room.expertUnreadCount}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                </View>
-              </Pressable>
+              <RoomRow key={room.id} room={room} isDesktop={false} idx={idx} total={rooms.length} />
             ))
           )}
         </ScrollView>
@@ -178,6 +255,7 @@ export default function ChatListScreen() {
   );
 }
 
+/* ── Mobile styles ── */
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
   header: {
@@ -192,24 +270,19 @@ const styles = StyleSheet.create({
   bellIcon: { width: hs(22), height: vs(22) },
   badge: {
     position: "absolute",
-    top: -5,
-    right: -6,
-    minWidth: hs(16),
-    height: vs(16),
+    top: -5, right: -6,
+    minWidth: hs(16), height: vs(16),
     borderRadius: hs(8),
     backgroundColor: "#FF3B30",
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center", justifyContent: "center",
     paddingHorizontal: hs(3),
   },
   badgeText: { fontSize: ms(10), color: "#fff", fontWeight: "700" },
-
   center: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: vs(80) },
   emptyWrap: { alignItems: "center", paddingTop: vs(80), gap: vs(10) },
   emptyIcon: { width: hs(48), height: vs(48), opacity: 0.3, marginBottom: vs(4) },
   emptyText: { fontSize: ms(16), fontWeight: "600", color: TEXT_SUB },
   emptySubText: { fontSize: ms(14), color: "#BBBBBB", textAlign: "center" },
-
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -218,45 +291,88 @@ const styles = StyleSheet.create({
     gap: hs(14),
     backgroundColor: "#fff",
   },
-  rowBorder: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BORDER,
-  },
+  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER },
   avatar: {
-    width: hs(48),
-    height: hs(48),
+    width: hs(48), height: hs(48),
     borderRadius: hs(24),
     overflow: "hidden",
     backgroundColor: "#F0F0F0",
     flexShrink: 0,
   },
   avatarImg: { width: hs(48), height: hs(48) },
-
   content: { flex: 1, gap: vs(4) },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   name: { fontSize: ms(15), fontWeight: "700", color: TEXT_MAIN, flex: 1, marginRight: hs(8) },
   time: { fontSize: ms(12), color: TEXT_SUB, flexShrink: 0 },
-
-  bottomRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: hs(8),
-  },
+  bottomRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: hs(8) },
   lastMsg: { fontSize: ms(13), color: TEXT_SUB, flex: 1 },
   unreadBadge: {
-    minWidth: hs(22),
-    height: vs(22),
+    minWidth: hs(22), height: vs(22),
     borderRadius: hs(11),
     backgroundColor: PRIMARY,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: hs(6),
-    flexShrink: 0,
+    alignItems: "center", justifyContent: "center",
+    paddingHorizontal: hs(6), flexShrink: 0,
   },
   unreadBadgeText: { fontSize: ms(11), fontWeight: "700", color: "#fff" },
+});
+
+/* ── Desktop styles ── */
+const dStyles = StyleSheet.create({
+  outer: {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: Math.min(CONTENT_MAX_WIDTH, 760),
+    paddingHorizontal: 40,
+    paddingTop: 40,
+  },
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 24,
+  },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415" },
+  unreadPill: {
+    backgroundColor: "#E8F7EE",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  unreadPillTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+  },
+  center: { alignItems: "center", justifyContent: "center", paddingVertical: 80 },
+  emptyWrap: { alignItems: "center", paddingVertical: 80, gap: 12 },
+  emptyIcon: { width: 64, height: 64, opacity: 0.25, marginBottom: 8 },
+  emptyText: { fontSize: 18, fontWeight: "600", color: TEXT_SUB },
+  emptySubText: { fontSize: 14, color: "#BBBBBB", textAlign: "center" },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 28,
+    paddingVertical: 20,
+    gap: 18,
+    backgroundColor: "#fff",
+  },
+  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER },
+  avatar: {
+    width: 56, height: 56,
+    borderRadius: 28,
+    overflow: "hidden",
+    backgroundColor: "#F0F0F0",
+    flexShrink: 0,
+  },
+  avatarImg: { width: 56, height: 56 },
+  name: { fontSize: 16, fontWeight: "700", color: TEXT_MAIN, flex: 1, marginRight: 8 },
+  time: { fontSize: 13, color: TEXT_SUB, flexShrink: 0 },
+  lastMsg: { fontSize: 14, color: TEXT_SUB, flex: 1 },
 });

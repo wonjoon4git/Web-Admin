@@ -11,8 +11,9 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { DesktopShell } from "@/components/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const LATE_COLOR = "#E53935";
@@ -87,9 +88,36 @@ function groupByActualDate(reservations: Reservation[]): { dateKey: string; labe
     .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
 }
 
+function RepairCard({ r }: { r: Reservation }) {
+  return (
+    <Pressable
+      style={styles.card}
+      onPress={() => router.push(`/repair-result/${r.id}?from=completed` as never)}
+    >
+      <View style={styles.cardRow}>
+        <View style={styles.avatarWrap}>
+          <Image source={require("../assets/images/icon-profile-placeholder.png")} style={styles.avatar} resizeMode="cover" />
+        </View>
+        <View style={styles.cardInfo}>
+          <View style={styles.nameRow}>
+            <Text style={styles.customerName}>{r.customerName}</Text>
+            <Image source={require("../assets/images/expert-icon-chevron-right.png")} style={[styles.chevron, { tintColor: "#CCCCCC" }]} resizeMode="contain" />
+          </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.serviceTitle} numberOfLines={1}>{r.serviceTitle}</Text>
+            <Text style={styles.price}>{fmtPrice(r.totalPrice)}</Text>
+          </View>
+          <CompletionDiff updatedAt={r.updatedAt} completionDate={r.completionDate} />
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 export default function CompletedRepairsScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -117,76 +145,67 @@ export default function CompletedRepairsScreen() {
   }, [token, fetchReservations]);
 
   const groups = groupByActualDate(reservations);
+  const goBack = () => router.canGoBack() ? router.back() : router.replace("/(tabs)");
+
+  const GroupList = ({ gridMode = false }: { gridMode?: boolean }) => (
+    <>
+      {groups.map((group) => (
+        <View key={group.dateKey}>
+          <Text style={gridMode ? dStyles.groupLabel : styles.groupLabel}>{group.label}</Text>
+          {gridMode ? (
+            <View style={dStyles.cardGrid}>
+              {group.items.map((r) => (
+                <View key={r.id} style={dStyles.cardGridItem}><RepairCard r={r} /></View>
+              ))}
+            </View>
+          ) : (
+            group.items.map((r) => <RepairCard key={r.id} r={r} />)
+          )}
+        </View>
+      ))}
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <DesktopShell maxWidth={1040}>
+        <View style={dStyles.pageHeader}>
+          <Pressable onPress={goBack} hitSlop={12} style={dStyles.backBtn}>
+            <Image source={require("../assets/images/expert-icon-chevron-left.png")} style={[dStyles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
+          </Pressable>
+          <Text style={dStyles.pageTitle}>완료한 수선내역</Text>
+          <Text style={dStyles.countBadge}>{reservations.length}건</Text>
+        </View>
+        {loading ? (
+          <View style={styles.center}><ActivityIndicator color={PRIMARY} size="large" /></View>
+        ) : reservations.length === 0 ? (
+          <View style={styles.center}><Text style={styles.emptyText}>완료된 수선 내역이 없습니다.</Text></View>
+        ) : (
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+            <GroupList gridMode />
+          </ScrollView>
+        )}
+      </DesktopShell>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable
-          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
-          hitSlop={12}
-          style={styles.backBtn}
-        >
-          <Image
-            source={require("../assets/images/expert-icon-chevron-left.png")}
-            style={[styles.backIcon, { tintColor: "#222" }]}
-            resizeMode="contain"
-          />
+        <Pressable onPress={goBack} hitSlop={12} style={styles.backBtn}>
+          <Image source={require("../assets/images/expert-icon-chevron-left.png")} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>완료한 수선내역</Text>
         <View style={styles.backBtn} />
       </View>
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={PRIMARY} />
-        </View>
+        <View style={styles.center}><ActivityIndicator color={PRIMARY} /></View>
       ) : reservations.length === 0 ? (
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>완료된 수선 내역이 없습니다.</Text>
-        </View>
+        <View style={styles.center}><Text style={styles.emptyText}>완료된 수선 내역이 없습니다.</Text></View>
       ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
-        >
-          {groups.map((group) => (
-            <View key={group.dateKey}>
-              <Text style={styles.groupLabel}>{group.label}</Text>
-              {group.items.map((r) => (
-                <Pressable
-                  key={r.id}
-                  style={styles.card}
-                  onPress={() => router.push(`/repair-result/${r.id}?from=completed` as never)}
-                >
-                  <View style={styles.cardRow}>
-                    <View style={styles.avatarWrap}>
-                      <Image
-                        source={require("../assets/images/icon-profile-placeholder.png")}
-                        style={styles.avatar}
-                        resizeMode="cover"
-                      />
-                    </View>
-
-                    <View style={styles.cardInfo}>
-                      <View style={styles.nameRow}>
-                        <Text style={styles.customerName}>{r.customerName}</Text>
-                        <Image
-                          source={require("../assets/images/expert-icon-chevron-right.png")}
-                          style={[styles.chevron, { tintColor: "#CCCCCC" }]}
-                          resizeMode="contain"
-                        />
-                      </View>
-                      <View style={styles.detailRow}>
-                        <Text style={styles.serviceTitle} numberOfLines={1}>{r.serviceTitle}</Text>
-                        <Text style={styles.price}>{fmtPrice(r.totalPrice)}</Text>
-                      </View>
-                      <CompletionDiff updatedAt={r.updatedAt} completionDate={r.completionDate} />
-                    </View>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          ))}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}>
+          <GroupList />
         </ScrollView>
       )}
     </View>
@@ -285,4 +304,15 @@ const styles = StyleSheet.create({
     color: "#111",
     flexShrink: 0,
   },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 28 },
+  backBtn: { padding: 8 },
+  backIcon: { width: 10, height: 18 },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#111" },
+  countBadge: { fontSize: 17, fontWeight: "700", color: PRIMARY, marginLeft: 4 },
+  groupLabel: { fontSize: 15, fontWeight: "700", color: PRIMARY, marginTop: 20, marginBottom: 12 },
+  cardGrid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginBottom: 8 },
+  cardGridItem: { flexBasis: "calc(50% - 8px)" as any, flexShrink: 0 },
 });

@@ -3,7 +3,7 @@ import type { PropsWithChildren } from "react";
 
 export default function Root({ children }: PropsWithChildren) {
   return (
-    <html lang="ko" style={{ backgroundColor: "#000", height: "100%" }}>
+    <html lang="ko" style={{ height: "100%" }}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -15,21 +15,17 @@ export default function Root({ children }: PropsWithChildren) {
         <style
           dangerouslySetInnerHTML={{
             __html: `
-              html { background-color: #000 !important; height: 100%; }
+              html { height: 100%; }
               body {
-                background-color: #000 !important;
                 margin: 0;
                 padding: 0;
                 height: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
+                background-color: #fff;
               }
               #root {
-                width: 393px !important;
-                max-width: 393px !important;
-                height: 852px !important;
-                flex-shrink: 0;
+                width: 100% !important;
+                max-width: 100% !important;
+                height: 100vh !important;
                 background-color: #fff;
                 position: relative;
                 overflow: hidden;
@@ -38,7 +34,7 @@ export default function Root({ children }: PropsWithChildren) {
           }}
         />
       </head>
-      <body style={{ backgroundColor: "#000" }}>{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

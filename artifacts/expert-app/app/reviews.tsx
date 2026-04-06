@@ -13,8 +13,9 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { DesktopShell } from "@/components/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -55,6 +56,7 @@ function formatDate(iso: string): string {
 export default function ReviewsScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,18 +94,91 @@ export default function ReviewsScreen() {
     setRefreshing(false);
   }, [fetchReviews]);
 
+  const goBack = () => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/my"); };
+
+  const ReviewList = () => (
+    <>
+      {reviews.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyText}>아직 리뷰가 없습니다</Text>
+        </View>
+      ) : (
+        reviews.map((review, index) => (
+          <View key={review.id}>
+            <View style={styles.reviewItem}>
+              <View style={styles.reviewTopRow}>
+                <View style={styles.reviewMeta}>
+                  <Text style={styles.reviewDate}>{formatDate(review.createdAt)}</Text>
+                  <Image source={ICON_STAR} style={styles.starIcon} resizeMode="contain" />
+                  <Text style={styles.ratingText}>{Number(review.rating).toFixed(1)}</Text>
+                </View>
+                {review.hasDispute && review.disputeStatus ? (
+                  <View style={[styles.disputeBtn, { borderColor: DISPUTE_LABEL[review.disputeStatus]?.border ?? "#CCCCCC" }]}>
+                    <Text style={[styles.disputeBtnText, { color: DISPUTE_LABEL[review.disputeStatus]?.color ?? "#888888" }]}>
+                      {DISPUTE_LABEL[review.disputeStatus]?.text ?? "검토 요청됨"}
+                    </Text>
+                  </View>
+                ) : (
+                  <Pressable style={styles.disputeBtn} onPress={() => router.push(`/review-dispute?reviewId=${review.id}`)}>
+                    <Text style={styles.disputeBtnText}>검토 요청하기</Text>
+                  </Pressable>
+                )}
+              </View>
+              {!!review.photos?.length && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photosRow}>
+                  {review.photos.map((uri, i) => (
+                    <Image key={i} source={{ uri }} style={styles.photo} resizeMode="cover" />
+                  ))}
+                </ScrollView>
+              )}
+              {!!review.content && <Text style={styles.reviewContent}>{review.content}</Text>}
+              {!!review.serviceTitle && (
+                <View style={styles.tagsRow}>
+                  {review.serviceTitle.split(/[,，]/).map((tag, i) => (
+                    <View key={i} style={styles.tag}><Text style={styles.tagText}>{tag.trim()}</Text></View>
+                  ))}
+                </View>
+              )}
+            </View>
+            {index < reviews.length - 1 && <View style={styles.divider} />}
+          </View>
+        ))
+      )}
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <DesktopShell maxWidth={760}>
+        <View style={dStyles.pageHeader}>
+          <Pressable onPress={goBack} hitSlop={12} style={dStyles.backBtn}>
+            <Image source={ICON_BACK} style={[dStyles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
+          </Pressable>
+          <Text style={dStyles.pageTitle}>리뷰 관리</Text>
+          <Text style={dStyles.countBadge}>{reviews.length}개</Text>
+        </View>
+        {loading ? (
+          <View style={styles.center}><ActivityIndicator color={PRIMARY} size="large" /></View>
+        ) : (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 40 }}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+          >
+            <View style={dStyles.card}>
+              <ReviewList />
+            </View>
+          </ScrollView>
+        )}
+      </DesktopShell>
+    );
+  }
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* HEADER — expert-profile.tsx와 동일한 구조 */}
       <View style={styles.header}>
-        <Pressable
-          style={styles.headerSide}
-          hitSlop={12}
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/(tabs)/my");
-          }}
-        >
+        <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
           <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>리뷰 관리</Text>
@@ -118,94 +193,13 @@ export default function ReviewsScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />
-          }
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
         >
-          {/* 리뷰 헤더 행 */}
           <View style={styles.listHeader}>
             <Text style={styles.listHeaderTitle}>리뷰</Text>
             <Text style={styles.listHeaderCount}>{reviews.length}개</Text>
           </View>
-
-          {reviews.length === 0 ? (
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>아직 리뷰가 없습니다</Text>
-            </View>
-          ) : (
-            reviews.map((review, index) => (
-              <View key={review.id}>
-                <View style={styles.reviewItem}>
-                  {/* 날짜 + 별점 + 검토 요청 버튼 */}
-                  <View style={styles.reviewTopRow}>
-                    <View style={styles.reviewMeta}>
-                      <Text style={styles.reviewDate}>{formatDate(review.createdAt)}</Text>
-                      <Image source={ICON_STAR} style={styles.starIcon} resizeMode="contain" />
-                      <Text style={styles.ratingText}>{Number(review.rating).toFixed(1)}</Text>
-                    </View>
-                    {review.hasDispute && review.disputeStatus ? (
-                      <View style={[
-                        styles.disputeBtn,
-                        {
-                          borderColor: DISPUTE_LABEL[review.disputeStatus]?.border ?? "#CCCCCC",
-                        },
-                      ]}>
-                        <Text style={[
-                          styles.disputeBtnText,
-                          { color: DISPUTE_LABEL[review.disputeStatus]?.color ?? "#888888" },
-                        ]}>
-                          {DISPUTE_LABEL[review.disputeStatus]?.text ?? "검토 요청됨"}
-                        </Text>
-                      </View>
-                    ) : (
-                      <Pressable
-                        style={styles.disputeBtn}
-                        onPress={() => router.push(`/review-dispute?reviewId=${review.id}`)}
-                      >
-                        <Text style={styles.disputeBtnText}>검토 요청하기</Text>
-                      </Pressable>
-                    )}
-                  </View>
-
-                  {/* 사진 */}
-                  {!!review.photos?.length && (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      style={styles.photosRow}
-                    >
-                      {review.photos.map((uri, i) => (
-                        <Image
-                          key={i}
-                          source={{ uri }}
-                          style={styles.photo}
-                          resizeMode="cover"
-                        />
-                      ))}
-                    </ScrollView>
-                  )}
-
-                  {/* 내용 */}
-                  {!!review.content && (
-                    <Text style={styles.reviewContent}>{review.content}</Text>
-                  )}
-
-                  {/* 서비스 태그 */}
-                  {!!review.serviceTitle && (
-                    <View style={styles.tagsRow}>
-                      {review.serviceTitle.split(/[,，]/).map((tag, i) => (
-                        <View key={i} style={styles.tag}>
-                          <Text style={styles.tagText}>{tag.trim()}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                </View>
-
-                {index < reviews.length - 1 && <View style={styles.divider} />}
-              </View>
-            ))
-          )}
+          <ReviewList />
         </ScrollView>
       )}
     </View>
@@ -293,4 +287,23 @@ const styles = StyleSheet.create({
   tagText: { fontSize: ms(13), color: PRIMARY },
 
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: BORDER, marginHorizontal: 0 },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 28 },
+  backBtn: { padding: 8 },
+  backIcon: { width: 10, height: 18 },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: TEXT_MAIN },
+  countBadge: { fontSize: 17, fontWeight: "700", color: PRIMARY, marginLeft: 4 },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
 });

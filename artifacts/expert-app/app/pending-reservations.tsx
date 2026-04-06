@@ -7,12 +7,14 @@ import {
   Pressable,
   StyleSheet,
   ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { DesktopShell } from "@/components/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -65,38 +67,155 @@ function groupByDate(reservations: Reservation[]): { dateKey: string; label: str
   }));
 }
 
+function ReservationCard({ r, desktop = false }: { r: Reservation; desktop?: boolean }) {
+  return (
+    <Pressable
+      style={desktop ? dStyles.card : styles.card}
+      onPress={() => router.push(`/reservation/${r.id}` as never)}
+    >
+      <View style={desktop ? dStyles.cardTop : styles.cardTop}>
+        <View style={styles.avatarRow}>
+          <View style={styles.avatarWrap}>
+            <Image
+              source={require("../assets/images/icon-profile-placeholder.png")}
+              style={styles.avatar}
+              resizeMode="cover"
+            />
+          </View>
+          <Text style={desktop ? dStyles.customerName : styles.customerName}>{r.customerName}</Text>
+        </View>
+        <Image
+          source={require("../assets/images/expert-icon-chevron-right.png")}
+          style={[styles.chevron, { tintColor: "#BDBDBD" }]}
+          resizeMode="contain"
+        />
+      </View>
+      <View style={styles.cardDivider} />
+      <View style={styles.infoRow}>
+        <Text style={styles.infoLabel}>희망 예약일</Text>
+        <Text style={styles.infoValue}>{formatScheduledAt(r.scheduledAt)}</Text>
+      </View>
+      <View style={styles.serviceSection}>
+        <Text style={styles.infoLabel}>요청 서비스</Text>
+        <View style={styles.serviceTagsRow}>
+          {r.serviceTitle.split(", ").filter(Boolean).map((s, i) => (
+            <View key={i} style={styles.serviceTag}>
+              <Text style={styles.serviceTagText}>{s}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={[styles.infoRow, { marginTop: 4 }]}>
+        <Text style={styles.totalLabel}>합계</Text>
+        <Text style={styles.infoPrice}>{formatPrice(r.totalPrice)}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export default function PendingReservationsScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const BASE_URL = getApiBaseUrl();
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${BASE_URL}/expert/reservations?status=PENDING&limit=100`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json() as { reservations: Reservation[] };
+        setReservations(data.reservations);
+      }
+    } catch { /* ignore */ }
+  }, [token, BASE_URL]);
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       setLoading(true);
-      (async () => {
-        try {
-          const res = await fetch(`${BASE_URL}/expert/reservations?status=PENDING&limit=100`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok && !cancelled) {
-            const data = await res.json() as { reservations: Reservation[] };
-            setReservations(data.reservations);
-          }
-        } catch {
-          // ignore
-        } finally {
-          if (!cancelled) setLoading(false);
-        }
-      })();
+      load().then(() => { if (!cancelled) setLoading(false); });
       return () => { cancelled = true; };
-    }, [token])
+    }, [load])
   );
 
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]);
+
   const groups = groupByDate(reservations);
+
+  const ListContent = ({ desktop = false }: { desktop?: boolean }) => (
+    <>
+      <Text style={desktop ? dStyles.mainTitle : styles.mainTitle}>
+        <Text style={{ color: PRIMARY }}>{reservations.length}건</Text>의 예약을 확정해주세요
+      </Text>
+      {reservations.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyText}>대기 중인 예약이 없습니다.</Text>
+        </View>
+      ) : (
+        groups.map((group) => (
+          <View key={group.dateKey}>
+            <Text style={desktop ? dStyles.dateLabel : styles.dateLabel}>{group.label}</Text>
+            {desktop ? (
+              <View style={dStyles.cardGrid}>
+                {group.items.map((r) => (
+                  <View key={r.id} style={dStyles.cardGridItem}>
+                    <ReservationCard r={r} desktop />
+                  </View>
+                ))}
+              </View>
+            ) : (
+              group.items.map((r) => <ReservationCard key={r.id} r={r} />)
+            )}
+          </View>
+        ))
+      )}
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <DesktopShell maxWidth={1040}>
+        <View style={dStyles.pageHeader}>
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+            hitSlop={12}
+            style={dStyles.backBtn}
+          >
+            <Image
+              source={require("../assets/images/expert-icon-chevron-left.png")}
+              style={[dStyles.backIcon, { tintColor: "#222" }]}
+              resizeMode="contain"
+            />
+          </Pressable>
+          <Text style={dStyles.pageTitle}>예약 확정 대기</Text>
+        </View>
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={PRIMARY} size="large" />
+          </View>
+        ) : (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 40 }}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+          >
+            <ListContent desktop />
+          </ScrollView>
+        )}
+      </DesktopShell>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -121,68 +240,12 @@ export default function PendingReservationsScreen() {
           <ActivityIndicator color={PRIMARY} />
         </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-          <Text style={styles.mainTitle}>
-            <Text style={{ color: PRIMARY }}>{reservations.length}건</Text>의 예약을 확정해주세요
-          </Text>
-
-          {reservations.length === 0 ? (
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>대기 중인 예약이 없습니다.</Text>
-            </View>
-          ) : (
-            groups.map((group) => (
-              <View key={group.dateKey}>
-                <Text style={styles.dateLabel}>{group.label}</Text>
-                {group.items.map((r) => (
-                  <Pressable
-                    key={r.id}
-                    style={styles.card}
-                    onPress={() => router.push(`/reservation/${r.id}` as never)}
-                  >
-                    <View style={styles.cardTop}>
-                      <View style={styles.avatarRow}>
-                        <View style={styles.avatarWrap}>
-                          <Image
-                            source={require("../assets/images/icon-profile-placeholder.png")}
-                            style={styles.avatar}
-                            resizeMode="cover"
-                          />
-                        </View>
-                        <Text style={styles.customerName}>{r.customerName}</Text>
-                      </View>
-                      <Image
-                        source={require("../assets/images/expert-icon-chevron-right.png")}
-                        style={[styles.chevron, { tintColor: "#BDBDBD" }]}
-                        resizeMode="contain"
-                      />
-                    </View>
-
-                    <View style={styles.cardDivider} />
-
-                    <View style={styles.infoRow}>
-                      <Text style={styles.infoLabel}>희망 예약일</Text>
-                      <Text style={styles.infoValue}>{formatScheduledAt(r.scheduledAt)}</Text>
-                    </View>
-                    <View style={styles.serviceSection}>
-                      <Text style={styles.infoLabel}>요청 서비스</Text>
-                      <View style={styles.serviceTagsRow}>
-                        {r.serviceTitle.split(", ").filter(Boolean).map((s, i) => (
-                          <View key={i} style={styles.serviceTag}>
-                            <Text style={styles.serviceTagText}>{s}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-                    <View style={[styles.infoRow, { marginTop: 4 }]}>
-                      <Text style={styles.totalLabel}>합계</Text>
-                      <Text style={styles.infoPrice}>{formatPrice(r.totalPrice)}</Text>
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
-            ))
-          )}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+        >
+          <ListContent />
         </ScrollView>
       )}
     </View>
@@ -278,4 +341,27 @@ const styles = StyleSheet.create({
 
   empty: { paddingTop: vs(60), alignItems: "center" },
   emptyText: { fontSize: ms(15), color: "#999" },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 28 },
+  backBtn: { padding: 8 },
+  backIcon: { width: 10, height: 18 },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#111" },
+  mainTitle: { fontSize: 22, fontWeight: "700", color: "#111", marginBottom: 24 },
+  dateLabel: { fontSize: 15, fontWeight: "600", color: PRIMARY, marginBottom: 12, marginTop: 8 },
+  cardGrid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginBottom: 8 },
+  cardGridItem: { flexBasis: "calc(50% - 8px)" as any, flexShrink: 0 },
+  card: {
+    backgroundColor: "#fff", borderRadius: 16,
+    borderWidth: 1, borderColor: "#E5E5E5",
+    padding: 20,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05, shadowRadius: 8,
+  },
+  cardTop: {
+    flexDirection: "row", alignItems: "center",
+    justifyContent: "space-between", marginBottom: 14,
+  },
+  customerName: { fontSize: 17, fontWeight: "700", color: "#111" },
 });

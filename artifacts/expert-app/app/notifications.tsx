@@ -14,7 +14,8 @@ import Swipeable from "react-native-gesture-handler/Swipeable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { useNotifications, ExpertNotification } from "@/contexts/NotificationContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
+import { DesktopShell } from "@/components/DesktopShell";
 
 const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
 
@@ -126,6 +127,7 @@ function SwipeableNotificationItem({
 
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { notifications, isLoading, fetchNotifications, markRead, markAllRead, unreadCount, deleteNotification } =
     useNotifications();
 
@@ -134,6 +136,8 @@ export default function NotificationsScreen() {
       fetchNotifications();
     }, [fetchNotifications])
   );
+
+  const goBack = () => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/my"); };
 
   function handlePress(item: ExpertNotification) {
     markRead(item.id);
@@ -151,17 +155,63 @@ export default function NotificationsScreen() {
     }
   }
 
+  if (isDesktop) {
+    return (
+      <DesktopShell maxWidth={760}>
+        <View style={dStyles.pageHeader}>
+          <Pressable onPress={goBack} hitSlop={12} style={dStyles.backBtn}>
+            <Image source={ICON_BACK} style={[dStyles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
+          </Pressable>
+          <Text style={dStyles.pageTitle}>알림</Text>
+          {unreadCount > 0 && (
+            <Pressable onPress={markAllRead} hitSlop={8} style={dStyles.readAllBtn}>
+              <Text style={dStyles.readAllTxt}>모두 읽기</Text>
+            </Pressable>
+          )}
+        </View>
+        {isLoading && notifications.length === 0 ? (
+          <View style={styles.center}><ActivityIndicator color={PRIMARY} size="large" /></View>
+        ) : notifications.length === 0 ? (
+          <View style={styles.center}>
+            <Text style={styles.emptyEmoji}>🔔</Text>
+            <Text style={styles.emptyText}>아직 알림이 없어요</Text>
+          </View>
+        ) : (
+          <View style={dStyles.card}>
+            {notifications.map((item, idx) => (
+              <View key={item.id}>
+                <Pressable
+                  style={[styles.item, !item.isRead && styles.itemUnread, dStyles.itemWrap]}
+                  onPress={() => handlePress(item)}
+                >
+                  <View style={[styles.iconCircle, { backgroundColor: (TYPE_META[item.type] ?? { color: PRIMARY }).color + "18" }]}>
+                    <Text style={styles.emoji}>{(TYPE_META[item.type] ?? { emoji: "🔔" }).emoji}</Text>
+                  </View>
+                  <View style={styles.itemContent}>
+                    <View style={styles.itemRow}>
+                      <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
+                      <Text style={styles.itemTime}>{timeAgo(item.createdAt)}</Text>
+                    </View>
+                    <Text style={styles.itemBody} numberOfLines={2}>{item.body}</Text>
+                  </View>
+                  {!item.isRead && <View style={styles.unreadDot} />}
+                  <Pressable onPress={() => deleteNotification(item.id)} hitSlop={8} style={dStyles.delBtn}>
+                    <Text style={dStyles.delTxt}>×</Text>
+                  </Pressable>
+                </Pressable>
+                {idx < notifications.length - 1 && <View style={styles.separator} />}
+              </View>
+            ))}
+          </View>
+        )}
+      </DesktopShell>
+    );
+  }
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable
-          style={styles.headerSide}
-          hitSlop={12}
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/(tabs)/my");
-          }}
-        >
+        <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
           <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>알림</Text>
@@ -188,11 +238,7 @@ export default function NotificationsScreen() {
           data={notifications}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
-            <SwipeableNotificationItem
-              item={item}
-              onPress={handlePress}
-              onDelete={deleteNotification}
-            />
+            <SwipeableNotificationItem item={item} onPress={handlePress} onDelete={deleteNotification} />
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
@@ -266,4 +312,36 @@ const styles = StyleSheet.create({
     fontSize: ms(14),
     fontWeight: "700",
   },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 28 },
+  backBtn: { padding: 8 },
+  backIcon: { width: 10, height: 18 },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: TEXT_MAIN },
+  readAllBtn: {
+    marginLeft: "auto" as any,
+    paddingHorizontal: 14, paddingVertical: 7,
+    borderRadius: 20, borderWidth: 1, borderColor: PRIMARY,
+  },
+  readAllTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  itemWrap: { paddingHorizontal: 24, paddingVertical: 16 },
+  delBtn: {
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: "#F5F5F5",
+    alignItems: "center", justifyContent: "center",
+    marginLeft: 8, flexShrink: 0,
+  },
+  delTxt: { fontSize: 18, color: "#999", lineHeight: 20, fontWeight: "400" },
 });

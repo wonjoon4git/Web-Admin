@@ -16,7 +16,7 @@ import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
@@ -541,15 +541,189 @@ export default function ReservationsScreen() {
         style={{
           position: "fixed" as any,
           top: DESKTOP_NAV_HEIGHT,
-          left: 0,
-          right: 0,
-          bottom: 0,
+          left: 0, right: 0, bottom: 0,
           zIndex: 5,
           display: isFocused ? "flex" : ("none" as any),
-          backgroundColor: "#fff",
+          backgroundColor: "#F5F6F8",
         }}
       >
-        {content}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+          <View style={deskStyles.outer}>
+            {/* Page title */}
+            <Text style={deskStyles.pageTitle}>예약관리</Text>
+
+            <View style={deskStyles.twoCol}>
+              {/* LEFT: 대시보드 + 빠른 이동 */}
+              <View style={deskStyles.leftCol}>
+                {/* 신규 예약 대기 하이라이트 */}
+                <Pressable style={deskStyles.pendingCard} onPress={() => router.push("/pending-reservations" as never)}>
+                  <View style={deskStyles.pendingTop}>
+                    <View style={deskStyles.pendingDot} />
+                    <Text style={deskStyles.pendingLabel}>신규 예약대기</Text>
+                  </View>
+                  <Text style={deskStyles.pendingCount}>{counts.pendingCount}<Text style={deskStyles.pendingUnit}>건</Text></Text>
+                  <Text style={deskStyles.pendingHint}>확인하기 →</Text>
+                </Pressable>
+
+                {/* 진행중 + 완료 */}
+                <View style={deskStyles.statRow}>
+                  <Pressable style={deskStyles.statCard} onPress={() => router.push("/in-progress" as never)}>
+                    <Image
+                      source={require("../../assets/images/expert-icon-hourglass.png")}
+                      style={deskStyles.statIcon} resizeMode="contain"
+                    />
+                    <Text style={deskStyles.statCount}>{counts.inProgressCount}</Text>
+                    <Text style={deskStyles.statLabel}>수선 진행 중</Text>
+                  </Pressable>
+                  <Pressable style={deskStyles.statCard} onPress={() => router.push("/completed-repairs" as never)}>
+                    <Image
+                      source={require("../../assets/images/expert-icon-check.png")}
+                      style={deskStyles.statIcon} resizeMode="contain"
+                    />
+                    <Text style={deskStyles.statCount}>{counts.completedCount}</Text>
+                    <Text style={deskStyles.statLabel}>수선 완료</Text>
+                  </Pressable>
+                </View>
+
+                {/* 구분선 */}
+                <View style={deskStyles.divider} />
+
+                {/* 알림 배지 */}
+                {unreadCount > 0 && (
+                  <Pressable style={deskStyles.notifBanner} onPress={() => router.push("/notifications" as never)}>
+                    <View style={deskStyles.notifDot} />
+                    <Text style={deskStyles.notifTxt}>읽지 않은 알림 {unreadCount}개</Text>
+                    <Text style={deskStyles.notifArrow}>→</Text>
+                  </Pressable>
+                )}
+              </View>
+
+              {/* RIGHT: 캘린더 + 슬롯 */}
+              <View style={deskStyles.rightCol}>
+                <View style={deskStyles.calendarCard}>
+                  {/* 월 네비게이션 */}
+                  <View style={deskStyles.monthNav}>
+                    <Pressable
+                      onPress={prevMonth} hitSlop={12}
+                      disabled={year === thisYearKST && month === thisMonthKST}
+                    >
+                      <Image
+                        source={require("../../assets/images/expert-icon-chevron-left.png")}
+                        style={[deskStyles.navArrow, {
+                          tintColor: year === thisYearKST && month === thisMonthKST ? "#E0E0E0" : "#666",
+                        } as any]}
+                        resizeMode="contain"
+                      />
+                    </Pressable>
+                    <Text style={deskStyles.monthLabel}>{year}년 {month + 1}월</Text>
+                    <Pressable onPress={nextMonth} hitSlop={12}>
+                      <Image
+                        source={require("../../assets/images/expert-icon-chevron-right.png")}
+                        style={[deskStyles.navArrow, { tintColor: "#666" } as any]}
+                        resizeMode="contain"
+                      />
+                    </Pressable>
+                  </View>
+
+                  {/* 요일 헤더 */}
+                  <View style={deskStyles.weekHeader}>
+                    {["일", "월", "화", "수", "목", "금", "토"].map((d, i) => (
+                      <Text key={d} style={[
+                        deskStyles.weekDayLabel,
+                        i === 0 && { color: "#E53935" },
+                        i === 6 && { color: "#1565C0" },
+                      ]}>{d}</Text>
+                    ))}
+                  </View>
+
+                  {/* 달력 */}
+                  {weeks.map((week, wi) => (
+                    <View key={wi} style={deskStyles.weekRow}>
+                      {week.map((day, di) => {
+                        if (!day) return <View key={di} style={deskStyles.dayCell} />;
+                        const selected = day === selectedDay;
+                        const todayMark = isToday(day);
+                        const past = isPastDay(day);
+                        const isSun = di === 0;
+                        const isSat = di === 6;
+                        return (
+                          <Pressable
+                            key={di}
+                            style={deskStyles.dayCell}
+                            onPress={() => !past && setSelectedDay(day)}
+                            disabled={past}
+                          >
+                            <View style={[deskStyles.dayInner, selected && deskStyles.daySelected]}>
+                              <Text style={[
+                                deskStyles.dayText,
+                                past && deskStyles.dayTextPast,
+                                !past && !selected && isSun && { color: "#E53935" },
+                                !past && !selected && isSat && { color: "#1565C0" },
+                                !past && todayMark && !selected && deskStyles.dayTextToday,
+                                selected && deskStyles.dayTextSelected,
+                              ]}>{day}</Text>
+                            </View>
+                            {todayMark && !selected && <View style={deskStyles.todayDot} />}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ))}
+                </View>
+
+                {/* 슬롯 영역 */}
+                <View style={deskStyles.slotSection}>
+                  <Text style={deskStyles.slotDateLabel}>
+                    {month + 1}월 {selectedDay}일 일정
+                  </Text>
+                  {scheduleLoading || !configLoaded ? (
+                    <ActivityIndicator color={PRIMARY} style={{ marginTop: 20 }} />
+                  ) : isStructurallyClosedDay ? (
+                    <View style={deskStyles.closedBox}>
+                      <Text style={deskStyles.closedEmoji}>🚪</Text>
+                      <Text style={deskStyles.closedTitle}>이날은 영업하지 않는 날이에요</Text>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={deskStyles.holidayRow}>
+                        <Text style={deskStyles.holidayLabel}>휴무일로 지정</Text>
+                        <Switch
+                          value={isHoliday}
+                          onValueChange={toggleHoliday}
+                          trackColor={{ false: "#D9D9D9", true: PRIMARY }}
+                          thumbColor="#ffffff"
+                          ios_backgroundColor="#D9D9D9"
+                        />
+                      </View>
+                      {!isHoliday && (
+                        <View style={{ gap: 12 }}>
+                          <Text style={deskStyles.slotsHint}>초록 슬롯을 눌러 예약을 차단할 수 있어요</Text>
+                          {morningSlots.length > 0 && (
+                            <>
+                              <Text style={deskStyles.periodLabel}>오전</Text>
+                              <View style={deskStyles.slotsGrid} onLayout={onGridLayout}>
+                                {morningSlots.map(renderSlot)}
+                              </View>
+                            </>
+                          )}
+                          {afternoonSlots.length > 0 && (
+                            <>
+                              <Text style={[deskStyles.periodLabel, { marginTop: 4 }]}>오후</Text>
+                              <View style={deskStyles.slotsGrid}>
+                                {afternoonSlots.map(renderSlot)}
+                              </View>
+                            </>
+                          )}
+                        </View>
+                      )}
+                    </>
+                  )}
+                </View>
+              </View>
+            </View>
+          </View>
+          <View style={{ height: 60 }} />
+        </ScrollView>
       </View>
     );
   }
@@ -692,4 +866,132 @@ const styles = StyleSheet.create({
   slotTextActive: { color: "#fff" },
   slotTextInactive: { color: "#AAAAAA" },
   slotTextPast: { color: "#D0D0D0", textDecorationLine: "line-through" },
+});
+
+const deskStyles = StyleSheet.create({
+  outer: {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH,
+    paddingHorizontal: 40,
+    paddingTop: 40,
+  },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415", marginBottom: 28 },
+  twoCol: { flexDirection: "row", gap: 28, alignItems: "flex-start" },
+  leftCol: { width: 320, flexShrink: 0, gap: 16 },
+  rightCol: { flex: 1 },
+
+  /* 신규 예약 하이라이트 카드 */
+  pendingCard: {
+    backgroundColor: PRIMARY,
+    borderRadius: 20,
+    padding: 24,
+    gap: 8,
+    shadowColor: PRIMARY,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+  },
+  pendingTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  pendingDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.7)" },
+  pendingLabel: { fontSize: 14, fontWeight: "600", color: "rgba(255,255,255,0.85)" },
+  pendingCount: { fontSize: 40, fontWeight: "900", color: "#fff", lineHeight: 48 },
+  pendingUnit: { fontSize: 20, fontWeight: "600", color: "rgba(255,255,255,0.85)" },
+  pendingHint: { fontSize: 13, color: "rgba(255,255,255,0.7)", fontWeight: "500" },
+
+  /* 진행중 + 완료 2열 */
+  statRow: { flexDirection: "row", gap: 12 },
+  statCard: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    padding: 20,
+    alignItems: "center",
+    gap: 6,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+  },
+  statIcon: { width: 32, height: 32, marginBottom: 4 },
+  statCount: { fontSize: 28, fontWeight: "800", color: "#131415" },
+  statLabel: { fontSize: 13, color: "#888", fontWeight: "500" },
+
+  divider: { height: 1, backgroundColor: "#E8E9EB" },
+
+  notifBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "#FFF8E7",
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#FFE58F",
+  },
+  notifDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#FFA500" },
+  notifTxt: { flex: 1, fontSize: 14, fontWeight: "600", color: "#7A5A00" },
+  notifArrow: { fontSize: 16, color: "#FFA500" },
+
+  /* 캘린더 카드 */
+  calendarCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    padding: 24,
+    marginBottom: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  monthNav: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    marginBottom: 20, gap: 24,
+  },
+  navArrow: { width: 10, height: 16 },
+  monthLabel: { fontSize: 17, fontWeight: "700", color: "#111" },
+  weekHeader: { flexDirection: "row", marginBottom: 8 },
+  weekDayLabel: { flex: 1, textAlign: "center", fontSize: 13, fontWeight: "600", color: "#999" },
+  weekRow: { flexDirection: "row" },
+  dayCell: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 5 },
+  dayInner: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  daySelected: { backgroundColor: PRIMARY },
+  dayText: { fontSize: 14, fontWeight: "500", color: "#111" },
+  dayTextPast: { color: "#D0D0D0" },
+  dayTextToday: { color: PRIMARY, fontWeight: "700" },
+  dayTextSelected: { color: "#fff", fontWeight: "700" },
+  todayDot: {
+    position: "absolute", bottom: 3,
+    width: 4, height: 4, borderRadius: 2, backgroundColor: PRIMARY,
+  },
+
+  /* 슬롯 */
+  slotSection: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    padding: 24,
+    gap: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  slotDateLabel: { fontSize: 16, fontWeight: "700", color: "#111", marginBottom: 4 },
+  closedBox: { alignItems: "center", paddingVertical: 32, gap: 8 },
+  closedEmoji: { fontSize: 32 },
+  closedTitle: { fontSize: 15, color: "#999", textAlign: "center" },
+  holidayRow: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingVertical: 8,
+  },
+  holidayLabel: { fontSize: 15, fontWeight: "500", color: "#111" },
+  slotsHint: { fontSize: 12, color: "#AAAAAA" },
+  periodLabel: { fontSize: 14, fontWeight: "600", color: "#555" },
+  slotsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

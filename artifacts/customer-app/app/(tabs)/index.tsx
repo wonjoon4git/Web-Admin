@@ -428,9 +428,9 @@ function DesktopHome({
   reviews, reviewCat, setReviewCat, reviewsLoading,
   serviceTab, setServiceTab, refreshing, onRefresh, screenWidth,
 }: DesktopHomeProps) {
-  const contentWidth = Math.min(screenWidth - 80, CONTENT_MAX_WIDTH);
-  const innerWidth = contentWidth - 80;
-  const reviewColWidth = Math.floor((innerWidth - 32) / 3);
+  const contentWidth = Math.min(screenWidth, CONTENT_MAX_WIDTH);
+  const innerWidth = contentWidth - 96;
+  const reviewColWidth = Math.floor((innerWidth - 40) / 3);
 
   return (
     <View style={dStyles.root}>
@@ -723,39 +723,39 @@ const styles = StyleSheet.create({
 const dStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F8F8F8" },
 
-  heroOuter: { width: "100%", height: 280, justifyContent: "center", overflow: "hidden" },
+  heroOuter: { width: "100%", minHeight: 300, justifyContent: "center", overflow: "hidden" },
   heroInner: {
     alignSelf: "center", width: "100%",
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 40, paddingVertical: 32,
+    paddingHorizontal: 48, paddingVertical: 40,
     justifyContent: "space-between",
   },
-  heroLeft: { flex: 1, paddingRight: 40 },
-  heroTitle: { fontSize: 32, fontWeight: "800", color: "#0A3B22", lineHeight: 44, marginBottom: 8 },
-  heroSub: { fontSize: 16, color: "#2D7A50", marginBottom: 24, lineHeight: 24 },
+  heroLeft: { flex: 1, paddingRight: 48, maxWidth: 540 },
+  heroTitle: { fontSize: 36, fontWeight: "800", color: "#0A3B22", lineHeight: 50, marginBottom: 10 },
+  heroSub: { fontSize: 17, color: "#2D7A50", marginBottom: 28, lineHeight: 26 },
   heroSearch: {
-    flexDirection: "row", alignItems: "center", gap: 10,
-    backgroundColor: "#fff", borderRadius: 12,
-    paddingHorizontal: 18, paddingVertical: 14,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08, shadowRadius: 8, elevation: 4,
-    maxWidth: 480,
+    flexDirection: "row", alignItems: "center", gap: 12,
+    backgroundColor: "#fff", borderRadius: 14,
+    paddingHorizontal: 20, paddingVertical: 16,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.09, shadowRadius: 12, elevation: 5,
+    maxWidth: 520,
   },
-  heroSearchTxt: { fontSize: 15, color: "#AAAAAA" },
+  heroSearchTxt: { fontSize: 15, color: "#BBBBBB" },
   heroRight: {
     flexDirection: "row", alignItems: "flex-end",
-    gap: 8, paddingBottom: 0,
+    gap: 10, paddingBottom: 0,
   },
-  heroBuildingsRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
-  heroBuilding: { backgroundColor: "#75D4A8", borderRadius: 4 },
-  heroChar: { width: 180, height: 120 },
+  heroBuildingsRow: { flexDirection: "row", alignItems: "flex-end", gap: 5 },
+  heroBuilding: { backgroundColor: "#75D4A8", borderRadius: 5 },
+  heroChar: { width: 200, height: 136 },
 
   content: {
     alignSelf: "center", width: "100%",
-    paddingHorizontal: 40, paddingTop: 40,
+    paddingHorizontal: 48, paddingTop: 44, paddingBottom: 60,
   },
 
-  serviceRow: { flexDirection: "row", gap: 8, marginBottom: 32 },
+  serviceRow: { flexDirection: "row", gap: 8, marginBottom: 36 },
   serviceTab: {
     paddingHorizontal: 24, paddingVertical: 10,
     borderRadius: 50, borderWidth: 1.5,
@@ -770,22 +770,24 @@ const dStyles = StyleSheet.create({
   laundryTxt: { fontSize: 15, color: "#AAA" },
 
   catGrid: {
-    flexDirection: "row", flexWrap: "wrap",
-    gap: 16, marginBottom: 48, justifyContent: "flex-start",
+    flexDirection: "row",
+    gap: 16,
+    marginBottom: 52,
+    justifyContent: "space-between",
   },
-  catItem: { alignItems: "center", width: 110 },
+  catItem: { alignItems: "center", flex: 1 },
   catImgBox: {
-    width: 96, height: 96, borderRadius: 20,
+    width: 88, height: 88, borderRadius: 22,
     backgroundColor: "#fff", alignItems: "center", justifyContent: "center",
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07, shadowRadius: 8, elevation: 3,
+    shadowOpacity: 0.07, shadowRadius: 10, elevation: 3,
     marginBottom: 10,
   },
-  catImg: { width: 64, height: 64 },
+  catImg: { width: 60, height: 60 },
   catLabel: { fontSize: 14, fontWeight: "700", color: TEXT_DARK, textAlign: "center" },
 
   reviewHeader: { marginBottom: 16 },
-  reviewTitle: { fontSize: 22, fontWeight: "800", color: TEXT_DARK },
+  reviewTitle: { fontSize: 24, fontWeight: "800", color: TEXT_DARK },
   chipRow: { gap: 8, paddingBottom: 20, flexDirection: "row" },
   chip: {
     paddingHorizontal: 16, paddingVertical: 8,
@@ -797,20 +799,20 @@ const dStyles = StyleSheet.create({
   chipTxtActive: { color: "#fff", fontWeight: "600" },
   emptyTxt: { fontSize: 14, color: "#AAA", paddingVertical: 40 },
 
-  reviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginBottom: 20 },
+  reviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 20, marginBottom: 20 },
   reviewCard: {
-    backgroundColor: "#fff", borderRadius: 16,
-    padding: 20, borderWidth: 1, borderColor: "#EBEBEB",
+    backgroundColor: "#fff", borderRadius: 18,
+    padding: 22, borderWidth: 1, borderColor: "#F0F0F0",
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
+    shadowOpacity: 0.05, shadowRadius: 10, elevation: 2,
   },
   reviewTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
   reviewUser: { fontSize: 14, fontWeight: "700", color: TEXT_DARK },
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   ratingTxt: { fontSize: 13, fontWeight: "600", color: TEXT_DARK },
-  reviewDate: { fontSize: 12, color: "#AAAAAA", marginBottom: 10 },
+  reviewDate: { fontSize: 12, color: "#BBBBBB", marginBottom: 10 },
   reviewContent: { fontSize: 14, color: "#444", lineHeight: 22, marginBottom: 10 },
-  reviewPhoto: { width: "100%", height: 140, borderRadius: 10, marginBottom: 10, backgroundColor: "#E5E7EB" },
+  reviewPhoto: { width: "100%", height: 150, borderRadius: 12, marginBottom: 10, backgroundColor: "#E5E7EB" },
   tagRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: "#EAF6EE" },
   tagTxt: { fontSize: 12, color: PRIMARY, fontWeight: "600" },

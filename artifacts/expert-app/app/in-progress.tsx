@@ -16,8 +16,9 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive, CONTENT_MAX_WIDTH } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { DesktopShell } from "@/components/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_LIGHT = "#E8F7EE";
@@ -394,6 +395,7 @@ function PaymentRequestModal({
 export default function InProgressScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -528,245 +530,191 @@ export default function InProgressScreen() {
 
   const selectedReservation = reservations.find((r) => r.id === selectedId) ?? reservations[0];
 
+  /* ── 카드 렌더러 (공통) ──────────────────────── */
+  const renderCard = (r: Reservation) => {
+    const step = currentStepOf(r);
+    const stepIdx = REPAIR_STEPS.indexOf(step);
+    const left = daysLeft(r.completionDate);
+    const hasPrev = stepIdx > 0;
+    const paymentNotDone =
+      step === "수거완료" &&
+      r.paymentRequestStatus !== "PAID" &&
+      r.paymentRequestStatus !== "RELEASED";
+    const dateNotSet = step === "수거완료" && !r.completionDate;
+    const hasNext = stepIdx < REPAIR_STEPS.length - 1 && !paymentNotDone && !dateNotSet;
+    const isSelected = r.id === selectedId;
+
+    return (
+      <Pressable key={r.id} onPress={() => setSelectedId(r.id)} style={isDesktop ? dStyles.cardWrap : undefined}>
+        <View style={styles.dateHeaderRow}>
+          <Text style={styles.completionLabel}>완료 예정일</Text>
+          {left !== null && (
+            <Text style={[styles.daysLeft, left <= 0 && { color: "#E53935" }]}>
+              {left <= 0 ? "오늘 만료" : `${left}일 남음`}
+            </Text>
+          )}
+        </View>
+        <View style={[styles.card, isSelected && styles.cardSelected]}>
+          <View style={styles.cardTopRow}>
+            <View style={styles.avatarRow}>
+              <View style={styles.avatarWrap}>
+                <Image source={require("../assets/images/icon-profile-placeholder.png")} style={styles.avatar} resizeMode="cover" />
+              </View>
+              <View>
+                <Text style={styles.customerName}>{r.customerName}</Text>
+                <Pressable onPress={() => router.push(`/reservation/${r.id}`)}>
+                  <Text style={[styles.serviceTitle, styles.serviceTitleLink]}>{r.serviceTitle}</Text>
+                </Pressable>
+              </View>
+            </View>
+            <Text style={styles.stepBadge}>{STEP_DISPLAY[step] ?? step}</Text>
+          </View>
+
+          {r.scheduledAt ? (
+            <View style={styles.visitRow}>
+              <Image source={require("../assets/images/expert-icon-calendar-gray.png")} style={[styles.calIcon, { tintColor: "#888" }]} resizeMode="contain" />
+              <Text style={styles.completionDateLabel}>방문예정일</Text>
+              <Text style={styles.completionDateDot}> · </Text>
+              <Text style={styles.completionDateValue}>{formatScheduledAt(r.scheduledAt)}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.dateRow}>
+            <View style={styles.dateLeft}>
+              <Image source={require("../assets/images/expert-icon-calendar-gray.png")} style={[styles.calIcon, { tintColor: "#888" }]} resizeMode="contain" />
+              <Text style={styles.completionDateLabel}>완료예정일</Text>
+              <Text style={styles.completionDateDot}> · </Text>
+              {r.completionDate ? (
+                <Text style={styles.completionDateValue}>{formatCompletionDate(r.completionDate)}</Text>
+              ) : (
+                <Text style={styles.completionDateEmpty}>입력 필요</Text>
+              )}
+            </View>
+            <Pressable style={styles.editBtn} onPress={() => setCalTarget({ id: r.id, current: r.completionDate ? new Date(r.completionDate) : null })}>
+              <Text style={styles.editBtnText}>{r.completionDate ? "수정" : "추가"}</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.btnRow}>
+            <Pressable style={[styles.prevBtn, !hasPrev && styles.btnDisabled]} onPress={() => hasPrev && changeStep(r, "prev")} disabled={!hasPrev}>
+              <Text style={styles.prevBtnText}>이전 단계로 변경</Text>
+            </Pressable>
+            <Pressable style={[styles.nextBtn, !hasNext && styles.btnDisabled]} onPress={() => hasNext && changeStep(r, "next")} disabled={!hasNext}>
+              <Text style={styles.nextBtnText}>다음 단계로 변경</Text>
+            </Pressable>
+          </View>
+          {dateNotSet && <Text style={styles.dateBlockNote}>완료 예정일 기입 후 다음 단계로 진행할 수 있습니다.</Text>}
+          {paymentNotDone && (
+            <View style={styles.paymentBlockBanner}>
+              <Text style={styles.paymentBlockBannerIcon}>⚠️</Text>
+              <Text style={styles.paymentBlockBannerText}>결제 요청 및 이용자 결제 완료 후{"\n"}다음 단계로 진행할 수 있습니다.</Text>
+            </View>
+          )}
+
+          {stepIdx >= 1 && (
+            <View style={styles.paymentSection}>
+              {r.paymentRequestStatus == null && (
+                <Pressable style={styles.payRequestBtn} onPress={() => setPaymentModalTarget(r)}>
+                  <Text style={styles.payRequestBtnText}>결제 요청 보내기</Text>
+                </Pressable>
+              )}
+              {r.paymentRequestStatus === "PENDING" && (
+                <View style={styles.payPendingRow}>
+                  <View style={styles.payPendingChip}><Text style={styles.payPendingChipText}>결제 대기중</Text></View>
+                  <Pressable style={[styles.payCancelBtn, paymentLoading === r.id && { opacity: 0.6 }]} onPress={() => handleCancelPaymentRequest(r)} disabled={paymentLoading === r.id}>
+                    {paymentLoading === r.id ? <ActivityIndicator color="#555" size="small" /> : <Text style={styles.payCancelBtnText}>요청 취소</Text>}
+                  </Pressable>
+                </View>
+              )}
+              {r.paymentRequestStatus === "PAID" && <View style={styles.payHeldChip}><Text style={styles.payHeldChipText}>✓ 결제 완료 · 에스크로 보관중</Text></View>}
+              {r.paymentRequestStatus === "RELEASED" && <View style={styles.payReleasedChip}><Text style={styles.payReleasedChipText}>정산 완료</Text></View>}
+            </View>
+          )}
+
+          {step === "수거대기" && (
+            <Pressable style={styles.repairResultBtn} onPress={() => router.push(`/repair-result/${r.id}` as never)}>
+              <Text style={styles.repairResultBtnText}>
+                {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0) ? "수선 결과 수정" : "수선 결과 입력"}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </Pressable>
+    );
+  };
+
+  const modals = (
+    <>
+      <CalendarPicker visible={!!calTarget} initial={calTarget?.current ?? null} onClose={() => setCalTarget(null)} onConfirm={handleConfirmDate} saving={saving} />
+      <PaymentRequestModal
+        visible={!!paymentModalTarget}
+        reservation={paymentModalTarget}
+        onClose={() => setPaymentModalTarget(null)}
+        onConfirm={(extraAmount, extraReason) => { if (paymentModalTarget) handlePaymentRequest(paymentModalTarget, extraAmount, extraReason); }}
+        loading={paymentModalTarget !== null && paymentLoading === paymentModalTarget.id}
+      />
+    </>
+  );
+
+  /* ── 데스크탑 ─────────────────────────────────── */
+  if (isDesktop) {
+    return (
+      <DesktopShell scrollable={false}>
+        <View style={{ flex: 1 }}>
+          <View style={dStyles.pageHeader}>
+            <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")} style={dStyles.backBtn}>
+              <Image source={require("../assets/images/expert-icon-chevron-left.png")} style={[dStyles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
+            </Pressable>
+            <Text style={dStyles.pageTitle}>진행중인 수선내역</Text>
+          </View>
+
+          {loading ? (
+            <View style={styles.center}><ActivityIndicator color={PRIMARY} /></View>
+          ) : (
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+              {selectedReservation && (
+                <ProgressBar currentStep={currentStepOf(selectedReservation)} paymentStatus={selectedReservation.paymentRequestStatus ?? null} />
+              )}
+              {reservations.length === 0 && (
+                <View style={styles.empty}><Text style={styles.emptyText}>진행 중인 수선이 없습니다.</Text></View>
+              )}
+              <View style={dStyles.cardGrid}>
+                {reservations.map(renderCard)}
+              </View>
+            </ScrollView>
+          )}
+        </View>
+        {modals}
+      </DesktopShell>
+    );
+  }
+
+  /* ── 모바일 ─────────────────────────────────── */
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable
-          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
-          hitSlop={12}
-          style={styles.backBtn}
-        >
-          <Image
-            source={require("../assets/images/expert-icon-chevron-left.png")}
-            style={[styles.backIcon, { tintColor: "#222" }]}
-            resizeMode="contain"
-          />
+        <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")} hitSlop={12} style={styles.backBtn}>
+          <Image source={require("../assets/images/expert-icon-chevron-left.png")} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
         </Pressable>
         <Text style={styles.headerTitle}>진행중인 수선내역</Text>
         <View style={styles.backBtn} />
       </View>
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={PRIMARY} />
-        </View>
+        <View style={styles.center}><ActivityIndicator color={PRIMARY} /></View>
       ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}
-        >
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}>
           {selectedReservation && (
-            <ProgressBar
-              currentStep={currentStepOf(selectedReservation)}
-              paymentStatus={selectedReservation.paymentRequestStatus ?? null}
-            />
+            <ProgressBar currentStep={currentStepOf(selectedReservation)} paymentStatus={selectedReservation.paymentRequestStatus ?? null} />
           )}
-
           {reservations.length === 0 && (
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>진행 중인 수선이 없습니다.</Text>
-            </View>
+            <View style={styles.empty}><Text style={styles.emptyText}>진행 중인 수선이 없습니다.</Text></View>
           )}
-
-          {reservations.map((r) => {
-            const step = currentStepOf(r);
-            const stepIdx = REPAIR_STEPS.indexOf(step);
-            const left = daysLeft(r.completionDate);
-            const hasPrev = stepIdx > 0;
-            const paymentNotDone =
-              step === "수거완료" &&
-              r.paymentRequestStatus !== "PAID" &&
-              r.paymentRequestStatus !== "RELEASED";
-            const dateNotSet = step === "수거완료" && !r.completionDate;
-            const hasNext = stepIdx < REPAIR_STEPS.length - 1 && !paymentNotDone && !dateNotSet;
-            const isSelected = r.id === selectedId;
-
-            return (
-              <Pressable key={r.id} onPress={() => setSelectedId(r.id)}>
-                <View style={styles.dateHeaderRow}>
-                  <Text style={styles.completionLabel}>완료 예정일</Text>
-                  {left !== null && (
-                    <Text style={[styles.daysLeft, left <= 0 && { color: "#E53935" }]}>
-                      {left <= 0 ? "오늘 만료" : `${left}일 남음`}
-                    </Text>
-                  )}
-                </View>
-
-                <View style={[styles.card, isSelected && styles.cardSelected]}>
-                  <View style={styles.cardTopRow}>
-                    <View style={styles.avatarRow}>
-                      <View style={styles.avatarWrap}>
-                        <Image
-                          source={require("../assets/images/icon-profile-placeholder.png")}
-                          style={styles.avatar}
-                          resizeMode="cover"
-                        />
-                      </View>
-                      <View>
-                        <Text style={styles.customerName}>{r.customerName}</Text>
-                        <Pressable onPress={() => router.push(`/reservation/${r.id}`)}>
-                          <Text style={[styles.serviceTitle, styles.serviceTitleLink]}>{r.serviceTitle}</Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                    <Text style={styles.stepBadge}>{STEP_DISPLAY[step] ?? step}</Text>
-                  </View>
-
-                  {r.scheduledAt ? (
-                    <View style={styles.visitRow}>
-                      <Image
-                        source={require("../assets/images/expert-icon-calendar-gray.png")}
-                        style={[styles.calIcon, { tintColor: "#888" }]}
-                        resizeMode="contain"
-                      />
-                      <Text style={styles.completionDateLabel}>방문예정일</Text>
-                      <Text style={styles.completionDateDot}> · </Text>
-                      <Text style={styles.completionDateValue}>
-                        {formatScheduledAt(r.scheduledAt)}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  <View style={styles.dateRow}>
-                    <View style={styles.dateLeft}>
-                      <Image
-                        source={require("../assets/images/expert-icon-calendar-gray.png")}
-                        style={[styles.calIcon, { tintColor: "#888" }]}
-                        resizeMode="contain"
-                      />
-                      <Text style={styles.completionDateLabel}>완료예정일</Text>
-                      <Text style={styles.completionDateDot}> · </Text>
-                      {r.completionDate ? (
-                        <Text style={styles.completionDateValue}>
-                          {formatCompletionDate(r.completionDate)}
-                        </Text>
-                      ) : (
-                        <Text style={styles.completionDateEmpty}>입력 필요</Text>
-                      )}
-                    </View>
-                    <Pressable
-                      style={styles.editBtn}
-                      onPress={() => setCalTarget({
-                        id: r.id,
-                        current: r.completionDate ? new Date(r.completionDate) : null,
-                      })}
-                    >
-                      <Text style={styles.editBtnText}>
-                        {r.completionDate ? "수정" : "추가"}
-                      </Text>
-                    </Pressable>
-                  </View>
-
-                  <View style={styles.btnRow}>
-                    <Pressable
-                      style={[styles.prevBtn, !hasPrev && styles.btnDisabled]}
-                      onPress={() => hasPrev && changeStep(r, "prev")}
-                      disabled={!hasPrev}
-                    >
-                      <Text style={styles.prevBtnText}>이전 단계로 변경</Text>
-                    </Pressable>
-                    <Pressable
-                      style={[styles.nextBtn, !hasNext && styles.btnDisabled]}
-                      onPress={() => hasNext && changeStep(r, "next")}
-                      disabled={!hasNext}
-                    >
-                      <Text style={styles.nextBtnText}>다음 단계로 변경</Text>
-                    </Pressable>
-                  </View>
-                  {dateNotSet && (
-                    <Text style={styles.dateBlockNote}>
-                      완료 예정일 기입 후 다음 단계로 진행할 수 있습니다.
-                    </Text>
-                  )}
-                  {paymentNotDone && (
-                    <View style={styles.paymentBlockBanner}>
-                      <Text style={styles.paymentBlockBannerIcon}>⚠️</Text>
-                      <Text style={styles.paymentBlockBannerText}>
-                        결제 요청 및 이용자 결제 완료 후{"\n"}다음 단계로 진행할 수 있습니다.
-                      </Text>
-                    </View>
-                  )}
-
-                  {/* 결제 요청 섹션 — 수거완료 이후 */}
-                  {stepIdx >= 1 && (
-                    <View style={styles.paymentSection}>
-                      {r.paymentRequestStatus == null && (
-                        <Pressable
-                          style={styles.payRequestBtn}
-                          onPress={() => setPaymentModalTarget(r)}
-                        >
-                          <Text style={styles.payRequestBtnText}>결제 요청 보내기</Text>
-                        </Pressable>
-                      )}
-                      {r.paymentRequestStatus === "PENDING" && (
-                        <View style={styles.payPendingRow}>
-                          <View style={styles.payPendingChip}>
-                            <Text style={styles.payPendingChipText}>결제 대기중</Text>
-                          </View>
-                          <Pressable
-                            style={[styles.payCancelBtn, paymentLoading === r.id && { opacity: 0.6 }]}
-                            onPress={() => handleCancelPaymentRequest(r)}
-                            disabled={paymentLoading === r.id}
-                          >
-                            {paymentLoading === r.id
-                              ? <ActivityIndicator color="#555" size="small" />
-                              : <Text style={styles.payCancelBtnText}>요청 취소</Text>
-                            }
-                          </Pressable>
-                        </View>
-                      )}
-                      {r.paymentRequestStatus === "PAID" && (
-                        <View style={styles.payHeldChip}>
-                          <Text style={styles.payHeldChipText}>✓ 결제 완료 · 에스크로 보관중</Text>
-                        </View>
-                      )}
-                      {r.paymentRequestStatus === "RELEASED" && (
-                        <View style={styles.payReleasedChip}>
-                          <Text style={styles.payReleasedChipText}>정산 완료</Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
-
-                  {/* 수선 결과 입력 — 수거대기 단계에서만 */}
-                  {step === "수거대기" && (
-                    <Pressable
-                      style={styles.repairResultBtn}
-                      onPress={() => router.push(`/repair-result/${r.id}` as never)}
-                    >
-                      <Text style={styles.repairResultBtnText}>
-                        {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0)
-                          ? "수선 결과 수정"
-                          : "수선 결과 입력"}
-                      </Text>
-                    </Pressable>
-                  )}
-                </View>
-              </Pressable>
-            );
-          })}
+          {reservations.map(renderCard)}
         </ScrollView>
       )}
 
-      <CalendarPicker
-        visible={!!calTarget}
-        initial={calTarget?.current ?? null}
-        onClose={() => setCalTarget(null)}
-        onConfirm={handleConfirmDate}
-        saving={saving}
-      />
-
-      <PaymentRequestModal
-        visible={!!paymentModalTarget}
-        reservation={paymentModalTarget}
-        onClose={() => setPaymentModalTarget(null)}
-        onConfirm={(extraAmount, extraReason) => {
-          if (paymentModalTarget) {
-            handlePaymentRequest(paymentModalTarget, extraAmount, extraReason);
-          }
-        }}
-        loading={paymentModalTarget !== null && paymentLoading === paymentModalTarget.id}
-      />
+      {modals}
     </View>
   );
 }
@@ -1188,4 +1136,34 @@ const pm = StyleSheet.create({
   },
   confirmBtnDisabled: { opacity: 0.4 },
   confirmBtnText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 32,
+    paddingTop: 24,
+    paddingBottom: 16,
+    gap: 12,
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: "center",
+    width: "100%",
+  },
+  backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  backIcon: { width: 20, height: 20 },
+  pageTitle: { fontSize: 22, fontWeight: "700", color: "#111" },
+  cardGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 24,
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: "center",
+    width: "100%",
+    paddingHorizontal: 32,
+  },
+  cardWrap: {
+    flex: 1,
+    minWidth: 300,
+  },
 });

@@ -13,8 +13,9 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { DesktopShell } from "@/components/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -30,6 +31,7 @@ const YEARS = Array.from({ length: CURRENT_YEAR - 1969 }, (_, i) => CURRENT_YEAR
 export default function ExpertProfileScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
   const BASE_URL = getApiBaseUrl();
 
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -100,6 +102,87 @@ export default function ExpertProfileScreen() {
     }
   };
 
+  /* ── 공통 콘텐츠 JSX ──────────────────────────── */
+  const formContent = (
+    <>
+      <Text style={styles.label}>경력 시작 연도</Text>
+      <Pressable style={styles.yearInput} onPress={() => setYearPickerVisible(true)}>
+        <Image source={ICON_CAL} style={styles.calIcon} resizeMode="contain" />
+        <Text style={[styles.yearText, !careerStartYear && styles.placeholder]}>
+          {careerStartYear ? `${careerStartYear}년 (경력 ${careerYears}년)` : "연도 선택"}
+        </Text>
+      </Pressable>
+      <Text style={styles.hint}>자동으로 경력이 계산됩니다</Text>
+      <Text style={[styles.label, { marginTop: 28 }]}>전문가 소개</Text>
+      <TextInput
+        style={styles.bioInput}
+        placeholder={"경력, 작업 가능 범위, 강점을 자유롭게 작성해주세요\n(예: 가죽 수선 10년 경력, 명품 복원 전문 등)"}
+        placeholderTextColor="#C0C2C6"
+        value={bio}
+        onChangeText={setBio}
+        multiline
+        maxLength={500}
+        textAlignVertical="top"
+      />
+    </>
+  );
+
+  const modalYear = (
+    <Modal visible={yearPickerVisible} transparent animationType="slide" onRequestClose={() => setYearPickerVisible(false)}>
+      <Pressable style={styles.modalOverlay} onPress={() => setYearPickerVisible(false)}>
+        <View style={styles.pickerSheet}>
+          <View style={styles.pickerHeader}>
+            <Text style={styles.pickerTitle}>경력 시작 연도 선택</Text>
+            <Pressable onPress={() => setYearPickerVisible(false)} hitSlop={12}>
+              <Text style={styles.pickerClose}>✕</Text>
+            </Pressable>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 320 }}>
+            {YEARS.map((y) => (
+              <Pressable
+                key={y}
+                style={[styles.yearRow, careerStartYear === y && styles.yearRowSelected]}
+                onPress={() => { setCareerStartYear(y); setYearPickerVisible(false); }}
+              >
+                <Text style={[styles.yearRowText, careerStartYear === y && styles.yearRowTextSelected]}>{y}년</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </Pressable>
+    </Modal>
+  );
+
+  /* ── 데스크탑 ────────────────────────────────── */
+  if (isDesktop) {
+    return (
+      <DesktopShell maxWidth={640}>
+        {loadingProfile ? (
+          <View style={[styles.container, { alignItems: "center", justifyContent: "center", minHeight: 200 }]}>
+            <ActivityIndicator color={PRIMARY} size="large" />
+          </View>
+        ) : (
+          <View style={dStyles.formCard}>
+            <View style={dStyles.pageHeader}>
+              <Pressable onPress={goBack} style={dStyles.backBtn}>
+                <Text style={dStyles.backTxt}>← 돌아가기</Text>
+              </Pressable>
+              <Text style={dStyles.pageTitle}>전문가 정보</Text>
+            </View>
+            <Text style={[styles.pageTitle, { marginBottom: 24 }]}>전문가 정보를 입력해주세요</Text>
+            {formContent}
+            {!!errorMsg && <Text style={[styles.errorText, { marginTop: 16 }]}>{errorMsg}</Text>}
+            <Pressable style={[styles.submitBtn, { marginTop: 24 }, submitting && { opacity: 0.6 }]} onPress={handleSubmit} disabled={submitting}>
+              {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>저장하기</Text>}
+            </Pressable>
+          </View>
+        )}
+        {modalYear}
+      </DesktopShell>
+    );
+  }
+
+  /* ── 모바일 ────────────────────────────────── */
   if (loadingProfile) {
     return (
       <View style={[styles.container, { paddingTop: insets.top, alignItems: "center", justifyContent: "center" }]}>
@@ -110,7 +193,6 @@ export default function ExpertProfileScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* HEADER */}
       <View style={styles.header}>
         <View style={styles.headerSide} />
         <Text style={styles.headerTitle}>전문가 정보</Text>
@@ -119,7 +201,6 @@ export default function ExpertProfileScreen() {
         </Pressable>
       </View>
 
-      {/* CONTENT */}
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
@@ -127,83 +208,17 @@ export default function ExpertProfileScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.pageTitle}>전문가 정보를 입력해주세요</Text>
-
-        {/* 경력 시작 연도 */}
-        <Text style={styles.label}>경력 시작 연도</Text>
-        <Pressable style={styles.yearInput} onPress={() => setYearPickerVisible(true)}>
-          <Image source={ICON_CAL} style={styles.calIcon} resizeMode="contain" />
-          <Text style={[styles.yearText, !careerStartYear && styles.placeholder]}>
-            {careerStartYear ? `${careerStartYear}년 (경력 ${careerYears}년)` : "연도 선택"}
-          </Text>
-        </Pressable>
-        <Text style={styles.hint}>자동으로 경력이 계산됩니다</Text>
-
-        {/* 전문가 소개 */}
-        <Text style={[styles.label, { marginTop: 28 }]}>전문가 소개</Text>
-        <TextInput
-          style={styles.bioInput}
-          placeholder={
-            "경력, 작업 가능 범위, 강점을 자유롭게 작성해주세요\n(예: 가죽 수선 10년 경력, 명품 복원 전문 등)"
-          }
-          placeholderTextColor="#C0C2C6"
-          value={bio}
-          onChangeText={setBio}
-          multiline
-          maxLength={500}
-          textAlignVertical="top"
-        />
+        {formContent}
       </ScrollView>
 
-      {/* FOOTER */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {!!errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
-        <Pressable
-          style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
-          onPress={handleSubmit}
-          disabled={submitting}
-        >
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.submitText}>저장하기</Text>
-          )}
+        <Pressable style={[styles.submitBtn, submitting && { opacity: 0.6 }]} onPress={handleSubmit} disabled={submitting}>
+          {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>저장하기</Text>}
         </Pressable>
       </View>
 
-      {/* 연도 선택 모달 */}
-      <Modal
-        visible={yearPickerVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setYearPickerVisible(false)}
-      >
-        <Pressable style={styles.modalOverlay} onPress={() => setYearPickerVisible(false)}>
-          <View style={styles.pickerSheet}>
-            <View style={styles.pickerHeader}>
-              <Text style={styles.pickerTitle}>경력 시작 연도 선택</Text>
-              <Pressable onPress={() => setYearPickerVisible(false)} hitSlop={12}>
-                <Text style={styles.pickerClose}>✕</Text>
-              </Pressable>
-            </View>
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 320 }}>
-              {YEARS.map((y) => (
-                <Pressable
-                  key={y}
-                  style={[styles.yearRow, careerStartYear === y && styles.yearRowSelected]}
-                  onPress={() => {
-                    setCareerStartYear(y);
-                    setYearPickerVisible(false);
-                  }}
-                >
-                  <Text style={[styles.yearRowText, careerStartYear === y && styles.yearRowTextSelected]}>
-                    {y}년
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
+      {modalYear}
     </View>
   );
 }
@@ -316,4 +331,18 @@ const styles = StyleSheet.create({
   yearRowSelected: { backgroundColor: "#E8F7EE" },
   yearRowText: { fontSize: ms(16), color: TEXT_MAIN },
   yearRowTextSelected: { color: PRIMARY, fontWeight: "700" },
+});
+
+const dStyles = StyleSheet.create({
+  formCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    padding: 32,
+  },
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 28 },
+  backBtn: {},
+  backTxt: { fontSize: 14, color: PRIMARY, fontWeight: "600" },
+  pageTitle: { fontSize: 22, fontWeight: "800", color: TEXT_MAIN },
 });

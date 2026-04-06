@@ -13,8 +13,9 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { DesktopShell } from "@/components/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -63,6 +64,7 @@ function formatPrice(min: number, max: number): string {
 export default function ServicesScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -215,6 +217,179 @@ export default function ServicesScreen() {
     else router.replace("/(tabs)/my");
   };
 
+  /* ── 공통 섹션 JSX ─────────────────────────────────── */
+  const sectionSpecialties = (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>전문분야 선택</Text>
+      <Text style={styles.sectionHint}>제공 가능한 전문분야를 선택해주세요</Text>
+      <View style={styles.chipRow}>
+        {SPECIALTIES.map((sp) => {
+          const active = specialties.includes(sp);
+          return (
+            <Pressable key={sp} style={[styles.chip, active && styles.chipActive]} onPress={() => toggleSpecialty(sp)}>
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{sp}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  const sectionServicePicker = specialties.length > 0 ? (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>제공서비스</Text>
+      <Text style={styles.sectionHint}>각 전문분야별 제공 가능한 서비스를 선택해주세요</Text>
+      <View style={styles.accordionList}>
+        {specialties.filter(sp => sp in SERVICE_MAP).map((sp) => {
+          const items = SERVICE_MAP[sp as Specialty];
+          const checkedCount = items.filter(t => serviceCategories.includes(svcKey(sp, t))).length;
+          const expanded = expandedSp[sp] ?? false;
+          return (
+            <View key={sp} style={styles.accordion}>
+              <Pressable style={styles.accordionHeader} onPress={() => setExpandedSp(e => ({ ...e, [sp]: !e[sp] }))}>
+                <View style={styles.accordionLeft}>
+                  <Text style={styles.accordionTitle}>{sp}</Text>
+                  <View style={styles.countBadge}><Text style={styles.countBadgeText}>{checkedCount}/{items.length}</Text></View>
+                </View>
+                <Image source={ICON_CHEVRON} style={[styles.chevron, expanded && styles.chevronDown, { tintColor: TEXT_SUB }]} resizeMode="contain" />
+              </Pressable>
+              {expanded && (
+                <View style={styles.checkGrid}>
+                  {items.map((title) => {
+                    const checked = serviceCategories.includes(svcKey(sp, title));
+                    return (
+                      <Pressable key={title} style={styles.checkItem} onPress={() => toggleServiceCategory(sp, title)}>
+                        <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+                          {checked && <Text style={styles.checkmark}>✓</Text>}
+                        </View>
+                        <Text style={[styles.checkLabel, checked && styles.checkLabelChecked]}>{title}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  ) : null;
+
+  const sectionDetail = serviceCategories.length > 0 ? (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>서비스 상세</Text>
+      <Text style={styles.sectionHint}>가격·설명·공개 여부를 설정하세요. 저장 후 수정 버튼으로 상세 입력 가능합니다.</Text>
+      <View style={styles.detailList}>
+        {serviceCategories.map((key) => {
+          const [sp, ...titleParts] = key.split(":");
+          const title = titleParts.join(":");
+          const record = findRecord(sp, title);
+          return (
+            <View key={key} style={styles.detailCard}>
+              <View style={styles.detailThumb}>
+                {record?.imageUrl ? (
+                  <Image source={{ uri: record.imageUrl }} style={styles.detailThumbImg} resizeMode="cover" />
+                ) : (
+                  <View style={[styles.detailThumbImg, styles.detailThumbPlaceholder]} />
+                )}
+              </View>
+              <View style={styles.detailInfo}>
+                <View style={styles.detailTitleRow}>
+                  <Text style={styles.detailSp}>{sp}</Text>
+                  {record?.priceType === "QUOTE" && (
+                    <View style={styles.quoteBadge}><Text style={styles.quoteBadgeTxt}>견적요청</Text></View>
+                  )}
+                </View>
+                <Text style={styles.detailTitle}>{title}</Text>
+                <Text style={styles.detailPrice}>
+                  {record
+                    ? record.priceType === "QUOTE"
+                      ? (record.priceMin > 0 || record.priceMax > 0 ? `${formatPrice(record.priceMin, record.priceMax)} (견적)` : "견적 협의")
+                      : formatPrice(record.priceMin, record.priceMax)
+                    : "저장 후 수정 가능"}
+                </Text>
+                {record && (
+                  <Pressable style={styles.editBtn} onPress={() => router.push(`/service-form?serviceId=${record.id}`)}>
+                    <Text style={styles.editBtnText}>수정</Text>
+                  </Pressable>
+                )}
+              </View>
+              {record && (
+                <View style={styles.toggleWrap}>
+                  <Text style={styles.toggleLabel}>{record.isActive ? "공개" : "비공개"}</Text>
+                  {togglingId === record.id ? (
+                    <ActivityIndicator size="small" color={PRIMARY} />
+                  ) : (
+                    <Switch
+                      value={record.isActive}
+                      onValueChange={() => void toggleActive(record)}
+                      trackColor={{ false: "#D1D5DB", true: "#A7E8BF" }}
+                      thumbColor={record.isActive ? PRIMARY : "#9CA3AF"}
+                      style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
+                    />
+                  )}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  ) : null;
+
+  const saveFooter = (desktop?: boolean) => (
+    <Pressable style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={() => void handleSave()} disabled={saving}>
+      {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveBtnText}>저장하기</Text>}
+    </Pressable>
+  );
+
+  /* ── 데스크탑 ────────────────────────────────────────── */
+  if (isDesktop) {
+    return (
+      <DesktopShell scrollable={false}>
+        <View style={dStyles.root}>
+          <View style={dStyles.pageHeader}>
+            <Pressable onPress={goBack} style={dStyles.backBtn}>
+              <Image source={ICON_BACK} style={[dStyles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
+            </Pressable>
+            <Text style={dStyles.pageTitle}>제공 서비스 관리</Text>
+          </View>
+
+          {loading ? (
+            <View style={styles.center}><ActivityIndicator color={PRIMARY} /></View>
+          ) : (
+            <View style={dStyles.twoCol}>
+              {/* LEFT: 전문분야 + 서비스 선택 */}
+              <View style={dStyles.col}>
+                <View style={dStyles.card}>
+                  {sectionSpecialties}
+                  {sectionServicePicker}
+                </View>
+              </View>
+              {/* RIGHT: 서비스 상세 */}
+              <View style={dStyles.col}>
+                {sectionDetail ? (
+                  <View style={dStyles.card}>{sectionDetail}</View>
+                ) : (
+                  <View style={dStyles.card}>
+                    <View style={{ padding: 32, alignItems: "center" }}>
+                      <Text style={{ color: TEXT_SUB, fontSize: 14 }}>전문분야와 서비스를 먼저 선택해주세요</Text>
+                    </View>
+                  </View>
+                )}
+              </View>
+            </View>
+          )}
+
+          {!loading && (
+            <View style={dStyles.footer}>{saveFooter(true)}</View>
+          )}
+        </View>
+      </DesktopShell>
+    );
+  }
+
+  /* ── 모바일 ────────────────────────────────────────── */
   if (loading) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -232,7 +407,6 @@ export default function ServicesScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* 헤더 */}
       <View style={styles.header}>
         <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
           <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
@@ -247,173 +421,13 @@ export default function ServicesScreen() {
         contentContainerStyle={{ paddingBottom: 120 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
       >
-        {/* ─── SECTION 1: 전문분야 선택 ─── */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>전문분야 선택</Text>
-          <Text style={styles.sectionHint}>제공 가능한 전문분야를 선택해주세요</Text>
-          <View style={styles.chipRow}>
-            {SPECIALTIES.map((sp) => {
-              const active = specialties.includes(sp);
-              return (
-                <Pressable
-                  key={sp}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => toggleSpecialty(sp)}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{sp}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* ─── SECTION 2: 제공서비스 ─── */}
-        {specialties.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>제공서비스</Text>
-            <Text style={styles.sectionHint}>각 전문분야별 제공 가능한 서비스를 선택해주세요</Text>
-            <View style={styles.accordionList}>
-              {specialties.filter(sp => sp in SERVICE_MAP).map((sp) => {
-                const items = SERVICE_MAP[sp as Specialty];
-                const checkedCount = items.filter(t => serviceCategories.includes(svcKey(sp, t))).length;
-                const expanded = expandedSp[sp] ?? false;
-                return (
-                  <View key={sp} style={styles.accordion}>
-                    <Pressable
-                      style={styles.accordionHeader}
-                      onPress={() => setExpandedSp(e => ({ ...e, [sp]: !e[sp] }))}
-                    >
-                      <View style={styles.accordionLeft}>
-                        <Text style={styles.accordionTitle}>{sp}</Text>
-                        <View style={styles.countBadge}>
-                          <Text style={styles.countBadgeText}>{checkedCount}/{items.length}</Text>
-                        </View>
-                      </View>
-                      <Image
-                        source={ICON_CHEVRON}
-                        style={[styles.chevron, expanded && styles.chevronDown, { tintColor: TEXT_SUB }]}
-                        resizeMode="contain"
-                      />
-                    </Pressable>
-                    {expanded && (
-                      <View style={styles.checkGrid}>
-                        {items.map((title) => {
-                          const checked = serviceCategories.includes(svcKey(sp, title));
-                          return (
-                            <Pressable
-                              key={title}
-                              style={styles.checkItem}
-                              onPress={() => toggleServiceCategory(sp, title)}
-                            >
-                              <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                                {checked && <Text style={styles.checkmark}>✓</Text>}
-                              </View>
-                              <Text style={[styles.checkLabel, checked && styles.checkLabelChecked]}>
-                                {title}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* ─── SECTION 3: 서비스 상세 ─── */}
-        {serviceCategories.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>서비스 상세</Text>
-            <Text style={styles.sectionHint}>가격·설명·공개 여부를 설정하세요. 저장 후 수정 버튼으로 상세 입력 가능합니다.</Text>
-            <View style={styles.detailList}>
-              {serviceCategories.map((key) => {
-                const [sp, ...titleParts] = key.split(":");
-                const title = titleParts.join(":");
-                const record = findRecord(sp, title);
-                return (
-                  <View key={key} style={styles.detailCard}>
-                    {/* 이미지 */}
-                    <View style={styles.detailThumb}>
-                      {record?.imageUrl ? (
-                        <Image source={{ uri: record.imageUrl }} style={styles.detailThumbImg} resizeMode="cover" />
-                      ) : (
-                        <View style={[styles.detailThumbImg, styles.detailThumbPlaceholder]} />
-                      )}
-                    </View>
-
-                    {/* 정보 */}
-                    <View style={styles.detailInfo}>
-                      <View style={styles.detailTitleRow}>
-                        <Text style={styles.detailSp}>{sp}</Text>
-                        {record?.priceType === "QUOTE" && (
-                          <View style={styles.quoteBadge}>
-                            <Text style={styles.quoteBadgeTxt}>견적요청</Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={styles.detailTitle}>{title}</Text>
-                      <Text style={styles.detailPrice}>
-                        {record
-                          ? record.priceType === "QUOTE"
-                            ? (record.priceMin > 0 || record.priceMax > 0
-                                ? `${formatPrice(record.priceMin, record.priceMax)} (견적)`
-                                : "견적 협의")
-                            : formatPrice(record.priceMin, record.priceMax)
-                          : "저장 후 수정 가능"}
-                      </Text>
-
-                      {/* 수정 버튼 */}
-                      {record && (
-                        <Pressable
-                          style={styles.editBtn}
-                          onPress={() => router.push(`/service-form?serviceId=${record.id}`)}
-                        >
-                          <Text style={styles.editBtnText}>수정</Text>
-                        </Pressable>
-                      )}
-                    </View>
-
-                    {/* 공개/비공개 토글 */}
-                    {record && (
-                      <View style={styles.toggleWrap}>
-                        <Text style={styles.toggleLabel}>{record.isActive ? "공개" : "비공개"}</Text>
-                        {togglingId === record.id ? (
-                          <ActivityIndicator size="small" color={PRIMARY} />
-                        ) : (
-                          <Switch
-                            value={record.isActive}
-                            onValueChange={() => void toggleActive(record)}
-                            trackColor={{ false: "#D1D5DB", true: "#A7E8BF" }}
-                            thumbColor={record.isActive ? PRIMARY : "#9CA3AF"}
-                            style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
-                          />
-                        )}
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        )}
+        {sectionSpecialties}
+        {sectionServicePicker}
+        {sectionDetail}
       </ScrollView>
 
-      {/* 저장 버튼 */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Pressable
-          style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-          onPress={() => void handleSave()}
-          disabled={saving}
-        >
-          {saving ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.saveBtnText}>저장하기</Text>
-          )}
-        </Pressable>
+        {saveFooter()}
       </View>
     </View>
   );
@@ -573,4 +587,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   saveBtnText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
+});
+
+const dStyles = StyleSheet.create({
+  root: { flex: 1, maxWidth: 960, width: "100%", alignSelf: "center" as any },
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 24 },
+  backBtn: { padding: 8 },
+  backIcon: { width: 10, height: 18 },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: TEXT_MAIN },
+  twoCol: { flexDirection: "row" as any, gap: 24, alignItems: "flex-start" as any },
+  col: { flex: 1 },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  footer: {
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
 });
