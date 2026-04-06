@@ -1,32 +1,40 @@
 import { Dimensions, Platform } from "react-native";
 
-const { width: WINDOW_WIDTH, height: WINDOW_HEIGHT } = Dimensions.get("window");
-
 const BASE_WIDTH = 375;
 const BASE_HEIGHT = 812;
 const DESKTOP_BREAKPOINT = 768;
 
-const isWebDesktop = Platform.OS === "web" && WINDOW_WIDTH >= DESKTOP_BREAKPOINT;
+function getEffectiveWidth(): number {
+  if (Platform.OS !== "web") {
+    return Dimensions.get("window").width;
+  }
+  if (typeof window !== "undefined") {
+    const vw = window.innerWidth;
+    if (vw >= DESKTOP_BREAKPOINT) return BASE_WIDTH;
+    return vw;
+  }
+  return Dimensions.get("window").width;
+}
 
-const widthRatio =
-  Platform.OS !== "web"
-    ? WINDOW_WIDTH / BASE_WIDTH
-    : isWebDesktop
-    ? 1
-    : WINDOW_WIDTH / BASE_WIDTH;
+function getEffectiveHeight(): number {
+  if (Platform.OS !== "web") {
+    return Dimensions.get("window").height;
+  }
+  return BASE_HEIGHT;
+}
 
-const heightRatio =
-  Platform.OS !== "web"
-    ? WINDOW_HEIGHT / BASE_HEIGHT
-    : isWebDesktop
-    ? 1
-    : WINDOW_HEIGHT / BASE_HEIGHT;
+export const hs = (size: number): number => {
+  const w = getEffectiveWidth();
+  return Math.round(size * (w / BASE_WIDTH));
+};
 
-export const hs = (size: number): number => Math.round(size * widthRatio);
-
-export const vs = (size: number): number => Math.round(size * heightRatio);
+export const vs = (size: number): number => {
+  const h = getEffectiveHeight();
+  return Math.round(size * (h / BASE_HEIGHT));
+};
 
 export const ms = (size: number, factor = 0.5): number => {
-  const scaled = Math.round(size * widthRatio);
-  return Math.round(size + (scaled - size) * factor);
+  const w = getEffectiveWidth();
+  const ratio = w / BASE_WIDTH;
+  return Math.round(size + (size * ratio - size) * factor);
 };

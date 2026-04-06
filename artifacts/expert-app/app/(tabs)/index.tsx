@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Image,
   LayoutChangeEvent,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,7 +16,7 @@ import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
@@ -117,7 +118,17 @@ export default function ReservationsScreen() {
   const nowKST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
   const { token } = useAuth();
   const { unreadCount } = useNotifications();
-  const tabBarHeight = useBottomTabBarHeight();
+  const rawTabBarHeight = useBottomTabBarHeight();
+  const { isDesktop } = useResponsive();
+  const tabBarHeight = isDesktop ? 0 : rawTabBarHeight;
+
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
 
   const [year, setYear] = useState(nowKST.getFullYear());
   const [month, setMonth] = useState(nowKST.getMonth());
@@ -327,29 +338,31 @@ export default function ReservationsScreen() {
   };
 
   /* ── Render ── */
-  return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <View style={styles.header}>
-        <Image
-          source={require("../../assets/images/expert-logo.png")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <Pressable hitSlop={8} onPress={() => router.push("/notifications" as never)}>
-          <View>
-            <Image
-              source={require("../../assets/images/expert-icon-bell.png")}
-              style={styles.bellIcon}
-              resizeMode="contain"
-            />
-            {unreadCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : String(unreadCount)}</Text>
-              </View>
-            )}
-          </View>
-        </Pressable>
-      </View>
+  const content = (
+    <SafeAreaView style={[styles.container, isDesktop && { paddingTop: 0 }]} edges={isDesktop ? [] : ["top"]}>
+      {!isDesktop && (
+        <View style={styles.header}>
+          <Image
+            source={require("../../assets/images/expert-logo.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+          <Pressable hitSlop={8} onPress={() => router.push("/notifications" as never)}>
+            <View>
+              <Image
+                source={require("../../assets/images/expert-icon-bell.png")}
+                style={styles.bellIcon}
+                resizeMode="contain"
+              />
+              {unreadCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : String(unreadCount)}</Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+        </View>
+      )}
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: tabBarHeight + 24 }]}>
         {/* Dashboard Card */}
@@ -521,6 +534,27 @@ export default function ReservationsScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+
+  if (isDesktop) {
+    return (
+      <View
+        style={{
+          position: "fixed" as any,
+          top: DESKTOP_NAV_HEIGHT,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 5,
+          display: isFocused ? "flex" : ("none" as any),
+          backgroundColor: "#fff",
+        }}
+      >
+        {content}
+      </View>
+    );
+  }
+
+  return content;
 }
 
 const styles = StyleSheet.create({

@@ -1,7 +1,10 @@
 import { Tabs } from "expo-router";
-import { Image, Platform, StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnreadCount } from "@/contexts/UnreadCountContext";
+import { DesktopNav } from "@/components/DesktopNav";
+import { DESKTOP_BREAKPOINT, DESKTOP_NAV_HEIGHT } from "@/utils/responsive";
+import React, { useEffect, useState } from "react";
 
 const PRIMARY = "#2DB25E";
 const INACTIVE = "#999999";
@@ -22,75 +25,106 @@ function TabIcon({ source, color }: { source: number; color: string }) {
   );
 }
 
+function getDesktopState(): boolean {
+  if (Platform.OS !== "web" || typeof window === "undefined") return false;
+  return window.innerWidth >= DESKTOP_BREAKPOINT;
+}
+
+function useIsDesktop(): boolean {
+  const [isDesktop, setIsDesktop] = useState(getDesktopState);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const handler = () => setIsDesktop(window.innerWidth >= DESKTOP_BREAKPOINT);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
+  return isDesktop;
+}
+
 export default function TabLayout() {
   const isWeb = Platform.OS === "web";
   const safeAreaInsets = useSafeAreaInsets();
   const { totalUnread } = useUnreadCount();
+  const isDesktop = useIsDesktop();
 
-  const chatBadge = totalUnread > 0 ? (totalUnread > 99 ? "99+" : totalUnread) : undefined;
+  const chatBadge = !isDesktop && totalUnread > 0
+    ? (totalUnread > 99 ? "99+" : totalUnread)
+    : undefined;
+
+  const tabBarStyle = isDesktop
+    ? { display: "none" as const }
+    : {
+        position: "absolute" as const,
+        backgroundColor: "#fff",
+        borderTopWidth: isWeb ? 1 : 0,
+        borderTopColor: "#E5E7EB",
+        elevation: 0,
+        paddingBottom: safeAreaInsets.bottom,
+        ...(isWeb ? { height: 84 } : {}),
+      };
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: PRIMARY,
-        tabBarInactiveTintColor: INACTIVE,
-        headerShown: false,
-        tabBarStyle: {
-          position: "absolute",
-          backgroundColor: "#fff",
-          borderTopWidth: isWeb ? 1 : 0,
-          borderTopColor: "#E5E7EB",
-          elevation: 0,
-          paddingBottom: safeAreaInsets.bottom,
-          ...(isWeb ? { height: 84 } : {}),
-        },
-        tabBarBackground: () =>
-          isWeb ? (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: "#fff" }]} />
-          ) : null,
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "500",
-        },
-        tabBarBadgeStyle: {
-          backgroundColor: "#E53935",
-          color: "#fff",
-          fontSize: 10,
-          fontWeight: "700",
-          minWidth: 18,
-          height: 18,
-          lineHeight: 18,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "예약관리",
-          tabBarIcon: ({ color }) => (
-            <TabIcon source={TAB_ICONS.reservations} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          title: "채팅",
-          tabBarIcon: ({ color }) => (
-            <TabIcon source={TAB_ICONS.chat} color={color} />
-          ),
-          tabBarBadge: chatBadge,
-        }}
-      />
-      <Tabs.Screen
-        name="my"
-        options={{
-          title: "MY",
-          tabBarIcon: ({ color }) => (
-            <TabIcon source={TAB_ICONS.my} color={color} />
-          ),
-        }}
-      />
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      {isDesktop && <DesktopNav />}
+      <View style={{ flex: 1, marginTop: isDesktop ? DESKTOP_NAV_HEIGHT : 0 }}>
+        <Tabs
+          screenOptions={{
+            tabBarActiveTintColor: PRIMARY,
+            tabBarInactiveTintColor: INACTIVE,
+            headerShown: false,
+            tabBarStyle,
+            sceneContainerStyle: isDesktop
+              ? { flex: 1, alignSelf: "stretch" as const, width: "100%" as any }
+              : undefined,
+            tabBarBackground: () =>
+              isDesktop ? null : isWeb ? (
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: "#fff" }]} />
+              ) : null,
+            tabBarLabelStyle: {
+              fontSize: 11,
+              fontWeight: "500" as const,
+            },
+            tabBarBadgeStyle: {
+              backgroundColor: "#E53935",
+              color: "#fff",
+              fontSize: 10,
+              fontWeight: "700" as const,
+              minWidth: 18,
+              height: 18,
+              lineHeight: 18,
+            },
+          }}
+        >
+          <Tabs.Screen
+            name="index"
+            options={{
+              title: "예약관리",
+              tabBarIcon: ({ color }) => (
+                <TabIcon source={TAB_ICONS.reservations} color={color} />
+              ),
+            }}
+          />
+          <Tabs.Screen
+            name="chat"
+            options={{
+              title: "채팅",
+              tabBarIcon: ({ color }) => (
+                <TabIcon source={TAB_ICONS.chat} color={color} />
+              ),
+              tabBarBadge: chatBadge,
+            }}
+          />
+          <Tabs.Screen
+            name="my"
+            options={{
+              title: "MY",
+              tabBarIcon: ({ color }) => (
+                <TabIcon source={TAB_ICONS.my} color={color} />
+              ),
+            }}
+          />
+        </Tabs>
+      </View>
+    </View>
   );
 }

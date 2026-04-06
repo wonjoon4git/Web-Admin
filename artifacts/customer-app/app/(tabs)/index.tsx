@@ -429,7 +429,8 @@ function DesktopHome({
   serviceTab, setServiceTab, refreshing, onRefresh, screenWidth,
 }: DesktopHomeProps) {
   const contentWidth = Math.min(screenWidth - 80, CONTENT_MAX_WIDTH);
-  const reviewColWidth = Math.floor((contentWidth - 32) / 3);
+  const innerWidth = contentWidth - 80;
+  const reviewColWidth = Math.floor((innerWidth - 32) / 3);
 
   return (
     <View style={dStyles.root}>
