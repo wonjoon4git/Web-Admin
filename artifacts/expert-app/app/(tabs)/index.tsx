@@ -128,7 +128,7 @@ export default function ReservationsScreen() {
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [configLoaded, setConfigLoaded] = useState(false);
   const [gridW, setGridW] = useState(0);
-  const slotW = gridW > 0 ? Math.floor((gridW - 8 * 2) / 3) : 100;
+  const slotW = gridW > 0 ? Math.floor((gridW - hs(8) * 2) / 3) : 100;
   const onGridLayout = (e: LayoutChangeEvent) => setGridW(e.nativeEvent.layout.width);
 
   /* Dashboard counts — reload on focus */
