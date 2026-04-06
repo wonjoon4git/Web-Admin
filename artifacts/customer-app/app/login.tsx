@@ -202,7 +202,7 @@ export default function LoginScreen() {
 
               <Pressable
                 style={({ pressed }) => [styles.browseBtn, pressed && { opacity: 0.6 }]}
-                onPress={() => router.replace("/(tabs)/index" as any)}
+                onPress={() => router.navigate("/(tabs)" as any)}
               >
                 <Text style={styles.browseBtnText}>로그인 없이 둘러보기</Text>
                 <Feather name="chevron-right" size={13} color="#CCCCCC" />
