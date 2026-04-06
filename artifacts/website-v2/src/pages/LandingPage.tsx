@@ -566,78 +566,6 @@ const CATEGORIES = [
   { emoji: "✂️",  label: "리폼" },
 ];
 
-function CustomerCategoriesSection() {
-  return (
-    <section style={{
-      padding: "72px 24px 68px",
-      background: "linear-gradient(180deg, #F0FAF4 0%, #FAFFFE 100%)",
-    }}>
-      <div style={{ maxWidth: 940, margin: "0 auto" }}>
-        {/* 헤더 */}
-        <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: 6,
-            fontSize: 12, fontWeight: 700,
-            color: PRIMARY, letterSpacing: "0.09em",
-            textTransform: "uppercase", marginBottom: 14,
-            background: `${PRIMARY}12`, borderRadius: 20, padding: "5px 14px",
-          }}>
-            ✂ 수선 카테고리
-          </div>
-          <h2 style={{
-            fontSize: "clamp(26px, 4vw, 40px)", fontWeight: 900,
-            color: "#0F1A12", letterSpacing: "-1px", margin: 0,
-          }}>
-            어떤 물건이든 맡겨보세요
-          </h2>
-          <p style={{ fontSize: 16, color: "#5A6B5E", marginTop: 14, wordBreak: "keep-all", lineHeight: 1.7 }}>
-            가방부터 주얼리까지, 수선집 전문가가 꼼꼼히 케어합니다
-          </p>
-        </div>
-
-        {/* 카테고리 그리드 */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(7, 1fr)",
-          gap: 14,
-        }} className="lp-cat-grid">
-          {CATEGORIES.map(({ emoji, label }) => (
-            <div
-              key={label}
-              className="lp-cat-card"
-              style={{
-                display: "flex", flexDirection: "column",
-                alignItems: "center", justifyContent: "center",
-                gap: 12, padding: "26px 8px",
-                borderRadius: 22,
-                background: "white",
-                border: `1.5px solid #E2F4EA`,
-                boxShadow: "0 2px 10px rgba(45,178,94,0.07)",
-                transition: "transform 0.2s, box-shadow 0.2s, border-color 0.2s",
-                cursor: "default",
-              }}
-            >
-              <div style={{
-                width: 60, height: 60, borderRadius: 18,
-                background: PRIMARY_LIGHT,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 30, lineHeight: 1,
-              }}>
-                {emoji}
-              </div>
-              <span style={{
-                fontSize: 14, fontWeight: 700,
-                color: "#1A3320", letterSpacing: "-0.3px",
-              }}>
-                {label}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 function CustomerFeaturesSection() {
   const features = [
@@ -727,6 +655,53 @@ function CustomerFeaturesSection() {
               </div>
             </div>
           ))}
+        </div>
+
+        {/* ── 수선 카테고리 서브섹션 ── */}
+        <div style={{ marginTop: 72, borderTop: `1px solid ${PRIMARY}18`, paddingTop: 64 }}>
+          <div style={{ textAlign: "center", marginBottom: 40 }}>
+            <h3 style={{ fontSize: "clamp(22px, 3vw, 32px)", fontWeight: 900, color: "#0F1A12", letterSpacing: "-0.5px", marginBottom: 10 }}>
+              어떤 물건이든 맡겨보세요
+            </h3>
+            <p style={{ fontSize: 16, color: "#5A6B5E", lineHeight: 1.7, wordBreak: "keep-all" }}>
+              가방부터 주얼리까지, 수선집 전문가가 꼼꼼히 케어합니다
+            </p>
+          </div>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(7, 1fr)",
+            gap: 14,
+          }} className="lp-cat-grid">
+            {CATEGORIES.map(({ emoji, label }) => (
+              <div
+                key={label}
+                className="lp-cat-card"
+                style={{
+                  display: "flex", flexDirection: "column",
+                  alignItems: "center", justifyContent: "center",
+                  gap: 12, padding: "26px 8px",
+                  borderRadius: 22,
+                  background: "white",
+                  border: "1.5px solid #E2F4EA",
+                  boxShadow: "0 2px 10px rgba(45,178,94,0.07)",
+                  transition: "transform 0.2s, box-shadow 0.2s, border-color 0.2s",
+                  cursor: "default",
+                }}
+              >
+                <div style={{
+                  width: 60, height: 60, borderRadius: 18,
+                  background: PRIMARY_LIGHT,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 30, lineHeight: 1,
+                }}>
+                  {emoji}
+                </div>
+                <span style={{ fontSize: 14, fontWeight: 700, color: "#1A3320", letterSpacing: "-0.3px" }}>
+                  {label}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -1958,7 +1933,6 @@ export default function LandingPage() {
       {visitorType === "customer" && (
         <>
           <CustomerHeroSection />
-          <CustomerCategoriesSection />
           <CustomerFeaturesSection />
           <HowItWorksSection />
           <FAQSection theme="light" items={CUSTOMER_FAQS} />
