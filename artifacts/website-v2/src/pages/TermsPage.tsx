@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { Helmet } from "react-helmet-async";
 
 const BASE_URL = import.meta.env.BASE_URL;
 
@@ -18,6 +19,10 @@ export default function TermsPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#FAFAFA" }}>
+      <Helmet>
+        <title>이용약관 | 수선집</title>
+        <meta name="description" content="수선집 서비스 이용약관을 확인하세요. 회원, 이용자, 전문가 간의 권리·의무 및 거래 절차를 규정합니다." />
+      </Helmet>
       <header style={{
         position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",
         backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",

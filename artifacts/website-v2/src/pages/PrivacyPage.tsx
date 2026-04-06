@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { Helmet } from "react-helmet-async";
 
 const BASE_URL = import.meta.env.BASE_URL;
 
@@ -18,6 +19,10 @@ export default function PrivacyPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#FAFAFA" }}>
+      <Helmet>
+        <title>개인정보처리방침 | 수선집</title>
+        <meta name="description" content="수선집 개인정보처리방침을 확인하세요. 수집 항목, 이용 목적, 보유 기간, 이용자 권리 등을 안내합니다." />
+      </Helmet>
       <header style={{
         position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",
         backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",

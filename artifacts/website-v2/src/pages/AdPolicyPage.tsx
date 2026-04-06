@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { Helmet } from "react-helmet-async";
 
 const BASE_URL = import.meta.env.BASE_URL;
 
@@ -18,6 +19,10 @@ export default function AdPolicyPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#FAFAFA" }}>
+      <Helmet>
+        <title>광고서비스 운영정책 | 수선집</title>
+        <meta name="description" content="수선집 광고서비스 운영정책을 확인하세요. 광고 유형, 심사 기준, 노출 원칙 등을 안내합니다." />
+      </Helmet>
       <header style={{
         position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",
         backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",

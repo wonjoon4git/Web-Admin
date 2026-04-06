@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { Helmet } from "react-helmet-async";
 
 const BASE_URL = import.meta.env.BASE_URL;
 
@@ -18,6 +19,10 @@ export default function FinancePage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#FAFAFA" }}>
+      <Helmet>
+        <title>전자금융거래 이용약관 | 수선집</title>
+        <meta name="description" content="수선집 전자금융거래 이용약관을 확인하세요. 결제, 에스크로 보관, 환불 및 정산 관련 규정을 안내합니다." />
+      </Helmet>
       <header style={{
         position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",
         backdropFilter: "blur(12px)", borderBottom: "1px solid #E5F0E8",
