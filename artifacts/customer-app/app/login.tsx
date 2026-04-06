@@ -118,6 +118,10 @@ export default function LoginScreen() {
                 <Text style={styles.emailLinkText}>이메일 또는 아이디로 로그인</Text>
                 <PngIcon name="chevron-right" size={14} color="#6F7277" />
               </Pressable>
+
+              <Pressable style={styles.browseBtn} onPress={() => router.replace("/(tabs)")}>
+                <Text style={styles.browseBtnText}>로그인 없이 둘러보기</Text>
+              </Pressable>
             </View>
           ) : (
             /* Email Login Section */
@@ -325,4 +329,7 @@ const styles = StyleSheet.create({
   submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
   registerLink: { alignItems: "center", paddingVertical: 8 },
   registerLinkText: { fontSize: 14, color: C.textSecondary },
+
+  browseBtn: { alignItems: "center", paddingVertical: 10 },
+  browseBtnText: { fontSize: 14, color: "#AAAAAA", fontWeight: "500" },
 });

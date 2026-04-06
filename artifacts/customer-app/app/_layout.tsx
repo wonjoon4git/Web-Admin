@@ -27,8 +27,10 @@ function AppGate() {
   useEffect(() => {
     if (isLoading) return;
     setReady(true);
-    const inAuthGroup = segments[0] === "login" || segments[0] === "register";
-    if (!token && !inAuthGroup) {
+    const seg0 = segments[0] as string | undefined;
+    const inAuthGroup = seg0 === "login" || seg0 === "register";
+    const PROTECTED = ["cart", "booking", "booking-success", "review", "reservation", "chat", "my", "notifications"];
+    if (!token && seg0 && PROTECTED.includes(seg0)) {
       router.replace("/login");
     } else if (token && inAuthGroup) {
       router.replace("/(tabs)");
