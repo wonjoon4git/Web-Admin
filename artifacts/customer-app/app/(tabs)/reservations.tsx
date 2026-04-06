@@ -249,7 +249,7 @@ export default function ReservationsScreen() {
               </View>
             ) : (
               <View style={dRes.twoCol}>
-                {/* LEFT: 예약 목록 */}
+                {/* LEFT: 예약 목록 — 2-column card grid */}
                 <View style={dRes.leftCol}>
                   <View style={dRes.colHeader}>
                     <Text style={dRes.colTitle}>나의 예약</Text>
@@ -273,8 +273,12 @@ export default function ReservationsScreen() {
                       <Text style={dRes.emptyTitle}>예약 내역이 없습니다</Text>
                     </View>
                   ) : (
-                    <View style={{ gap: 14 }}>
-                      {filtered.map((r) => <ReservationCard key={r.id} r={r} />)}
+                    <View style={dRes.cardGrid}>
+                      {filtered.map((r) => (
+                        <View key={r.id} style={dRes.cardGridItem}>
+                          <ReservationCard r={r} />
+                        </View>
+                      ))}
                     </View>
                   )}
                 </View>
@@ -282,12 +286,10 @@ export default function ReservationsScreen() {
                 {/* RIGHT: 문의/채팅 */}
                 <View style={dRes.rightCol}>
                   <View style={dRes.colHeader}>
-                    <Text style={dRes.colTitle}>
-                      문의
-                      {chatUnreadCount > 0 && (
-                        <View style={dRes.unreadDot} />
-                      )}
-                    </Text>
+                    <View style={dRes.colTitleRow}>
+                      <Text style={dRes.colTitle}>문의</Text>
+                      {chatUnreadCount > 0 && <View style={dRes.unreadDot} />}
+                    </View>
                   </View>
                   {chatLoading ? (
                     <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
@@ -622,8 +624,20 @@ const dRes = StyleSheet.create({
     fontWeight: "700",
     color: "#1A1A1A",
     marginBottom: 12,
+  },
+  colTitleRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 6,
+    marginBottom: 12,
+  },
+  cardGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 14,
+  },
+  cardGridItem: {
+    width: "calc(50% - 7px)" as any,
   },
   subTabRow: {
     flexDirection: "row",

@@ -140,9 +140,8 @@ export default function MyScreen() {
               </View>
             ) : (
               <View style={dMy.twoCol}>
-                {/* LEFT: 프로필 + 메뉴 */}
+                {/* LEFT: 프로필 카드 + 로그아웃 */}
                 <View style={dMy.leftCol}>
-                  {/* 프로필 카드 */}
                   <View style={dMy.profileCard}>
                     <Image
                       source={user?.profileImageUrl ? { uri: getStorageUrl(user.profileImageUrl) } : PLACEHOLDER}
@@ -153,7 +152,13 @@ export default function MyScreen() {
                       <Text style={dMy.editBtnTxt}>프로필 수정</Text>
                     </Pressable>
                   </View>
+                  <Pressable style={dMy.logoutBtn} onPress={logout}>
+                    <Text style={dMy.logoutTxt}>로그아웃</Text>
+                  </Pressable>
+                </View>
 
+                {/* RIGHT: 메뉴 + 리뷰 */}
+                <View style={dMy.rightCol}>
                   {/* 메뉴 */}
                   <View style={dMy.menuCard}>
                     {MENU_ITEMS.map((item, i) => (
@@ -168,15 +173,8 @@ export default function MyScreen() {
                     ))}
                   </View>
 
-                  {/* 로그아웃 */}
-                  <Pressable style={dMy.logoutBtn} onPress={logout}>
-                    <Text style={dMy.logoutTxt}>로그아웃</Text>
-                  </Pressable>
-                </View>
-
-                {/* RIGHT: 리뷰 */}
-                <View style={dMy.rightCol}>
-                  <View style={dMy.reviewsHeader}>
+                  {/* 리뷰 */}
+                  <View style={[dMy.reviewsHeader, { marginTop: 32 }]}>
                     <Text style={dMy.reviewsTitle}>내가 작성한 리뷰</Text>
                     <Text style={dMy.reviewsCount}>{reviewTotal}개</Text>
                   </View>
