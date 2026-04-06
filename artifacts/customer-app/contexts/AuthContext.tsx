@@ -18,6 +18,8 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  loginWithKakaoCode: (code: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
+  loginWithToken: (token: string, user: UserData) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (user: UserData) => Promise<void>;
 }
@@ -74,6 +76,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ]);
   }, []);
 
+  const loginWithKakaoCode = useCallback(async (code: string, redirectUri: string): Promise<{ isNewUser: boolean }> => {
+    const data = await apiFetch<{ token: string; user: UserData; isNewUser: boolean }>("/auth/kakao", {
+      method: "POST",
+      body: JSON.stringify({ code, redirectUri }),
+    });
+    setToken(data.token);
+    setUser(data.user);
+    await Promise.all([
+      setSecureItem(AUTH_TOKEN_KEY, data.token),
+      setSecureItem(AUTH_USER_KEY, JSON.stringify(data.user)),
+    ]);
+    return { isNewUser: data.isNewUser };
+  }, []);
+
+  const loginWithToken = useCallback(async (newToken: string, newUser: UserData) => {
+    setToken(newToken);
+    setUser(newUser);
+    await Promise.all([
+      setSecureItem(AUTH_TOKEN_KEY, newToken),
+      setSecureItem(AUTH_USER_KEY, JSON.stringify(newUser)),
+    ]);
+  }, []);
+
   const logout = useCallback(async () => {
     setToken(null);
     setUser(null);
@@ -89,7 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, user, isLoading, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ token, user, isLoading, login, register, loginWithKakaoCode, loginWithToken, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -5,6 +5,8 @@ import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { signToken } from "../../middleware/jwt";
 
+const KAKAO_REST_API_KEY = process.env.KAKAO_REST_API_KEY ?? "";
+
 const router = Router();
 
 router.post("/register", async (req, res) => {
@@ -158,6 +160,73 @@ router.post("/expert/login", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/kakao", async (req, res) => {
+  try {
+    const { code, redirectUri } = req.body as { code: string; redirectUri: string };
+    if (!code || !redirectUri) {
+      return void res.status(400).json({ error: "code와 redirectUri는 필수입니다." });
+    }
+    if (!KAKAO_REST_API_KEY) {
+      return void res.status(500).json({ error: "카카오 로그인 설정이 완료되지 않았습니다." });
+    }
+
+    const tokenRes = await fetch("https://kauth.kakao.com/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        client_id: KAKAO_REST_API_KEY,
+        redirect_uri: redirectUri,
+        code,
+      }).toString(),
+    });
+    const tokenData = await tokenRes.json() as { access_token?: string; error?: string; error_description?: string };
+    if (!tokenData.access_token) {
+      const desc = tokenData.error_description ?? tokenData.error ?? "토큰 발급 실패";
+      return void res.status(400).json({ error: desc });
+    }
+
+    const profileRes = await fetch("https://kapi.kakao.com/v2/user/me", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profile = await profileRes.json() as {
+      id: number;
+      kakao_account?: { email?: string; profile?: { nickname?: string; profile_image_url?: string } };
+    };
+    const kakaoId = String(profile.id);
+    const kakaoName = profile.kakao_account?.profile?.nickname ?? "카카오 사용자";
+    const kakaoEmail = profile.kakao_account?.email ?? null;
+
+    const [existing] = await db.select().from(usersTable).where(eq(usersTable.kakaoId, kakaoId));
+    if (existing) {
+      const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
+      return void res.json({
+        token,
+        user: { id: existing.id, name: existing.name, email: existing.email, phone: existing.phone },
+        isNewUser: false,
+      });
+    }
+
+    const [newUser] = await db.insert(usersTable).values({
+      name: kakaoName,
+      email: kakaoEmail,
+      loginMethod: "카카오",
+      hasPassword: false,
+      kakaoId,
+    }).returning();
+
+    const token = signToken({ id: newUser.id, role: "user", email: newUser.email ?? "" });
+    return void res.status(201).json({
+      token,
+      user: { id: newUser.id, name: newUser.name, email: newUser.email, phone: newUser.phone },
+      isNewUser: true,
+    });
+  } catch (err) {
+    console.error("[/auth/kakao]", err);
+    return void res.status(500).json({ error: "서버 오류" });
   }
 });
 

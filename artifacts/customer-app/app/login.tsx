@@ -14,10 +14,20 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
+
+const KAKAO_REST_KEY = process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY ?? "";
+
+function getKakaoRedirectUri(): string {
+  if (typeof window !== "undefined") {
+    return `${window.location.origin}/customer-app/auth/kakao/callback`;
+  }
+  return "customer-app://auth/kakao/callback";
+}
 
 const C = Colors.light;
 
@@ -34,11 +44,12 @@ type LoginView = "social" | "email";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { login } = useAuth();
+  const { login, loginWithKakaoCode } = useAuth();
   const [view, setView] = useState<LoginView>("social");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [kakaoLoading, setKakaoLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
 
   const handleLogin = async () => {
@@ -54,6 +65,44 @@ export default function LoginScreen() {
       Alert.alert("로그인 실패", e.message || "다시 시도해주세요.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleKakaoLogin = async () => {
+    if (!KAKAO_REST_KEY) {
+      Alert.alert("오류", "카카오 로그인 설정이 완료되지 않았습니다.");
+      return;
+    }
+    const redirectUri = getKakaoRedirectUri();
+    const authUrl = `https://kauth.kakao.com/oauth/authorize?client_id=${KAKAO_REST_KEY}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code`;
+
+    if (Platform.OS === "web") {
+      window.location.href = authUrl;
+      return;
+    }
+
+    setKakaoLoading(true);
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+      if (result.type === "success") {
+        const url = new URL(result.url);
+        const code = url.searchParams.get("code");
+        const error = url.searchParams.get("error");
+        if (error || !code) {
+          Alert.alert("카카오 로그인", "로그인이 취소되었습니다.");
+          return;
+        }
+        const { isNewUser } = await loginWithKakaoCode(code, redirectUri);
+        if (isNewUser) {
+          router.replace("/auth/privacy-consent");
+        } else {
+          router.replace("/(tabs)");
+        }
+      }
+    } catch (e: any) {
+      Alert.alert("카카오 로그인 실패", e.message || "다시 시도해주세요.");
+    } finally {
+      setKakaoLoading(false);
     }
   };
 
@@ -86,10 +135,13 @@ export default function LoginScreen() {
             <View style={styles.btnSection}>
               <View style={styles.btnGroup}>
                 <Pressable
-                  style={({ pressed }) => [styles.socialBtn, { backgroundColor: "#FEE500" }, pressed && styles.pressed]}
-                  onPress={() => handleSocialNotReady("카카오")}
+                  style={({ pressed }) => [styles.socialBtn, { backgroundColor: "#FEE500" }, pressed && styles.pressed, kakaoLoading && { opacity: 0.7 }]}
+                  onPress={handleKakaoLogin}
+                  disabled={kakaoLoading}
                 >
-                  <Image source={IMG.btnKakao} style={styles.btnContent} resizeMode="contain" />
+                  {kakaoLoading
+                    ? <ActivityIndicator size="small" color="#3A1D1D" />
+                    : <Image source={IMG.btnKakao} style={styles.btnContent} resizeMode="contain" />}
                 </Pressable>
 
                 <Pressable

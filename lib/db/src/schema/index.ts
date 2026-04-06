@@ -108,6 +108,7 @@ export const usersTable = pgTable("users", {
   passwordHash: text("password_hash"),
   loginMethod: text("login_method").notNull().default("이메일"),
   hasPassword: boolean("has_password").notNull().default(false),
+  kakaoId: text("kakao_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

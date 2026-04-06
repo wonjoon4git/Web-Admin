@@ -72,6 +72,8 @@ function AppGate() {
         <Stack.Screen name="my/notice-detail" />
         <Stack.Screen name="my/reviews" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="auth/kakao/callback" />
+        <Stack.Screen name="auth/privacy-consent" />
       </Stack>
       {token && !splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
     </>
