@@ -9,11 +9,24 @@ import { signToken } from "../../middleware/jwt";
 const KAKAO_REST_API_KEY = process.env.KAKAO_REST_API_KEY ?? "";
 const JWT_SECRET = process.env["JWT_SECRET"] ?? "suseonzip_jwt_dev_secret_2026";
 
+const KAKAO_CALLBACK_PATH = "/customer-app/auth/kakao/callback";
+const ALLOWED_KAKAO_REDIRECT_URIS: Set<string> = new Set([
+  "customer-app://auth/kakao/callback",
+  "https://suseonzip.com" + KAKAO_CALLBACK_PATH,
+  ...(process.env.REPLIT_DEV_DOMAIN
+    ? [`https://${process.env.REPLIT_DEV_DOMAIN}${KAKAO_CALLBACK_PATH}`]
+    : []),
+  ...(process.env.KAKAO_EXTRA_REDIRECT_URIS
+    ? process.env.KAKAO_EXTRA_REDIRECT_URIS.split(",").map(s => s.trim()).filter(Boolean)
+    : []),
+]);
+
+const EXPO_GO_CALLBACK_RE = /^exp:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/--\/auth\/kakao\/callback$/;
+
 function isAllowedKakaoRedirectUri(uri: string): boolean {
   if (!uri) return false;
-  if (uri === "customer-app://auth/kakao/callback") return true;
-  if (/^exp:\/\/.+\/auth\/kakao\/callback$/.test(uri)) return true;
-  if (/^https?:\/\/.+\/customer-app\/auth\/kakao\/callback$/.test(uri)) return true;
+  if (ALLOWED_KAKAO_REDIRECT_URIS.has(uri)) return true;
+  if (EXPO_GO_CALLBACK_RE.test(uri)) return true;
   return false;
 }
 
