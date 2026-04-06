@@ -17,6 +17,7 @@ import {
   PanResponder,
   Dimensions,
   TextInput,
+  Platform,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useFocusEffect } from "expo-router";
@@ -27,6 +28,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
 import { haversineKm, formatDistance } from "@/lib/distance";
+import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const { height: SCREEN_H } = Dimensions.get("window");
@@ -88,6 +90,7 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const mapRef = useRef<LeafletMapHandle>(null);
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
 
   const [shops, setShops] = useState<Shop[]>([]);
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
@@ -98,6 +101,14 @@ export default function MapScreen() {
   const [favMap, setFavMap] = useState<Record<number, FavState>>({});
   const [userLat, setUserLat] = useState<number | null>(null);
   const [userLng, setUserLng] = useState<number | null>(null);
+
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
 
   const fetchUserFavorites = useCallback(async () => {
     if (!token) return;
@@ -244,6 +255,140 @@ export default function MapScreen() {
     }
     fetchShops(selectedCat, search);
   };
+
+  if (isDesktop) {
+    return (
+      <View
+        style={{
+          position: "fixed" as any,
+          top: DESKTOP_NAV_HEIGHT,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 5,
+          display: isFocused ? "flex" : ("none" as any),
+          flexDirection: "row",
+        }}
+      >
+        {/* LEFT: 지도 */}
+        <View style={{ flex: 1, position: "relative" }}>
+          <LeafletMap
+            ref={mapRef}
+            shops={mapShops}
+            selectedShopId={selectedShop?.id ?? null}
+            onShopSelect={(shop) => {
+              const full = shops.find((s) => s.id === shop.id) ?? null;
+              setSelectedShop(full);
+            }}
+          />
+          {/* 지도 위 버튼 */}
+          <View style={dMap.mapBtns} pointerEvents="box-none">
+            <Pressable style={dMap.reSearchBtn} onPress={handleReSearch} pointerEvents="auto">
+              <PngIcon name="map-refresh" size={14} color="#555" />
+              <Text style={dMap.reSearchText}>이 지역 재검색</Text>
+            </Pressable>
+            <Pressable
+              style={dMap.gpsBtn}
+              onPress={() => mapRef.current?.flyToCurrentLocation()}
+              pointerEvents="auto"
+            >
+              <PngIcon name="crosshair" size={20} color="#555" />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* RIGHT: 사이드바 */}
+        <View style={dMap.sidebar}>
+          {/* 검색 */}
+          <View style={dMap.searchBox}>
+            <PngIcon name="search-gray" size={16} color="#AAA" />
+            <TextInput
+              style={dMap.searchInput}
+              placeholder="어떤 내용을 찾으시나요?"
+              placeholderTextColor="#AAA"
+              value={search}
+              onChangeText={setSearch}
+              onSubmitEditing={() => fetchShops(selectedCat, search)}
+              returnKeyType="search"
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => { setSearch(""); fetchShops(selectedCat, ""); }} hitSlop={8}>
+                <PngIcon name="x" size={15} color="#AAA" />
+              </Pressable>
+            )}
+          </View>
+
+          {/* 카테고리 칩 */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={dMap.catRow}
+          >
+            {CATEGORIES.map((cat) => {
+              const active = selectedCat === cat;
+              return (
+                <Pressable
+                  key={cat}
+                  style={[dMap.catChip, active && dMap.catChipActive]}
+                  onPress={() => setSelectedCat((prev) => (prev === cat ? null : cat))}
+                >
+                  <Image
+                    source={(active ? CAT_IMG_SELECTED[cat] : CAT_IMG[cat]) as ImageSourcePropType}
+                    style={dMap.catPillImg}
+                    resizeMode="contain"
+                  />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {/* 지역 + 카운트 */}
+          <View style={dMap.regionRow}>
+            <Text style={dMap.regionLabel}>{regionLabel}</Text>
+            <Text style={dMap.regionCount}><Text style={{ color: PRIMARY }}>{shops.length}</Text>건</Text>
+          </View>
+
+          {/* 선택된 매장 카드 */}
+          {selectedShop && (
+            <Pressable
+              style={dMap.pinCard}
+              onPress={() => router.push(`/shop/${selectedShop.id}`)}
+            >
+              <ShopMeta
+                shop={selectedShop}
+                isFavorite={favMap[selectedShop.id]?.isFavorite ?? false}
+                onToggle={() => handleToggleFavorite(selectedShop.id)}
+                userLat={userLat}
+                userLng={userLng}
+              />
+            </Pressable>
+          )}
+
+          {/* 매장 리스트 */}
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 20 }}
+          >
+            {shops.map((shop) => (
+              <Pressable
+                key={shop.id}
+                style={dMap.listItem}
+                onPress={() => router.push(`/shop/${shop.id}`)}
+              >
+                <ShopMeta
+                  shop={shop}
+                  isFavorite={favMap[shop.id]?.isFavorite ?? false}
+                  onToggle={() => handleToggleFavorite(shop.id)}
+                  userLat={userLat}
+                  userLng={userLng}
+                />
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
@@ -461,6 +606,111 @@ function ShopMeta({ shop, isFavorite, onToggle, userLat, userLng }: {
     </View>
   );
 }
+
+const dMap = StyleSheet.create({
+  sidebar: {
+    width: 380,
+    backgroundColor: "#fff",
+    borderLeftWidth: 1,
+    borderLeftColor: "#E8EAED",
+    display: "flex",
+    flexDirection: "column",
+    overflow: "hidden",
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    margin: 16,
+    paddingHorizontal: 14,
+    height: 44,
+    backgroundColor: "#F5F6F8",
+    borderRadius: 12,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
+  },
+  catRow: {
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+    gap: 0,
+  },
+  catChip: {
+    borderRadius: 20,
+    overflow: "hidden",
+    marginHorizontal: 2,
+  },
+  catChipActive: {},
+  catPillImg: { width: 72, height: 38 },
+  regionRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  regionLabel: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  regionCount: { fontSize: 13, color: "#555" },
+  pinCard: {
+    marginHorizontal: 12,
+    marginVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "#F8FFF9",
+    borderWidth: 1,
+    borderColor: "#C8EDD4",
+    overflow: "hidden",
+  },
+  listItem: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#F0F0F0",
+  },
+  mapBtns: {
+    position: "absolute",
+    bottom: 20,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 10,
+    zIndex: 20,
+  },
+  reSearchBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  reSearchText: { fontSize: 13, fontWeight: "500", color: "#444" },
+  gpsBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#E8EAED" },

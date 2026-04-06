@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { haversineKm, formatDistance } from "@/lib/distance";
+import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 import { getOrigin } from "@/lib/api";
@@ -67,6 +68,7 @@ interface FavoriteShop {
 export default function FavoritesScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
 
   const [favorites, setFavorites] = useState<FavoriteShop[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,6 +77,14 @@ export default function FavoritesScreen() {
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
   const [userLat, setUserLat] = useState<number | null>(null);
   const [userLng, setUserLng] = useState<number | null>(null);
+
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
 
   const fetchFavorites = useCallback(async () => {
     if (!token) { setFavorites([]); setLoading(false); return; }
@@ -128,17 +138,126 @@ export default function FavoritesScreen() {
   const filtered = shopFavs.filter((f) => {
     const shop = f.shop!;
     const cats = shop.categories ?? [];
-
     if (activeTab === "세탁") {
       if (!cats.some((c) => c === "세탁" || c === "빨래")) return false;
     } else {
       if (cats.some((c) => c === "세탁" || c === "빨래")) return false;
     }
-
     if (selectedCat && !cats.includes(selectedCat)) return false;
-
     return true;
   });
+
+  if (isDesktop) {
+    return (
+      <View
+        style={{
+          position: "fixed" as any,
+          top: DESKTOP_NAV_HEIGHT,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 5,
+          display: isFocused ? "flex" : ("none" as any),
+          backgroundColor: "#F5F6F8",
+        }}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+          contentContainerStyle={{ paddingBottom: 60 }}
+        >
+          <View style={dFav.container}>
+
+            {/* 서비스 탭 + 카테고리 */}
+            <View style={dFav.topBar}>
+              <View style={dFav.tabRow}>
+                {SERVICE_TABS.map((tab) => (
+                  <Pressable
+                    key={tab}
+                    style={[dFav.tabBtn, activeTab === tab && dFav.tabBtnActive]}
+                    onPress={() => { setActiveTab(tab); setSelectedCat(null); }}
+                  >
+                    <Text style={[dFav.tabBtnTxt, activeTab === tab && dFav.tabBtnTxtActive]}>{tab}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={dFav.chipRow}>
+                {CATEGORIES.map((cat) => {
+                  const active = selectedCat === cat;
+                  return (
+                    <Pressable
+                      key={cat}
+                      style={[dFav.chip, active && dFav.chipActive]}
+                      onPress={() => setSelectedCat((prev) => (prev === cat ? null : cat))}
+                    >
+                      <Text style={[dFav.chipTxt, active && dFav.chipTxtActive]}>{cat}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {loading ? (
+              <ActivityIndicator color={PRIMARY} style={{ marginTop: 80 }} />
+            ) : !token ? (
+              <View style={dFav.emptyBox}>
+                <PngIcon name="heart-outline" size={44} color="#DDD" />
+                <Text style={dFav.emptyTitle}>로그인 후 이용해주세요</Text>
+              </View>
+            ) : (filtered.length === 0 && expertFavs.length === 0) ? (
+              <View style={dFav.emptyBox}>
+                <PngIcon name="heart-outline" size={44} color="#DDD" />
+                <Text style={dFav.emptyTitle}>아직 찜한 곳이 없어요</Text>
+                <Text style={dFav.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
+              </View>
+            ) : (
+              <>
+                {/* 수선집 그리드 */}
+                {filtered.length > 0 && (
+                  <>
+                    <View style={dFav.sectionHeader}>
+                      <Text style={dFav.sectionTitle}>찜한 수선집</Text>
+                      <Text style={dFav.sectionCount}>{filtered.length}</Text>
+                    </View>
+                    <View style={dFav.grid}>
+                      {filtered.map((fav) => (
+                        <DesktopShopCard
+                          key={fav.id}
+                          fav={fav}
+                          onDelete={() => handleUnfavorite(fav.id)}
+                          userLat={userLat}
+                          userLng={userLng}
+                        />
+                      ))}
+                    </View>
+                  </>
+                )}
+
+                {/* 전문가 그리드 */}
+                {expertFavs.length > 0 && (
+                  <>
+                    <View style={[dFav.sectionHeader, { marginTop: 24 }]}>
+                      <Text style={dFav.sectionTitle}>찜한 전문가</Text>
+                      <Text style={dFav.sectionCount}>{expertFavs.length}</Text>
+                    </View>
+                    <View style={dFav.grid}>
+                      {expertFavs.map((fav) => (
+                        <DesktopExpertCard
+                          key={fav.id}
+                          fav={fav}
+                          onDelete={() => handleUnfavorite(fav.id)}
+                        />
+                      ))}
+                    </View>
+                  </>
+                )}
+              </>
+            )}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   if (!token) {
     return (
@@ -257,6 +376,88 @@ export default function FavoritesScreen() {
   );
 }
 
+function DesktopShopCard({ fav, onDelete, userLat, userLng }: { fav: FavoriteShop; onDelete: () => void; userLat: number | null; userLng: number | null }) {
+  const shop = fav.shop!;
+  const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
+  const mainImg = allImgs[0] ?? null;
+  const distText =
+    userLat != null && userLng != null && shop.lat != null && shop.lng != null
+      ? formatDistance(haversineKm(userLat, userLng, shop.lat, shop.lng))
+      : null;
+
+  return (
+    <Pressable style={dFav.card} onPress={() => router.push(`/shop/${shop.id}`)}>
+      <View style={dFav.cardImgWrap}>
+        {mainImg ? (
+          <Image source={{ uri: mainImg }} style={dFav.cardImg} resizeMode="cover" />
+        ) : (
+          <View style={[dFav.cardImg, { alignItems: "center", justifyContent: "center", backgroundColor: "#EBEBEB" }]}>
+            <Feather name="home" size={28} color="#CCC" />
+          </View>
+        )}
+        <Pressable
+          style={dFav.heartOverlay}
+          onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
+          hitSlop={8}
+        >
+          <PngIcon name="heart" size={18} color="#FF3B5C" />
+        </Pressable>
+      </View>
+      <View style={dFav.cardBody}>
+        <Text style={dFav.cardName} numberOfLines={1}>{shop.name}</Text>
+        <View style={dFav.cardMeta}>
+          <PngIcon name="star" size={11} color={PRIMARY} />
+          <Text style={dFav.cardRating}> {shop.rating?.toFixed(1) ?? "0.0"}</Text>
+          <Text style={dFav.cardReview}> ({shop.reviewCount ?? 0})</Text>
+        </View>
+        {(shop.region || shop.address) && (
+          <View style={dFav.cardLocRow}>
+            <PngIcon name="map-pin" size={10} color="#BBB" />
+            <Text style={dFav.cardLoc} numberOfLines={1}>{shop.region ?? shop.address}</Text>
+            {distText && <Text style={dFav.cardDist}> · {distText}</Text>}
+          </View>
+        )}
+        {(shop.serviceTags ?? []).length > 0 && (
+          <View style={dFav.tagRow}>
+            {shop.serviceTags.slice(0, 2).map((t) => (
+              <View key={t} style={dFav.tag}><Text style={dFav.tagTxt}>{t}</Text></View>
+            ))}
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+function DesktopExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }) {
+  const expert = fav.expert!;
+  const imgSrc = expert.profileImageUrl ? { uri: expert.profileImageUrl } : null;
+  return (
+    <Pressable style={dFav.card} onPress={() => router.push(`/expert/${expert.id}`)}>
+      <View style={dFav.cardImgWrap}>
+        <Image source={imgSrc ?? EXPERT_PLACEHOLDER} style={[dFav.cardImg, { borderRadius: 12 }]} resizeMode="cover" />
+        <Pressable
+          style={dFav.heartOverlay}
+          onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
+          hitSlop={8}
+        >
+          <PngIcon name="heart" size={18} color={PRIMARY} />
+        </Pressable>
+      </View>
+      <View style={dFav.cardBody}>
+        <Text style={dFav.cardName}>{expert.name} 전문가</Text>
+        {(expert.specialties ?? []).length > 0 && (
+          <View style={dFav.tagRow}>
+            {expert.specialties.slice(0, 3).map((s) => (
+              <View key={s} style={dFav.tag}><Text style={dFav.tagTxt}>{s}</Text></View>
+            ))}
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
 function ShopCard({ fav, onDelete, userLat, userLng }: { fav: FavoriteShop; onDelete: () => void; userLat: number | null; userLng: number | null }) {
   const shop = fav.shop!;
   const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
@@ -361,6 +562,128 @@ function ExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void
     </Pressable>
   );
 }
+
+const dFav = StyleSheet.create({
+  container: {
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: "center",
+    width: "100%",
+    paddingHorizontal: 40,
+    paddingTop: 32,
+  },
+  topBar: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  tabRow: {
+    flexDirection: "row",
+    gap: 4,
+    marginBottom: 12,
+  },
+  tabBtn: {
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: "#F0F1F3",
+  },
+  tabBtnActive: { backgroundColor: PRIMARY },
+  tabBtnTxt: { fontSize: 14, fontWeight: "500", color: "#666" },
+  tabBtnTxtActive: { color: "#fff", fontWeight: "700" },
+  chipRow: {
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: "#F0F1F3",
+  },
+  chipActive: { backgroundColor: PRIMARY },
+  chipTxt: { fontSize: 13, fontWeight: "500", color: "#666" },
+  chipTxtActive: { color: "#fff" },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 14,
+  },
+  sectionTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  sectionCount: { fontSize: 14, color: "#AAA", fontWeight: "500" },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 16,
+  },
+  card: {
+    width: "calc(33.333% - 11px)" as any,
+    minWidth: 260,
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  cardImgWrap: {
+    position: "relative",
+  },
+  cardImg: {
+    width: "100%",
+    height: 160,
+    backgroundColor: "#EBEBEB",
+  },
+  heartOverlay: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+  },
+  cardBody: {
+    padding: 14,
+    gap: 6,
+  },
+  cardName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+  cardMeta: { flexDirection: "row", alignItems: "center" },
+  cardRating: { fontSize: 13, fontWeight: "600", color: "#333" },
+  cardReview: { fontSize: 13, color: "#AAA" },
+  cardLocRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+  cardLoc: { fontSize: 12, color: "#AAA", flex: 1 },
+  cardDist: { fontSize: 12, color: "#2DB25E", fontWeight: "600", flexShrink: 0 },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
+  tag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    backgroundColor: "#F0F8F4",
+  },
+  tagTxt: { fontSize: 11, color: "#2DB25E", fontWeight: "500" },
+  emptyBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 80,
+    gap: 12,
+  },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
+  emptySub: { fontSize: 14, color: "#BBB", textAlign: "center" },
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },

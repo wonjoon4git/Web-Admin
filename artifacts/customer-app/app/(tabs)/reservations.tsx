@@ -21,6 +21,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { LoginGate } from "@/components/LoginGate";
+import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -115,15 +116,12 @@ function RepairProgressBar({ repairStep }: { repairStep: RepairStep | null }) {
           const isCurrent = i === currentIdx;
           return (
             <View key={step} style={prog.stepWrap}>
-              {/* 왼쪽 반 선 */}
               {i > 0 && (
                 <View style={[prog.lineHalfLeft, { backgroundColor: done ? PRIMARY : "#D4D4D4" }]} />
               )}
-              {/* 오른쪽 반 선 */}
               {!isLast && (
                 <View style={[prog.lineHalfRight, { backgroundColor: i < currentIdx ? PRIMARY : "#D4D4D4" }]} />
               )}
-              {/* circle */}
               <View
                 style={[
                   prog.circle,
@@ -138,7 +136,6 @@ function RepairProgressBar({ repairStep }: { repairStep: RepairStep | null }) {
                   <Text style={prog.circleNum}>{i + 1}</Text>
                 )}
               </View>
-              {/* label */}
               <Text
                 style={[
                   prog.stepLabel,
@@ -160,6 +157,7 @@ export default function ReservationsScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const params = useLocalSearchParams<{ subtab?: string }>();
+  const { isDesktop } = useResponsive();
 
   const { chatUnreadCount } = useNotification();
   const [topTab, setTopTab] = useState<TopTab>("예약");
@@ -169,6 +167,14 @@ export default function ReservationsScreen() {
   const [loading, setLoading] = useState(true);
   const [chatLoading, setChatLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
 
   const fetchReservations = useCallback(async () => {
     if (!token) { setReservations([]); setLoading(false); return; }
@@ -205,15 +211,131 @@ export default function ReservationsScreen() {
     setRefreshing(false);
   }, [fetchReservations, fetchChatRooms]);
 
-  // 예약신청: PENDING (예약 확정 대기)
-  // 예약확정: CONFIRMED (수선 진행중) + COMPLETED (수선 완료)
-  // 예약취소: CANCELLED
   const filtered = reservations.filter((r) => {
     if (subTab === "예약신청") return r.status === "PENDING";
     if (subTab === "예약확정")
       return r.status === "CONFIRMED" || r.status === "COMPLETED";
     return r.status === "CANCELLED";
   });
+
+  if (isDesktop) {
+    return (
+      <View
+        style={{
+          position: "fixed" as any,
+          top: DESKTOP_NAV_HEIGHT,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 5,
+          display: isFocused ? "flex" : ("none" as any),
+          backgroundColor: "#F5F6F8",
+        }}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+          contentContainerStyle={{ paddingBottom: 60 }}
+        >
+          <View style={dRes.container}>
+
+            {!token ? (
+              <View style={dRes.emptyBox}>
+                <Feather name="calendar" size={44} color="#DDD" />
+                <Text style={dRes.emptyTitle}>로그인 후 이용해주세요</Text>
+                <Pressable style={dRes.loginBtn} onPress={() => router.push("/login")}>
+                  <Text style={dRes.loginBtnTxt}>로그인</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={dRes.twoCol}>
+                {/* LEFT: 예약 목록 */}
+                <View style={dRes.leftCol}>
+                  <View style={dRes.colHeader}>
+                    <Text style={dRes.colTitle}>나의 예약</Text>
+                    <View style={dRes.subTabRow}>
+                      {(["예약신청", "예약확정", "예약취소"] as SubTab[]).map((s) => (
+                        <Pressable
+                          key={s}
+                          style={[dRes.subTab, subTab === s && dRes.subTabActive]}
+                          onPress={() => setSubTab(s)}
+                        >
+                          <Text style={[dRes.subTabTxt, subTab === s && dRes.subTabTxtActive]}>{s}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                  {loading ? (
+                    <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
+                  ) : filtered.length === 0 ? (
+                    <View style={dRes.emptyBox}>
+                      <Image source={ILLUST_EMPTY} style={{ width: 120, height: 120 }} resizeMode="contain" />
+                      <Text style={dRes.emptyTitle}>예약 내역이 없습니다</Text>
+                    </View>
+                  ) : (
+                    <View style={{ gap: 14 }}>
+                      {filtered.map((r) => <ReservationCard key={r.id} r={r} />)}
+                    </View>
+                  )}
+                </View>
+
+                {/* RIGHT: 문의/채팅 */}
+                <View style={dRes.rightCol}>
+                  <View style={dRes.colHeader}>
+                    <Text style={dRes.colTitle}>
+                      문의
+                      {chatUnreadCount > 0 && (
+                        <View style={dRes.unreadDot} />
+                      )}
+                    </Text>
+                  </View>
+                  {chatLoading ? (
+                    <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
+                  ) : chatRooms.length === 0 ? (
+                    <View style={dRes.emptyBox}>
+                      <Feather name="message-circle" size={44} color="#DDD" />
+                      <Text style={dRes.emptyTitle}>채팅 내역이 없습니다</Text>
+                      <Text style={dRes.emptySub}>전문가에게 문의하면 여기 표시됩니다</Text>
+                    </View>
+                  ) : (
+                    <View>
+                      {chatRooms.map((room) => (
+                        <Pressable
+                          key={room.id}
+                          style={dRes.chatRow}
+                          onPress={() => router.push(`/chat/${room.id}`)}
+                        >
+                          <Image
+                            source={room.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+                            style={dRes.chatAvatar}
+                            resizeMode="cover"
+                          />
+                          <View style={{ flex: 1 }}>
+                            <View style={dRes.chatTop}>
+                              <Text style={dRes.chatName} numberOfLines={1}>{room.expertName ?? "전문가"}</Text>
+                              <Text style={dRes.chatTime}>{fmtChatTime(room.lastMessageAt)}</Text>
+                            </View>
+                            <View style={dRes.chatBottom}>
+                              <Text style={dRes.chatPreview} numberOfLines={1}>{room.lastMessage ?? "대화를 시작해보세요"}</Text>
+                              {room.userUnreadCount > 0 && (
+                                <View style={dRes.unreadBadge}>
+                                  <Text style={dRes.unreadTxt}>{room.userUnreadCount > 9 ? "9+" : room.userUnreadCount}</Text>
+                                </View>
+                              )}
+                            </View>
+                          </View>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              </View>
+            )}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   if (!token) {
     return (
@@ -402,7 +524,6 @@ function ReservationCard({ r }: { r: Reservation }) {
         </View>
       </View>
 
-      {/* In-progress: progress bar + completion date + payment banner */}
       {isInProgress && (
         <View style={styles.progressSection}>
           <RepairProgressBar repairStep={r.repairStep} />
@@ -434,7 +555,6 @@ function ReservationCard({ r }: { r: Reservation }) {
         </View>
       )}
 
-      {/* Completed: completion date + review button */}
       {isCompleted && (
         <>
           {r.completionDate && (
@@ -474,6 +594,116 @@ function ReservationCard({ r }: { r: Reservation }) {
     </Pressable>
   );
 }
+
+const dRes = StyleSheet.create({
+  container: {
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: "center",
+    width: "100%",
+    paddingHorizontal: 40,
+    paddingTop: 32,
+  },
+  twoCol: {
+    flexDirection: "row",
+    gap: 24,
+    alignItems: "flex-start",
+  },
+  leftCol: {
+    flex: 3,
+  },
+  rightCol: {
+    flex: 2,
+  },
+  colHeader: {
+    marginBottom: 16,
+  },
+  colTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginBottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  subTabRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  subTab: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: "#F0F1F3",
+  },
+  subTabActive: { backgroundColor: PRIMARY },
+  subTabTxt: { fontSize: 13, fontWeight: "500", color: "#666" },
+  subTabTxtActive: { color: "#fff", fontWeight: "700" },
+  chatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F2F3F5",
+    gap: 14,
+  },
+  chatAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#E4E6EA",
+    overflow: "hidden",
+    flexShrink: 0,
+  },
+  chatTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  chatName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
+  chatTime: { fontSize: 12, color: "#AAA", marginLeft: 8 },
+  chatBottom: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  chatPreview: { fontSize: 14, color: "#777", flex: 1 },
+  unreadBadge: {
+    backgroundColor: PRIMARY,
+    borderRadius: 12,
+    minWidth: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 5,
+    marginLeft: 8,
+  },
+  unreadTxt: { fontSize: 12, fontWeight: "700", color: "#fff" },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#FF3B30",
+    marginLeft: 6,
+    marginTop: 2,
+  },
+  emptyBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
+  emptySub: { fontSize: 14, color: "#BBB", textAlign: "center" },
+  loginBtn: {
+    backgroundColor: PRIMARY,
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderRadius: 10,
+    marginTop: 8,
+  },
+  loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: 15 },
+});
 
 const prog = StyleSheet.create({
   wrap: {
