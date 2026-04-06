@@ -81,25 +81,17 @@ router.post("/expert/register", async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const [expert] = await db.insert(expertsTable).values({
+    await db.insert(expertsTable).values({
       name,
       email,
       phone: phone ?? null,
       passwordHash,
       approvalStatus: "PENDING",
       shopId: shopId ? Number(shopId) : null,
-    }).returning();
+    });
 
-    const token = signToken({ id: expert.id, role: "expert", email: expert.email });
     return void res.status(201).json({
-      token,
-      expert: {
-        id: expert.id,
-        name: expert.name,
-        email: expert.email,
-        phone: expert.phone,
-        approvalStatus: expert.approvalStatus,
-      },
+      message: "회원가입이 완료되었습니다. 관리자 승인 후 로그인하실 수 있습니다.",
     });
   } catch (err) {
     console.error(err);

@@ -102,10 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const err = await res.json().catch(() => ({})) as { error?: string };
       throw new Error(err.error || "회원가입에 실패했습니다.");
     }
-    const data = await res.json() as { token: string; expert: Expert };
-    await storeToken(data.token);
-    setToken(data.token);
-    setUser(data.expert);
+    // 회원가입 성공 — 관리자 승인 필요이므로 토큰/세션 설정 없이 종료
   };
 
   const logout = async () => {

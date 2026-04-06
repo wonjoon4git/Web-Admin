@@ -86,7 +86,11 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       await register(name.trim(), email.trim(), phone.trim(), password, selectedShop?.id);
-      router.replace("/(tabs)");
+      Alert.alert(
+        "회원가입 완료",
+        "회원가입이 완료되었습니다.\n관리자 승인 후 로그인하실 수 있습니다.",
+        [{ text: "확인", onPress: () => router.replace("/login") }],
+      );
     } catch (e: unknown) {
       Alert.alert("회원가입 실패", e instanceof Error ? e.message : "다시 시도해주세요.");
     } finally {
