@@ -633,7 +633,13 @@ const styles = StyleSheet.create({
   toggleSub: { fontSize: 12, color: "#999", marginTop: 2 },
 
   /* Slots */
-  slotsSection: { paddingHorizontal: 20, marginTop: 8 },
+  slotsSection: {
+    marginHorizontal: 20,
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+  },
   slotsHint: { fontSize: 12, color: "#AAAAAA", marginBottom: 14 },
   periodLabel: {
     fontSize: 14, fontWeight: "600", color: "#555", marginBottom: 10,
