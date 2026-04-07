@@ -242,7 +242,7 @@ export default function HomeScreen() {
   const gap = 10;
   const innerW = rawWidth - pad * 2;
   const iconItemW = Math.floor((innerW - gap * 3) / 4);
-  const largeW = Math.round(innerW * 0.57);
+  const largeW = Math.floor((innerW - gap) / 2);
   const largeH = hs(148);
   const smallH = Math.round((largeH - gap) / 2);
 
