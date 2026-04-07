@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -23,12 +23,52 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
 import { getOrigin } from "@/lib/api";
+import { Feather } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
 const TEXT_DARK = "#131415";
 const BG_GRAY = "#F3F3F4";
 const HERO_BG = "#E1FFF2";
 const GRAD_START = "#DBFFEF";
+
+const BANNER_SLIDES = [
+  {
+    colors: ["#C8F9E0", "#E8FFF4"] as const,
+    title: "내 소중한 물건,\n전문가에게 맡기세요",
+    sub: "가방·시계·신발·의류 전문 수선 서비스",
+    accent: "#0A3B22",
+    subColor: "#2D7A50",
+    ctaLabel: "어떤 수선이 필요하신가요?",
+    ctaRoute: "/search",
+    ctaBg: "#fff",
+    ctaTextColor: "#BBBBBB",
+    showChar: true,
+  },
+  {
+    colors: ["#D0EBFF", "#EAF5FF"] as const,
+    title: "당일 수선,\n빠른 픽업 서비스",
+    sub: "집에서 편하게 예약하고\n전문가가 직접 방문합니다",
+    accent: "#062545",
+    subColor: "#2A5880",
+    ctaLabel: "방문 예약하기",
+    ctaRoute: "/search",
+    ctaBg: "#1A6FBF",
+    ctaTextColor: "#fff",
+    showChar: false,
+  },
+  {
+    colors: ["#FFF3D4", "#FFFAED"] as const,
+    title: "5,000명의\n검증된 전문가",
+    sub: "믿을 수 있는 전문가를\n직접 선택해보세요",
+    accent: "#3A1F00",
+    subColor: "#8A5000",
+    ctaLabel: "전문가 찾기",
+    ctaRoute: "/map",
+    ctaBg: "#C97B00",
+    ctaTextColor: "#fff",
+    showChar: false,
+  },
+];
 
 const REVIEW_CATEGORIES = ["가방", "시계", "신발", "의류", "안경", "주얼리", "리폼"];
 
@@ -422,6 +462,25 @@ function DesktopHome({
   const innerWidth = contentWidth - 96;
   const reviewColWidth = Math.floor((innerWidth - 40) / 3);
 
+  const [slideIdx, setSlideIdx] = useState(0);
+  const sliderRef = useRef<ScrollView>(null);
+
+  const goToSlide = useCallback((idx: number) => {
+    sliderRef.current?.scrollTo({ x: idx * screenWidth, animated: true });
+    setSlideIdx(idx);
+  }, [screenWidth]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => {
+        const next = (prev + 1) % BANNER_SLIDES.length;
+        sliderRef.current?.scrollTo({ x: next * screenWidth, animated: true });
+        return next;
+      });
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [screenWidth]);
+
   return (
     <View style={dStyles.root}>
       <ScrollView
@@ -429,48 +488,120 @@ function DesktopHome({
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
       >
-        {/* HERO */}
+        {/* BANNER CAROUSEL */}
         <View style={dStyles.heroOuter}>
-          <LinearGradient
-            colors={["#C8F9E0", "#E8FFF4"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={[dStyles.heroInner, { maxWidth: contentWidth }]}>
-            <View style={dStyles.heroLeft}>
-              <Text style={dStyles.heroTitle}>내 소중한 물건,{"\n"}전문가에게 맡기세요</Text>
-              <Text style={dStyles.heroSub}>가방·시계·신발·의류 전문 수선 서비스</Text>
-              <Pressable style={dStyles.heroSearch} onPress={() => router.push("/search")}>
-                <PngIcon name="search-gray" size={18} color="#AAA" />
-                <Text style={dStyles.heroSearchTxt}>어떤 수선이 필요하신가요?</Text>
+          <ScrollView
+            ref={sliderRef}
+            horizontal
+            pagingEnabled
+            scrollEnabled={false}
+            showsHorizontalScrollIndicator={false}
+            style={{ width: "100%" }}
+          >
+            {BANNER_SLIDES.map((sl, idx) => (
+              <View key={idx} style={{ width: screenWidth, minHeight: 360, justifyContent: "center", overflow: "hidden" }}>
+                <LinearGradient
+                  colors={sl.colors}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={[dStyles.heroInner, { maxWidth: contentWidth }]}>
+                  <View style={dStyles.heroLeft}>
+                    <Text style={[dStyles.heroTitle, { color: sl.accent }]}>{sl.title}</Text>
+                    <Text style={[dStyles.heroSub, { color: sl.subColor }]}>{sl.sub}</Text>
+                    {sl.showChar ? (
+                      <Pressable style={dStyles.heroSearch} onPress={() => router.push("/search")}>
+                        <PngIcon name="search-gray" size={18} color="#AAA" />
+                        <Text style={dStyles.heroSearchTxt}>{sl.ctaLabel}</Text>
+                      </Pressable>
+                    ) : (
+                      <Pressable
+                        style={[dStyles.heroCta, { backgroundColor: sl.ctaBg }]}
+                        onPress={() => router.push(sl.ctaRoute as never)}
+                      >
+                        <Text style={[dStyles.heroCtaTxt, { color: sl.ctaTextColor }]}>{sl.ctaLabel}</Text>
+                        <Feather name="arrow-right" size={16} color={sl.ctaTextColor} />
+                      </Pressable>
+                    )}
+                  </View>
+                  <View style={dStyles.heroRight}>
+                    {sl.showChar ? (
+                      <>
+                        <View style={dStyles.heroBuildingsRow}>
+                          {[{ w: 18, h: 42, op: 0.5 }, { w: 28, h: 68, op: 0.8 }, { w: 16, h: 36, op: 0.6 }].map((b, i) => (
+                            <View key={i} style={[dStyles.heroBuilding, { width: b.w, height: b.h, opacity: b.op }]} />
+                          ))}
+                        </View>
+                        <Image source={require("../../assets/images/hero-character.png")} style={dStyles.heroChar} resizeMode="contain" />
+                        <View style={dStyles.heroBuildingsRow}>
+                          {[{ w: 16, h: 36, op: 0.6 }, { w: 28, h: 68, op: 0.8 }, { w: 18, h: 42, op: 0.5 }].map((b, i) => (
+                            <View key={i} style={[dStyles.heroBuilding, { width: b.w, height: b.h, opacity: b.op }]} />
+                          ))}
+                        </View>
+                      </>
+                    ) : idx === 1 ? (
+                      /* Slide 2: Pickup service visual */
+                      <View style={dStyles.slideIllust}>
+                        <View style={dStyles.slideIllustBox}>
+                          <Text style={[dStyles.slideIllustNum, { color: sl.accent }]}>24h</Text>
+                          <Text style={[dStyles.slideIllustLabel, { color: sl.subColor }]}>당일 처리</Text>
+                        </View>
+                        <View style={[dStyles.slideIllustBox, { backgroundColor: "rgba(26,111,191,0.08)" }]}>
+                          <Text style={[dStyles.slideIllustNum, { color: sl.accent, fontSize: 32 }]}>🚀</Text>
+                          <Text style={[dStyles.slideIllustLabel, { color: sl.subColor }]}>빠른 픽업</Text>
+                        </View>
+                        <View style={[dStyles.slideIllustBox, { backgroundColor: "rgba(26,111,191,0.06)" }]}>
+                          <Text style={[dStyles.slideIllustNum, { color: sl.accent, fontSize: 32 }]}>📍</Text>
+                          <Text style={[dStyles.slideIllustLabel, { color: sl.subColor }]}>방문 수선</Text>
+                        </View>
+                      </View>
+                    ) : (
+                      /* Slide 3: Expert stat visual */
+                      <View style={dStyles.slideIllust}>
+                        <View style={[dStyles.slideIllustBox, { backgroundColor: "rgba(201,123,0,0.08)" }]}>
+                          <Text style={[dStyles.slideIllustNum, { color: sl.accent }]}>5K+</Text>
+                          <Text style={[dStyles.slideIllustLabel, { color: sl.subColor }]}>전문가</Text>
+                        </View>
+                        <View style={[dStyles.slideIllustBox, { backgroundColor: "rgba(201,123,0,0.06)" }]}>
+                          <Text style={[dStyles.slideIllustNum, { color: sl.accent, fontSize: 32 }]}>⭐</Text>
+                          <Text style={[dStyles.slideIllustLabel, { color: sl.subColor }]}>4.9 평점</Text>
+                        </View>
+                        <View style={[dStyles.slideIllustBox, { backgroundColor: "rgba(201,123,0,0.04)" }]}>
+                          <Text style={[dStyles.slideIllustNum, { color: sl.accent, fontSize: 32 }]}>💬</Text>
+                          <Text style={[dStyles.slideIllustLabel, { color: sl.subColor }]}>리뷰 10만+</Text>
+                        </View>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+
+          {/* Left arrow */}
+          <Pressable
+            style={[dStyles.slideArrow, dStyles.slideArrowLeft]}
+            onPress={() => goToSlide((slideIdx - 1 + BANNER_SLIDES.length) % BANNER_SLIDES.length)}
+          >
+            <Feather name="chevron-left" size={22} color="#444" />
+          </Pressable>
+
+          {/* Right arrow */}
+          <Pressable
+            style={[dStyles.slideArrow, dStyles.slideArrowRight]}
+            onPress={() => goToSlide((slideIdx + 1) % BANNER_SLIDES.length)}
+          >
+            <Feather name="chevron-right" size={22} color="#444" />
+          </Pressable>
+
+          {/* Dot indicators */}
+          <View style={dStyles.slideDots}>
+            {BANNER_SLIDES.map((_, i) => (
+              <Pressable key={i} onPress={() => goToSlide(i)} style={{ padding: 4 }}>
+                <View style={[dStyles.slideDot, i === slideIdx && dStyles.slideDotActive]} />
               </Pressable>
-            </View>
-            <View style={dStyles.heroRight}>
-              <View style={dStyles.heroBuildingsRow}>
-                {[
-                  { w: 18, h: 42, op: 0.5 },
-                  { w: 28, h: 68, op: 0.8 },
-                  { w: 16, h: 36, op: 0.6 },
-                ].map((b, i) => (
-                  <View key={i} style={[dStyles.heroBuilding, { width: b.w, height: b.h, opacity: b.op }]} />
-                ))}
-              </View>
-              <Image
-                source={require("../../assets/images/hero-character.png")}
-                style={dStyles.heroChar}
-                resizeMode="contain"
-              />
-              <View style={dStyles.heroBuildingsRow}>
-                {[
-                  { w: 16, h: 36, op: 0.6 },
-                  { w: 28, h: 68, op: 0.8 },
-                  { w: 18, h: 42, op: 0.5 },
-                ].map((b, i) => (
-                  <View key={i} style={[dStyles.heroBuilding, { width: b.w, height: b.h, opacity: b.op }]} />
-                ))}
-              </View>
-            </View>
+            ))}
           </View>
         </View>
 
@@ -713,7 +844,7 @@ const styles = StyleSheet.create({
 const dStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F8F8F8" },
 
-  heroOuter: { width: "100%", minHeight: 360, justifyContent: "center", overflow: "hidden" },
+  heroOuter: { width: "100%", overflow: "hidden", position: "relative" },
   heroInner: {
     alignSelf: "center", width: "100%",
     flexDirection: "row", alignItems: "center",
@@ -733,6 +864,14 @@ const dStyles = StyleSheet.create({
     maxWidth: 480,
   },
   heroSearchTxt: { fontSize: 16, color: "#BBBBBB" },
+  heroCta: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    borderRadius: 14, paddingHorizontal: 28, paddingVertical: 16,
+    alignSelf: "flex-start", marginTop: 4,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12, shadowRadius: 12, elevation: 6,
+  },
+  heroCtaTxt: { fontSize: 16, fontWeight: "700" },
   heroRight: {
     flexDirection: "row", alignItems: "flex-end",
     gap: 12, paddingBottom: 0,
@@ -740,6 +879,46 @@ const dStyles = StyleSheet.create({
   heroBuildingsRow: { flexDirection: "row", alignItems: "flex-end", gap: 6 },
   heroBuilding: { backgroundColor: "#5FCAA0", borderRadius: 6 },
   heroChar: { width: 268, height: 184 },
+
+  /* Slide illustration blocks (slides 2 & 3) */
+  slideIllust: { flexDirection: "row", gap: 16, alignItems: "center" },
+  slideIllustBox: {
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.05)",
+    borderRadius: 20, padding: 24, gap: 8, minWidth: 110,
+  },
+  slideIllustNum: { fontSize: 40, fontWeight: "800", lineHeight: 48 },
+  slideIllustLabel: { fontSize: 14, fontWeight: "600" },
+
+  /* Carousel controls */
+  slideArrow: {
+    position: "absolute",
+    top: 158,
+    width: 44, height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.88)",
+    alignItems: "center", justifyContent: "center",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12, shadowRadius: 8, elevation: 4,
+  },
+  slideArrowLeft: { left: 20 },
+  slideArrowRight: { right: 20 },
+  slideDots: {
+    position: "absolute",
+    bottom: 16,
+    left: 0, right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
+  },
+  slideDot: {
+    width: 8, height: 8, borderRadius: 4,
+    backgroundColor: "rgba(0,0,0,0.2)",
+  },
+  slideDotActive: {
+    width: 24, height: 8, borderRadius: 4,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
 
   content: {
     alignSelf: "center", width: "100%",
