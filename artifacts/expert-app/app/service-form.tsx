@@ -13,7 +13,8 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
+import { DesktopShell } from "@/components/DesktopShell";
 import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
@@ -40,6 +41,7 @@ function parseNum(formatted: string): number {
 export default function ServiceFormScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
   const { serviceId } = useLocalSearchParams<{ serviceId: string }>();
   const isEdit = !!serviceId;
 
@@ -214,6 +216,15 @@ export default function ServiceFormScreen() {
   };
 
   if (loadingEdit) {
+    if (isDesktop) {
+      return (
+        <DesktopShell>
+          <View style={styles.center}>
+            <ActivityIndicator color={PRIMARY} />
+          </View>
+        </DesktopShell>
+      );
+    }
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.center}>
@@ -223,24 +234,9 @@ export default function ServiceFormScreen() {
     );
   }
 
-  return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* HEADER */}
-      <View style={styles.header}>
-        <View style={styles.headerSide} />
-        <Text style={styles.headerTitle}>{isEdit ? "서비스 수정" : "서비스 추가"}</Text>
-        <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
-          <Text style={styles.closeText}>✕</Text>
-        </Pressable>
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.pageTitle}>서비스 정보를 입력해주세요</Text>
+  const formBody = (
+    <>
+      <Text style={styles.pageTitle}>서비스 정보를 입력해주세요</Text>
 
         {/* ── 서비스명 ── */}
         <Text style={styles.label}>서비스명</Text>
@@ -359,9 +355,58 @@ export default function ServiceFormScreen() {
             </Pressable>
           )}
         </View>
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <DesktopShell>
+        <View style={dStyles.pageHeader}>
+          <Pressable style={dStyles.backBtn} onPress={goBack}>
+            <Text style={dStyles.backText}>← 뒤로</Text>
+          </Pressable>
+          <Text style={dStyles.pageTitle}>{isEdit ? "서비스 수정" : "서비스 추가"}</Text>
+        </View>
+        <View style={dStyles.card}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 24 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {formBody}
+          </ScrollView>
+          {!!errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
+          <Pressable
+            style={[dStyles.submitBtn, submitting && { opacity: 0.6 }]}
+            onPress={handleSubmit}
+            disabled={submitting}
+          >
+            {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{isEdit ? "수정하기" : "등록하기"}</Text>}
+          </Pressable>
+        </View>
+      </DesktopShell>
+    );
+  }
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <View style={styles.headerSide} />
+        <Text style={styles.headerTitle}>{isEdit ? "서비스 수정" : "서비스 추가"}</Text>
+        <Pressable style={styles.headerSide} hitSlop={12} onPress={goBack}>
+          <Text style={styles.closeText}>✕</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {formBody}
       </ScrollView>
 
-      {/* FOOTER */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {!!errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
         <Pressable
@@ -557,4 +602,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   submitText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 28 },
+  backBtn: { padding: 4 },
+  backText: { fontSize: 15, color: PRIMARY, fontWeight: "600" },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: TEXT_MAIN },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    padding: 40,
+    maxWidth: 600,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+  },
+  submitBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: "center",
+    marginTop: 24,
+  },
 });

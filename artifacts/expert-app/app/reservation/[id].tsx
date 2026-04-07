@@ -15,8 +15,9 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { DesktopShell } from "@/components/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -82,6 +83,7 @@ export default function ReservationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
   const [reservation, setReservation] = useState<ReservationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -232,6 +234,280 @@ export default function ReservationDetailScreen() {
   };
   const statusInfo = reservation ? (STATUS_MAP[reservation.status] ?? { label: reservation.status, color: "#555", bg: "#F0F0F0" }) : null;
   const hasRepairImages = (reservation?.repairImageUrls?.length ?? 0) > 0;
+
+  if (isDesktop) {
+    return (
+      <DesktopShell scrollable={false}>
+        <View style={dStyles.pageHeader}>
+          <Pressable
+            style={dStyles.backBtn}
+            onPress={() => router.canGoBack() ? router.back() : router.replace("/pending-reservations" as never)}
+          >
+            <Text style={dStyles.backText}>← 뒤로</Text>
+          </Pressable>
+          {reservation && statusInfo && (
+            <View style={[dStyles.statusBadge, { backgroundColor: statusInfo.bg }]}>
+              <Text style={[dStyles.statusBadgeText, { color: statusInfo.color }]}>{statusInfo.label}</Text>
+            </View>
+          )}
+          <Text style={dStyles.pageTitle}>예약 #{id}</Text>
+        </View>
+
+        {loading ? (
+          <View style={styles.center}><ActivityIndicator color={PRIMARY} /></View>
+        ) : !reservation ? (
+          <View style={styles.center}><Text style={styles.errorText}>예약 정보를 불러올 수 없습니다.</Text></View>
+        ) : (
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
+            <View style={dStyles.columns}>
+              {/* LEFT COLUMN */}
+              <View style={dStyles.col}>
+                {reservation.repairStep && (
+                  <View style={[styles.repairStepRow, { marginBottom: 16 }]}>
+                    <Text style={styles.repairStepLabel}>수선 단계</Text>
+                    <Text style={styles.repairStepValue}>{reservation.repairStep}</Text>
+                  </View>
+                )}
+                <View style={dStyles.card}>
+                  <View style={styles.sectionHeader}>
+                    <Image source={require("../../assets/images/expert-icon-calendar.png")} style={styles.sectionIcon} resizeMode="contain" />
+                    <Text style={dStyles.sectionTitle}>희망 예약일</Text>
+                  </View>
+                  <Text style={styles.dateText}>{formatScheduledAt(reservation.scheduledAt)}</Text>
+                </View>
+
+                <View style={dStyles.card}>
+                  <View style={styles.sectionHeader}>
+                    <Image source={require("../../assets/images/expert-icon-service.png")} style={styles.sectionIcon} resizeMode="contain" />
+                    <Text style={dStyles.sectionTitle}>요청 서비스</Text>
+                  </View>
+                  {(reservation.serviceItems && reservation.serviceItems.length > 0
+                    ? reservation.serviceItems
+                    : reservation.serviceTitle.split(", ").filter(Boolean).map((n) => ({ name: n, price: null as number | null }))
+                  ).map((item, i) => (
+                    <View key={i} style={styles.serviceItemRow}>
+                      <View style={styles.serviceDot} />
+                      <Text style={styles.serviceLabel}>{item.name}</Text>
+                      {item.price != null && <Text style={styles.serviceItemPrice}>{formatPrice(item.price)}</Text>}
+                    </View>
+                  ))}
+                  <View style={styles.divider} />
+                  <View style={styles.serviceRow}>
+                    <Text style={styles.totalLabel}>합계</Text>
+                    <Text style={styles.totalPrice}>{formatPrice(reservation.totalPrice)}</Text>
+                  </View>
+                </View>
+
+                <View style={dStyles.card}>
+                  <View style={styles.sectionHeader}>
+                    <Image source={require("../../assets/images/expert-icon-person.png")} style={styles.sectionIcon} resizeMode="contain" />
+                    <Text style={dStyles.sectionTitle}>예약자 정보</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>예약자</Text>
+                    <Text style={styles.infoValue}>{reservation.customerName}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>연락처</Text>
+                    <Text style={styles.infoValue}>{reservation.customerPhone ?? "정보 없음"}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>예약 일시</Text>
+                    <Text style={styles.infoValue}>{formatScheduledAt(reservation.createdAt)}</Text>
+                  </View>
+                  {reservation.completionDate && (
+                    <View style={styles.infoRow}>
+                      <Text style={styles.infoLabel}>완료일</Text>
+                      <Text style={styles.infoValue}>{formatScheduledAt(reservation.completionDate)}</Text>
+                    </View>
+                  )}
+                </View>
+
+                {reservation.repairContent && (
+                  <View style={dStyles.card}>
+                    <Text style={dStyles.sectionTitle}>수선 내용</Text>
+                    <Text style={[styles.repairContentText, { marginTop: 8 }]}>{reservation.repairContent}</Text>
+                  </View>
+                )}
+
+                {hasRepairImages && (
+                  <View style={dStyles.card}>
+                    <Text style={dStyles.sectionTitle}>수선 이미지</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+                      <View style={styles.repairImageRow}>
+                        {(reservation.repairImageUrls ?? []).map((url, i) => (
+                          <Image
+                            key={i}
+                            source={{ uri: url.startsWith("http") ? url : `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/app/storage${url}` }}
+                            style={styles.repairImage}
+                            resizeMode="cover"
+                          />
+                        ))}
+                      </View>
+                    </ScrollView>
+                  </View>
+                )}
+
+                {reservation.adminMemo && (
+                  <View style={[dStyles.card, styles.adminMemoSection]}>
+                    <Text style={styles.adminMemoLabel}>관리자 메모</Text>
+                    <Text style={styles.adminMemoText}>{reservation.adminMemo}</Text>
+                  </View>
+                )}
+              </View>
+
+              {/* RIGHT COLUMN */}
+              <View style={dStyles.col}>
+                {isPending && (
+                  <View style={dStyles.card}>
+                    <Text style={[dStyles.sectionTitle, { marginBottom: 16 }]}>예약 처리</Text>
+                    <View style={{ flexDirection: "row", gap: 12 }}>
+                      <Pressable
+                        style={[dStyles.rejectBtn, actionLoading && { opacity: 0.6 }]}
+                        onPress={() => handleStatus("CANCELLED")}
+                        disabled={actionLoading}
+                      >
+                        <Text style={dStyles.rejectBtnText}>거절</Text>
+                      </Pressable>
+                      <Pressable
+                        style={[dStyles.confirmBtn, actionLoading && { opacity: 0.6 }]}
+                        onPress={() => handleStatus("CONFIRMED")}
+                        disabled={actionLoading}
+                      >
+                        {actionLoading ? <ActivityIndicator color="#fff" /> : <Text style={dStyles.confirmBtnText}>예약 확정</Text>}
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
+
+                {isCollectionStep && (
+                  <View style={dStyles.card}>
+                    <Text style={[dStyles.sectionTitle, { marginBottom: 16 }]}>결제 요청</Text>
+                    {paymentReq == null && (
+                      <>
+                        {reservation.serviceItems && reservation.serviceItems.length > 0 ? (
+                          <>
+                            {reservation.serviceItems.map((item, idx) => (
+                              <View key={idx} style={styles.infoRow}>
+                                <Text style={styles.infoLabel}>{item.name}</Text>
+                                <Text style={styles.infoValue}>{item.price.toLocaleString()}원</Text>
+                              </View>
+                            ))}
+                            <View style={[styles.infoRow, styles.itemSubtotalRow]}>
+                              <Text style={styles.itemSubtotalLabel}>기본 금액 소계</Text>
+                              <Text style={styles.itemSubtotalValue}>
+                                {reservation.serviceItems.reduce((s, i) => s + i.price, 0).toLocaleString()}원
+                              </Text>
+                            </View>
+                          </>
+                        ) : (
+                          <View style={styles.infoRow}>
+                            <Text style={styles.infoLabel}>기본 금액</Text>
+                            <Text style={styles.infoValue}>{formatPrice(reservation.totalPrice)}</Text>
+                          </View>
+                        )}
+                        <Text style={styles.inputLabel}>추가 금액 (선택)</Text>
+                        <TextInput
+                          style={styles.textInput}
+                          value={extraAmountText}
+                          onChangeText={t => setExtraAmountText(t.replace(/[^0-9]/g, ""))}
+                          keyboardType="numeric"
+                          placeholder="0"
+                          placeholderTextColor="#BBB"
+                        />
+                        {(parseInt(extraAmountText, 10) || 0) > 0 && (
+                          <>
+                            <Text style={[styles.inputLabel, { marginTop: 10 }]}>추가 사유 (필수)</Text>
+                            <TextInput
+                              style={styles.textInput}
+                              value={extraReason}
+                              onChangeText={setExtraReason}
+                              placeholder="추가 사유를 입력해주세요"
+                              placeholderTextColor="#BBB"
+                            />
+                          </>
+                        )}
+                        <View style={[styles.infoRow, { marginTop: 10 }]}>
+                          <Text style={styles.totalLabel}>합계</Text>
+                          <Text style={styles.payTotalValue}>
+                            {(baseAmount + (parseInt(extraAmountText, 10) || 0)).toLocaleString()}원
+                          </Text>
+                        </View>
+                        <Pressable
+                          style={[dStyles.confirmBtn, { marginTop: 12 }, paymentLoading && { opacity: 0.6 }]}
+                          onPress={handlePaymentRequest}
+                          disabled={paymentLoading}
+                        >
+                          {paymentLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={dStyles.confirmBtnText}>결제 요청 보내기</Text>}
+                        </Pressable>
+                      </>
+                    )}
+                    {paymentReq != null && (
+                      <>
+                        <View style={styles.infoRow}>
+                          <Text style={styles.infoLabel}>기본 금액</Text>
+                          <Text style={styles.infoValue}>{paymentReq.basePrice.toLocaleString()}원</Text>
+                        </View>
+                        {paymentReq.extraAmount != null && paymentReq.extraAmount > 0 && (
+                          <View style={styles.infoRow}>
+                            <Text style={styles.infoLabel}>추가 금액{paymentReq.extraReason ? ` (${paymentReq.extraReason})` : ""}</Text>
+                            <Text style={styles.infoValue}>+{paymentReq.extraAmount.toLocaleString()}원</Text>
+                          </View>
+                        )}
+                        <View style={[styles.infoRow, styles.payTotalRow]}>
+                          <Text style={styles.totalLabel}>합계</Text>
+                          <Text style={styles.payTotalValue}>{paymentReq.totalAmount.toLocaleString()}원</Text>
+                        </View>
+                        {paymentReq.status === "PENDING" && (
+                          <View style={styles.payPendingChip}><Text style={styles.payPendingChipText}>결제 요청됨 · 이용자 결제 대기중</Text></View>
+                        )}
+                        {paymentReq.status === "PAID" && (
+                          <View style={styles.payHeldChip}><Text style={styles.payHeldChipText}>✓ 결제 완료 · 에스크로 보관중</Text></View>
+                        )}
+                        {paymentReq.status === "RELEASED" && (
+                          <View style={styles.payReleasedChip}><Text style={styles.payReleasedChipText}>정산 완료</Text></View>
+                        )}
+                      </>
+                    )}
+                  </View>
+                )}
+
+                {isCompleted && paymentReq?.status === "PAID" && (
+                  <View style={dStyles.card}>
+                    <Text style={[dStyles.sectionTitle, { marginBottom: 16 }]}>정산 신청</Text>
+                    <View style={styles.infoRow}>
+                      <Text style={styles.infoLabel}>결제 금액</Text>
+                      <Text style={[styles.infoValue, { fontWeight: "700" }]}>{paymentReq.totalAmount.toLocaleString()}원</Text>
+                    </View>
+                    {paymentReq.settlementRequestedAt ? (
+                      <View style={styles.settlementRequestedChip}>
+                        <Text style={styles.settlementRequestedChipText}>✓ 정산 신청 완료 · 관리자 검토중</Text>
+                      </View>
+                    ) : (
+                      <Pressable
+                        style={[dStyles.confirmBtn, { marginTop: 12 }, settlementLoading && { opacity: 0.6 }]}
+                        onPress={handleSettlementRequest}
+                        disabled={settlementLoading}
+                      >
+                        {settlementLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={dStyles.confirmBtnText}>정산 신청</Text>}
+                      </Pressable>
+                    )}
+                  </View>
+                )}
+
+                {isCompleted && paymentReq?.status === "RELEASED" && (
+                  <View style={dStyles.card}>
+                    <Text style={[dStyles.sectionTitle, { marginBottom: 12 }]}>정산</Text>
+                    <View style={styles.payReleasedChip}><Text style={styles.payReleasedChipText}>✓ 정산 완료</Text></View>
+                  </View>
+                )}
+              </View>
+            </View>
+          </ScrollView>
+        )}
+      </DesktopShell>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -888,4 +1164,47 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   confirmBtnText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 28 },
+  backBtn: { padding: 4 },
+  backText: { fontSize: 15, color: PRIMARY, fontWeight: "600" },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#111" },
+  statusBadge: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5, marginLeft: "auto" as any },
+  statusBadgeText: { fontSize: 13, fontWeight: "700" },
+  columns: { flexDirection: "row", gap: 24, alignItems: "flex-start" },
+  col: { flex: 1, gap: 16 },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    padding: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: "#111" },
+  rejectBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#BDBDBD",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff",
+  },
+  rejectBtnText: { fontSize: 15, fontWeight: "600", color: "#555" },
+  confirmBtn: {
+    flex: 2,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
 });

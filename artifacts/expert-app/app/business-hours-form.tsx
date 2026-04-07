@@ -11,7 +11,8 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
+import { DesktopShell } from "@/components/DesktopShell";
 import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
@@ -340,6 +341,7 @@ function DayRow({
 export default function BusinessHoursFormScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
 
   const [schedulingInterval, setSchedulingInterval] = useState<30 | 60>(60);
   const [weekdayMode, setWeekdayMode] = useState<WeekdayMode>("same");
@@ -497,9 +499,146 @@ export default function BusinessHoursFormScreen() {
     { key: "friday", label: "금요일" },
   ];
 
+  const scrollBody = (
+    <ScrollView
+      style={styles.scroll}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Text style={styles.sectionTitle}>예약 간격을 선택해주세요</Text>
+      <View style={styles.segRow}>
+        <Pressable
+          style={[styles.segBtn, schedulingInterval === 30 && styles.segBtnActive]}
+          onPress={() => setSchedulingInterval(30)}
+        >
+          <Text style={[styles.segText, schedulingInterval === 30 && styles.segTextActive]}>30분 간격</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.segBtn, schedulingInterval === 60 && styles.segBtnActive]}
+          onPress={() => setSchedulingInterval(60)}
+        >
+          <Text style={[styles.segText, schedulingInterval === 60 && styles.segTextActive]}>1시간 간격</Text>
+        </Pressable>
+      </View>
+
+      <Text style={[styles.sectionTitle, { marginTop: 28 }]}>평일 영업시간이 일정한가요?</Text>
+      <View style={styles.segRow}>
+        <Pressable
+          style={[styles.segBtn, weekdayMode === "different" && styles.segBtnActive]}
+          onPress={() => setWeekdayMode("different")}
+        >
+          <Text style={[styles.segText, weekdayMode === "different" && styles.segTextActive]}>요일별 다르게</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.segBtn, weekdayMode === "same" && styles.segBtnActive]}
+          onPress={() => setWeekdayMode("same")}
+        >
+          <Text style={[styles.segText, weekdayMode === "same" && styles.segTextActive]}>모두 동일</Text>
+        </Pressable>
+      </View>
+
+      <Text style={[styles.sectionTitle, { marginTop: 28 }]}>영업시간을 설정해주세요</Text>
+
+      {weekdayMode === "same" ? (
+        <DayRow
+          label="평일"
+          hours={dayMap.weekdays}
+          onChange={(h) => updateDay("weekdays", h)}
+          onOpenPicker={(f) => openPicker({ dayKey: "weekdays", field: f })}
+        />
+      ) : (
+        WEEKDAYS_DIFF.map(({ key, label }) => (
+          <DayRow
+            key={key}
+            label={label}
+            hours={dayMap[key]}
+            onChange={(h) => updateDay(key, h)}
+            onOpenPicker={(f) => openPicker({ dayKey: key, field: f })}
+          />
+        ))
+      )}
+
+      <DayRow
+        label="토요일"
+        hours={dayMap.saturday}
+        onChange={(h) => updateDay("saturday", h)}
+        onOpenPicker={(f) => openPicker({ dayKey: "saturday", field: f })}
+      />
+
+      <DayRow
+        label="일요일"
+        hours={dayMap.sunday}
+        onChange={(h) => updateDay("sunday", h)}
+        onOpenPicker={(f) => openPicker({ dayKey: "sunday", field: f })}
+      />
+
+      <Text style={[styles.sectionTitle, { marginTop: 28 }]}>휴게시간을 설정해주세요</Text>
+      <View style={styles.dayRow}>
+        <View style={styles.dayRowHeader}>
+          <Text style={styles.dayLabel}>휴게시간</Text>
+          <Pressable onPress={() => setBreakEnabled((v) => !v)} hitSlop={8} style={cb.wrap}>
+            <View style={[cb.box, breakEnabled && cb.boxChecked]}>
+              {breakEnabled && <Text style={cb.check}>✓</Text>}
+            </View>
+            <Text style={[cb.label, breakEnabled && cb.labelChecked]}>사용</Text>
+          </Pressable>
+        </View>
+        <View style={styles.timeBoxRow}>
+          <TimeBox
+            label="시작"
+            value={breakStart}
+            onPress={() => openPicker({ breakField: "start" })}
+            disabled={!breakEnabled}
+          />
+          <TimeBox
+            label="종료"
+            value={breakEnd}
+            onPress={() => openPicker({ breakField: "end" })}
+            disabled={!breakEnabled}
+          />
+        </View>
+      </View>
+    </ScrollView>
+  );
+
+  const timePicker = (
+    <TimePickerModal
+      visible={pickerVisible}
+      initialTime={pickerInitial}
+      minutes={getMinutes(schedulingInterval)}
+      onConfirm={handlePickerConfirm}
+      onCancel={() => setPickerVisible(false)}
+    />
+  );
+
+  if (isDesktop) {
+    return (
+      <DesktopShell>
+        <View style={dStyles.pageHeader}>
+          <Pressable style={dStyles.backBtn} onPress={goBack}>
+            <Text style={dStyles.backText}>← 뒤로</Text>
+          </Pressable>
+          <Text style={dStyles.pageTitle}>영업시간 설정</Text>
+        </View>
+        <View style={dStyles.card}>
+          {scrollBody}
+          {!!errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
+          <Pressable
+            style={[dStyles.submitBtn, submitting && { opacity: 0.6 }]}
+            onPress={handleSubmit}
+            disabled={submitting}
+          >
+            {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>등록하기</Text>}
+          </Pressable>
+        </View>
+        {timePicker}
+      </DesktopShell>
+    );
+  }
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* HEADER — expert-profile.tsx와 동일한 구조 */}
       <View style={styles.header}>
         <View style={styles.headerSide} />
         <Text style={styles.headerTitle}>영업시간 설정</Text>
@@ -508,116 +647,8 @@ export default function BusinessHoursFormScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
-        style={styles.scroll}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* 예약 간격 */}
-        <Text style={styles.sectionTitle}>예약 간격을 선택해주세요</Text>
-        <View style={styles.segRow}>
-          <Pressable
-            style={[styles.segBtn, schedulingInterval === 30 && styles.segBtnActive]}
-            onPress={() => setSchedulingInterval(30)}
-          >
-            <Text style={[styles.segText, schedulingInterval === 30 && styles.segTextActive]}>30분 간격</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.segBtn, schedulingInterval === 60 && styles.segBtnActive]}
-            onPress={() => setSchedulingInterval(60)}
-          >
-            <Text style={[styles.segText, schedulingInterval === 60 && styles.segTextActive]}>1시간 간격</Text>
-          </Pressable>
-        </View>
+      {scrollBody}
 
-        {/* 요일 모드 */}
-        <Text style={[styles.sectionTitle, { marginTop: 28 }]}>평일 영업시간이 일정한가요?</Text>
-        <View style={styles.segRow}>
-          <Pressable
-            style={[styles.segBtn, weekdayMode === "different" && styles.segBtnActive]}
-            onPress={() => setWeekdayMode("different")}
-          >
-            <Text style={[styles.segText, weekdayMode === "different" && styles.segTextActive]}>요일별 다르게</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.segBtn, weekdayMode === "same" && styles.segBtnActive]}
-            onPress={() => setWeekdayMode("same")}
-          >
-            <Text style={[styles.segText, weekdayMode === "same" && styles.segTextActive]}>모두 동일</Text>
-          </Pressable>
-        </View>
-
-        {/* 영업시간 설정 */}
-        <Text style={[styles.sectionTitle, { marginTop: 28 }]}>영업시간을 설정해주세요</Text>
-
-        {weekdayMode === "same" ? (
-          /* 모두 동일 모드: 평일 하나 */
-          <DayRow
-            label="평일"
-            hours={dayMap.weekdays}
-            onChange={(h) => updateDay("weekdays", h)}
-            onOpenPicker={(f) => openPicker({ dayKey: "weekdays", field: f })}
-          />
-        ) : (
-          /* 요일별 다르게 모드: 월~금 개별 */
-          WEEKDAYS_DIFF.map(({ key, label }) => (
-            <DayRow
-              key={key}
-              label={label}
-              hours={dayMap[key]}
-              onChange={(h) => updateDay(key, h)}
-              onOpenPicker={(f) => openPicker({ dayKey: key, field: f })}
-            />
-          ))
-        )}
-
-        {/* 토요일 */}
-        <DayRow
-          label="토요일"
-          hours={dayMap.saturday}
-          onChange={(h) => updateDay("saturday", h)}
-          onOpenPicker={(f) => openPicker({ dayKey: "saturday", field: f })}
-        />
-
-        {/* 일요일 */}
-        <DayRow
-          label="일요일"
-          hours={dayMap.sunday}
-          onChange={(h) => updateDay("sunday", h)}
-          onOpenPicker={(f) => openPicker({ dayKey: "sunday", field: f })}
-        />
-
-        {/* 휴게시간 */}
-        <Text style={[styles.sectionTitle, { marginTop: 28 }]}>휴게시간을 설정해주세요</Text>
-        <View style={styles.dayRow}>
-          <View style={styles.dayRowHeader}>
-            <Text style={styles.dayLabel}>휴게시간</Text>
-            <Pressable onPress={() => setBreakEnabled((v) => !v)} hitSlop={8} style={cb.wrap}>
-              <View style={[cb.box, breakEnabled && cb.boxChecked]}>
-                {breakEnabled && <Text style={cb.check}>✓</Text>}
-              </View>
-              <Text style={[cb.label, breakEnabled && cb.labelChecked]}>사용</Text>
-            </Pressable>
-          </View>
-          <View style={styles.timeBoxRow}>
-            <TimeBox
-              label="시작"
-              value={breakStart}
-              onPress={() => openPicker({ breakField: "start" })}
-              disabled={!breakEnabled}
-            />
-            <TimeBox
-              label="종료"
-              value={breakEnd}
-              onPress={() => openPicker({ breakField: "end" })}
-              disabled={!breakEnabled}
-            />
-          </View>
-        </View>
-      </ScrollView>
-
-      {/* FOOTER */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {!!errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
         <Pressable
@@ -625,22 +656,11 @@ export default function BusinessHoursFormScreen() {
           onPress={handleSubmit}
           disabled={submitting}
         >
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.submitText}>등록하기</Text>
-          )}
+          {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>등록하기</Text>}
         </Pressable>
       </View>
 
-      {/* Time Picker */}
-      <TimePickerModal
-        visible={pickerVisible}
-        initialTime={pickerInitial}
-        minutes={getMinutes(schedulingInterval)}
-        onConfirm={handlePickerConfirm}
-        onCancel={() => setPickerVisible(false)}
-      />
+      {timePicker}
     </View>
   );
 }
@@ -701,4 +721,33 @@ const styles = StyleSheet.create({
   errorText: { fontSize: ms(13), color: ERROR, marginBottom: vs(8), textAlign: "center" },
   submitBtn: { backgroundColor: PRIMARY, borderRadius: hs(14), paddingVertical: vs(16), alignItems: "center" },
   submitText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 28 },
+  backBtn: { padding: 4 },
+  backText: { fontSize: 15, color: PRIMARY, fontWeight: "600" },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: TEXT_MAIN },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    padding: 32,
+    maxWidth: 640,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    overflow: "hidden",
+  },
+  submitBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: "center",
+    marginTop: 16,
+    marginHorizontal: 20,
+    marginBottom: 24,
+  },
 });

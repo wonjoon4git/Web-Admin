@@ -18,7 +18,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getPublicApiBaseUrl } from "@/utils/api";
 
 const C = Colors.light;
@@ -33,6 +33,7 @@ interface Shop {
 export default function RegisterScreen() {
   const insets = useSafeAreaInsets();
   const { register } = useAuth();
+  const { isDesktop } = useResponsive();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -99,6 +100,222 @@ export default function RegisterScreen() {
     }
   };
 
+  const shopModal = (
+    <Modal
+      visible={shopModalVisible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={() => setShopModalVisible(false)}
+    >
+      <View style={[styles.modalContainer, { paddingTop: insets.top || 20 }]}>
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>업장 선택</Text>
+          <Pressable
+            onPress={() => setShopModalVisible(false)}
+            style={styles.modalCloseBtn}
+          >
+            <PngIcon name="x" size={22} color={C.text} />
+          </Pressable>
+        </View>
+
+        <View style={styles.searchRow}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="업장명 또는 주소 검색"
+            placeholderTextColor={C.textTertiary}
+            value={shopSearch}
+            onChangeText={setShopSearch}
+            autoFocus
+            returnKeyType="search"
+          />
+        </View>
+
+        {shopsLoading ? (
+          <View style={styles.modalCenter}>
+            <ActivityIndicator color={C.primary} />
+          </View>
+        ) : shops.length === 0 ? (
+          <View style={styles.modalCenter}>
+            <Text style={styles.emptyText}>
+              {shopSearch.trim() ? "검색 결과가 없습니다" : "등록된 업장이 없습니다"}
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={shops}
+            keyExtractor={(item) => String(item.id)}
+            contentContainerStyle={styles.shopList}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <Pressable
+                style={[
+                  styles.shopItem,
+                  selectedShop?.id === item.id && styles.shopItemSelected,
+                ]}
+                onPress={() => {
+                  setSelectedShop(item);
+                  setShopModalVisible(false);
+                }}
+              >
+                <View style={styles.shopItemInner}>
+                  <Text style={styles.shopItemName} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  {item.address ? (
+                    <Text style={styles.shopItemAddr} numberOfLines={1}>
+                      {item.address}
+                    </Text>
+                  ) : null}
+                </View>
+                {selectedShop?.id === item.id && (
+                  <Text style={styles.checkMark}>✓</Text>
+                )}
+              </Pressable>
+            )}
+          />
+        )}
+
+        <View style={[styles.modalFooter, { paddingBottom: insets.bottom || 16 }]}>
+          <Pressable
+            style={styles.skipBtn}
+            onPress={() => {
+              setSelectedShop(null);
+              setShopModalVisible(false);
+            }}
+          >
+            <Text style={styles.skipText}>소속 없이 가입</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  const formFields = (
+    <View style={styles.form}>
+      <TextInput
+        style={styles.input}
+        placeholder="이름"
+        placeholderTextColor={C.textTertiary}
+        value={name}
+        onChangeText={setName}
+        textContentType="name"
+      />
+      <TextInput
+        style={styles.input}
+        placeholder="이메일"
+        placeholderTextColor={C.textTertiary}
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+      />
+      <TextInput
+        style={styles.input}
+        placeholder="전화번호"
+        placeholderTextColor={C.textTertiary}
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
+        textContentType="telephoneNumber"
+      />
+      <TextInput
+        style={styles.input}
+        placeholder="비밀번호"
+        placeholderTextColor={C.textTertiary}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        textContentType="newPassword"
+      />
+      <TextInput
+        style={styles.input}
+        placeholder="비밀번호 확인"
+        placeholderTextColor={C.textTertiary}
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        secureTextEntry
+        textContentType="newPassword"
+      />
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionLabel}>소속 상호</Text>
+        <Text style={styles.sectionOptional}>(선택)</Text>
+      </View>
+      <Pressable
+        style={[styles.input, styles.shopPickerBtn]}
+        onPress={() => setShopModalVisible(true)}
+      >
+        <Text
+          style={[
+            styles.shopPickerText,
+            !selectedShop && { color: C.textTertiary },
+          ]}
+          numberOfLines={1}
+        >
+          {selectedShop ? selectedShop.name : "소속 업장 선택"}
+        </Text>
+        <PngIcon name="chevron-right" size={18} color={C.textTertiary} />
+      </Pressable>
+      {selectedShop?.address ? (
+        <Text style={styles.shopAddress} numberOfLines={1}>
+          {selectedShop.address}
+        </Text>
+      ) : null}
+
+      <Pressable
+        style={[styles.submitBtn, loading && { opacity: 0.7 }]}
+        onPress={handleRegister}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.submitText}>회원가입</Text>
+        )}
+      </Pressable>
+    </View>
+  );
+
+  if (isDesktop) {
+    return (
+      <View style={desk.root}>
+        <View style={desk.brandPanel}>
+          <View style={desk.brandInner}>
+            <Text style={desk.tagline}>고쳐쓰는 생활의 기준</Text>
+            <Text style={desk.brandDesc}>
+              수선집 전문가로 등록하고{"\n"}업무를 스마트하게 관리해보세요
+            </Text>
+          </View>
+        </View>
+
+        <View style={desk.formPanel}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={desk.formScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={desk.formCard}>
+              <Text style={desk.formTitle}>회원가입</Text>
+              <Text style={desk.formSubtitle}>수선집에 오신 것을 환영합니다</Text>
+              {formFields}
+              <Pressable
+                onPress={() => router.replace("/login")}
+                style={desk.switchBtn}
+              >
+                <Text style={styles.switchText}>
+                  이미 계정이 있으신가요?{" "}
+                  <Text style={{ color: C.primary, fontWeight: "600" }}>로그인</Text>
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </View>
+        {shopModal}
+      </View>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       style={[styles.container, { paddingTop: insets.top }]}
@@ -122,90 +339,7 @@ export default function RegisterScreen() {
         <Text style={styles.title}>회원가입</Text>
         <Text style={styles.subtitle}>수선집에 오신 것을 환영합니다</Text>
 
-        <View style={styles.form}>
-          <TextInput
-            style={styles.input}
-            placeholder="이름"
-            placeholderTextColor={C.textTertiary}
-            value={name}
-            onChangeText={setName}
-            textContentType="name"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="이메일"
-            placeholderTextColor={C.textTertiary}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="전화번호"
-            placeholderTextColor={C.textTertiary}
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            textContentType="telephoneNumber"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="비밀번호"
-            placeholderTextColor={C.textTertiary}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            textContentType="newPassword"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="비밀번호 확인"
-            placeholderTextColor={C.textTertiary}
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            secureTextEntry
-            textContentType="newPassword"
-          />
-
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionLabel}>소속 상호</Text>
-            <Text style={styles.sectionOptional}>(선택)</Text>
-          </View>
-          <Pressable
-            style={[styles.input, styles.shopPickerBtn]}
-            onPress={() => setShopModalVisible(true)}
-          >
-            <Text
-              style={[
-                styles.shopPickerText,
-                !selectedShop && { color: C.textTertiary },
-              ]}
-              numberOfLines={1}
-            >
-              {selectedShop ? selectedShop.name : "소속 업장 선택"}
-            </Text>
-            <PngIcon name="chevron-right" size={18} color={C.textTertiary} />
-          </Pressable>
-          {selectedShop?.address ? (
-            <Text style={styles.shopAddress} numberOfLines={1}>
-              {selectedShop.address}
-            </Text>
-          ) : null}
-
-          <Pressable
-            style={[styles.submitBtn, loading && { opacity: 0.7 }]}
-            onPress={handleRegister}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.submitText}>회원가입</Text>
-            )}
-          </Pressable>
-        </View>
+        {formFields}
 
         <Pressable
           onPress={() => router.replace("/login")}
@@ -218,93 +352,7 @@ export default function RegisterScreen() {
         </Pressable>
       </ScrollView>
 
-      <Modal
-        visible={shopModalVisible}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setShopModalVisible(false)}
-      >
-        <View style={[styles.modalContainer, { paddingTop: insets.top || 20 }]}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>업장 선택</Text>
-            <Pressable
-              onPress={() => setShopModalVisible(false)}
-              style={styles.modalCloseBtn}
-            >
-              <PngIcon name="x" size={22} color={C.text} />
-            </Pressable>
-          </View>
-
-          <View style={styles.searchRow}>
-            <TextInput
-              style={styles.searchInput}
-              placeholder="업장명 또는 주소 검색"
-              placeholderTextColor={C.textTertiary}
-              value={shopSearch}
-              onChangeText={setShopSearch}
-              autoFocus
-              returnKeyType="search"
-            />
-          </View>
-
-          {shopsLoading ? (
-            <View style={styles.modalCenter}>
-              <ActivityIndicator color={C.primary} />
-            </View>
-          ) : shops.length === 0 ? (
-            <View style={styles.modalCenter}>
-              <Text style={styles.emptyText}>
-                {shopSearch.trim() ? "검색 결과가 없습니다" : "등록된 업장이 없습니다"}
-              </Text>
-            </View>
-          ) : (
-            <FlatList
-              data={shops}
-              keyExtractor={(item) => String(item.id)}
-              contentContainerStyle={styles.shopList}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => (
-                <Pressable
-                  style={[
-                    styles.shopItem,
-                    selectedShop?.id === item.id && styles.shopItemSelected,
-                  ]}
-                  onPress={() => {
-                    setSelectedShop(item);
-                    setShopModalVisible(false);
-                  }}
-                >
-                  <View style={styles.shopItemInner}>
-                    <Text style={styles.shopItemName} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    {item.address ? (
-                      <Text style={styles.shopItemAddr} numberOfLines={1}>
-                        {item.address}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {selectedShop?.id === item.id && (
-                    <Text style={styles.checkMark}>✓</Text>
-                  )}
-                </Pressable>
-              )}
-            />
-          )}
-
-          <View style={[styles.modalFooter, { paddingBottom: insets.bottom || 16 }]}>
-            <Pressable
-              style={styles.skipBtn}
-              onPress={() => {
-                setSelectedShop(null);
-                setShopModalVisible(false);
-              }}
-            >
-              <Text style={styles.skipText}>소속 없이 가입</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      {shopModal}
     </KeyboardAvoidingView>
   );
 }
@@ -464,5 +512,79 @@ const styles = StyleSheet.create({
     fontSize: ms(16),
     fontWeight: "700",
     color: C.primary,
+  },
+});
+
+const desk = StyleSheet.create({
+  root: {
+    flex: 1,
+    flexDirection: "row" as any,
+    backgroundColor: "#F5F6F8",
+    ...(Platform.OS === "web" ? ({ position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0 }) : {}),
+  },
+  brandPanel: {
+    flex: 1,
+    backgroundColor: "#13A664",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 48,
+  },
+  brandInner: {
+    maxWidth: 340,
+    width: "100%",
+  },
+  tagline: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: "#fff",
+    marginBottom: 16,
+    letterSpacing: -0.5,
+  },
+  brandDesc: {
+    fontSize: 15,
+    color: "rgba(255,255,255,0.8)",
+    lineHeight: 24,
+  },
+  formPanel: {
+    flex: 1,
+    backgroundColor: "#F5F6F8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  formScroll: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 40,
+    paddingHorizontal: 24,
+    width: "100%",
+  },
+  formCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    padding: 40,
+    width: "100%",
+    maxWidth: 480,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+  },
+  formTitle: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: "#111",
+    marginBottom: 8,
+  },
+  formSubtitle: {
+    fontSize: 14,
+    color: "#888",
+    marginBottom: 28,
+  },
+  switchBtn: {
+    marginTop: 20,
+    alignItems: "center",
   },
 });

@@ -15,7 +15,8 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
+import { DesktopShell } from "@/components/DesktopShell";
 import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
@@ -30,6 +31,7 @@ export default function RepairContentScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const BASE_URL = getApiBaseUrl();
+  const { isDesktop } = useResponsive();
 
   const [initialLoading, setInitialLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -152,6 +154,85 @@ export default function RepairContentScreen() {
   }
 
   const totalImages = imageUrls.length + uploadingCount;
+
+  const formBody = (
+    <>
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>작업 내용을 입력해주세요</Text>
+        <TextInput
+          style={styles.textArea}
+          multiline
+          placeholder={"어떤 작업을 진행했는지 간단히 작성해주세요\n(예: 기장 수선, 박음질 보강 등)"}
+          placeholderTextColor="#CCCCCC"
+          value={content}
+          onChangeText={setContent}
+          textAlignVertical="top"
+        />
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>작업 사진을 추가해주세요</Text>
+
+        {imageUrls.length > 0 && (
+          <View style={styles.imageGrid}>
+            {imageUrls.map((url, idx) => (
+              <View key={url + idx} style={styles.imageCell}>
+                <Image source={{ uri: url }} style={styles.thumbImage} resizeMode="cover" />
+                <Pressable style={styles.removeBtn} onPress={() => removeImage(idx)} hitSlop={4}>
+                  <Text style={styles.removeBtnText}>✕</Text>
+                </Pressable>
+              </View>
+            ))}
+            {Array.from({ length: uploadingCount }).map((_, i) => (
+              <View key={`up-${i}`} style={[styles.imageCell, styles.uploadingCell]}>
+                <ActivityIndicator size="small" color={PRIMARY} />
+              </View>
+            ))}
+          </View>
+        )}
+
+        {totalImages < 10 ? (
+          <TouchableOpacity style={styles.uploadBtn} onPress={handlePickImage} activeOpacity={0.75}>
+            <View style={styles.uploadIconCircle}>
+              <Text style={styles.uploadIconPlus}>+</Text>
+            </View>
+            <Text style={styles.uploadBtnLabel}>사진 업로드</Text>
+            <Text style={styles.uploadBtnCount}>{totalImages}/10</Text>
+          </TouchableOpacity>
+        ) : (
+          <Text style={styles.maxReached}>최대 10장이 첨부되었습니다.</Text>
+        )}
+      </View>
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <DesktopShell>
+        <View style={dStyles.pageHeader}>
+          <Pressable style={dStyles.backBtn} onPress={() => router.back()}>
+            <Text style={dStyles.backText}>← 뒤로</Text>
+          </Pressable>
+          <Text style={dStyles.pageTitle}>수선 내용 작성</Text>
+        </View>
+        <View style={dStyles.card}>
+          <Text style={dStyles.sectionHeading}>수선 내용을 입력해주세요</Text>
+          {formBody}
+          <TouchableOpacity
+            style={[dStyles.submitBtn, (saving || uploadingCount > 0) && { opacity: 0.55 }]}
+            onPress={handleSave}
+            disabled={saving || uploadingCount > 0}
+            activeOpacity={0.85}
+          >
+            {saving
+              ? <ActivityIndicator size="small" color="#fff" />
+              : <Text style={dStyles.submitBtnText}>입력완료</Text>
+            }
+          </TouchableOpacity>
+        </View>
+      </DesktopShell>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -348,4 +429,29 @@ const styles = StyleSheet.create({
   },
   saveBtnDisabled: { backgroundColor: "#A8DFC0" },
   saveBtnText: { color: "#fff", fontSize: ms(16), fontWeight: "700" },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 28 },
+  backBtn: { padding: 4 },
+  backText: { fontSize: 15, color: PRIMARY, fontWeight: "600" },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#111", flex: 1 },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    padding: 36,
+    maxWidth: 600,
+    alignSelf: "stretch" as any,
+  },
+  sectionHeading: { fontSize: 20, fontWeight: "700", color: "#111", marginBottom: 20 },
+  submitBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: "center",
+    marginTop: 24,
+  },
+  submitBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 });

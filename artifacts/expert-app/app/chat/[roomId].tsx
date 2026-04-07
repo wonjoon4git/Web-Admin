@@ -17,7 +17,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { Feather } from "@expo/vector-icons";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
+import { DesktopShell } from "@/components/DesktopShell";
 import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
@@ -106,6 +107,7 @@ export default function ExpertChatRoomScreen() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const { token } = useAuth();
   const BASE_URL = getApiBaseUrl();
+  const { isDesktop } = useResponsive();
 
   const [room, setRoom] = useState<ChatRoom | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -366,6 +368,359 @@ export default function ExpertChatRoomScreen() {
   };
 
   const headerName = room?.userName ? `${room.userName} 님` : "이용자";
+
+  if (isDesktop) {
+    return (
+      <DesktopShell>
+        {/* Desktop chat header row */}
+        <View style={dStyles.chatHeader}>
+          <Pressable style={dStyles.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/chat")}>
+            <Text style={dStyles.backText}>← 뒤로</Text>
+          </Pressable>
+          <Text style={dStyles.chatTitle}>{headerName}</Text>
+          {room && room.reservationCount > 0 && (
+            <Pressable style={dStyles.reservationBtn} onPress={openReservationsModal}>
+              <Text style={dStyles.reservationBtnText}>예약 내역 확인</Text>
+              {room.reservationCount > 1 && (
+                <View style={dStyles.countBadge}>
+                  <Text style={dStyles.countBadgeText}>{room.reservationCount}</Text>
+                </View>
+              )}
+            </Pressable>
+          )}
+        </View>
+
+        {/* Chat area as a card */}
+        <View style={dStyles.chatCard}>
+          {/* Messages */}
+          {loading ? (
+            <View style={dStyles.center}><ActivityIndicator color={PRIMARY} /></View>
+          ) : (
+            <ScrollView
+              ref={scrollRef}
+              style={{ flex: 1 }}
+              contentContainerStyle={{ padding: 20, gap: 4 }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {(() => {
+                return messages.map((msg, idx) => {
+                  const prev = messages[idx - 1];
+                  const showDate = !prev || !isSameDay(prev.createdAt, msg.createdAt);
+                  const isSystem = msg.senderType === "SYSTEM" || msg.msgType === "SYSTEM" || msg.msgType === "NOTIFICATION";
+                  const isPriceOffer = msg.msgType === "PRICE_OFFER";
+                  const isQuoteRequest = msg.msgType === "QUOTE_REQUEST";
+                  const isMine = msg.senderType === "EXPERT";
+                  const stepMeta = msg.metadata as { repairStep?: string; reservationId?: number } | null;
+                  const isStepNotif = msg.msgType === "NOTIFICATION" && !!stepMeta?.repairStep && stepMeta?.reservationId != null;
+                  const isActiveStepNotif = isStepNotif && stepMsgGroups.activeIds.has(msg.id);
+                  const isCollapsedStepNotif = isStepNotif && !isActiveStepNotif;
+                  if (isCollapsedStepNotif) return null;
+                  const qrServiceId = isQuoteRequest ? (msg.metadata as { serviceId?: number } | null)?.serviceId : undefined;
+                  const sentOfferMsg = isQuoteRequest
+                    ? ([...messages].reverse().find(m =>
+                        m.msgType === "PRICE_OFFER" &&
+                        new Date(m.createdAt) > new Date(msg.createdAt) &&
+                        (qrServiceId == null || (m.metadata as { serviceId?: number } | null)?.serviceId === qrServiceId),
+                      ) ?? null)
+                    : null;
+
+                  return (
+                    <View key={msg.id}>
+                      {showDate && (
+                        <View style={styles.dateSep}>
+                          <View style={styles.dateSepLine} />
+                          <View style={styles.dateSepPill}>
+                            <Text style={styles.dateSepText}>{fmtDate(msg.createdAt)}</Text>
+                          </View>
+                          <View style={styles.dateSepLine} />
+                        </View>
+                      )}
+                      {isSystem ? (
+                        <>
+                          <SystemBubble msg={msg} />
+                          {isActiveStepNotif && stepMeta?.reservationId != null && stepMsgGroups.collapsedById.has(stepMeta.reservationId) && (
+                            <>
+                              <Pressable
+                                style={styles.stepToggleBtn}
+                                onPress={() => setExpandedReservations(prev => {
+                                  const next = new Set(prev);
+                                  if (next.has(stepMeta.reservationId!)) next.delete(stepMeta.reservationId!);
+                                  else next.add(stepMeta.reservationId!);
+                                  return next;
+                                })}
+                              >
+                                <Text style={styles.stepToggleTxt}>
+                                  {expandedReservations.has(stepMeta.reservationId)
+                                    ? `이전 알림 ${stepMsgGroups.collapsedById.get(stepMeta.reservationId)!.length}개 ▲`
+                                    : `이전 알림 ${stepMsgGroups.collapsedById.get(stepMeta.reservationId)!.length}개 ▼`}
+                                </Text>
+                              </Pressable>
+                              {expandedReservations.has(stepMeta.reservationId) && (
+                                <View style={styles.stepHistoryList}>
+                                  {[...stepMsgGroups.collapsedById.get(stepMeta.reservationId)!].reverse().map(old => (
+                                    <Text key={old.id} style={styles.stepHistoryItem}>
+                                      · {old.content.replace("[알림] ", "")} · {fmtTime(old.createdAt)}
+                                    </Text>
+                                  ))}
+                                </View>
+                              )}
+                            </>
+                          )}
+                        </>
+                      ) : isQuoteRequest ? (
+                        <QuoteRequestCard
+                          msg={msg}
+                          sentOffer={sentOfferMsg}
+                          onWriteOffer={() => openQuoteSheet(msg.metadata as QuoteRequestMeta | null)}
+                          onAcceptOffer={handleAcceptOffer}
+                          onCounterOffer={openCounterModal}
+                          offerActionLoading={offerActionLoading}
+                        />
+                      ) : isPriceOffer ? null
+                      : isMine ? (
+                        <View style={styles.rowRight}>
+                          <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                          {msg.msgType === "IMAGE" ? (
+                            <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                          ) : (
+                            <View style={styles.bubbleMine}>
+                              <Text style={styles.bubbleMineText}>{msg.content}</Text>
+                            </View>
+                          )}
+                        </View>
+                      ) : (
+                        <View style={styles.rowLeft}>
+                          <View style={styles.msgAvatar}>
+                            <Image
+                              source={require("../../assets/images/icon-profile-placeholder.png")}
+                              style={styles.msgAvatarImg}
+                              resizeMode="cover"
+                            />
+                          </View>
+                          <View style={styles.leftBubbleCol}>
+                            {msg.msgType === "IMAGE" ? (
+                              <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                            ) : (
+                              <View style={styles.bubbleTheirs}>
+                                <Text style={styles.bubbleTheirsText}>{msg.content}</Text>
+                              </View>
+                            )}
+                            <Text style={styles.timeTextLeft}>{fmtTime(msg.createdAt)}</Text>
+                          </View>
+                        </View>
+                      )}
+                    </View>
+                  );
+                });
+              })()}
+              <View style={{ height: 8 }} />
+            </ScrollView>
+          )}
+
+          {/* Input bar */}
+          <View style={dStyles.inputBar}>
+            <TextInput
+              style={dStyles.textInput}
+              placeholder="내용을 입력하세요"
+              placeholderTextColor="#AAAAAA"
+              value={input}
+              onChangeText={setInput}
+              multiline
+              maxLength={500}
+            />
+            <Pressable onPress={openImagePicker} hitSlop={8} disabled={uploading || sending} style={dStyles.inputIconBtn}>
+              {uploading ? (
+                <ActivityIndicator size="small" color={PRIMARY} />
+              ) : (
+                <Image source={require("../../assets/images/icon-chat-image.png")} style={styles.inputIcon} resizeMode="contain" />
+              )}
+            </Pressable>
+            <Pressable onPress={sendMessage} hitSlop={8} disabled={!input.trim() || sending || uploading} style={dStyles.inputIconBtn}>
+              {sending ? (
+                <ActivityIndicator size="small" color={PRIMARY} />
+              ) : (
+                <Image source={require("../../assets/images/icon-chat-send.png")} style={styles.sendIcon} resizeMode="contain" />
+              )}
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Modals — same as mobile */}
+        <Modal visible={reservationsModalVisible} transparent animationType="slide" onRequestClose={() => setReservationsModalVisible(false)}>
+          <Pressable style={styles.modalOverlay} onPress={() => setReservationsModalVisible(false)}>
+            <Pressable style={styles.resModalSheet} onPress={e => e.stopPropagation()}>
+              <View style={styles.resModalHandle} />
+              <View style={styles.resModalHeader}>
+                <Text style={styles.resModalTitle}>예약 내역</Text>
+                <Pressable onPress={() => setReservationsModalVisible(false)} style={styles.resModalClose}>
+                  <Feather name="x" size={22} color="#666" />
+                </Pressable>
+              </View>
+              {reservationsLoading ? (
+                <ActivityIndicator size="small" color={PRIMARY} style={{ marginVertical: 32 }} />
+              ) : reservationsList.length === 0 ? (
+                <Text style={styles.resModalEmpty}>예약 내역이 없습니다.</Text>
+              ) : (
+                <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+                  {reservationsList.map((rsv, idx) => {
+                    const statusLabel = rsv.status === "CONFIRMED" ? "확정" : rsv.status === "COMPLETED" ? "완료" : rsv.status === "CANCELLED" ? "취소됨" : rsv.status === "PENDING" ? "대기중" : rsv.status;
+                    const statusColor = rsv.status === "CONFIRMED" ? PRIMARY : rsv.status === "COMPLETED" ? "#2563EB" : rsv.status === "CANCELLED" ? "#888" : "#E87C1E";
+                    const scheduledText = rsv.scheduledAt ? (() => {
+                      const d = new Date(rsv.scheduledAt);
+                      const yy = String(d.getFullYear()).slice(2);
+                      const mm = String(d.getMonth() + 1).padStart(2, "0");
+                      const dd = String(d.getDate()).padStart(2, "0");
+                      const h = d.getHours();
+                      const m = String(d.getMinutes()).padStart(2, "0");
+                      const ampm = h < 12 ? "오전" : "오후";
+                      const h12 = h % 12 || 12;
+                      return `${yy}.${mm}.${dd} ${ampm} ${h12}:${m}`;
+                    })() : "날짜 미정";
+                    return (
+                      <Pressable
+                        key={rsv.id}
+                        style={[styles.resItem, idx < reservationsList.length - 1 && styles.resItemBorder]}
+                        onPress={() => { setReservationsModalVisible(false); router.push(`/reservation/${rsv.id}`); }}
+                      >
+                        <View style={styles.resItemLeft}>
+                          <Text style={styles.resItemTitle} numberOfLines={1}>{rsv.serviceTitle || "서비스"}</Text>
+                          <Text style={styles.resItemDate}>{scheduledText}</Text>
+                          {rsv.totalPrice != null && (
+                            <Text style={styles.resItemPrice}>{rsv.totalPrice.toLocaleString("ko-KR")}원</Text>
+                          )}
+                        </View>
+                        <View style={styles.resItemRight}>
+                          <View style={[styles.resStatusBadge, { backgroundColor: statusColor + "18" }]}>
+                            <Text style={[styles.resStatusText, { color: statusColor }]}>{statusLabel}</Text>
+                          </View>
+                          <Feather name="chevron-right" size={16} color="#BBB" style={{ marginTop: 6 }} />
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              )}
+            </Pressable>
+          </Pressable>
+        </Modal>
+
+        <Modal visible={quoteSheetVisible} transparent animationType="slide" onRequestClose={() => setQuoteSheetVisible(false)}>
+          <Pressable style={styles.modalOverlay} onPress={() => setQuoteSheetVisible(false)}>
+            <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
+              <View style={styles.quoteSheetHeader}>
+                <View style={styles.quoteSheetTitleRow}>
+                  <Feather name="file-text" size={18} color="#7C3AED" />
+                  <Text style={styles.quoteSheetTitle}>견적서 작성</Text>
+                </View>
+                <Pressable onPress={() => setQuoteSheetVisible(false)} hitSlop={12}>
+                  <Feather name="x" size={20} color="#888" />
+                </Pressable>
+              </View>
+              {quotePrefillMeta && (
+                <View style={styles.quoteContextBox}>
+                  <Text style={styles.quoteContextService} numberOfLines={1}>{quotePrefillMeta.serviceTitle}</Text>
+                  <Text style={styles.quoteContextSub}>
+                    {quotePrefillMeta.priceType === "QUOTE" ? "전문가 견적 후 확정" : `${quotePrefillMeta.priceMin.toLocaleString("ko-KR")}원~`}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.quoteFieldRow}>
+                <Text style={styles.quoteFieldLabel}>견적 금액</Text>
+                <View style={styles.quoteAmountRow}>
+                  <Text style={styles.quoteWonPrefix}>₩</Text>
+                  <TextInput
+                    style={styles.quoteAmountInput}
+                    placeholder="금액 입력"
+                    placeholderTextColor="#BBB"
+                    keyboardType="numeric"
+                    value={quoteAmountStr}
+                    onChangeText={v => setQuoteAmountStr(v.replace(/[^0-9]/g, ""))}
+                  />
+                  {quoteAmountStr.length > 0 && (
+                    <Text style={styles.quoteParsedAmount}>
+                      {parseInt(quoteAmountStr, 10).toLocaleString("ko-KR")}원
+                    </Text>
+                  )}
+                </View>
+              </View>
+              <View style={styles.quoteFieldRow}>
+                <Text style={styles.quoteFieldLabel}>예상 소요기간 <Text style={styles.quoteOptional}>(선택)</Text></Text>
+                <TextInput
+                  style={styles.modalInput}
+                  placeholder="예: 3일, 1주일"
+                  placeholderTextColor="#BBB"
+                  value={quotePeriod}
+                  onChangeText={setQuotePeriod}
+                />
+              </View>
+              <View style={styles.quoteFieldRow}>
+                <Text style={styles.quoteFieldLabel}>메모 <Text style={styles.quoteOptional}>(선택)</Text></Text>
+                <TextInput
+                  style={[styles.modalInput, { height: 72 }]}
+                  placeholder="수선 내용, 소재, 주의사항 등"
+                  placeholderTextColor="#BBB"
+                  multiline
+                  value={quoteDesc}
+                  onChangeText={setQuoteDesc}
+                />
+              </View>
+              <Pressable
+                style={[styles.modalSubmitBtn, (!quoteAmountStr || quoteSubmitting) && styles.modalSubmitBtnDisabled]}
+                onPress={submitQuote}
+                disabled={!quoteAmountStr || quoteSubmitting}
+              >
+                {quoteSubmitting
+                  ? <ActivityIndicator color="#fff" />
+                  : (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <Feather name="send" size={15} color="#fff" />
+                      <Text style={styles.modalSubmitTxt}>견적서 보내기</Text>
+                    </View>
+                  )}
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+
+        <Modal visible={counterModalVisible} transparent animationType="fade" onRequestClose={() => setCounterModalVisible(false)}>
+          <Pressable style={styles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
+            <Pressable style={[styles.modalSheet, { maxHeight: 360 }]} onPress={e => e.stopPropagation()}>
+              <View style={styles.quoteSheetHeader}>
+                <Text style={[styles.quoteSheetTitle, { color: "#111" }]}>역제안 금액</Text>
+                <Pressable onPress={() => setCounterModalVisible(false)} hitSlop={12}>
+                  <Feather name="x" size={20} color="#888" />
+                </Pressable>
+              </View>
+              <View style={styles.quoteFieldRow}>
+                <Text style={styles.quoteFieldLabel}>역제안 금액</Text>
+                <View style={styles.quoteAmountRow}>
+                  <Text style={styles.quoteWonPrefix}>₩</Text>
+                  <TextInput
+                    style={styles.quoteAmountInput}
+                    placeholder="금액 입력"
+                    placeholderTextColor="#BBB"
+                    keyboardType="numeric"
+                    value={counterAmountStr}
+                    onChangeText={v => setCounterAmountStr(v.replace(/[^0-9]/g, ""))}
+                  />
+                </View>
+              </View>
+              <Pressable
+                style={[styles.modalSubmitBtn, (!counterAmountStr || offerActionLoading) && styles.modalSubmitBtnDisabled]}
+                onPress={handleCounterOffer}
+                disabled={!counterAmountStr || offerActionLoading}
+              >
+                {offerActionLoading
+                  ? <ActivityIndicator color="#fff" />
+                  : <Text style={styles.modalSubmitTxt}>역제안 보내기</Text>}
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      </DesktopShell>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -1572,4 +1927,71 @@ const styles = StyleSheet.create({
   stepToggleTxt: { fontSize: ms(12), color: "#888", textDecorationLine: "underline" },
   stepHistoryList: { marginHorizontal: hs(24), backgroundColor: "#F7F7F7", borderRadius: hs(8), paddingHorizontal: hs(12), paddingVertical: vs(8), marginBottom: vs(8), gap: vs(4) },
   stepHistoryItem: { fontSize: ms(12), color: "#666", lineHeight: ms(18) },
+});
+
+const dStyles = StyleSheet.create({
+  chatHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 20,
+  },
+  backBtn: { padding: 4 },
+  backText: { fontSize: 15, color: PRIMARY, fontWeight: "600" },
+  chatTitle: { fontSize: 22, fontWeight: "800", color: "#111", flex: 1 },
+  reservationBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#EDF7F1",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  reservationBtnText: { fontSize: 14, fontWeight: "600", color: PRIMARY },
+  countBadge: {
+    backgroundColor: PRIMARY,
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  countBadgeText: { fontSize: 11, fontWeight: "700", color: "#fff" },
+  chatCard: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  inputBar: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+    gap: 8,
+    backgroundColor: "#fff",
+  },
+  textInput: {
+    flex: 1,
+    maxHeight: 100,
+    borderRadius: 12,
+    backgroundColor: "#F5F6F8",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: "#111",
+    lineHeight: 22,
+  },
+  inputIconBtn: { padding: 6 },
 });

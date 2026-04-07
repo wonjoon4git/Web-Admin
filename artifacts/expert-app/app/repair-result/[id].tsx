@@ -13,7 +13,8 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
+import { DesktopShell } from "@/components/DesktopShell";
 import { getApiBaseUrl } from "@/utils/api";
 
 const PRIMARY = "#2DB25E";
@@ -66,6 +67,7 @@ export default function RepairResultScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const BASE_URL = getApiBaseUrl();
+  const { isDesktop } = useResponsive();
 
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [loading, setLoading] = useState(true);
@@ -134,6 +136,131 @@ export default function RepairResultScreen() {
   const imageUrls: string[] = reservation?.repairImageUrls ?? [];
   const payReq = reservation?.paymentRequest ?? null;
   const payStatus = fmtPaymentStatus(payReq?.status);
+
+  if (isDesktop) {
+    return (
+      <DesktopShell>
+        <View style={dStyles.pageHeader}>
+          <Pressable style={dStyles.backBtn} onPress={() => router.back()}>
+            <Text style={dStyles.backText}>← 뒤로</Text>
+          </Pressable>
+          <Text style={dStyles.pageTitle}>{isCompleted ? "수선 완료 내역" : "수선 완료"}</Text>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={{ gap: 16, maxWidth: 720 }}>
+            {!isCompleted && (
+              <Text style={{ fontSize: 20, fontWeight: "700", color: "#111", marginBottom: 4 }}>수선 결과를 입력해주세요</Text>
+            )}
+
+            {isCompleted && (
+              <View style={dStyles.card}>
+                <Text style={dStyles.sectionTitle}>완료 정보</Text>
+                <View style={dStyles.infoRow}>
+                  <Text style={dStyles.infoLabel}>완료일</Text>
+                  <Text style={dStyles.infoValue}>{fmtDate(reservation?.completionDate)}</Text>
+                </View>
+                <View style={dStyles.infoRow}>
+                  <Text style={dStyles.infoLabel}>수선 금액</Text>
+                  <Text style={dStyles.infoValue}>{payReq ? fmtPrice(payReq.totalAmount) : fmtPrice(reservation?.totalPrice)}</Text>
+                </View>
+                {payReq?.status !== "RELEASED" && (
+                  <View style={dStyles.infoRow}>
+                    <Text style={dStyles.infoLabel}>결제 상태</Text>
+                    <Text style={[dStyles.infoValue, { color: payStatus.color, fontWeight: "600" }]}>{payStatus.label}</Text>
+                  </View>
+                )}
+                {payReq?.status === "PAID" && (
+                  <View style={{ marginTop: 12 }}>
+                    {payReq.settlementRequestedAt ? (
+                      <View style={dStyles.chipGreen}>
+                        <Text style={dStyles.chipGreenText}>✓ 정산 신청 완료 · 관리자 검토중</Text>
+                      </View>
+                    ) : (
+                      <Pressable
+                        style={[dStyles.primaryBtn, settlementLoading && { opacity: 0.6 }]}
+                        onPress={handleSettlementRequest}
+                        disabled={settlementLoading}
+                      >
+                        {settlementLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={dStyles.primaryBtnText}>정산 신청</Text>}
+                      </Pressable>
+                    )}
+                  </View>
+                )}
+                {payReq?.status === "RELEASED" && (
+                  <View style={{ marginTop: 12 }}>
+                    <View style={dStyles.chipGray}>
+                      <Text style={dStyles.chipGrayText}>✓ 정산 완료</Text>
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+
+            <View style={dStyles.card}>
+              <TouchableOpacity style={{ flexDirection: "row", justifyContent: "space-between" }} onPress={() => setServiceOpen(o => !o)} activeOpacity={0.7}>
+                <Text style={dStyles.sectionTitle}>요청 서비스</Text>
+                <Text style={{ fontSize: 12, color: "#888" }}>{serviceOpen ? "▲" : "▼"}</Text>
+              </TouchableOpacity>
+              {serviceOpen && (
+                <View style={{ marginTop: 10 }}>
+                  <Text style={{ fontSize: 14, color: "#111" }}>{reservation?.serviceTitle ?? "-"}</Text>
+                </View>
+              )}
+            </View>
+
+            <View style={dStyles.card}>
+              <Text style={dStyles.sectionTitle}>예약자 정보</Text>
+              <View style={{ marginTop: 12, gap: 6 }}>
+                <View style={dStyles.infoRow}>
+                  <Text style={dStyles.infoLabel}>예약자</Text>
+                  <Text style={dStyles.infoValue}>{reservation?.customerName ?? "-"}</Text>
+                </View>
+                {reservation?.customerPhone ? (
+                  <View style={dStyles.infoRow}>
+                    <Text style={dStyles.infoLabel}>연락처</Text>
+                    <Text style={dStyles.infoValue}>{reservation.customerPhone}</Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={dStyles.card}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={dStyles.sectionTitle}>수선 내용</Text>
+                {!isCompleted && (
+                  <TouchableOpacity
+                    style={dStyles.editBtn}
+                    onPress={() => router.push(`/repair-content/${id}` as never)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={dStyles.editBtnText}>내용 수정</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              <View style={{ marginTop: 12, gap: 12 }}>
+                <Text style={{ fontSize: 14, fontWeight: "600", color: "#111" }}>작업 내용</Text>
+                {reservation?.repairContent ? (
+                  <Text style={{ fontSize: 14, color: "#111", lineHeight: 22 }}>{reservation.repairContent}</Text>
+                ) : (
+                  <Text style={{ fontSize: 14, color: "#888" }}>{isCompleted ? "입력된 수선 내용이 없습니다." : "아직 입력된 수선 내용이 없습니다."}</Text>
+                )}
+                <Text style={{ fontSize: 14, fontWeight: "600", color: "#111", marginTop: 8 }}>수선 결과 사진</Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                  {imageUrls.length > 0
+                    ? imageUrls.map((url, idx) => (
+                        <Image key={url + idx} source={{ uri: url }} style={{ width: 100, height: 100, borderRadius: 8 }} resizeMode="cover" />
+                      ))
+                    : [0, 1, 2].map((i) => (
+                        <View key={i} style={{ width: 100, height: 100, borderRadius: 8, backgroundColor: "#F5F5F5" }} />
+                      ))}
+                </View>
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </DesktopShell>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -416,4 +543,53 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   settlementDoneChipText: { fontSize: ms(13), fontWeight: "600", color: "#666" },
+});
+
+const dStyles = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 28 },
+  backBtn: { padding: 4 },
+  backText: { fontSize: 15, color: PRIMARY, fontWeight: "600" },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#111", flex: 1 },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    padding: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: "#111" },
+  infoRow: { flexDirection: "row", alignItems: "center", marginTop: 8 },
+  infoLabel: { fontSize: 14, color: TEXT_SUB, flex: 1 },
+  infoValue: { fontSize: 14, color: TEXT_MAIN },
+  primaryBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 10,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  chipGreen: {
+    backgroundColor: "#F0FBF4",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#A7E5BC",
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  chipGreenText: { fontSize: 13, fontWeight: "600", color: PRIMARY },
+  chipGray: { backgroundColor: "#F5F5F5", borderRadius: 8, paddingVertical: 10, alignItems: "center" },
+  chipGrayText: { fontSize: 13, fontWeight: "600", color: "#666" },
+  editBtn: {
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  editBtnText: { fontSize: 13, color: TEXT_MAIN },
 });

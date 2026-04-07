@@ -17,7 +17,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
-import { hs, vs, ms } from "@/utils/responsive";
+import { hs, vs, ms, useResponsive } from "@/utils/responsive";
+import { DesktopShell } from "@/components/DesktopShell";
 import { getApiBaseUrl } from "@/utils/api";
 
 const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
@@ -41,6 +42,7 @@ interface Inquiry {
 export default function InquiriesScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
+  const { isDesktop } = useResponsive();
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Inquiry | null>(null);
@@ -120,62 +122,8 @@ export default function InquiriesScreen() {
     return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
   }
 
-  return (
-    <View style={[s.container, { paddingTop: insets.top }]}>
-      {/* HEADER — reviews.tsx와 동일한 구조 */}
-      <View style={s.header}>
-        <Pressable
-          style={s.headerSide}
-          hitSlop={12}
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/(tabs)/my");
-          }}
-        >
-          <Image source={ICON_BACK} style={[s.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
-        </Pressable>
-        <Text style={s.headerTitle}>문의 내역</Text>
-        <Pressable style={s.newBtn} onPress={openNew}>
-          <Text style={s.newBtnText} numberOfLines={1}>+ 새문의</Text>
-        </Pressable>
-      </View>
-
-      {loading ? (
-        <View style={s.center}>
-          <ActivityIndicator color={PRIMARY} />
-        </View>
-      ) : inquiries.length === 0 ? (
-        <View style={s.center}>
-          <Text style={s.emptyText}>문의 내역이 없습니다.</Text>
-          <Pressable style={s.emptyBtn} onPress={openNew}>
-            <Text style={s.emptyBtnText}>첫 문의 보내기</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={s.list} showsVerticalScrollIndicator={false}>
-          {inquiries.map((inq) => (
-            <Pressable key={inq.id} style={s.card} onPress={() => setSelected(inq)}>
-              <View style={s.cardTop}>
-                <View style={[s.statusBadge, inq.status === "RESOLVED" ? s.resolvedBadge : s.openBadge]}>
-                  <Text style={[s.statusText, inq.status === "RESOLVED" ? s.resolvedText : s.openText]}>
-                    {inq.status === "RESOLVED" ? "답변 완료" : "답변 대기"}
-                  </Text>
-                </View>
-                <Text style={s.dateText}>{fmt(inq.createdAt)}</Text>
-              </View>
-              <Text style={s.cardTitle} numberOfLines={1}>{inq.title}</Text>
-              <Text style={s.cardContent} numberOfLines={2}>{inq.content}</Text>
-              {inq.adminReply ? (
-                <View style={s.replyPreview}>
-                  <Text style={s.replyLabel}>관리자 답변</Text>
-                  <Text style={s.replyContent} numberOfLines={2}>{inq.adminReply}</Text>
-                </View>
-              ) : null}
-            </Pressable>
-          ))}
-        </ScrollView>
-      )}
-
+  const modals = (
+    <>
       {/* 상세 모달 */}
       <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
         <View style={s.detailOverlay}>
@@ -275,6 +223,117 @@ export default function InquiriesScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+    </>
+  );
+
+  if (isDesktop) {
+    const inquiryList = inquiries.map((inq) => (
+      <Pressable key={inq.id} style={ds.card} onPress={() => setSelected(inq)}>
+        <View style={s.cardTop}>
+          <View style={[s.statusBadge, inq.status === "RESOLVED" ? s.resolvedBadge : s.openBadge]}>
+            <Text style={[s.statusText, inq.status === "RESOLVED" ? s.resolvedText : s.openText]}>
+              {inq.status === "RESOLVED" ? "답변 완료" : "답변 대기"}
+            </Text>
+          </View>
+          <Text style={s.dateText}>{fmt(inq.createdAt)}</Text>
+        </View>
+        <Text style={s.cardTitle} numberOfLines={1}>{inq.title}</Text>
+        <Text style={s.cardContent} numberOfLines={2}>{inq.content}</Text>
+        {inq.adminReply ? (
+          <View style={s.replyPreview}>
+            <Text style={s.replyLabel}>관리자 답변</Text>
+            <Text style={s.replyContent} numberOfLines={2}>{inq.adminReply}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+    ));
+
+    return (
+      <DesktopShell>
+        <View style={ds.pageHeader}>
+          <Pressable style={ds.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/my")}>
+            <Text style={ds.backText}>← 뒤로</Text>
+          </Pressable>
+          <Text style={ds.pageTitle}>문의 내역</Text>
+          <Pressable style={ds.newBtn} onPress={openNew}>
+            <Text style={ds.newBtnText}>+ 새 문의</Text>
+          </Pressable>
+        </View>
+
+        {loading ? (
+          <View style={s.center}><ActivityIndicator color={PRIMARY} /></View>
+        ) : inquiries.length === 0 ? (
+          <View style={[s.center, { paddingVertical: 60 }]}>
+            <Text style={s.emptyText}>문의 내역이 없습니다.</Text>
+            <Pressable style={s.emptyBtn} onPress={openNew}>
+              <Text style={s.emptyBtnText}>첫 문의 보내기</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={ds.listContainer}>{inquiryList}</View>
+        )}
+        {modals}
+      </DesktopShell>
+    );
+  }
+
+  return (
+    <View style={[s.container, { paddingTop: insets.top }]}>
+      {/* HEADER — reviews.tsx와 동일한 구조 */}
+      <View style={s.header}>
+        <Pressable
+          style={s.headerSide}
+          hitSlop={12}
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/(tabs)/my");
+          }}
+        >
+          <Image source={ICON_BACK} style={[s.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
+        </Pressable>
+        <Text style={s.headerTitle}>문의 내역</Text>
+        <Pressable style={s.newBtn} onPress={openNew}>
+          <Text style={s.newBtnText} numberOfLines={1}>+ 새문의</Text>
+        </Pressable>
+      </View>
+
+      {loading ? (
+        <View style={s.center}>
+          <ActivityIndicator color={PRIMARY} />
+        </View>
+      ) : inquiries.length === 0 ? (
+        <View style={s.center}>
+          <Text style={s.emptyText}>문의 내역이 없습니다.</Text>
+          <Pressable style={s.emptyBtn} onPress={openNew}>
+            <Text style={s.emptyBtnText}>첫 문의 보내기</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={s.list} showsVerticalScrollIndicator={false}>
+          {inquiries.map((inq) => (
+            <Pressable key={inq.id} style={s.card} onPress={() => setSelected(inq)}>
+              <View style={s.cardTop}>
+                <View style={[s.statusBadge, inq.status === "RESOLVED" ? s.resolvedBadge : s.openBadge]}>
+                  <Text style={[s.statusText, inq.status === "RESOLVED" ? s.resolvedText : s.openText]}>
+                    {inq.status === "RESOLVED" ? "답변 완료" : "답변 대기"}
+                  </Text>
+                </View>
+                <Text style={s.dateText}>{fmt(inq.createdAt)}</Text>
+              </View>
+              <Text style={s.cardTitle} numberOfLines={1}>{inq.title}</Text>
+              <Text style={s.cardContent} numberOfLines={2}>{inq.content}</Text>
+              {inq.adminReply ? (
+                <View style={s.replyPreview}>
+                  <Text style={s.replyLabel}>관리자 답변</Text>
+                  <Text style={s.replyContent} numberOfLines={2}>{inq.adminReply}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+
+      {modals}
     </View>
   );
 }
@@ -433,4 +492,30 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   submitBtnText: { fontSize: ms(15), fontWeight: "700", color: "#fff" },
+});
+
+const ds = StyleSheet.create({
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 28 },
+  backBtn: { padding: 4 },
+  backText: { fontSize: 15, color: PRIMARY, fontWeight: "600" },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#111", flex: 1 },
+  newBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  newBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  listContainer: { gap: 12 },
+  card: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
 });

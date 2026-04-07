@@ -341,7 +341,8 @@ export default function HomeScreen() {
             {/* 상단 Bento: 가방(크게) + 시계/신발(세로 2개) */}
             <View style={[styles.catTopRow, { gap, marginBottom: gap }]}>
               <Pressable
-                style={[styles.catLargeCard, { width: largeW, height: largeH }]}
+                key={REPAIR_CATEGORIES[0].id}
+                style={[styles.catIconItem, { width: iconItemW }]}
                 onPress={() => router.push(`/category/${REPAIR_CATEGORIES[0].id}`)}
               >
                 <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
