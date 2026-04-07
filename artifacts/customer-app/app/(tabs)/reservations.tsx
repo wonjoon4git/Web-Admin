@@ -12,6 +12,7 @@ import {
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { useLoginModal } from "@/contexts/LoginModalContext";
 import { PngIcon } from "@/components/PngIcon";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -159,6 +160,7 @@ export default function ReservationsScreen() {
   const { token } = useAuth();
   const params = useLocalSearchParams<{ subtab?: string }>();
   const { isDesktop } = useResponsive();
+  const { openLoginModal } = useLoginModal();
 
   const { chatUnreadCount } = useNotification();
   const [topTab, setTopTab] = useState<TopTab>("예약");
@@ -230,7 +232,7 @@ export default function ReservationsScreen() {
               </View>
               <Text style={dRes.loginTitle}>{"예약 내역을\n한곳에서 확인하세요"}</Text>
               <Text style={dRes.loginSub}>{"예약 현황, 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}</Text>
-              <Pressable style={dRes.loginBtn} onPress={() => router.push("/login" as never)}>
+              <Pressable style={dRes.loginBtn} onPress={openLoginModal}>
                 <Text style={dRes.loginBtnTxt}>로그인</Text>
               </Pressable>
             </View>

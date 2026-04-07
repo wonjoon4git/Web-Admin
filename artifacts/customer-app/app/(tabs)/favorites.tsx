@@ -13,6 +13,7 @@ import {
 import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { useLoginModal } from "@/contexts/LoginModalContext";
 import { PngIcon } from "@/components/PngIcon";
 import { TabHeader } from "@/components/TabHeader";
 import { LoginGate } from "@/components/LoginGate";
@@ -70,6 +71,7 @@ export default function FavoritesScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const { isDesktop } = useResponsive();
+  const { openLoginModal } = useLoginModal();
 
   const [favorites, setFavorites] = useState<FavoriteShop[]>([]);
   const [loading, setLoading] = useState(true);
@@ -159,7 +161,7 @@ export default function FavoritesScreen() {
               </View>
               <Text style={dFav.loginTitle}>{"찜한 수선집과\n전문가를 모아보세요"}</Text>
               <Text style={dFav.loginSub}>{"마음에 드는 수선집과 전문가를\n로그인 후 저장할 수 있어요"}</Text>
-              <Pressable style={dFav.loginBtn} onPress={() => router.push("/login" as never)}>
+              <Pressable style={dFav.loginBtn} onPress={openLoginModal}>
                 <Text style={dFav.loginBtnTxt}>로그인</Text>
               </Pressable>
             </View>

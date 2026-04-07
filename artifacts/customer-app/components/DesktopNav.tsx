@@ -12,6 +12,7 @@ import { router, useSegments } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
+import { useLoginModal } from "@/contexts/LoginModalContext";
 import { DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 import { webStyle, marginLeftAuto, WebStyleMap } from "@/lib/webStyles";
 import { Feather } from "@expo/vector-icons";
@@ -40,6 +41,7 @@ export function DesktopNav() {
   const { token, user } = useAuth();
   const { unreadCount } = useNotification();
   const { itemCount } = useCart();
+  const { openLoginModal } = useLoginModal();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const searchBorderAnim = useRef(new Animated.Value(0)).current;
@@ -161,7 +163,7 @@ export function DesktopNav() {
             ) : (
               <Pressable
                 style={styles.loginBtn}
-                onPress={() => router.push("/login" as never)}
+                onPress={openLoginModal}
               >
                 <Text style={styles.loginBtnTxt}>로그인</Text>
               </Pressable>

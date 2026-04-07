@@ -8,9 +8,11 @@ import { Feather } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
+import { LoginModalProvider, useLoginModal } from "@/contexts/LoginModalContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppSplash } from "@/components/AppSplash";
 import { DesktopNav } from "@/components/DesktopNav";
+import { DesktopLoginModal } from "@/components/DesktopLoginModal";
 import { DESKTOP_BREAKPOINT, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 SplashScreen.preventAutoHideAsync();
@@ -19,6 +21,7 @@ function AppGate() {
   const { token, isLoading } = useAuth();
   const router = useRouter();
   const segments = useSegments();
+  const { isOpen: loginModalOpen } = useLoginModal();
   const [splashDone, setSplashDone] = useState(false);
   const [ready, setReady] = useState(false);
   const [isDesktopState, setIsDesktopState] = useState(
@@ -66,6 +69,7 @@ function AppGate() {
     <>
       <StatusBar style={token && !splashDone ? "light" : "dark"} />
       {isDesktop && !isAuthScreen && <DesktopNav />}
+      {isDesktop && loginModalOpen && <DesktopLoginModal />}
       <View style={{ flex: 1, marginTop: isDesktop && !isAuthScreen && !isTabScreen ? DESKTOP_NAV_HEIGHT : 0 }}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
@@ -136,7 +140,9 @@ export default function RootLayout() {
       <AuthProvider>
         <CartProvider>
           <NotificationProvider>
-            <AppGate />
+            <LoginModalProvider>
+              <AppGate />
+            </LoginModalProvider>
           </NotificationProvider>
         </CartProvider>
       </AuthProvider>
