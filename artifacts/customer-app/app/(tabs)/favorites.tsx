@@ -24,6 +24,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
 
 const PRIMARY = "#2DB25E";
 import { getOrigin } from "@/lib/api";
@@ -154,18 +155,17 @@ export default function FavoritesScreen() {
     if (!token) {
       return (
         <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
-          <View style={dFav.loginWrap}>
-            <View style={dFav.loginBox}>
-              <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-                <PngIcon name="heart-outline" size={44} color="#CCC" />
-              </View>
-              <Text style={dFav.loginTitle}>{"찜한 수선집과\n전문가를 모아보세요"}</Text>
-              <Text style={dFav.loginSub}>{"마음에 드는 수선집과 전문가를\n로그인 후 저장할 수 있어요"}</Text>
-              <Pressable style={dFav.loginBtn} onPress={openLoginModal}>
-                <Text style={dFav.loginBtnTxt}>로그인</Text>
-              </Pressable>
-            </View>
-          </View>
+          <DesktopLoginGate
+            iconName="heart"
+            title={"찜한 수선집과\n전문가를 모아보세요"}
+            subtitle={"마음에 드는 수선집과 전문가를\n로그인 후 저장할 수 있어요"}
+            onLogin={openLoginModal}
+            features={[
+              { icon: "heart", title: "찜 목록 관리", desc: "수선집과 전문가를 찜하고 한눈에 확인하세요" },
+              { icon: "bell", title: "업데이트 알림", desc: "찜한 업장의 새 소식을 빠르게 받아보세요" },
+              { icon: "filter", title: "카테고리 필터", desc: "의류·가방·신발 등 원하는 카테고리로 정렬" },
+            ]}
+          />
         </DesktopShell>
       );
     }
@@ -273,6 +273,11 @@ export default function FavoritesScreen() {
           iconName="heart"
           title={"로그인하고 관심 업장을\n저장해보세요"}
           subtitle={"찜한 수선집과 전문가를 한 곳에서\n편리하게 모아볼 수 있어요"}
+          features={[
+            { icon: "heart", text: "수선집·전문가 찜 목록 관리" },
+            { icon: "bell", text: "찜한 업장 업데이트 알림 수신" },
+            { icon: "filter", text: "카테고리별 필터 검색" },
+          ]}
         />
       </View>
     );

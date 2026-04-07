@@ -22,6 +22,7 @@ import { getOrigin } from "@/lib/api";
 import { LoginGate } from "@/components/LoginGate";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
 import { NotificationsPanel } from "@/components/panels/NotificationsPanel";
 import { AddressesPanel } from "@/components/panels/AddressesPanel";
 import { RecentExpertsPanel } from "@/components/panels/RecentExpertsPanel";
@@ -153,20 +154,17 @@ export default function MyScreen() {
       <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
         {/* ── LOGGED OUT ─────────────────────────────────────────────────── */}
         {!token ? (
-          <View style={dMy.loginWrap}>
-            <View style={dMy.loginBox}>
-              <Image source={PLACEHOLDER} style={{ width: 52, height: 52, opacity: 0.3 }} />
-              <Text style={dMy.loginTitle}>{"로그인하고 더 많은\n기능을 이용해보세요"}</Text>
-              <Text style={dMy.loginSub}>{"예약, 찜, 리뷰 등 다양한 서비스를\n로그인 후 이용할 수 있어요"}</Text>
-              <Pressable style={dMy.loginBtn} onPress={() => router.push("/login")}>
-                <Text style={dMy.loginBtnTxt}>로그인</Text>
-              </Pressable>
-              <Pressable style={dMy.noticesRow} onPress={() => router.push("/my/notices")}>
-                <Text style={dMy.noticesLabel}>공지사항 및 이용약관</Text>
-                <Feather name="chevron-right" size={14} color="#CCC" />
-              </Pressable>
-            </View>
-          </View>
+          <DesktopLoginGate
+            iconName="user"
+            title={"로그인하고 더 많은\n기능을 이용해보세요"}
+            subtitle={"예약, 찜, 리뷰 등 다양한 서비스를\n로그인 후 이용할 수 있어요"}
+            onLogin={() => router.push("/login")}
+            features={[
+              { icon: "scissors", title: "수선 예약 & 관리", desc: "예약 현황과 수선 진행 상태를 실시간 확인" },
+              { icon: "heart", title: "찜 목록", desc: "마음에 드는 수선집·전문가를 저장하고 비교" },
+              { icon: "star", title: "리뷰 관리", desc: "수선 완료 후 솔직한 리뷰를 남겨보세요" },
+            ]}
+          />
         ) : isPanelMounted ? (
           /* ── PANEL OPEN: flex layout (no outer scroll, panels scroll inside) ── */
           <View style={dMy.panelLayout}>

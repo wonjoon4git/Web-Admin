@@ -24,6 +24,7 @@ import { useNotification } from "@/contexts/NotificationContext";
 import { LoginGate } from "@/components/LoginGate";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -225,18 +226,17 @@ export default function ReservationsScreen() {
     if (!token) {
       return (
         <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
-          <View style={dRes.loginWrap}>
-            <View style={dRes.loginBox}>
-              <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-                <Feather name="calendar" size={44} color="#CCC" />
-              </View>
-              <Text style={dRes.loginTitle}>{"예약 내역을\n한곳에서 확인하세요"}</Text>
-              <Text style={dRes.loginSub}>{"예약 현황, 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}</Text>
-              <Pressable style={dRes.loginBtn} onPress={openLoginModal}>
-                <Text style={dRes.loginBtnTxt}>로그인</Text>
-              </Pressable>
-            </View>
-          </View>
+          <DesktopLoginGate
+            iconName="scissors"
+            title={"예약 내역을\n한곳에서 확인하세요"}
+            subtitle={"예약 현황, 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}
+            onLogin={openLoginModal}
+            features={[
+              { icon: "calendar", title: "예약 현황 조회", desc: "예약신청·확정·취소 내역을 한눈에 확인" },
+              { icon: "activity", title: "수선 진행 상태", desc: "수거부터 수선완료까지 단계별 실시간 추적" },
+              { icon: "message-circle", title: "전문가 채팅", desc: "전문가와 직접 1:1 채팅으로 빠른 문의" },
+            ]}
+          />
         </DesktopShell>
       );
     }
@@ -349,6 +349,11 @@ export default function ReservationsScreen() {
           iconName="calendar"
           title={"로그인하고 예약 내역을\n확인해보세요"}
           subtitle={"예약 현황, 수선 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}
+          features={[
+            { icon: "calendar", text: "예약신청·확정·취소 내역 확인" },
+            { icon: "activity", text: "수선 진행 단계 실시간 추적" },
+            { icon: "message-circle", text: "전문가와 1:1 채팅 문의" },
+          ]}
         />
       </View>
     );

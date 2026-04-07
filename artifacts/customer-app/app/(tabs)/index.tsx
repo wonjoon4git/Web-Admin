@@ -238,13 +238,9 @@ export default function HomeScreen() {
     );
   }
 
-  const pad = 16;
-  const gap = 11;
+  const pad = hs(16);
+  const gap = 10;
   const innerW = rawWidth - pad * 2;
-  const largeW = (innerW - gap) / 2;
-  const smallW = largeW;
-  const smallH = (largeW - gap) / 2;
-  const largeH = smallH * 2 + gap;
   const iconItemW = Math.floor((innerW - gap * 3) / 4);
 
   return (
@@ -338,63 +334,23 @@ export default function HomeScreen() {
             <Text style={styles.laundryEmptyText}>준비 중입니다</Text>
           </View>
         ) : (
-          <View style={styles.catSection}>
-            <View style={[styles.catTopRow, { gap }]}>
+          <View style={[styles.catSection, { flexDirection: "row", flexWrap: "wrap", gap }]}>
+            {REPAIR_CATEGORIES.map((cat) => (
               <Pressable
-                style={[styles.catLargeCard, { width: largeW, height: largeH }]}
-                onPress={() => router.push(`/category/${REPAIR_CATEGORIES[0].id}`)}
+                key={cat.id}
+                style={[styles.catIconItem, { width: iconItemW }]}
+                onPress={() => router.push(`/category/${cat.id}`)}
               >
-                <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
-                <Image
-                  source={REPAIR_CATEGORIES[0].image}
-                  style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: Math.round(largeH * 0.72) }}
-                  resizeMode="contain"
-                />
+                <View style={[styles.catIconBox, { width: iconItemW, height: iconItemW }]}>
+                  <Image
+                    source={cat.image}
+                    style={{ width: Math.round(iconItemW * 0.65), height: Math.round(iconItemW * 0.65) }}
+                    resizeMode="contain"
+                  />
+                </View>
+                <Text style={styles.catIconLabel}>{cat.label}</Text>
               </Pressable>
-              <View style={{ width: smallW, gap }}>
-                {REPAIR_CATEGORIES.slice(1, 3).map((cat) => {
-                  const isShoe = cat.id === "shoes";
-                  return (
-                    <Pressable
-                      key={cat.id}
-                      style={[styles.catSmallCard, { height: smallH }]}
-                      onPress={() => router.push(`/category/${cat.id}`)}
-                    >
-                      <Text style={styles.catCardLabel}>{cat.label}</Text>
-                      <Image
-                        source={cat.image}
-                        style={isShoe ? {
-                          position: "absolute", bottom: 10, right: 13,
-                          height: Math.round(smallH * 0.75 * 0.7), width: Math.round(smallW * 0.62 * 0.7),
-                        } : {
-                          position: "absolute", bottom: 0, right: 0,
-                          height: Math.round(smallH * 0.75), width: Math.round(smallW * 0.62),
-                        }}
-                        resizeMode="contain"
-                      />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-            <View style={[styles.catIconRow, { gap, marginTop: gap }]}>
-              {REPAIR_CATEGORIES.slice(3).map((cat) => (
-                <Pressable
-                  key={cat.id}
-                  style={[styles.catIconItem, { width: iconItemW }]}
-                  onPress={() => router.push(`/category/${cat.id}`)}
-                >
-                  <View style={[styles.catIconBox, { width: iconItemW, height: iconItemW }]}>
-                    <Image
-                      source={cat.image}
-                      style={{ width: Math.round(iconItemW * 0.62), height: Math.round(iconItemW * 0.62) }}
-                      resizeMode="contain"
-                    />
-                  </View>
-                  <Text style={styles.catIconLabel}>{cat.label}</Text>
-                </Pressable>
-              ))}
-            </View>
+            ))}
           </View>
         )}
 
