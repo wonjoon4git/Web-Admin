@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import {
   View, Text, TextInput, Pressable, StyleSheet,
-  Alert, ActivityIndicator, Platform,
+  ActivityIndicator, Platform,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -35,6 +35,9 @@ export default function PhoneVerifyScreen() {
   const [seconds, setSeconds] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const [sendError, setSendError] = useState("");
+  const [verifyError, setVerifyError] = useState("");
+
   const startTimer = () => {
     if (timerRef.current) clearInterval(timerRef.current);
     setSeconds(OTP_SECONDS);
@@ -59,9 +62,10 @@ export default function PhoneVerifyScreen() {
   const handleSend = async () => {
     const p = cleanPhone(phone);
     if (!/^01[0-9]{8,9}$/.test(p)) {
-      Alert.alert("알림", "올바른 휴대폰 번호를 입력해주세요.\n(예: 01012345678)");
+      setSendError("올바른 휴대폰 번호를 입력해주세요. (예: 01012345678)");
       return;
     }
+    setSendError("");
     setSendLoading(true);
     try {
       const res = await sendOtp(p);
@@ -69,8 +73,7 @@ export default function PhoneVerifyScreen() {
       setStep("otp");
       startTimer();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
-      Alert.alert("오류", msg);
+      setSendError(err instanceof Error ? err.message : "다시 시도해주세요.");
     } finally {
       setSendLoading(false);
     }
@@ -78,6 +81,7 @@ export default function PhoneVerifyScreen() {
 
   const handleResend = async () => {
     setCode("");
+    setVerifyError("");
     const p = cleanPhone(phone);
     setSendLoading(true);
     try {
@@ -85,8 +89,7 @@ export default function PhoneVerifyScreen() {
       setDevCode(res.devCode ?? null);
       startTimer();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
-      Alert.alert("오류", msg);
+      setVerifyError(err instanceof Error ? err.message : "재전송에 실패했습니다.");
     } finally {
       setSendLoading(false);
     }
@@ -94,12 +97,14 @@ export default function PhoneVerifyScreen() {
 
   const handleVerify = async () => {
     const p = cleanPhone(phone);
+    setVerifyError("");
+
     if (code.length !== 6) {
-      Alert.alert("알림", "6자리 인증번호를 입력해주세요.");
+      setVerifyError("6자리 인증번호를 입력해주세요.");
       return;
     }
     if (seconds === 0) {
-      Alert.alert("알림", "인증번호가 만료되었습니다. 재전송해주세요.");
+      setVerifyError("인증번호가 만료되었습니다. 재전송해주세요.");
       return;
     }
     setVerifyLoading(true);
@@ -108,7 +113,7 @@ export default function PhoneVerifyScreen() {
 
       if (source === "email") {
         if (!name || !email || !password) {
-          Alert.alert("오류", "가입 정보가 누락되었습니다. 다시 시도해주세요.");
+          setVerifyError("가입 정보가 누락되었습니다. 다시 시도해주세요.");
           router.replace("/register");
           return;
         }
@@ -121,8 +126,7 @@ export default function PhoneVerifyScreen() {
 
       router.replace("/(tabs)");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
-      Alert.alert("인증 실패", msg);
+      setVerifyError(err instanceof Error ? err.message : "인증에 실패했습니다. 다시 시도해주세요.");
     } finally {
       setVerifyLoading(false);
     }
@@ -133,6 +137,7 @@ export default function PhoneVerifyScreen() {
       setStep("phone");
       setCode("");
       setDevCode(null);
+      setVerifyError("");
       if (timerRef.current) clearInterval(timerRef.current);
       setSeconds(0);
     } else {
@@ -156,27 +161,43 @@ export default function PhoneVerifyScreen() {
   const footer = (
     <>
       {step === "phone" ? (
-        <Pressable
-          style={[styles.confirmBtn, (!isPhoneValid || sendLoading) && styles.confirmBtnDisabled]}
-          onPress={handleSend}
-          disabled={!isPhoneValid || sendLoading}
-        >
-          {sendLoading
-            ? <ActivityIndicator size="small" color="#fff" />
-            : <Text style={styles.confirmBtnText}>인증번호 받기</Text>
-          }
-        </Pressable>
+        <>
+          {!!sendError && (
+            <View style={styles.errorBanner}>
+              <Feather name="alert-circle" size={ms(14)} color="#E53935" />
+              <Text style={styles.errorBannerText}>{sendError}</Text>
+            </View>
+          )}
+          <Pressable
+            style={[styles.confirmBtn, (!isPhoneValid || sendLoading) && styles.confirmBtnDisabled]}
+            onPress={handleSend}
+            disabled={!isPhoneValid || sendLoading}
+          >
+            {sendLoading
+              ? <ActivityIndicator size="small" color="#fff" />
+              : <Text style={styles.confirmBtnText}>인증번호 받기</Text>
+            }
+          </Pressable>
+        </>
       ) : (
-        <Pressable
-          style={[styles.confirmBtn, (!isCodeValid || verifyLoading) && styles.confirmBtnDisabled]}
-          onPress={handleVerify}
-          disabled={!isCodeValid || verifyLoading}
-        >
-          {verifyLoading
-            ? <ActivityIndicator size="small" color="#fff" />
-            : <Text style={styles.confirmBtnText}>확인</Text>
-          }
-        </Pressable>
+        <>
+          {!!verifyError && (
+            <View style={styles.errorBanner}>
+              <Feather name="alert-circle" size={ms(14)} color="#E53935" />
+              <Text style={styles.errorBannerText}>{verifyError}</Text>
+            </View>
+          )}
+          <Pressable
+            style={[styles.confirmBtn, (!isCodeValid || verifyLoading) && styles.confirmBtnDisabled]}
+            onPress={handleVerify}
+            disabled={!isCodeValid || verifyLoading}
+          >
+            {verifyLoading
+              ? <ActivityIndicator size="small" color="#fff" />
+              : <Text style={styles.confirmBtnText}>확인</Text>
+            }
+          </Pressable>
+        </>
       )}
     </>
   );
@@ -190,13 +211,13 @@ export default function PhoneVerifyScreen() {
             본인인증을 위해{"\n"}휴대폰번호를 입력해주세요.
           </Text>
           <Text style={styles.fieldLabel}>휴대폰번호</Text>
-          <View style={styles.inputBox}>
+          <View style={[styles.inputBox, !!sendError && styles.inputBoxError]}>
             <TextInput
               style={styles.input}
               placeholder="- 없이 숫자만 입력"
               placeholderTextColor="#BBBBBB"
               value={phone}
-              onChangeText={t => setPhone(cleanPhone(t))}
+              onChangeText={t => { setPhone(cleanPhone(t)); setSendError(""); }}
               keyboardType="number-pad"
               maxLength={11}
               autoFocus
@@ -220,13 +241,13 @@ export default function PhoneVerifyScreen() {
           )}
 
           <Text style={styles.fieldLabel}>인증번호</Text>
-          <View style={[styles.inputBox, styles.inputBoxRow]}>
+          <View style={[styles.inputBox, styles.inputBoxRow, !!verifyError && styles.inputBoxError]}>
             <TextInput
               style={[styles.input, { flex: 1 }]}
               placeholder="6자리 숫자 입력"
               placeholderTextColor="#BBBBBB"
               value={code}
-              onChangeText={t => setCode(cleanPhone(t))}
+              onChangeText={t => { setCode(cleanPhone(t)); setVerifyError(""); }}
               keyboardType="number-pad"
               maxLength={6}
               autoFocus
@@ -287,6 +308,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: hs(16),
     paddingVertical: vs(14),
     backgroundColor: "#FAFAFA",
+  },
+  inputBoxError: {
+    borderColor: "#E53935",
+    backgroundColor: "#FFF5F5",
   },
   inputBoxRow: {
     flexDirection: "row",
@@ -349,6 +374,25 @@ const styles = StyleSheet.create({
   },
   devHintText: { fontSize: ms(13), color: "#1A6FBF" },
   devCode: { fontWeight: "700", letterSpacing: 1 },
+
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: hs(6),
+    backgroundColor: "#FFF5F5",
+    borderWidth: 1,
+    borderColor: "#FFCDD2",
+    borderRadius: hs(8),
+    paddingHorizontal: hs(12),
+    paddingVertical: vs(10),
+    marginBottom: vs(10),
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: ms(13),
+    color: "#E53935",
+    lineHeight: ms(18),
+  },
 
   confirmBtn: {
     height: vs(56),
