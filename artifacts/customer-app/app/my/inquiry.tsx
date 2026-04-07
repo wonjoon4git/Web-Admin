@@ -15,7 +15,7 @@ import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useResponsive } from "@/lib/responsive";
+import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 
@@ -189,14 +189,23 @@ export default function InquiryScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { paddingTop: insets.top }, isDesktop && styles.deskBg]}
+      style={[styles.root, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <AppHeader title="1:1 문의" onBack={() => router.back()} />
+      {!isDesktop && <AppHeader title="1:1 문의" onBack={() => router.back()} />}
 
       {isDesktop ? (
         <View style={styles.deskOuter}>
           <View style={styles.deskInner}>
+            <View style={styles.deskChatHeader}>
+              <View style={styles.deskChatAvatarWrap}>
+                <Feather name="scissors" size={20} color="#fff" />
+              </View>
+              <View style={styles.deskChatHeaderText}>
+                <Text style={styles.deskChatTitle}>수선집 1:1 문의</Text>
+                <Text style={styles.deskChatSub}>평일 10:00–22:00 · 주말 10:00–19:00</Text>
+              </View>
+            </View>
             <ScrollView
               ref={scrollRef}
               showsVerticalScrollIndicator={false}
@@ -264,18 +273,42 @@ export default function InquiryScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F5F6F8" },
   deskBg: { backgroundColor: "#F0F2F5" },
-  deskOuter: { flex: 1, alignItems: "center" },
+  deskOuter: { flex: 1, alignItems: "center", paddingHorizontal: 24, paddingVertical: 32 },
   deskInner: {
     flex: 1,
     width: "100%",
     maxWidth: 720,
     backgroundColor: "#F5F6F8",
+    borderRadius: 16,
+    overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+    elevation: 3,
   },
+  deskChatHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#E8EAED",
+    gap: 14,
+  },
+  deskChatAvatarWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deskChatHeaderText: { gap: 2 },
+  deskChatTitle: { fontSize: 16, fontWeight: "700" as const, color: "#1A1A1A" },
+  deskChatSub: { fontSize: 12, color: "#888" },
+
   header: {
     flexDirection: "row",
     alignItems: "center",

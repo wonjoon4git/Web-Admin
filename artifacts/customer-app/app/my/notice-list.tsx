@@ -14,7 +14,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
-import { useResponsive } from "@/lib/responsive";
+import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 
@@ -46,8 +46,8 @@ export default function NoticeListScreen() {
   useEffect(() => { fetchNotices(); }, [fetchNotices]);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }, isDesktop && styles.deskBg]}>
-      <AppHeader title="공지사항" onBack={() => router.back()} />
+    <View style={[styles.root, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}>
+      {!isDesktop && <AppHeader title="공지사항" onBack={() => router.back()} />}
 
       <ScrollView
         showsVerticalScrollIndicator={false}

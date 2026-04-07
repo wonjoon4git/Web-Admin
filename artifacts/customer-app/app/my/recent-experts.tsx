@@ -14,7 +14,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useResponsive } from "@/lib/responsive";
+import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const STORAGE_KEY = "recently_viewed_experts";
@@ -51,13 +51,24 @@ export default function RecentExpertsScreen() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }, isDesktop && styles.deskBg]}>
-      <AppHeader title="최근 본 전문가" onBack={() => router.back()} />
+    <View style={[styles.root, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}>
+      {!isDesktop && <AppHeader title="최근 본 전문가" onBack={() => router.back()} />}
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, isDesktop && styles.deskScrollContent]}
       >
+        {isDesktop && (
+          <View style={styles.deskPageHeader}>
+            <View style={styles.deskPageIconWrap}>
+              <Feather name="clock" size={24} color={PRIMARY} />
+            </View>
+            <View style={styles.deskPageHeaderText}>
+              <Text style={styles.deskPageTitle}>최근 본 전문가</Text>
+              <Text style={styles.deskPageSub}>최근에 방문한 전문가 프로필을 확인하세요</Text>
+            </View>
+          </View>
+        )}
         <View style={isDesktop ? styles.deskCard : undefined}>
           {experts.length === 0 ? (
             <View style={styles.empty}>
@@ -125,6 +136,28 @@ const styles = StyleSheet.create({
   deskBg: { backgroundColor: "#F0F2F5" },
   content: { padding: hs(16) },
   deskScrollContent: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 24, flexGrow: 1 },
+
+  deskPageHeader: {
+    width: "100%",
+    maxWidth: 720,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 20,
+    paddingHorizontal: 4,
+  },
+  deskPageIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: "#E8F5EE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deskPageHeaderText: { gap: 3 },
+  deskPageTitle: { fontSize: 20, fontWeight: "700" as const, color: "#1A1A1A" },
+  deskPageSub: { fontSize: 13, color: "#888" },
+
   deskCard: {
     width: "100%",
     maxWidth: 720,

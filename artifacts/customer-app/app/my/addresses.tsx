@@ -17,7 +17,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { useResponsive } from "@/lib/responsive";
+import { Feather } from "@expo/vector-icons";
+import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 
@@ -190,9 +191,17 @@ export default function AddressManagementScreen() {
 
   if (isDesktop) {
     return (
-      <View style={[styles.root, { paddingTop: insets.top }, styles.deskBg]}>
-        <AppHeader title="주소 관리" onBack={() => router.back()} />
+      <View style={[styles.root, { paddingTop: DESKTOP_NAV_HEIGHT }, styles.deskBg]}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.deskScrollContent}>
+          <View style={styles.deskPageHeader}>
+            <View style={styles.deskPageIconWrap}>
+              <Feather name="map-pin" size={24} color={PRIMARY} />
+            </View>
+            <View style={styles.deskPageHeaderText}>
+              <Text style={styles.deskPageTitle}>주소 관리</Text>
+              <Text style={styles.deskPageSub}>배송 및 방문 수선에 사용할 주소를 관리하세요</Text>
+            </View>
+          </View>
           <View style={styles.deskCard}>
             <View style={styles.content}>
               {addressListContent}
@@ -227,6 +236,28 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
   deskBg: { backgroundColor: "#F0F2F5" },
   deskScrollContent: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 24, flexGrow: 1 },
+
+  deskPageHeader: {
+    width: "100%",
+    maxWidth: 720,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 20,
+    paddingHorizontal: 4,
+  },
+  deskPageIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: "#E8F5EE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deskPageHeaderText: { gap: 3 },
+  deskPageTitle: { fontSize: 20, fontWeight: "700" as const, color: "#1A1A1A" },
+  deskPageSub: { fontSize: 13, color: "#888" },
+
   deskCard: {
     width: "100%",
     maxWidth: 720,

@@ -15,7 +15,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { apiFetch } from "@/lib/api";
 import { useNotification } from "@/contexts/NotificationContext";
-import { useResponsive } from "@/lib/responsive";
+import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -62,9 +62,11 @@ function timeAgo(iso: string) {
 function NotificationItem({
   item,
   onPress,
+  onDelete,
 }: {
   item: UserNotification;
   onPress: (item: UserNotification) => void;
+  onDelete?: (id: number) => void;
 }) {
   const meta = TYPE_META[item.type] ?? { emoji: "🔔", color: PRIMARY };
   return (
@@ -87,6 +89,15 @@ function NotificationItem({
         </Text>
       </View>
       {!item.isRead && <View style={styles.unreadDot} />}
+      {onDelete && (
+        <Pressable
+          style={styles.itemDeleteBtn}
+          hitSlop={8}
+          onPress={(e) => { e.stopPropagation?.(); onDelete(item.id); }}
+        >
+          <Feather name="trash-2" size={15} color="#C0C0C0" />
+        </Pressable>
+      )}
     </Pressable>
   );
 }
@@ -210,7 +221,7 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }, isDesktop && styles.deskBg]}>
+    <View style={[styles.container, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}>
       <View style={isDesktop ? styles.deskOuter : { flex: 1 }}>
         {/* Header */}
         {isDesktop ? (
@@ -284,15 +295,23 @@ export default function NotificationsScreen() {
           <FlatList
             data={notifications}
             keyExtractor={(item) => String(item.id)}
-            renderItem={({ item }) => (
-              <SwipeableItem
-                item={item}
-                onPress={handlePress}
-                onDelete={deleteNotification}
-              />
-            )}
+            renderItem={({ item }) =>
+              isDesktop ? (
+                <NotificationItem
+                  item={item}
+                  onPress={handlePress}
+                  onDelete={deleteNotification}
+                />
+              ) : (
+                <SwipeableItem
+                  item={item}
+                  onPress={handlePress}
+                  onDelete={deleteNotification}
+                />
+              )
+            }
             ItemSeparatorComponent={() => <View style={styles.separator} />}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+            contentContainerStyle={{ paddingBottom: isDesktop ? 20 : insets.bottom + 20 }}
           />
         )}
       </View>
@@ -310,6 +329,7 @@ const styles = StyleSheet.create({
     alignSelf: "center" as const,
     backgroundColor: "#fff",
     borderRadius: 16,
+    marginHorizontal: 24,
     marginVertical: 32,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
@@ -365,6 +385,12 @@ const styles = StyleSheet.create({
     marginLeft: hs(10),
     alignSelf: "flex-start",
     marginTop: vs(4),
+  },
+  itemDeleteBtn: {
+    marginLeft: hs(8),
+    padding: hs(4),
+    alignSelf: "flex-start",
+    marginTop: vs(2),
   },
   separator: { height: 1, backgroundColor: BORDER, marginLeft: hs(76) },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: vs(12) },
