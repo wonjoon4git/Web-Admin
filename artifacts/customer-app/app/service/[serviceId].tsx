@@ -20,6 +20,7 @@ import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
@@ -284,13 +285,284 @@ export default function ServiceDetailScreen() {
       ? `${service.priceMin.toLocaleString()}원`
       : `${service.priceMin.toLocaleString()}원~`;
 
-  const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 920 }
-    : { flex: 1 };
+  const quoteModalJSX = (
+    <Modal
+      visible={quoteSheetVisible}
+      transparent
+      animationType="slide"
+      onRequestClose={closeQuoteSheet}
+    >
+      <TouchableWithoutFeedback onPress={quoteDone ? undefined : closeQuoteSheet}>
+        <View style={styles.sheetOverlay} />
+      </TouchableWithoutFeedback>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.sheetWrapper}
+      >
+        <View style={styles.sheet}>
+          <View style={styles.sheetHandle} />
+          {quoteDone ? (
+            <View style={styles.doneContainer}>
+              <View style={styles.doneIcon}>
+                <Feather name="check" size={32} color="#fff" />
+              </View>
+              <Text style={styles.doneTitle}>견적 요청 완료!</Text>
+              <Text style={styles.doneDesc}>
+                전문가에게 견적 요청을 보냈습니다.{"\n"}채팅에서 견적 내용을 확인해 보세요.
+              </Text>
+              <View style={styles.doneBtnRow}>
+                <Pressable
+                  style={styles.doneBtnSecondary}
+                  onPress={() => { closeQuoteSheet(); router.push("/cart"); }}
+                >
+                  <PngIcon name="cart" size={16} color={PRIMARY} />
+                  <Text style={styles.doneBtnSecondaryTxt}>장바구니 보기</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.doneBtnPrimary}
+                  onPress={() => { const rid = quoteChatRoomId; closeQuoteSheet(); if (rid) router.push(`/chat/${rid}`); }}
+                >
+                  <Text style={styles.doneBtnPrimaryTxt}>채팅 보기</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingBottom: 20 }}
+            >
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetTitle}>견적 요청하기</Text>
+                <Pressable onPress={closeQuoteSheet} hitSlop={10}>
+                  <Feather name="x" size={22} color="#888" />
+                </Pressable>
+              </View>
+              <Text style={styles.sheetServiceName}>{service?.title}</Text>
+              <Text style={styles.inputLabel}>요청 내용 <Text style={styles.required}>*</Text></Text>
+              <TextInput
+                style={styles.textArea}
+                placeholder="수선/수리가 필요한 부분을 자세히 설명해 주세요. (예: 지퍼가 열리지 않아요, 뒷굽이 닳았어요)"
+                placeholderTextColor="#BABABA"
+                multiline
+                numberOfLines={5}
+                value={quoteDesc}
+                onChangeText={setQuoteDesc}
+                textAlignVertical="top"
+                maxLength={500}
+              />
+              <Text style={styles.charCount}>{quoteDesc.length}/500</Text>
+              <Text style={styles.inputLabel}>사진 첨부 <Text style={styles.optional}>(선택, 최대 5장)</Text></Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.photoRow}
+                contentContainerStyle={{ gap: 8, paddingRight: 4 }}
+              >
+                {quotePreviews.map((uri, idx) => (
+                  <View key={idx} style={styles.photoThumbWrap}>
+                    <Image source={{ uri }} style={styles.photoThumb} resizeMode="cover" />
+                    <Pressable style={styles.photoRemove} onPress={() => removePhoto(idx)}>
+                      <Feather name="x" size={11} color="#fff" />
+                    </Pressable>
+                  </View>
+                ))}
+                {quotePhotos.length < 5 && (
+                  <Pressable style={styles.photoAdd} onPress={handlePickPhoto}>
+                    <Feather name="camera" size={22} color="#AAA" />
+                    <Text style={styles.photoAddTxt}>{quotePhotos.length}/5</Text>
+                  </Pressable>
+                )}
+              </ScrollView>
+              <Pressable
+                style={[styles.submitBtn, (!quoteDesc.trim() || quoteSubmitting) && styles.submitBtnDisabled]}
+                onPress={handleSubmitQuote}
+                disabled={!quoteDesc.trim() || quoteSubmitting}
+              >
+                {quoteSubmitting ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <Text style={styles.submitBtnTxt}>견적 요청하기</Text>
+                )}
+              </Pressable>
+            </ScrollView>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
 
+  /* ─── DESKTOP 2-column layout ─── */
+  if (isDesktop) {
+    return (
+      <View style={styles.container}>
+        {Platform.OS === "web" && (
+          <input
+            ref={fileInputRef as React.RefObject<HTMLInputElement>}
+            type="file"
+            accept="image/*"
+            multiple
+            style={{ display: "none" }}
+            onChange={handleFileChange as any}
+          />
+        )}
+        <AppHeader title={service?.title ?? ""} />
+        <View style={styles.deskOuter}>
+          {/* LEFT: 서비스 정보 */}
+          <ScrollView
+            style={styles.deskLeft}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 60 }}
+          >
+            <View style={styles.deskHero}>
+              {service.imageUrl ? (
+                <Image source={{ uri: service.imageUrl }} style={styles.deskHeroImg} resizeMode="cover" />
+              ) : (
+                <View style={[styles.deskHero, styles.deskHeroPlaceholder]}>
+                  <Feather name="image" size={48} color="#CCC" />
+                </View>
+              )}
+            </View>
+            <View style={styles.deskBody}>
+              <View style={[styles.titleRow, { marginBottom: 8 }]}>
+                <Text style={styles.title}>{service.title}</Text>
+                {isQuote && (
+                  <View style={styles.quoteBadge}>
+                    <Text style={styles.quoteBadgeTxt}>견적요청</Text>
+                  </View>
+                )}
+              </View>
+              {service.description ? (
+                <Text style={[styles.desc, { marginBottom: 20 }]}>{service.description}</Text>
+              ) : null}
+              <View style={[styles.reviewRow, { marginBottom: 28 }]}>
+                <Text style={styles.reviewCount}>
+                  리뷰 {service.reviewCount > 999 ? "999+" : service.reviewCount}개
+                </Text>
+                <Pressable onPress={() => router.push(`/expert/${service.expertId}?tab=reviews`)}>
+                  <Text style={styles.reviewLink}>리뷰보기</Text>
+                </Pressable>
+              </View>
+              {service.expert && (
+                <View style={styles.expertChip}>
+                  <Image
+                    source={service.expert.profileImageUrl ? { uri: service.expert.profileImageUrl } : EXPERT_PLACEHOLDER}
+                    style={styles.expertAvatar}
+                    resizeMode="cover"
+                  />
+                  <Text style={styles.expertChipName}>{service.expert.name} 전문가</Text>
+                  {service.shop && (
+                    <Text style={styles.expertChipShop}> · {service.shop.name}</Text>
+                  )}
+                </View>
+              )}
+            </View>
+          </ScrollView>
+
+          {/* RIGHT: 가격·옵션·CTA 패널 */}
+          <View style={[styles.deskSideCol, { position: "sticky" as any, top: 80 }]}>
+            <View style={styles.deskActionPanel}>
+              {/* Price */}
+              {isQuote ? (
+                <>
+                  <Text style={styles.deskPriceLabel}>가격</Text>
+                  <Text style={[styles.deskPriceValue, { color: "#1565C0", fontSize: 18 }]}>
+                    전문가 견적 후 확정
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.deskPriceLabel}>가격</Text>
+                  <Text style={styles.deskPriceValue}>{priceText}</Text>
+                  {selectedOptions.length > 0 && (
+                    <Text style={styles.deskTotalPrice}>총 {totalPrice.toLocaleString()}원</Text>
+                  )}
+                </>
+              )}
+
+              {/* Duration */}
+              {service.estimatedDuration ? (
+                <View style={[styles.durationRow, { marginTop: 12 }]}>
+                  <Feather name="clock" size={14} color="#AAA" />
+                  <Text style={styles.durationText}>예상 소요: {service.estimatedDuration}</Text>
+                </View>
+              ) : null}
+
+              {/* Options */}
+              {!isQuote && service.options.length > 0 && (
+                <>
+                  <View style={styles.deskDivider} />
+                  <Text style={styles.deskOptionsTitle}>옵션 선택</Text>
+                  <View style={styles.optionsList}>
+                    {service.options.map((opt, idx) => {
+                      const checked = selectedOptions.includes(idx);
+                      return (
+                        <Pressable key={idx} style={styles.optionRow} onPress={() => toggleOption(idx)}>
+                          <View style={styles.optionLeft}>
+                            <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+                              {checked && <Feather name="check" size={11} color="#fff" />}
+                            </View>
+                            <View style={styles.optionInfo}>
+                              <View style={styles.optionTitleRow}>
+                                <Text style={styles.optionTitle}>{opt.title}</Text>
+                                <Text style={styles.optionPrice}>+{opt.price.toLocaleString()}원</Text>
+                              </View>
+                              {opt.description ? (
+                                <Text style={styles.optionDesc} numberOfLines={2}>{opt.description}</Text>
+                              ) : null}
+                            </View>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
+
+              {/* Quote info */}
+              {isQuote && (
+                <View style={[styles.quoteInfoBox, { marginTop: 16 }]}>
+                  <Feather name="info" size={15} color="#1565C0" />
+                  <Text style={styles.quoteInfoTxt}>
+                    사진과 상황 설명을 남기면 전문가가 견적을 제안드립니다. 견적 확정 후 예약할 수 있습니다.
+                  </Text>
+                </View>
+              )}
+
+              <View style={styles.deskDivider} />
+
+              {/* CTA */}
+              {alreadyInCart ? (
+                <Pressable style={styles.cartBtn} onPress={() => router.push("/cart")}>
+                  <PngIcon name="cart" size={18} color="#fff" />
+                  <Text style={styles.cartBtnText}>장바구니 보기</Text>
+                </Pressable>
+              ) : isQuote ? (
+                <Pressable style={styles.quoteBtn} onPress={() => setQuoteSheetVisible(true)}>
+                  <Feather name="file-text" size={18} color="#fff" />
+                  <Text style={styles.cartBtnText}>견적 요청하기</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  style={[styles.cartBtn, adding && styles.cartBtnAdding]}
+                  onPress={handleAddToCart}
+                  disabled={adding}
+                >
+                  <Text style={styles.cartBtnText}>{totalPrice.toLocaleString()}원 추가하기</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </View>
+        {quoteModalJSX}
+      </View>
+    );
+  }
+
+  /* ─── MOBILE layout ─── */
   return (
     <View style={styles.container}>
-      <View style={centeredStyle}>
+      <View style={{ flex: 1 }}>
       {/* 웹 전용 파일 input */}
       {Platform.OS === "web" && (
         <input
@@ -458,128 +730,12 @@ export default function ServiceDetailScreen() {
         )}
       </View>
 
-      {/* ─── 견적 요청 Bottom Sheet ─── */}
-      <Modal
-        visible={quoteSheetVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={closeQuoteSheet}
-      >
-        <TouchableWithoutFeedback onPress={quoteDone ? undefined : closeQuoteSheet}>
-          <View style={styles.sheetOverlay} />
-        </TouchableWithoutFeedback>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.sheetWrapper}
-        >
-          <View style={styles.sheet}>
-            <View style={styles.sheetHandle} />
-
-            {quoteDone ? (
-              /* ─── 완료 화면 ─── */
-              <View style={styles.doneContainer}>
-                <View style={styles.doneIcon}>
-                  <Feather name="check" size={32} color="#fff" />
-                </View>
-                <Text style={styles.doneTitle}>견적 요청 완료!</Text>
-                <Text style={styles.doneDesc}>
-                  전문가에게 견적 요청을 보냈습니다.{"\n"}채팅에서 견적 내용을 확인해 보세요.
-                </Text>
-                <View style={styles.doneBtnRow}>
-                  <Pressable
-                    style={styles.doneBtnSecondary}
-                    onPress={() => {
-                      closeQuoteSheet();
-                      router.push("/cart");
-                    }}
-                  >
-                    <PngIcon name="cart" size={16} color={PRIMARY} />
-                    <Text style={styles.doneBtnSecondaryTxt}>장바구니 보기</Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.doneBtnPrimary}
-                    onPress={() => {
-                      const rid = quoteChatRoomId;
-                      closeQuoteSheet();
-                      if (rid) router.push(`/chat/${rid}`);
-                    }}
-                  >
-                    <Text style={styles.doneBtnPrimaryTxt}>채팅 보기</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              /* ─── 입력 폼 ─── */
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ paddingBottom: 20 }}
-              >
-                <View style={styles.sheetHeader}>
-                  <Text style={styles.sheetTitle}>견적 요청하기</Text>
-                  <Pressable onPress={closeQuoteSheet} hitSlop={10}>
-                    <Feather name="x" size={22} color="#888" />
-                  </Pressable>
-                </View>
-                <Text style={styles.sheetServiceName}>{service?.title}</Text>
-
-                <Text style={styles.inputLabel}>요청 내용 <Text style={styles.required}>*</Text></Text>
-                <TextInput
-                  style={styles.textArea}
-                  placeholder="수선/수리가 필요한 부분을 자세히 설명해 주세요. (예: 지퍼가 열리지 않아요, 뒷굽이 닳았어요)"
-                  placeholderTextColor="#BABABA"
-                  multiline
-                  numberOfLines={5}
-                  value={quoteDesc}
-                  onChangeText={setQuoteDesc}
-                  textAlignVertical="top"
-                  maxLength={500}
-                />
-                <Text style={styles.charCount}>{quoteDesc.length}/500</Text>
-
-                <Text style={styles.inputLabel}>사진 첨부 <Text style={styles.optional}>(선택, 최대 5장)</Text></Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.photoRow}
-                  contentContainerStyle={{ gap: 8, paddingRight: 4 }}
-                >
-                  {quotePreviews.map((uri, idx) => (
-                    <View key={idx} style={styles.photoThumbWrap}>
-                      <Image source={{ uri }} style={styles.photoThumb} resizeMode="cover" />
-                      <Pressable style={styles.photoRemove} onPress={() => removePhoto(idx)}>
-                        <Feather name="x" size={11} color="#fff" />
-                      </Pressable>
-                    </View>
-                  ))}
-                  {quotePhotos.length < 5 && (
-                    <Pressable style={styles.photoAdd} onPress={handlePickPhoto}>
-                      <Feather name="camera" size={22} color="#AAA" />
-                      <Text style={styles.photoAddTxt}>{quotePhotos.length}/5</Text>
-                    </Pressable>
-                  )}
-                </ScrollView>
-
-                <Pressable
-                  style={[styles.submitBtn, (!quoteDesc.trim() || quoteSubmitting) && styles.submitBtnDisabled]}
-                  onPress={handleSubmitQuote}
-                  disabled={!quoteDesc.trim() || quoteSubmitting}
-                >
-                  {quoteSubmitting ? (
-                    <ActivityIndicator color="#fff" size="small" />
-                  ) : (
-                    <Text style={styles.submitBtnTxt}>견적 요청하기</Text>
-                  )}
-                </Pressable>
-              </ScrollView>
-            )}
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      {quoteModalJSX}
       </View>
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
@@ -709,4 +865,27 @@ const styles = StyleSheet.create({
   doneBtnSecondaryTxt: { color: PRIMARY, fontSize: ms(14), fontWeight: "700" },
   doneBtnPrimary: { flex: 1, height: vs(50), borderRadius: hs(12), backgroundColor: PRIMARY, alignItems: "center", justifyContent: "center" },
   doneBtnPrimaryTxt: { color: "#fff", fontSize: ms(14), fontWeight: "700" },
+
+  /* ─── Desktop 2-column ─── */
+  deskOuter: {
+    alignSelf: "center" as const, width: "100%", maxWidth: 1100,
+    flex: 1, flexDirection: "row", paddingHorizontal: 40,
+    paddingTop: 32, gap: 32, alignItems: "flex-start",
+  },
+  deskLeft: { flex: 3 },
+  deskHero: { borderRadius: 14, overflow: "hidden", height: 380, backgroundColor: "#F2F3F5", marginBottom: 28 },
+  deskHeroImg: { width: "100%", height: "100%" } as any,
+  deskHeroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
+  deskBody: { gap: 4 },
+  deskSideCol: { width: 320, alignSelf: "flex-start" as const },
+  deskActionPanel: {
+    backgroundColor: "#fff", borderRadius: 16, padding: 24,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08, shadowRadius: 16, elevation: 4,
+  },
+  deskPriceLabel: { fontSize: 13, color: "#888", marginBottom: 4 },
+  deskPriceValue: { fontSize: 26, fontWeight: "800" as const, color: "#1A1A1A", marginBottom: 4 },
+  deskTotalPrice: { fontSize: 14, color: PRIMARY, marginBottom: 12 },
+  deskDivider: { height: 1, backgroundColor: "#F2F3F5", marginVertical: 16 },
+  deskOptionsTitle: { fontSize: 14, fontWeight: "700" as const, color: "#1A1A1A", marginBottom: 12 },
 });

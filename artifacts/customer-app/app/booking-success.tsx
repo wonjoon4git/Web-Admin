@@ -22,7 +22,7 @@ export default function BookingSuccessScreen() {
     : { flex: 1 as const };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom + vs(24) }]}>
+    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top, paddingBottom: isDesktop ? 0 : insets.bottom + vs(24) }]}>
       <View style={innerStyle}>
         {isDesktop && <View style={{ height: 40 }} />}
         <View style={styles.body}>

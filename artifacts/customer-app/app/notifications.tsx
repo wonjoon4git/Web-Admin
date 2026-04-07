@@ -214,7 +214,7 @@ export default function NotificationsScreen() {
     : { flex: 1 };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
       <View style={centeredStyle}>
       <View style={styles.header}>
         <Pressable

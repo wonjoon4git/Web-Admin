@@ -155,7 +155,7 @@ export default function ShopDetailScreen() {
     : { flex: 1 };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
       <View style={centeredStyle}>
       <AppHeader
         title={shop.name}

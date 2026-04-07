@@ -202,46 +202,22 @@ export default function CartScreen() {
 
   const isCheckoutDisabled = items.length === 0 || !scheduledAt || hasUnresolvedQuotes;
 
-  const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
-    : { flex: 1 };
+  const tabRowJSX = (
+    <View style={styles.tabRow}>
+      {TABS.map((t) => (
+        <Pressable key={t} style={styles.tabItem} onPress={() => setActiveTab(t)}>
+          <Text style={[styles.tabText, activeTab === t && styles.tabTextActive]}>{t}</Text>
+          {activeTab === t && <View style={styles.tabUnderline} />}
+        </Pressable>
+      ))}
+    </View>
+  );
 
-  return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={centeredStyle}>
-      <AppHeader title="장바구니" onBack={() => router.back()} />
-
-      <View style={styles.tabRow}>
-        {TABS.map((t) => (
-          <Pressable
-            key={t}
-            style={styles.tabItem}
-            onPress={() => setActiveTab(t)}
-          >
-            <Text style={[styles.tabText, activeTab === t && styles.tabTextActive]}>{t}</Text>
-            {activeTab === t && <View style={styles.tabUnderline} />}
-          </Pressable>
-        ))}
-      </View>
-
-      {items.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <View style={styles.emptyIconWrap}>
-            <PngIcon name="cart" size={36} color="#BBB" />
-          </View>
-          <Text style={styles.emptyTitle}>장바구니가 비어있습니다</Text>
-          <Text style={styles.emptySub}>마음에 드는 수선 서비스를 담아보세요</Text>
-          <Pressable style={styles.browseBtn} onPress={() => router.push("/")}>
-            <Feather name="search" size={14} color="#fff" />
-            <Text style={styles.browseBtnText}>서비스 둘러보기</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <>
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 148, backgroundColor: BG }}
-          >
+  const itemsScrollJSX = (
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: isDesktop ? 60 : 148, backgroundColor: BG }}
+    >
             {/* 예약 일정 카드 */}
             <View style={styles.scheduleCard}>
               <View style={styles.scheduleIconWrap}>
@@ -410,27 +386,125 @@ export default function CartScreen() {
                 </Text>
               </View>
             )}
-          </ScrollView>
+    </ScrollView>
+  );
 
-          <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 14 }]}>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>최종 결제 예상금액</Text>
-              <Text style={styles.totalAmount}>
-                {total > 0 ? `${total.toLocaleString()}원` : "견적 후 확정"}
-              </Text>
+  return (
+    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
+      <View style={{ alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, flex: 1 }}>
+        <AppHeader title="장바구니" onBack={() => router.back()} />
+
+        {items.length === 0 ? (
+          <>
+            {tabRowJSX}
+            <View style={styles.emptyContainer}>
+              <View style={styles.emptyIconWrap}>
+                <PngIcon name="cart" size={36} color="#BBB" />
+              </View>
+              <Text style={styles.emptyTitle}>장바구니가 비어있습니다</Text>
+              <Text style={styles.emptySub}>마음에 드는 수선 서비스를 담아보세요</Text>
+              <Pressable style={styles.browseBtn} onPress={() => router.push("/")}>
+                <Feather name="search" size={14} color="#fff" />
+                <Text style={styles.browseBtnText}>서비스 둘러보기</Text>
+              </Pressable>
             </View>
-            <Pressable
-              style={[styles.bookingBtn, isCheckoutDisabled && styles.bookingBtnDisabled]}
-              onPress={handleBooking}
-              disabled={isCheckoutDisabled}
-            >
-              {!isCheckoutDisabled && <Feather name="check-circle" size={16} color="#fff" style={{ marginRight: 6 }} />}
-              <Text style={styles.bookingBtnText}>
-                {hasUnresolvedQuotes ? "견적 확정 후 예약 가능" : !scheduledAt ? "일정을 선택해 주세요" : "예약하기"}
-              </Text>
-            </Pressable>
+          </>
+        ) : (
+          <View style={isDesktop ? styles.deskRow : { flex: 1 }}>
+            {/* LEFT / MAIN column */}
+            <View style={isDesktop ? styles.deskMainCol : { flex: 1 }}>
+              {tabRowJSX}
+              {itemsScrollJSX}
+            </View>
+
+            {/* RIGHT: desktop sticky summary panel */}
+            {isDesktop && (
+              <View style={styles.deskSideCol}>
+                <View style={styles.summaryPanel}>
+                  <Text style={styles.summaryPanelTitle}>결제 정보</Text>
+
+                  <Pressable
+                    style={styles.summaryScheduleRow}
+                    onPress={() => setScheduleSheetVisible(true)}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.summaryLabel}>예약 일정</Text>
+                      <Text style={scheduledAt ? styles.summaryDate : styles.summaryPlaceholder}>
+                        {scheduledAt ?? "일정을 선택해 주세요"}
+                      </Text>
+                    </View>
+                    <Feather name="chevron-right" size={16} color="#CCC" />
+                  </Pressable>
+
+                  <View style={styles.summaryDivider} />
+
+                  <View style={styles.summaryTotalRow}>
+                    <Text style={styles.totalLabel}>최종 결제 예상금액</Text>
+                    <Text style={styles.totalAmount}>
+                      {total > 0 ? `${total.toLocaleString()}원` : "견적 후 확정"}
+                    </Text>
+                  </View>
+
+                  <Pressable
+                    style={[styles.bookingBtn, isCheckoutDisabled && styles.bookingBtnDisabled]}
+                    onPress={handleBooking}
+                    disabled={isCheckoutDisabled}
+                  >
+                    {!isCheckoutDisabled && (
+                      <Feather name="check-circle" size={16} color="#fff" style={{ marginRight: 6 }} />
+                    )}
+                    <Text style={styles.bookingBtnText}>
+                      {hasUnresolvedQuotes
+                        ? "견적 확정 후 예약 가능"
+                        : !scheduledAt
+                          ? "일정을 선택해 주세요"
+                          : "예약하기"}
+                    </Text>
+                  </Pressable>
+
+                  {hasUnresolvedQuotes && (
+                    <View style={[styles.quoteWarningBox, { marginTop: 12, marginBottom: 0 }]}>
+                      <View style={styles.warningIconWrap}>
+                        <Feather name="alert-circle" size={15} color="#E67E22" />
+                      </View>
+                      <Text style={styles.quoteWarningTxt}>
+                        견적 대기중인 항목이 있습니다.
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+            )}
           </View>
-        </>
+        )}
+      </View>
+
+      {/* MOBILE BOTTOM BAR */}
+      {!isDesktop && items.length > 0 && (
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 14 }]}>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>최종 결제 예상금액</Text>
+            <Text style={styles.totalAmount}>
+              {total > 0 ? `${total.toLocaleString()}원` : "견적 후 확정"}
+            </Text>
+          </View>
+          <Pressable
+            style={[styles.bookingBtn, isCheckoutDisabled && styles.bookingBtnDisabled]}
+            onPress={handleBooking}
+            disabled={isCheckoutDisabled}
+          >
+            {!isCheckoutDisabled && (
+              <Feather name="check-circle" size={16} color="#fff" style={{ marginRight: 6 }} />
+            )}
+            <Text style={styles.bookingBtnText}>
+              {hasUnresolvedQuotes
+                ? "견적 확정 후 예약 가능"
+                : !scheduledAt
+                  ? "일정을 선택해 주세요"
+                  : "예약하기"}
+            </Text>
+          </Pressable>
+        </View>
       )}
 
       <ScheduleSheet
@@ -450,7 +524,6 @@ export default function CartScreen() {
         onClose={() => setBookingSheetVisible(false)}
         onEdit={() => setBookingSheetVisible(false)}
       />
-      </View>
     </View>
   );
 }
@@ -757,4 +830,52 @@ const styles = StyleSheet.create({
   },
   bookingBtnDisabled: { backgroundColor: "#C8C9CC" },
   bookingBtnText: { color: "#fff", fontSize: ms(16), fontWeight: "700" },
+
+  /* Desktop layout */
+  deskRow: {
+    flexDirection: "row",
+    flex: 1,
+    alignItems: "flex-start",
+    paddingHorizontal: 40,
+    paddingTop: 24,
+    paddingBottom: 48,
+    gap: 32,
+  },
+  deskMainCol: { flex: 2 },
+  deskSideCol: {
+    width: 300,
+    position: "sticky" as any,
+    top: 80,
+    alignSelf: "flex-start",
+  },
+  summaryPanel: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  summaryPanelTitle: {
+    fontSize: ms(18),
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginBottom: 20,
+  },
+  summaryScheduleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F6F8FA",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 4,
+  },
+  summaryLabel: { fontSize: ms(11), color: "#888", marginBottom: 3 },
+  summaryDate: { fontSize: ms(14), fontWeight: "600", color: "#1A1A1A" },
+  summaryPlaceholder: { fontSize: ms(13), color: "#BBB" },
+  summaryDivider: { height: 1, backgroundColor: "#F2F3F5", marginVertical: 16 },
+  summaryTotalRow: { marginBottom: 16 },
 });

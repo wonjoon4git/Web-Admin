@@ -262,7 +262,7 @@ export default function ReservationDetailScreen() {
     : { flex: 1 };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { paddingTop: isDesktop ? 0 : insets.top }]}>
       <View style={centeredStyle}>
       <AppHeader
         title="예약 상세"

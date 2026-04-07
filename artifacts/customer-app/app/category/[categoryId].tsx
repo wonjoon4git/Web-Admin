@@ -439,8 +439,9 @@ export default function CategoryShopsScreen() {
     : { flex: 1 };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
       <View style={centeredStyle}>
+      {!isDesktop && (
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Pressable onPress={() => router.back()} hitSlop={12}>
@@ -462,6 +463,7 @@ export default function CategoryShopsScreen() {
           </Pressable>
         </View>
       </View>
+      )}
 
       <Pressable style={styles.locationBar} onPress={() => router.push("/my/addresses")}>
         <PngIcon name="map-pin" size={13} color="#2DB25E" />
@@ -559,7 +561,7 @@ export default function CategoryShopsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={isDesktop ? styles.deskGrid : styles.list}
         onScrollBeginDrag={() => setShowSort(false)}
       >
         {loading ? (
@@ -581,18 +583,31 @@ export default function CategoryShopsScreen() {
           </View>
         ) : (
           sortedShops.map((shop) => (
-            <ShopCard
-              key={shop.id}
-              shop={shop}
-              isFavorite={favMap[shop.id]?.isFavorite ?? false}
-              onToggleFavorite={() => handleToggleFavorite(shop.id)}
-              onPress={() => {
-                setSelectedShopId(shop.id);
-                setShowExpertsSheet(true);
-              }}
-              userLat={userLat}
-              userLng={userLng}
-            />
+            isDesktop ? (
+              <View key={shop.id} style={styles.deskGridItem}>
+                <ShopCard
+                  shop={shop}
+                  isFavorite={favMap[shop.id]?.isFavorite ?? false}
+                  onToggleFavorite={() => handleToggleFavorite(shop.id)}
+                  onPress={() => { setSelectedShopId(shop.id); setShowExpertsSheet(true); }}
+                  userLat={userLat}
+                  userLng={userLng}
+                />
+              </View>
+            ) : (
+              <ShopCard
+                key={shop.id}
+                shop={shop}
+                isFavorite={favMap[shop.id]?.isFavorite ?? false}
+                onToggleFavorite={() => handleToggleFavorite(shop.id)}
+                onPress={() => {
+                  setSelectedShopId(shop.id);
+                  setShowExpertsSheet(true);
+                }}
+                userLat={userLat}
+                userLng={userLng}
+              />
+            )
           ))
         )}
         <View style={{ height: 40 }} />
@@ -901,4 +916,13 @@ const styles = StyleSheet.create({
     backgroundColor: C.primary,
   },
   resetBtnText: { color: "#fff", fontSize: ms(13), fontWeight: "600" },
+
+  /* ─── Desktop 3-column grid ─── */
+  deskGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  deskGridItem: { width: "33.33%" as any, padding: 8 },
 });

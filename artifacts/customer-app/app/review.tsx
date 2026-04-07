@@ -168,7 +168,7 @@ export default function ReviewScreen() {
     : { flex: 1 };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { paddingTop: isDesktop ? 0 : insets.top }]}>
       <View style={centeredStyle}>
       <AppHeader
         title="리뷰 작성"

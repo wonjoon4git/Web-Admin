@@ -2,7 +2,7 @@ import "@/polyfills";
 import { Stack, SplashScreen, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { View, Platform } from "react-native";
 import { useFonts } from "expo-font";
 import { Feather } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
@@ -80,11 +80,37 @@ function AppGate() {
   );
 }
 
+function injectGlobalDesktopCSS() {
+  if (Platform.OS !== "web" || typeof document === "undefined") return;
+  const id = "sj-global-desktop-css";
+  if (document.getElementById(id)) return;
+  const style = document.createElement("style");
+  style.id = id;
+  style.textContent = `
+    #root, #root > div, #root > div > div {
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: visible !important;
+    }
+    div[tabindex="-1"], div[role="tabpanel"] {
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: visible !important;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     ...Feather.font,
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
   });
+
+  useEffect(() => {
+    injectGlobalDesktopCSS();
+  }, []);
+
   if (!fontsLoaded) return null;
   return (
     <ErrorBoundary>
