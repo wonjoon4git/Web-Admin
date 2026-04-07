@@ -81,7 +81,10 @@ function AppGate() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts(Feather.font);
+  const [fontsLoaded] = useFonts({
+    ...Feather.font,
+    "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
+  });
   if (!fontsLoaded) return null;
   return (
     <ErrorBoundary>

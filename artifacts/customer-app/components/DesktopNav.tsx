@@ -129,10 +129,9 @@ const styles = StyleSheet.create({
     height: 28,
   },
   logoText: {
-    fontSize: 20,
-    fontWeight: "800",
+    fontSize: 22,
+    fontFamily: "YeongdoOTF-Heavy",
     color: PRIMARY,
-    letterSpacing: -0.5,
   },
   links: {
     flex: 1,
