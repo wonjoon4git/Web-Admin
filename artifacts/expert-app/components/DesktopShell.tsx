@@ -9,6 +9,7 @@ interface Props {
   backgroundColor?: string;
   maxWidth?: number;
   noPadding?: boolean;
+  fullBleed?: boolean;
 }
 
 export function DesktopShell({
@@ -17,7 +18,19 @@ export function DesktopShell({
   backgroundColor = "#F5F6F8",
   maxWidth = CONTENT_MAX_WIDTH,
   noPadding = false,
+  fullBleed = false,
 }: Props) {
+  if (fullBleed) {
+    return (
+      <View style={[styles.root, { backgroundColor }]}>
+        <DesktopNav />
+        <View style={styles.below}>
+          {children}
+        </View>
+      </View>
+    );
+  }
+
   const inner = (
     <View style={[
       styles.inner,

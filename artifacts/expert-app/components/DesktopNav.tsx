@@ -25,11 +25,6 @@ export function DesktopNav() {
     <View style={styles.nav as any}>
       <View style={styles.inner}>
         <Pressable style={styles.logo} onPress={() => router.navigate("/(tabs)" as any)}>
-          <Image
-            source={require("@/assets/images/expert-logo.png")}
-            style={styles.logoImg}
-            resizeMode="contain"
-          />
           <Text style={styles.logoText}>수선집 전문가</Text>
         </Pressable>
 

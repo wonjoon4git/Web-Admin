@@ -132,6 +132,7 @@ export default function ExpertChatRoomScreen() {
   const [reservationsList, setReservationsList] = useState<ReservationSummary[]>([]);
   const [reservationsLoading, setReservationsLoading] = useState(false);
   const [expandedReservations, setExpandedReservations] = useState<Set<number>>(new Set());
+  const [sidebarRooms, setSidebarRooms] = useState<ChatRoom[]>([]);
 
   const stepMsgGroups = useMemo(() => {
     const byResId = new Map<number, Message[]>();
@@ -188,6 +189,24 @@ export default function ExpertChatRoomScreen() {
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 80);
     }
   }, [messages.length]);
+
+  useEffect(() => {
+    if (!isDesktop || !token) return;
+    const fetchRooms = async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/expert/chat/rooms`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setSidebarRooms(Array.isArray(data) ? data : (data.rooms ?? []));
+        }
+      } catch {}
+    };
+    fetchRooms();
+    const id = setInterval(fetchRooms, 3000);
+    return () => clearInterval(id);
+  }, [isDesktop, token, BASE_URL]);
 
   const sendMessage = async () => {
     const text = input.trim();
@@ -371,27 +390,63 @@ export default function ExpertChatRoomScreen() {
 
   if (isDesktop) {
     return (
-      <DesktopShell>
-        {/* Desktop chat header row */}
-        <View style={dStyles.chatHeader}>
-          <Pressable style={dStyles.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/chat")}>
-            <Text style={dStyles.backText}>← 뒤로</Text>
-          </Pressable>
-          <Text style={dStyles.chatTitle}>{headerName}</Text>
-          {room && room.reservationCount > 0 && (
-            <Pressable style={dStyles.reservationBtn} onPress={openReservationsModal}>
-              <Text style={dStyles.reservationBtnText}>예약 내역 확인</Text>
-              {room.reservationCount > 1 && (
-                <View style={dStyles.countBadge}>
-                  <Text style={dStyles.countBadgeText}>{room.reservationCount}</Text>
+      <DesktopShell fullBleed>
+        <View style={dStyles.splitLayout}>
+          {/* LEFT SIDEBAR — room list */}
+          <View style={dStyles.sidebar}>
+            <View style={dStyles.sidebarHeader}>
+              <Text style={dStyles.sidebarTitle}>채팅</Text>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+              {sidebarRooms.length === 0 ? (
+                <View style={{ alignItems: "center", paddingVertical: 40 }}>
+                  <Text style={{ fontSize: 13, color: "#BBB" }}>채팅방이 없습니다</Text>
                 </View>
-              )}
-            </Pressable>
-          )}
-        </View>
+              ) : sidebarRooms.map((r) => (
+                <Pressable
+                  key={r.id}
+                  style={[dStyles.sidebarRow, Number(roomId) === r.id && dStyles.sidebarRowActive]}
+                  onPress={() => router.replace(`/chat/${r.id}` as never)}
+                >
+                  <View style={dStyles.sidebarAvatar}>
+                    <Image source={require("../../assets/images/icon-profile-placeholder.png")} style={{ width: 32, height: 32, borderRadius: 16 }} resizeMode="cover" />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                      <Text style={dStyles.sidebarName} numberOfLines={1}>{r.userName ? `${r.userName} 님` : "이용자"}</Text>
+                      <Text style={dStyles.sidebarTime}>{r.lastMessageAt ? fmtTime(r.lastMessageAt) : ""}</Text>
+                    </View>
+                    <Text style={dStyles.sidebarMsg} numberOfLines={1}>{r.lastMessage ?? "대화를 시작해보세요"}</Text>
+                  </View>
+                  {r.expertUnreadCount > 0 && (
+                    <View style={dStyles.sidebarBadge}>
+                      <Text style={dStyles.sidebarBadgeTxt}>{r.expertUnreadCount > 9 ? "9+" : r.expertUnreadCount}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
 
-        {/* Chat area as a card */}
-        <View style={dStyles.chatCard}>
+          {/* RIGHT — chat pane */}
+          <View style={dStyles.chatPane}>
+            {/* Desktop chat header row */}
+            <View style={dStyles.chatHeader}>
+              <Text style={dStyles.chatTitle}>{headerName}</Text>
+              {room && room.reservationCount > 0 && (
+                <Pressable style={dStyles.reservationBtn} onPress={openReservationsModal}>
+                  <Text style={dStyles.reservationBtnText}>예약 내역 확인</Text>
+                  {room.reservationCount > 1 && (
+                    <View style={dStyles.countBadge}>
+                      <Text style={dStyles.countBadgeText}>{room.reservationCount}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              )}
+            </View>
+
+            {/* Chat area as a card */}
+            <View style={dStyles.chatCard}>
           {/* Messages */}
           {loading ? (
             <View style={dStyles.center}><ActivityIndicator color={PRIMARY} /></View>
@@ -545,6 +600,8 @@ export default function ExpertChatRoomScreen() {
             </Pressable>
           </View>
         </View>
+            </View>{/* /chatPane */}
+          </View>{/* /splitLayout */}
 
         {/* Modals — same as mobile */}
         <Modal visible={reservationsModalVisible} transparent animationType="slide" onRequestClose={() => setReservationsModalVisible(false)}>
@@ -1930,6 +1987,86 @@ const styles = StyleSheet.create({
 });
 
 const dStyles = StyleSheet.create({
+  splitLayout: {
+    flex: 1,
+    flexDirection: "row",
+  },
+  sidebar: {
+    width: 280,
+    backgroundColor: "#fff",
+    borderRightWidth: 1,
+    borderRightColor: "#EBEBEB",
+    flexDirection: "column",
+  },
+  sidebarHeader: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  sidebarTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#111",
+  },
+  sidebarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F5F5F5",
+  },
+  sidebarRowActive: {
+    backgroundColor: "#F0FBF4",
+  },
+  sidebarAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#EEE",
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  sidebarName: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#111",
+    flex: 1,
+  },
+  sidebarTime: {
+    fontSize: 11,
+    color: "#BBB",
+    flexShrink: 0,
+  },
+  sidebarMsg: {
+    fontSize: 12,
+    color: "#888",
+  },
+  sidebarBadge: {
+    backgroundColor: PRIMARY,
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    flexShrink: 0,
+  },
+  sidebarBadgeTxt: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#fff",
+  },
+  chatPane: {
+    flex: 1,
+    flexDirection: "column",
+    padding: 24,
+    backgroundColor: "#F5F6F8",
+  },
   chatHeader: {
     flexDirection: "row",
     alignItems: "center",

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -27,6 +27,46 @@ const ICON_ALERT = require("../assets/images/icon-alert-hex.png");
 const ICON_LOCATION = require("../assets/images/my-icon-location.png");
 
 const BASE_URL = getApiBaseUrl();
+
+const KAKAO_KEY = process.env.EXPO_PUBLIC_KAKAO_MAP_JS_KEY ?? "";
+
+function KakaoMapMini({ lat, lng }: { lat: number; lng: number }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const win = window as typeof window & { kakao?: { maps: { load: (fn: () => void) => void; LatLng: new (lat: number, lng: number) => object; Map: new (el: HTMLElement, opts: object) => object; Marker: new (opts: object) => { setMap: (m: object) => void } } } };
+
+    const initMap = () => {
+      if (!containerRef.current || !win.kakao?.maps) return;
+      const { LatLng, Map, Marker } = win.kakao.maps;
+      const center = new LatLng(lat, lng);
+      const map = new Map(containerRef.current, { center, level: 4 });
+      const marker = new Marker({ position: center });
+      marker.setMap(map);
+    };
+
+    if (win.kakao?.maps) {
+      win.kakao.maps.load(initMap);
+    } else {
+      const scriptId = "kakao-maps-sdk";
+      if (!document.getElementById(scriptId)) {
+        const s = document.createElement("script");
+        s.id = scriptId;
+        s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false`;
+        s.onload = () => win.kakao?.maps.load(initMap);
+        document.head.appendChild(s);
+      } else {
+        document.getElementById(scriptId)!.addEventListener("load", () => win.kakao?.maps.load(initMap));
+      }
+    }
+  }, [lat, lng]);
+
+  return React.createElement("div", {
+    ref: (el: HTMLDivElement | null) => { containerRef.current = el; },
+    style: { width: "100%", height: "100%", borderRadius: 14 },
+  });
+}
 
 interface Shop {
   id: number;
@@ -139,11 +179,7 @@ export default function BusinessInfoScreen() {
         <View style={styles.shopCard}>
           <View style={styles.mapWrap}>
             {shop.lat && shop.lng && Platform.OS === "web"
-              ? React.createElement("iframe", {
-                  src: `https://www.openstreetmap.org/export/embed.html?bbox=${shop.lng - 0.004},${shop.lat - 0.004},${shop.lng + 0.004},${shop.lat + 0.004}&layer=mapnik&marker=${shop.lat},${shop.lng}`,
-                  style: { width: "100%", height: "100%", border: 0, borderRadius: 14 },
-                  title: "가게 위치",
-                })
+              ? <KakaoMapMini lat={shop.lat} lng={shop.lng} />
               : (
                 <View style={styles.mapPlaceholder}>
                   <Image source={ICON_LOCATION} style={[styles.mapPinIcon, { tintColor: "#888" }]} resizeMode="contain" />
