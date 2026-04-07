@@ -63,7 +63,7 @@ function AppGate() {
 
   const isDesktop = isDesktopState;
   const isTabScreen = segments[0] === "(tabs)";
-  const isAuthScreen = segments[0] === "login" || segments[0] === "register";
+  const isAuthScreen = segments[0] === "login";
 
   return (
     <>
