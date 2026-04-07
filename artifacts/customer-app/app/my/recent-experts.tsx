@@ -14,6 +14,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const STORAGE_KEY = "recently_viewed_experts";
@@ -33,6 +34,7 @@ interface RecentExpert {
 
 export default function RecentExpertsScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const [experts, setExperts] = useState<RecentExpert[]>([]);
 
   const load = useCallback(async () => {
@@ -49,64 +51,69 @@ export default function RecentExpertsScreen() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { paddingTop: insets.top }, isDesktop && styles.deskBg]}>
       <AppHeader title="최근 본 전문가" onBack={() => router.back()} />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {experts.length === 0 ? (
-          <View style={styles.empty}>
-            <Feather name="clock" size={44} color="#DDD" />
-            <Text style={styles.emptyTxt}>최근 본 전문가가 없습니다</Text>
-          </View>
-        ) : (
-          experts.map((expert) => (
-            <Pressable
-              key={expert.id}
-              style={styles.card}
-              onPress={() => router.push(`/expert/${expert.id}`)}
-            >
-              {/* Shop badge row */}
-              <View style={styles.shopRow}>
-                <View style={styles.shopBadge}>
-                  <Image source={require("../../assets/images/icon-shop.png")} style={[{ width: 11, height: 11 }, { tintColor: PRIMARY }, { tintColor: PRIMARY }]} resizeMode="contain" />
-                  <Text style={styles.shopBadgeTxt}>{expert.shopName ?? "수선집"}</Text>
-                </View>
-              </View>
-
-              {/* Expert info row */}
-              <View style={styles.expertRow}>
-                <View style={styles.photoWrap}>
-                  <Image
-                    source={expert.profileImageUrl ? { uri: expert.profileImageUrl } : EXPERT_PLACEHOLDER}
-                    style={styles.photo}
-                    resizeMode="cover"
-                  />
-                </View>
-                <View style={styles.expertInfo}>
-                  <View style={styles.nameRow}>
-                    <Text style={styles.expertName}>{expert.name} </Text>
-                    <PngIcon name="star" size={13} color={PRIMARY} />
-                    <Text style={styles.ratingTxt}>
-                      {expert.rating.toFixed(1)} ({expert.reviewCount})
-                    </Text>
-                  </View>
-                  {expert.careerYears != null && (
-                    <Text style={styles.careerTxt}>총 경력 {expert.careerYears}년</Text>
-                  )}
-                  {expert.serviceTags.length > 0 && (
-                    <View style={styles.tagRow}>
-                      {expert.serviceTags.slice(0, 4).map((tag) => (
-                        <View key={tag} style={styles.tag}>
-                          <Text style={styles.tagTxt}>{tag}</Text>
-                        </View>
-                      ))}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, isDesktop && styles.deskScrollContent]}
+      >
+        <View style={isDesktop ? styles.deskCard : undefined}>
+          {experts.length === 0 ? (
+            <View style={styles.empty}>
+              <Feather name="clock" size={44} color="#DDD" />
+              <Text style={styles.emptyTxt}>최근 본 전문가가 없습니다</Text>
+            </View>
+          ) : (
+            <View style={isDesktop ? { padding: 16, gap: vs(10) } : { gap: vs(10) }}>
+              {experts.map((expert) => (
+                <Pressable
+                  key={expert.id}
+                  style={styles.card}
+                  onPress={() => router.push(`/expert/${expert.id}`)}
+                >
+                  <View style={styles.shopRow}>
+                    <View style={styles.shopBadge}>
+                      <Image source={require("../../assets/images/icon-shop.png")} style={[{ width: 11, height: 11 }, { tintColor: PRIMARY }]} resizeMode="contain" />
+                      <Text style={styles.shopBadgeTxt}>{expert.shopName ?? "수선집"}</Text>
                     </View>
-                  )}
-                </View>
-              </View>
-            </Pressable>
-          ))
-        )}
+                  </View>
+
+                  <View style={styles.expertRow}>
+                    <View style={styles.photoWrap}>
+                      <Image
+                        source={expert.profileImageUrl ? { uri: expert.profileImageUrl } : EXPERT_PLACEHOLDER}
+                        style={styles.photo}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <View style={styles.expertInfo}>
+                      <View style={styles.nameRow}>
+                        <Text style={styles.expertName}>{expert.name} </Text>
+                        <PngIcon name="star" size={13} color={PRIMARY} />
+                        <Text style={styles.ratingTxt}>
+                          {expert.rating.toFixed(1)} ({expert.reviewCount})
+                        </Text>
+                      </View>
+                      {expert.careerYears != null && (
+                        <Text style={styles.careerTxt}>총 경력 {expert.careerYears}년</Text>
+                      )}
+                      {expert.serviceTags.length > 0 && (
+                        <View style={styles.tagRow}>
+                          {expert.serviceTags.slice(0, 4).map((tag) => (
+                            <View key={tag} style={styles.tag}>
+                              <Text style={styles.tagTxt}>{tag}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
         <View style={{ height: 40 }} />
       </ScrollView>
     </View>
@@ -115,17 +122,21 @@ export default function RecentExpertsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F5F6F8" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: hs(16),
-    paddingVertical: vs(14),
+  deskBg: { backgroundColor: "#F0F2F5" },
+  content: { padding: hs(16) },
+  deskScrollContent: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 24, flexGrow: 1 },
+  deskCard: {
+    width: "100%",
+    maxWidth: 720,
     backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+    overflow: "hidden",
   },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: ms(16), fontWeight: "700", color: "#1A1A1A" },
-  content: { padding: hs(16), gap: vs(10) },
 
   card: {
     backgroundColor: "#fff",
@@ -153,7 +164,6 @@ const styles = StyleSheet.create({
   expertRow: { flexDirection: "row", gap: hs(14) },
   photoWrap: {},
   photo: { width: hs(64), height: hs(64), borderRadius: hs(32), backgroundColor: "#E4E6EA" },
-  photoPlaceholder: { alignItems: "center", justifyContent: "center" },
   expertInfo: { flex: 1, gap: vs(4) },
   nameRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
   expertName: { fontSize: ms(16), fontWeight: "700", color: "#1A1A1A" },

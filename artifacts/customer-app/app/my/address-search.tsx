@@ -13,11 +13,13 @@ import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 
 export default function AddressSearchScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [loading, setLoading] = useState(true);
 
@@ -62,26 +64,28 @@ export default function AddressSearchScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppHeader title="주소 검색" onBack={() => router.back()} />
 
-      <View style={styles.body}>
-        {loading && (
-          <View style={styles.loadingOverlay}>
-            <ActivityIndicator color={PRIMARY} />
-            <Text style={styles.loadingTxt}>주소 검색을 불러오는 중...</Text>
-          </View>
-        )}
-        {/* @ts-ignore – web-only iframe */}
-        <iframe
-          ref={iframeRef}
-          src={iframeSrc}
-          style={{
-            flex: 1,
-            width: "100%",
-            height: "100%",
-            border: "none",
-            display: loading ? "none" : "block",
-          }}
-          onLoad={() => setLoading(false)}
-        />
+      <View style={[styles.body, isDesktop && styles.deskBody]}>
+        <View style={isDesktop ? styles.deskInner : { flex: 1 }}>
+          {loading && (
+            <View style={styles.loadingOverlay}>
+              <ActivityIndicator color={PRIMARY} />
+              <Text style={styles.loadingTxt}>주소 검색을 불러오는 중...</Text>
+            </View>
+          )}
+          {/* @ts-ignore – web-only iframe */}
+          <iframe
+            ref={iframeRef}
+            src={iframeSrc}
+            style={{
+              flex: 1,
+              width: "100%",
+              height: "100%",
+              border: "none",
+              display: loading ? "none" : "block",
+            }}
+            onLoad={() => setLoading(false)}
+          />
+        </View>
       </View>
     </View>
   );
@@ -89,16 +93,9 @@ export default function AddressSearchScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: hs(16),
-    paddingVertical: vs(14),
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
-  },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: ms(16), fontWeight: "700", color: "#1A1A1A" },
   body: { flex: 1, position: "relative" },
+  deskBody: { backgroundColor: "#F0F2F5", alignItems: "center" },
+  deskInner: { width: "100%", maxWidth: 720, flex: 1, backgroundColor: "#fff" },
   loadingOverlay: {
     position: "absolute",
     top: 0, left: 0, right: 0, bottom: 0,

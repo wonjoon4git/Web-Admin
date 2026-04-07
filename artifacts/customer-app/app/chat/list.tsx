@@ -18,8 +18,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
+import { useResponsive } from "@/lib/responsive";
+import { DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const C = Colors.light;
+const PRIMARY = "#2DB25E";
 
 interface ChatRoom {
   id: number;
@@ -30,8 +33,36 @@ interface ChatRoom {
   unreadCount: number;
 }
 
+function RoomListItem({ room, onPress }: { room: ChatRoom; onPress: () => void }) {
+  return (
+    <Pressable style={({ pressed }) => [styles.roomCard, pressed && { opacity: 0.85 }]} onPress={onPress}>
+      <View style={styles.roomAvatar}>
+        <Image source={require("../../assets/images/icon-susunjip-logo.png")} style={{ width: 24, height: 24 }} resizeMode="contain" />
+      </View>
+      <View style={styles.roomContent}>
+        <View style={styles.roomHeader}>
+          <Text style={styles.roomName} numberOfLines={1}>{room.expertName}</Text>
+          <Text style={styles.roomTime}>
+            {room.updatedAt ? new Date(room.updatedAt).toLocaleDateString("ko-KR") : ""}
+          </Text>
+        </View>
+        <Text style={styles.roomShop} numberOfLines={1}>{room.shopName}</Text>
+        <Text style={styles.roomLastMsg} numberOfLines={1}>
+          {room.lastMessage || "대화를 시작해보세요"}
+        </Text>
+      </View>
+      {room.unreadCount > 0 && (
+        <View style={styles.unreadBadge}>
+          <Text style={styles.unreadText}>{room.unreadCount}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 export default function ChatListScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { token } = useAuth();
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +97,7 @@ export default function ChatListScreen() {
   if (!token) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
-        <AppHeader title="알림" onBack={() => router.back()} />
+        <AppHeader title="채팅" onBack={() => router.back()} />
         <View style={styles.emptyContainer}>
           <Feather name="message-circle" size={48} color={C.textTertiary} />
           <Text style={styles.emptyTitle}>로그인이 필요합니다</Text>
@@ -78,9 +109,55 @@ export default function ChatListScreen() {
     );
   }
 
+  if (isDesktop) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <View style={styles.deskRow}>
+          {/* LEFT SIDEBAR */}
+          <View style={styles.deskSidebar}>
+            <View style={styles.deskSidebarHeader}>
+              <Text style={styles.deskSidebarTitle}>채팅</Text>
+            </View>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.deskListContent}
+              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+            >
+              {loading ? (
+                <ActivityIndicator color={PRIMARY} style={{ marginTop: 32 }} />
+              ) : rooms.length === 0 ? (
+                <View style={styles.sidebarEmpty}>
+                  <Feather name="message-circle" size={32} color="#DDD" />
+                  <Text style={styles.sidebarEmptyTxt}>채팅 내역이 없습니다</Text>
+                </View>
+              ) : (
+                rooms.map((room) => (
+                  <RoomListItem
+                    key={room.id}
+                    room={room}
+                    onPress={() => router.push(`/chat/${room.id}`)}
+                  />
+                ))
+              )}
+            </ScrollView>
+          </View>
+
+          {/* RIGHT PANEL — no room selected */}
+          <View style={styles.deskMain}>
+            <View style={styles.deskEmptyPanel}>
+              <Feather name="message-circle" size={52} color="#D0D2D6" />
+              <Text style={styles.deskEmptyTitle}>채팅방을 선택하세요</Text>
+              <Text style={styles.deskEmptySubtitle}>왼쪽 목록에서 대화할 채팅방을 선택하세요</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <AppHeader title="알림" onBack={() => router.back()} />
+      <AppHeader title="채팅" onBack={() => router.back()} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -97,32 +174,11 @@ export default function ChatListScreen() {
           </View>
         ) : (
           rooms.map((room) => (
-            <Pressable
+            <RoomListItem
               key={room.id}
-              style={styles.roomCard}
+              room={room}
               onPress={() => router.push(`/chat/${room.id}`)}
-            >
-              <View style={styles.roomAvatar}>
-                <Image source={require("../../assets/images/icon-susunjip-logo.png")} style={{ width: 24, height: 24 }} resizeMode="contain" />
-              </View>
-              <View style={styles.roomContent}>
-                <View style={styles.roomHeader}>
-                  <Text style={styles.roomName} numberOfLines={1}>{room.expertName}</Text>
-                  <Text style={styles.roomTime}>
-                    {room.updatedAt ? new Date(room.updatedAt).toLocaleDateString("ko-KR") : ""}
-                  </Text>
-                </View>
-                <Text style={styles.roomShop} numberOfLines={1}>{room.shopName}</Text>
-                <Text style={styles.roomLastMsg} numberOfLines={1}>
-                  {room.lastMessage || "대화를 시작해보세요"}
-                </Text>
-              </View>
-              {room.unreadCount > 0 && (
-                <View style={styles.unreadBadge}>
-                  <Text style={styles.unreadText}>{room.unreadCount}</Text>
-                </View>
-              )}
-            </Pressable>
+            />
           ))
         )}
       </ScrollView>
@@ -132,18 +188,32 @@ export default function ChatListScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: hs(16),
-    paddingVertical: vs(12),
-    backgroundColor: C.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-    gap: hs(12),
+
+  /* Desktop 2-column */
+  deskRow: { flex: 1, flexDirection: "row" },
+  deskSidebar: {
+    width: 320,
+    backgroundColor: "#fff",
+    borderRightWidth: 1,
+    borderRightColor: "#EBEBEB",
   },
-  backBtn: { padding: hs(4) },
-  headerTitle: { flex: 1, fontSize: ms(18), fontWeight: "700", color: C.text },
+  deskSidebarHeader: {
+    paddingHorizontal: hs(20),
+    paddingVertical: vs(18),
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
+  },
+  deskSidebarTitle: { fontSize: ms(18), fontWeight: "700", color: "#1A1A1A" },
+  deskListContent: { paddingVertical: vs(8) },
+  sidebarEmpty: { alignItems: "center", paddingVertical: vs(60), gap: vs(10) },
+  sidebarEmptyTxt: { fontSize: ms(14), color: "#BBB" },
+
+  deskMain: { flex: 1, backgroundColor: "#F5F6F8" },
+  deskEmptyPanel: { flex: 1, alignItems: "center", justifyContent: "center", gap: vs(12) },
+  deskEmptyTitle: { fontSize: ms(18), fontWeight: "600", color: "#AAA" },
+  deskEmptySubtitle: { fontSize: ms(14), color: "#C0C2C6" },
+
+  /* Mobile */
   listContent: { padding: hs(16) },
   roomCard: {
     flexDirection: "row",

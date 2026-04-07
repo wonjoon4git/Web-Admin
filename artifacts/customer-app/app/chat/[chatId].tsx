@@ -22,6 +22,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 1500;
@@ -113,13 +114,24 @@ function isSameDay(a: string, b: string): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString();
 }
 
+interface SidebarRoom {
+  id: number;
+  expertName: string;
+  shopName: string;
+  lastMessage: string;
+  updatedAt: string;
+  unreadCount: number;
+}
+
 export default function ChatRoomScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { chatId } = useLocalSearchParams<{ chatId: string }>();
   const { token, user } = useAuth();
   const { refresh: refreshNotif } = useNotification();
   const { removeItem } = useCart();
 
+  const [sidebarRooms, setSidebarRooms] = useState<SidebarRoom[]>([]);
   const [room, setRoom] = useState<ChatRoom | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [pendingReview, setPendingReview] = useState<{ reservationId: number } | null>(null);
@@ -190,6 +202,13 @@ export default function ChatRoomScreen() {
       .then(() => refreshNotif())
       .catch(() => {});
   }, [chatId, token]);
+
+  useEffect(() => {
+    if (!isDesktop || !token) return;
+    apiFetch<{ chatRooms: SidebarRoom[] }>("/chat/rooms")
+      .then((d) => setSidebarRooms(d.chatRooms || []))
+      .catch(() => {});
+  }, [isDesktop, token]);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -316,9 +335,9 @@ export default function ChatRoomScreen() {
     );
   }
 
-  return (
+  const chatPane = (
     <KeyboardAvoidingView
-      style={[styles.root, { paddingTop: insets.top }]}
+      style={isDesktop ? { flex: 1, backgroundColor: "#fff" } : [styles.root, { paddingTop: insets.top }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={0}
     >
@@ -642,6 +661,60 @@ export default function ChatRoomScreen() {
       </Modal>
     </KeyboardAvoidingView>
   );
+
+  if (isDesktop) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top, flexDirection: "row" }]}>
+        {/* LEFT SIDEBAR */}
+        <View style={styles.deskSidebar}>
+          <View style={styles.deskSidebarHeader}>
+            <Text style={styles.deskSidebarTitle}>채팅</Text>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
+            {sidebarRooms.length === 0 ? (
+              <View style={{ alignItems: "center", paddingVertical: 40 }}>
+                <Feather name="message-circle" size={32} color="#DDD" />
+              </View>
+            ) : (
+              sidebarRooms.map((r) => (
+                <Pressable
+                  key={r.id}
+                  style={[styles.sidebarRoomItem, Number(chatId) === r.id && styles.sidebarRoomItemActive]}
+                  onPress={() => router.replace(`/chat/${r.id}` as any)}
+                >
+                  <View style={styles.sidebarRoomAvatar}>
+                    <Image source={require("../../assets/images/icon-susunjip-logo.png")} style={{ width: 20, height: 20 }} resizeMode="contain" />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                      <Text style={styles.sidebarRoomName} numberOfLines={1}>{r.expertName}</Text>
+                      <Text style={styles.sidebarRoomTime}>
+                        {r.updatedAt ? new Date(r.updatedAt).toLocaleDateString("ko-KR") : ""}
+                      </Text>
+                    </View>
+                    <Text style={styles.sidebarRoomShop} numberOfLines={1}>{r.shopName}</Text>
+                    <Text style={styles.sidebarRoomMsg} numberOfLines={1}>
+                      {r.lastMessage || "대화를 시작해보세요"}
+                    </Text>
+                  </View>
+                  {r.unreadCount > 0 && (
+                    <View style={styles.sidebarUnread}>
+                      <Text style={styles.sidebarUnreadTxt}>{r.unreadCount}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              ))
+            )}
+          </ScrollView>
+        </View>
+
+        {/* RIGHT: Chat pane */}
+        {chatPane}
+      </View>
+    );
+  }
+
+  return chatPane;
 }
 
 const counterModalStyles = StyleSheet.create({
@@ -1262,6 +1335,54 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F5F6F8" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerTxt: { fontSize: ms(15), color: "#AAA" },
+
+  /* Desktop sidebar */
+  deskSidebar: {
+    width: 320,
+    backgroundColor: "#fff",
+    borderRightWidth: 1,
+    borderRightColor: "#EBEBEB",
+  },
+  deskSidebarHeader: {
+    paddingHorizontal: hs(20),
+    paddingVertical: vs(16),
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
+  },
+  deskSidebarTitle: { fontSize: ms(18), fontWeight: "700", color: "#1A1A1A" },
+  sidebarRoomItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: hs(10),
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(12),
+    borderBottomWidth: 1,
+    borderBottomColor: "#F5F6F8",
+  },
+  sidebarRoomItemActive: { backgroundColor: "#F0F8F3" },
+  sidebarRoomAvatar: {
+    width: hs(38),
+    height: hs(38),
+    borderRadius: hs(19),
+    backgroundColor: "#E8F5EE",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  sidebarRoomName: { fontSize: ms(13), fontWeight: "600", color: "#1A1A1A", flex: 1 },
+  sidebarRoomTime: { fontSize: ms(10), color: "#AAA" },
+  sidebarRoomShop: { fontSize: ms(11), color: "#888" },
+  sidebarRoomMsg: { fontSize: ms(11), color: "#AAA" },
+  sidebarUnread: {
+    backgroundColor: PRIMARY,
+    borderRadius: hs(9),
+    minWidth: hs(18),
+    height: hs(18),
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: hs(5),
+  },
+  sidebarUnreadTxt: { color: "#fff", fontSize: ms(10), fontWeight: "700" },
 
   chatHeader: {
     height: vs(56),

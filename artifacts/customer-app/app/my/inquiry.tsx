@@ -15,6 +15,7 @@ import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 
@@ -55,6 +56,7 @@ const INITIAL_MSGS: ChatMsg[] = [
 
 export default function InquiryScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const [messages, setMessages] = useState<ChatMsg[]>(INITIAL_MSGS);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -136,90 +138,144 @@ export default function InquiryScreen() {
     }, 800);
   };
 
+  const chatMessages = (
+    <>
+      {messages.map((msg) => {
+        if (msg.type === "bot") {
+          return (
+            <View key={msg.id} style={styles.botRow}>
+              <View style={styles.botAvatar}>
+                <Feather name="scissors" size={16} color="#fff" />
+              </View>
+              <View style={styles.botBubble}>
+                <Text style={styles.botTxt}>{msg.content}</Text>
+                <Text style={styles.msgTime}>{msg.time}</Text>
+              </View>
+            </View>
+          );
+        }
+        if (msg.type === "user") {
+          return (
+            <View key={msg.id} style={styles.userRow}>
+              <View style={[styles.userBubble, selectedOption && msg.id.startsWith("user-") && styles.userBubbleSelected]}>
+                <Text style={styles.userBubbleTxt}>{msg.content}</Text>
+              </View>
+            </View>
+          );
+        }
+        if (msg.type === "chip-group") {
+          const isFirst = msg.id === "options";
+          return (
+            <View key={msg.id} style={styles.chipGroupRow}>
+              {msg.chips?.map((chip) => (
+                <Pressable
+                  key={chip}
+                  style={[styles.chipBtn, chip === "이전으로" && styles.chipBtnBack]}
+                  onPress={() => (isFirst ? handleChipSelect(chip) : handleSubChip(chip))}
+                >
+                  <Text style={[styles.chipBtnTxt, chip === "이전으로" && styles.chipBtnTxtBack]}>
+                    {chip}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          );
+        }
+        return null;
+      })}
+      <View style={{ height: 16 }} />
+    </>
+  );
+
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { paddingTop: insets.top }]}
+      style={[styles.root, { paddingTop: insets.top }, isDesktop && styles.deskBg]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <AppHeader title="1:1 문의" onBack={() => router.back()} />
 
-      <ScrollView
-        ref={scrollRef}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.chatContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        {messages.map((msg) => {
-          if (msg.type === "bot") {
-            return (
-              <View key={msg.id} style={styles.botRow}>
-                <View style={styles.botAvatar}>
-                  <Feather name="scissors" size={16} color="#fff" />
-                </View>
-                <View style={styles.botBubble}>
-                  <Text style={styles.botTxt}>{msg.content}</Text>
-                  <Text style={styles.msgTime}>{msg.time}</Text>
-                </View>
-              </View>
-            );
-          }
-          if (msg.type === "user") {
-            return (
-              <View key={msg.id} style={styles.userRow}>
-                <View style={[styles.userBubble, selectedOption && msg.id.startsWith("user-") && styles.userBubbleSelected]}>
-                  <Text style={styles.userBubbleTxt}>{msg.content}</Text>
-                </View>
-              </View>
-            );
-          }
-          if (msg.type === "chip-group") {
-            const isFirst = msg.id === "options";
-            return (
-              <View key={msg.id} style={styles.chipGroupRow}>
-                {msg.chips?.map((chip) => (
-                  <Pressable
-                    key={chip}
-                    style={[styles.chipBtn, chip === "이전으로" && styles.chipBtnBack]}
-                    onPress={() => (isFirst ? handleChipSelect(chip) : handleSubChip(chip))}
-                  >
-                    <Text style={[styles.chipBtnTxt, chip === "이전으로" && styles.chipBtnTxtBack]}>
-                      {chip}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            );
-          }
-          return null;
-        })}
-        <View style={{ height: 16 }} />
-      </ScrollView>
-
-      <View style={[styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
-        <TextInput
-          style={styles.textInput}
-          placeholder="내용을 입력하세요"
-          placeholderTextColor="#AAA"
-          value={input}
-          onChangeText={setInput}
-          multiline
-          maxLength={500}
-          onSubmitEditing={sendMessage}
-        />
-        <Pressable
-          style={[styles.sendBtn, !input.trim() && styles.sendBtnDisabled]}
-          onPress={sendMessage}
-          disabled={!input.trim()}
-        >
-          <Feather name="send" size={18} color={input.trim() ? "#fff" : "#AAA"} />
-        </Pressable>
-      </View>
+      {isDesktop ? (
+        <View style={styles.deskOuter}>
+          <View style={styles.deskInner}>
+            <ScrollView
+              ref={scrollRef}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.chatContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              {chatMessages}
+            </ScrollView>
+            <View style={[styles.inputBar, { paddingBottom: 16 }]}>
+              <TextInput
+                style={styles.textInput}
+                placeholder="내용을 입력하세요"
+                placeholderTextColor="#AAA"
+                value={input}
+                onChangeText={setInput}
+                multiline
+                maxLength={500}
+                onSubmitEditing={sendMessage}
+              />
+              <Pressable
+                style={[styles.sendBtn, !input.trim() && styles.sendBtnDisabled]}
+                onPress={sendMessage}
+                disabled={!input.trim()}
+              >
+                <Feather name="send" size={18} color={input.trim() ? "#fff" : "#AAA"} />
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      ) : (
+        <>
+          <ScrollView
+            ref={scrollRef}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.chatContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {chatMessages}
+          </ScrollView>
+          <View style={[styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
+            <TextInput
+              style={styles.textInput}
+              placeholder="내용을 입력하세요"
+              placeholderTextColor="#AAA"
+              value={input}
+              onChangeText={setInput}
+              multiline
+              maxLength={500}
+              onSubmitEditing={sendMessage}
+            />
+            <Pressable
+              style={[styles.sendBtn, !input.trim() && styles.sendBtnDisabled]}
+              onPress={sendMessage}
+              disabled={!input.trim()}
+            >
+              <Feather name="send" size={18} color={input.trim() ? "#fff" : "#AAA"} />
+            </Pressable>
+          </View>
+        </>
+      )}
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F5F6F8" },
+  deskBg: { backgroundColor: "#F0F2F5" },
+  deskOuter: { flex: 1, alignItems: "center" },
+  deskInner: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 720,
+    backgroundColor: "#F5F6F8",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",

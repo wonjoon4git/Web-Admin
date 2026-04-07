@@ -12,16 +12,17 @@ import {
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 
 export default function AddressRegisterScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { address, id, currentLabel, currentDetailAddress, lat, lng } = useLocalSearchParams<{
     address: string;
     id?: string;
@@ -82,82 +83,104 @@ export default function AddressRegisterScreen() {
     }
   };
 
+  const formContent = (
+    <>
+      <Text style={styles.pageTitle}>
+        {isEditMode ? "주소 정보를 수정해주세요" : "선택한 주소의 정보를 입력해주세요"}
+      </Text>
+
+      <View style={styles.fieldRow}>
+        <Text style={styles.label}>도로명 주소</Text>
+        {!isEditMode && (
+          <Pressable style={styles.resetBtn} onPress={() => router.back()}>
+            <Text style={styles.resetBtnTxt}>주소 재설정</Text>
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.addrDisplay}>
+        <PngIcon name="map-pin" size={14} color={PRIMARY} />
+        <Text style={styles.addrTxt}>{address ?? "주소가 없습니다"}</Text>
+      </View>
+
+      <Text style={[styles.label, { marginTop: vs(20) }]}>상세 주소</Text>
+      <TextInput
+        style={styles.input}
+        value={detailAddress}
+        onChangeText={setDetailAddress}
+        placeholder="동, 호수, 층 등 상세 주소 입력 (선택)"
+        placeholderTextColor="#C0C2C6"
+        returnKeyType="next"
+      />
+
+      <Text style={[styles.label, { marginTop: vs(20) }]}>주소명</Text>
+      <View style={styles.presetRow}>
+        {["집", "회사", "학교", "기타"].map((preset) => (
+          <Pressable
+            key={preset}
+            style={[styles.presetBtn, label === preset && styles.presetBtnActive]}
+            onPress={() => setLabel(preset)}
+          >
+            <Text style={[styles.presetBtnTxt, label === preset && styles.presetBtnTxtActive]}>
+              {preset}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <TextInput
+        style={styles.input}
+        value={label}
+        onChangeText={setLabel}
+        placeholder="직접 입력 (예: 본가, 친구 집)"
+        placeholderTextColor="#C0C2C6"
+        returnKeyType="done"
+        onSubmitEditing={handleSave}
+      />
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }, styles.deskBg]}>
+        <AppHeader title={isEditMode ? "주소 수정" : "주소 등록"} onBack={() => router.back()} />
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.deskScrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.deskCard}>
+            <View style={styles.content}>
+              {formContent}
+              <View style={{ height: 24 }} />
+              <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving}>
+                {saving ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <Text style={styles.saveBtnTxt}>{isEditMode ? "수정 완료" : "주소 등록"}</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppHeader title={isEditMode ? "주소 수정" : "주소 등록"} onBack={() => router.back()} />
-
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.pageTitle}>
-          {isEditMode ? "주소 정보를 수정해주세요" : "선택한 주소의 정보를 입력해주세요"}
-        </Text>
-
-        {/* 도로명 주소 */}
-        <View style={styles.fieldRow}>
-          <Text style={styles.label}>도로명 주소</Text>
-          {!isEditMode && (
-            <Pressable style={styles.resetBtn} onPress={() => router.back()}>
-              <Text style={styles.resetBtnTxt}>주소 재설정</Text>
-            </Pressable>
-          )}
-        </View>
-        <View style={styles.addrDisplay}>
-          <PngIcon name="map-pin" size={14} color={PRIMARY} />
-          <Text style={styles.addrTxt}>{address ?? "주소가 없습니다"}</Text>
-        </View>
-
-        {/* 상세 주소 */}
-        <Text style={[styles.label, { marginTop: vs(20) }]}>상세 주소</Text>
-        <TextInput
-          style={styles.input}
-          value={detailAddress}
-          onChangeText={setDetailAddress}
-          placeholder="동, 호수, 층 등 상세 주소 입력 (선택)"
-          placeholderTextColor="#C0C2C6"
-          returnKeyType="next"
-        />
-
-        {/* 주소명 */}
-        <Text style={[styles.label, { marginTop: vs(20) }]}>주소명</Text>
-        <View style={styles.presetRow}>
-          {["집", "회사", "학교", "기타"].map((preset) => (
-            <Pressable
-              key={preset}
-              style={[styles.presetBtn, label === preset && styles.presetBtnActive]}
-              onPress={() => setLabel(preset)}
-            >
-              <Text style={[styles.presetBtnTxt, label === preset && styles.presetBtnTxtActive]}>
-                {preset}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <TextInput
-          style={styles.input}
-          value={label}
-          onChangeText={setLabel}
-          placeholder="직접 입력 (예: 본가, 친구 집)"
-          placeholderTextColor="#C0C2C6"
-          returnKeyType="done"
-          onSubmitEditing={handleSave}
-        />
+        {formContent}
       </ScrollView>
-
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable
-          style={styles.saveBtn}
-          onPress={handleSave}
-          disabled={saving}
-        >
+        <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving}>
           {saving ? (
             <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text style={styles.saveBtnTxt}>
-              {isEditMode ? "수정 완료" : "주소 등록"}
-            </Text>
+            <Text style={styles.saveBtnTxt}>{isEditMode ? "수정 완료" : "주소 등록"}</Text>
           )}
         </Pressable>
       </View>
@@ -167,16 +190,20 @@ export default function AddressRegisterScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: hs(16),
-    paddingVertical: vs(14),
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
+  deskBg: { backgroundColor: "#F0F2F5" },
+  deskScrollContent: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 24, flexGrow: 1 },
+  deskCard: {
+    width: "100%",
+    maxWidth: 720,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+    overflow: "hidden",
   },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: ms(16), fontWeight: "700", color: "#1A1A1A" },
-
   content: { paddingHorizontal: hs(24), paddingTop: vs(24), paddingBottom: vs(24) },
   pageTitle: { fontSize: ms(17), fontWeight: "700", color: "#1A1A1A", marginBottom: vs(24) },
 

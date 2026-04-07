@@ -17,6 +17,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 
@@ -30,6 +31,7 @@ interface Address {
 
 export default function AddressManagementScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { token } = useAuth();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,106 +97,123 @@ export default function AddressManagementScreen() {
     }
   };
 
+  const addressListContent = (
+    <>
+      <Pressable
+        style={styles.searchBar}
+        onPress={() => router.push("/my/address-search")}
+      >
+        <PngIcon name="search-gray" size={16} color="#AAA" />
+        <Text style={styles.searchPlaceholder}>지번, 도로명, 건물명으로 검색</Text>
+      </Pressable>
+
+      <Pressable style={styles.gpsBtn} onPress={() => {}}>
+        <Image source={require("../../assets/images/icon-location-target.png")} style={{ width: 16, height: 16 }} resizeMode="contain" />
+        <Text style={styles.gpsBtnTxt}>현재 위치로 찾기</Text>
+      </Pressable>
+
+      {loading ? (
+        <ActivityIndicator color={PRIMARY} style={{ marginTop: 30 }} />
+      ) : addresses.length === 0 ? (
+        <View style={styles.empty}>
+          <PngIcon name="map-pin" size={40} color="#DDD" />
+          <Text style={styles.emptyTxt}>등록된 주소가 없습니다</Text>
+          <Text style={styles.emptySubtxt}>주소를 추가하면 홈 화면에 표시됩니다</Text>
+        </View>
+      ) : (
+        <View style={styles.addrList}>
+          {addresses.map((addr) => (
+            <View key={addr.id} style={[styles.addrCard, addr.isPrimary && styles.addrCardPrimary]}>
+              <View style={styles.addrCardTop}>
+                <View style={styles.addrPin}>
+                  <PngIcon name="map-pin" size={18} color={addr.isPrimary ? PRIMARY : "#AAA"} />
+                </View>
+                <View style={styles.addrInfo}>
+                  <View style={styles.addrLabelRow}>
+                    <Text style={[styles.addrLabel, addr.isPrimary && styles.addrLabelPrimary]}>
+                      {addr.label}
+                    </Text>
+                    {addr.isPrimary && (
+                      <View style={styles.primaryBadge}>
+                        <Text style={styles.primaryBadgeTxt}>기본</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={styles.addrText}>{addr.address}</Text>
+                  {addr.detailAddress ? (
+                    <Text style={styles.addrDetailText}>{addr.detailAddress}</Text>
+                  ) : null}
+                </View>
+                <View style={styles.cardActions}>
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: "/my/address-register",
+                        params: {
+                          id: addr.id.toString(),
+                          address: addr.address,
+                          currentLabel: addr.label,
+                          currentDetailAddress: addr.detailAddress ?? "",
+                        },
+                      })
+                    }
+                    hitSlop={8}
+                    style={styles.actionBtn}
+                  >
+                    <Image source={require("../../assets/images/icon-edit.png")} style={{ width: 16, height: 16 }} resizeMode="contain" />
+                  </Pressable>
+                  <Pressable onPress={() => handleDelete(addr)} hitSlop={8} style={styles.actionBtn}>
+                    <PngIcon name="x" size={18} color="#AAA" />
+                  </Pressable>
+                </View>
+              </View>
+
+              {!addr.isPrimary && (
+                <Pressable
+                  style={styles.setPrimaryBtn}
+                  onPress={() => handleSetPrimary(addr)}
+                  disabled={settingPrimary === addr.id}
+                >
+                  {settingPrimary === addr.id ? (
+                    <ActivityIndicator size="small" color={PRIMARY} />
+                  ) : (
+                    <Text style={styles.setPrimaryTxt}>기본 주소로 설정</Text>
+                  )}
+                </Pressable>
+              )}
+            </View>
+          ))}
+        </View>
+      )}
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }, styles.deskBg]}>
+        <AppHeader title="주소 관리" onBack={() => router.back()} />
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.deskScrollContent}>
+          <View style={styles.deskCard}>
+            <View style={styles.content}>
+              {addressListContent}
+              <View style={{ height: 24 }} />
+              <Pressable style={styles.completeBtn} onPress={() => router.replace("/(tabs)")}>
+                <Text style={styles.completeBtnTxt}>완료</Text>
+              </Pressable>
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppHeader title="주소 관리" onBack={() => router.back()} />
-
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {/* SEARCH BAR */}
-        <Pressable
-          style={styles.searchBar}
-          onPress={() => router.push("/my/address-search")}
-        >
-          <PngIcon name="search-gray" size={16} color="#AAA" />
-          <Text style={styles.searchPlaceholder}>지번, 도로명, 건물명으로 검색</Text>
-        </Pressable>
-
-        {/* GPS BUTTON */}
-        <Pressable style={styles.gpsBtn} onPress={() => {}}>
-          <Image source={require("../../assets/images/icon-location-target.png")} style={{ width: 16, height: 16 }} resizeMode="contain" />
-          <Text style={styles.gpsBtnTxt}>현재 위치로 찾기</Text>
-        </Pressable>
-
-        {/* ADDRESSES LIST */}
-        {loading ? (
-          <ActivityIndicator color={PRIMARY} style={{ marginTop: 30 }} />
-        ) : addresses.length === 0 ? (
-          <View style={styles.empty}>
-            <PngIcon name="map-pin" size={40} color="#DDD" />
-            <Text style={styles.emptyTxt}>등록된 주소가 없습니다</Text>
-            <Text style={styles.emptySubtxt}>주소를 추가하면 홈 화면에 표시됩니다</Text>
-          </View>
-        ) : (
-          <View style={styles.addrList}>
-            {addresses.map((addr, idx) => (
-              <View key={addr.id} style={[styles.addrCard, addr.isPrimary && styles.addrCardPrimary]}>
-                <View style={styles.addrCardTop}>
-                  <View style={styles.addrPin}>
-                    <PngIcon name="map-pin" size={18} color={addr.isPrimary ? PRIMARY : "#AAA"} />
-                  </View>
-                  <View style={styles.addrInfo}>
-                    <View style={styles.addrLabelRow}>
-                      <Text style={[styles.addrLabel, addr.isPrimary && styles.addrLabelPrimary]}>
-                        {addr.label}
-                      </Text>
-                      {addr.isPrimary && (
-                        <View style={styles.primaryBadge}>
-                          <Text style={styles.primaryBadgeTxt}>기본</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text style={styles.addrText}>{addr.address}</Text>
-                    {addr.detailAddress ? (
-                      <Text style={styles.addrDetailText}>{addr.detailAddress}</Text>
-                    ) : null}
-                  </View>
-                  <View style={styles.cardActions}>
-                    <Pressable
-                      onPress={() =>
-                        router.push({
-                          pathname: "/my/address-register",
-                          params: {
-                            id: addr.id.toString(),
-                            address: addr.address,
-                            currentLabel: addr.label,
-                            currentDetailAddress: addr.detailAddress ?? "",
-                          },
-                        })
-                      }
-                      hitSlop={8}
-                      style={styles.actionBtn}
-                    >
-                      <Image source={require("../../assets/images/icon-edit.png")} style={{ width: 16, height: 16 }} resizeMode="contain" />
-                    </Pressable>
-                    <Pressable onPress={() => handleDelete(addr)} hitSlop={8} style={styles.actionBtn}>
-                      <PngIcon name="x" size={18} color="#AAA" />
-                    </Pressable>
-                  </View>
-                </View>
-
-                {!addr.isPrimary && (
-                  <Pressable
-                    style={styles.setPrimaryBtn}
-                    onPress={() => handleSetPrimary(addr)}
-                    disabled={settingPrimary === addr.id}
-                  >
-                    {settingPrimary === addr.id ? (
-                      <ActivityIndicator size="small" color={PRIMARY} />
-                    ) : (
-                      <>
-                        <Text style={styles.setPrimaryTxt}>기본 주소로 설정</Text>
-                      </>
-                    )}
-                  </Pressable>
-                )}
-              </View>
-            ))}
-          </View>
-        )}
-
+        {addressListContent}
         <View style={{ height: 40 }} />
       </ScrollView>
-
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Pressable style={styles.completeBtn} onPress={() => router.replace("/(tabs)")}>
           <Text style={styles.completeBtnTxt}>완료</Text>
@@ -206,15 +225,20 @@ export default function AddressManagementScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: hs(16),
-    paddingVertical: vs(14),
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
+  deskBg: { backgroundColor: "#F0F2F5" },
+  deskScrollContent: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 24, flexGrow: 1 },
+  deskCard: {
+    width: "100%",
+    maxWidth: 720,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+    overflow: "hidden",
   },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: ms(16), fontWeight: "700", color: "#1A1A1A" },
   content: { padding: hs(20) },
 
   searchBar: {
