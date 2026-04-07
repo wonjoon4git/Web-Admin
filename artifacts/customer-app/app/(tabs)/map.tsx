@@ -289,93 +289,95 @@ export default function MapScreen() {
 
         {/* RIGHT: 사이드바 */}
         <View style={dMap.sidebar}>
-          {/* 검색 */}
-          <View style={dMap.searchBox}>
-            <PngIcon name="search-gray" size={16} color="#AAA" />
-            <TextInput
-              style={dMap.searchInput}
-              placeholder="어떤 내용을 찾으시나요?"
-              placeholderTextColor="#AAA"
-              value={search}
-              onChangeText={setSearch}
-              onSubmitEditing={() => fetchShops(selectedCat, search)}
-              returnKeyType="search"
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => { setSearch(""); fetchShops(selectedCat, ""); }} hitSlop={8}>
-                <PngIcon name="x" size={15} color="#AAA" />
-              </Pressable>
-            )}
-          </View>
-
-          {/* 카테고리 칩 */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={dMap.catRow}
-          >
-            {CATEGORIES.map((cat) => {
-              const active = selectedCat === cat;
-              return (
-                <Pressable
-                  key={cat}
-                  style={[dMap.catChip, active && dMap.catChipActive]}
-                  onPress={() => setSelectedCat((prev) => (prev === cat ? null : cat))}
-                >
-                  <Image
-                    source={(active ? CAT_IMG_SELECTED[cat] : CAT_IMG[cat]) as ImageSourcePropType}
-                    style={dMap.catPillImg}
-                    resizeMode="contain"
-                  />
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          {/* 지역 + 카운트 */}
-          <View style={dMap.regionRow}>
-            <Text style={dMap.regionLabel}>{regionLabel}</Text>
-            <Text style={dMap.regionCount}><Text style={{ color: PRIMARY }}>{shops.length}</Text>건</Text>
-          </View>
-
-          {/* 선택된 매장 카드 */}
-          {selectedShop && (
-            <Pressable
-              style={dMap.pinCard}
-              onPress={() => router.push(`/shop/${selectedShop.id}`)}
-            >
-              <ShopMeta
-                shop={selectedShop}
-                isFavorite={favMap[selectedShop.id]?.isFavorite ?? false}
-                onToggle={() => handleToggleFavorite(selectedShop.id)}
-                userLat={userLat}
-                userLng={userLng}
+          {/* 고정 상단: 검색 + 카테고리 */}
+          <View style={dMap.sidebarTop}>
+            <View style={dMap.searchBox}>
+              <PngIcon name="search-gray" size={16} color="#AAA" />
+              <TextInput
+                style={dMap.searchInput}
+                placeholder="어떤 내용을 찾으시나요?"
+                placeholderTextColor="#AAA"
+                value={search}
+                onChangeText={setSearch}
+                onSubmitEditing={() => fetchShops(selectedCat, search)}
+                returnKeyType="search"
               />
-            </Pressable>
-          )}
+              {search.length > 0 && (
+                <Pressable onPress={() => { setSearch(""); fetchShops(selectedCat, ""); }} hitSlop={8}>
+                  <PngIcon name="x" size={15} color="#AAA" />
+                </Pressable>
+              )}
+            </View>
 
-          {/* 매장 리스트 */}
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            style={{ flex: 1 }}
-            contentContainerStyle={{ paddingBottom: 20 }}
-          >
-            {shops.map((shop) => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={dMap.catScrollView}
+              contentContainerStyle={dMap.catRow}
+            >
+              {CATEGORIES.map((cat) => {
+                const active = selectedCat === cat;
+                return (
+                  <Pressable
+                    key={cat}
+                    style={[dMap.catChip, active && dMap.catChipActive]}
+                    onPress={() => setSelectedCat((prev) => (prev === cat ? null : cat))}
+                  >
+                    <Image
+                      source={(active ? CAT_IMG_SELECTED[cat] : CAT_IMG[cat]) as ImageSourcePropType}
+                      style={dMap.catPillImg}
+                      resizeMode="contain"
+                    />
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* 스크롤 바디: 지역라벨 + 선택매장 + 리스트 */}
+          <View style={dMap.listSection}>
+            <View style={dMap.regionRow}>
+              <Text style={dMap.regionLabel}>{regionLabel}</Text>
+              <Text style={dMap.regionCount}><Text style={{ color: PRIMARY }}>{shops.length}</Text>건</Text>
+            </View>
+
+            {selectedShop && (
               <Pressable
-                key={shop.id}
-                style={dMap.listItem}
-                onPress={() => router.push(`/shop/${shop.id}`)}
+                style={dMap.pinCard}
+                onPress={() => router.push(`/shop/${selectedShop.id}`)}
               >
                 <ShopMeta
-                  shop={shop}
-                  isFavorite={favMap[shop.id]?.isFavorite ?? false}
-                  onToggle={() => handleToggleFavorite(shop.id)}
+                  shop={selectedShop}
+                  isFavorite={favMap[selectedShop.id]?.isFavorite ?? false}
+                  onToggle={() => handleToggleFavorite(selectedShop.id)}
                   userLat={userLat}
                   userLng={userLng}
                 />
               </Pressable>
-            ))}
-          </ScrollView>
+            )}
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingBottom: 20 }}
+            >
+              {shops.map((shop) => (
+                <Pressable
+                  key={shop.id}
+                  style={dMap.listItem}
+                  onPress={() => router.push(`/shop/${shop.id}`)}
+                >
+                  <ShopMeta
+                    shop={shop}
+                    isFavorite={favMap[shop.id]?.isFavorite ?? false}
+                    onToggle={() => handleToggleFavorite(shop.id)}
+                    userLat={userLat}
+                    userLng={userLng}
+                  />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
         </View>
       </DesktopShell>
     );
@@ -604,9 +606,16 @@ const dMap = StyleSheet.create({
     backgroundColor: "#fff",
     borderLeftWidth: 1,
     borderLeftColor: "#E8EAED",
-    display: "flex",
-    flexDirection: "column",
+    position: "relative",
     overflow: "hidden",
+  },
+  sidebarTop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2,
+    backgroundColor: "#fff",
   },
   searchBox: {
     flexDirection: "row",
@@ -628,6 +637,18 @@ const dMap = StyleSheet.create({
     paddingHorizontal: 12,
     paddingBottom: 8,
     gap: 0,
+  },
+  catScrollView: {
+    height: 54,
+    flexShrink: 0,
+  },
+  listSection: {
+    position: "absolute",
+    top: 130,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: "column",
   },
   catChip: {
     borderRadius: 20,
