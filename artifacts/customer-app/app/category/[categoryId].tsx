@@ -27,6 +27,7 @@ import Colors from "@/constants/colors";
 import ShopExpertsSheet from "@/components/ShopExpertsSheet";
 import { getOrigin } from "@/lib/api";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 
 const C = Colors.light;
 const PRIMARY = "#2DB25E";
@@ -438,14 +439,13 @@ export default function CategoryShopsScreen() {
   }, [shops, sortKey]);
 
   const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
+    ? { flex: 1, alignSelf: "center" as const, width: "100%" as DimensionValue, maxWidth: CONTENT_MAX_WIDTH }
     : { flex: 1 };
 
   /* ─── DESKTOP: sidebar + 3-column grid ─── */
   if (isDesktop) {
     return (
-      <View style={styles.container}>
-        <AppHeader title="수선/수리" onBack={() => router.back()} />
+      <DesktopShell noPad scrollable={false}>
         <View style={deskCatStyles.wrapper}>
           {/* LEFT SIDEBAR */}
           <View style={deskCatStyles.sidebar}>
@@ -574,7 +574,7 @@ export default function CategoryShopsScreen() {
           onClose={() => setShowExpertsSheet(false)}
           onSelectExpert={(expertId) => router.push(`/expert/${expertId}`)}
         />
-      </View>
+      </DesktopShell>
     );
   }
 
@@ -701,7 +701,7 @@ export default function CategoryShopsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={isDesktop ? styles.deskGrid : styles.list}
+        contentContainerStyle={isDesktop ? deskCatStyles.grid : styles.list}
         onScrollBeginDrag={() => setShowSort(false)}
       >
         {loading ? (
@@ -724,7 +724,7 @@ export default function CategoryShopsScreen() {
         ) : (
           sortedShops.map((shop) => (
             isDesktop ? (
-              <View key={shop.id} style={styles.deskGridItem}>
+              <View key={shop.id} style={deskCatStyles.gridItem}>
                 <ShopCard
                   shop={shop}
                   isFavorite={favMap[shop.id]?.isFavorite ?? false}

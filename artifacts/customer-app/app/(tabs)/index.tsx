@@ -12,7 +12,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
-import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { PngIcon } from "@/components/PngIcon";
@@ -152,18 +153,7 @@ export default function HomeScreen() {
 
   if (isDesktop) {
     return (
-      <View
-        style={{
-          position: "fixed" as any,
-          top: DESKTOP_NAV_HEIGHT,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 5,
-          display: isFocused ? "flex" : ("none" as any),
-          backgroundColor: "#F8F8F8",
-        }}
-      >
+      <DesktopShell isFocused={isFocused} backgroundColor="#F8F8F8" noPad scrollable={false}>
         <DesktopHome
           reviews={reviews}
           reviewCat={reviewCat}
@@ -178,7 +168,7 @@ export default function HomeScreen() {
           onRefresh={onRefresh}
           screenWidth={vpWidth}
         />
-      </View>
+      </DesktopShell>
     );
   }
 

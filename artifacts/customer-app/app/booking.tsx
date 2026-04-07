@@ -19,9 +19,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 import Colors from "@/constants/colors";
-import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { useResponsive } from "@/lib/responsive";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { stickyTop, noOutline } from "@/lib/webStyles";
 
 const C = Colors.light;
+const PRIMARY = "#2DB25E";
 
 const TIME_SLOTS = [
   "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
@@ -75,13 +78,141 @@ export default function BookingScreen() {
     }
   };
 
-  const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
-    : { flex: 1 };
+  /* ─── DESKTOP 2-column layout ─── */
+  if (isDesktop) {
+    return (
+      <DesktopShell backgroundColor="#F5F6F8" noPad scrollable={false}>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={dBook.outer}>
+            {/* Page header */}
+            <View style={dBook.pageHeader}>
+              <Pressable onPress={() => router.back()} style={dBook.backBtn}>
+                <PngIcon name="chevron-left" size={18} color="#555" />
+              </Pressable>
+              <Text style={dBook.pageTitle}>예약하기</Text>
+            </View>
 
+            {/* 2-column layout */}
+            <View style={dBook.twoCol}>
+              {/* LEFT: Date/Time/Note picker */}
+              <View style={dBook.mainCol}>
+                <View style={dBook.card}>
+                  <Text style={dBook.cardTitle}>예약 날짜</Text>
+                  <Text style={dBook.cardSub}>예약하실 날짜를 입력해주세요</Text>
+                  <View style={dBook.inputWrap}>
+                    <Feather name="calendar" size={16} color="#AAA" />
+                    <TextInput
+                      style={[dBook.input, noOutline() as object]}
+                      placeholder="YYYY-MM-DD (예: 2025-01-15)"
+                      placeholderTextColor="#BBB"
+                      value={date}
+                      onChangeText={setDate}
+                      keyboardType={Platform.OS === "ios" ? "numbers-and-punctuation" : "default"}
+                    />
+                  </View>
+                </View>
+
+                <View style={dBook.card}>
+                  <Text style={dBook.cardTitle}>예약 시간</Text>
+                  <Text style={dBook.cardSub}>원하시는 시간대를 선택해주세요</Text>
+                  <View style={dBook.timeGrid}>
+                    {TIME_SLOTS.map((t) => (
+                      <Pressable
+                        key={t}
+                        style={[dBook.timeSlot, time === t && dBook.timeSlotActive]}
+                        onPress={() => setTime(t)}
+                      >
+                        <Text style={[dBook.timeText, time === t && dBook.timeTextActive]}>{t}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+
+                <View style={dBook.card}>
+                  <Text style={dBook.cardTitle}>요청사항</Text>
+                  <Text style={dBook.cardSub}>전문가에게 전달할 내용을 입력해주세요 (선택)</Text>
+                  <TextInput
+                    style={[dBook.noteInput, noOutline() as object]}
+                    placeholder="요청사항을 입력해주세요..."
+                    placeholderTextColor="#BBB"
+                    value={note}
+                    onChangeText={setNote}
+                    multiline
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                  />
+                </View>
+              </View>
+
+              {/* RIGHT: summary sidebar */}
+              <View
+                style={[
+                  dBook.sidebar,
+                  stickyTop(24) as object,
+                ]}
+              >
+                <View style={dBook.sideCard}>
+                  <Text style={dBook.sideSectionTitle}>예약 서비스</Text>
+                  {items.length === 0 ? (
+                    <Text style={dBook.sideEmpty}>장바구니가 비어있습니다</Text>
+                  ) : (
+                    items.map((item) => (
+                      <View key={item.serviceId} style={dBook.itemRow}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={dBook.itemTitle} numberOfLines={2}>{item.serviceTitle}</Text>
+                          <Text style={dBook.itemSub}>{item.expertName}</Text>
+                        </View>
+                        <Text style={dBook.itemPrice}>{item.price.toLocaleString()}원</Text>
+                      </View>
+                    ))
+                  )}
+                  <View style={dBook.divider} />
+                  <View style={dBook.totalRow}>
+                    <Text style={dBook.totalLabel}>총 금액</Text>
+                    <Text style={dBook.totalPrice}>{total.toLocaleString()}원</Text>
+                  </View>
+                </View>
+
+                <View style={[dBook.sideCard, { marginTop: 16 }]}>
+                  <Text style={dBook.sideSectionTitle}>예약 확인</Text>
+                  <View style={dBook.summaryRow}>
+                    <Feather name="calendar" size={14} color="#888" />
+                    <Text style={dBook.summaryLabel}>날짜</Text>
+                    <Text style={dBook.summaryValue}>{date || "—"}</Text>
+                  </View>
+                  <View style={dBook.summaryRow}>
+                    <Feather name="clock" size={14} color="#888" />
+                    <Text style={dBook.summaryLabel}>시간</Text>
+                    <Text style={dBook.summaryValue}>{time || "—"}</Text>
+                  </View>
+
+                  <Pressable
+                    style={[dBook.submitBtn, (loading || !date.trim() || !time) && dBook.submitBtnDisabled]}
+                    onPress={handleSubmit}
+                    disabled={loading || !date.trim() || !time}
+                  >
+                    {loading ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <>
+                        <Feather name="check-circle" size={16} color="#fff" />
+                        <Text style={dBook.submitText}>예약 확정</Text>
+                      </>
+                    )}
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </DesktopShell>
+    );
+  }
+
+  /* ─── MOBILE layout ─── */
   return (
-    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
-      <View style={centeredStyle}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={{ flex: 1 }}>
       <AppHeader title="예약하기" onBack={() => router.back()} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
@@ -157,20 +288,243 @@ export default function BookingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
-  header: {
+/* ─── DESKTOP STYLES ─── */
+const dBook = StyleSheet.create({
+  outer: {
+    maxWidth: 1200,
+    alignSelf: "center",
+    width: "100%",
+    paddingHorizontal: 32,
+    paddingTop: 32,
+    paddingBottom: 80,
+  },
+  pageHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: hs(16),
-    paddingVertical: vs(12),
-    backgroundColor: C.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-    gap: hs(12),
+    gap: 14,
+    marginBottom: 28,
   },
-  backBtn: { padding: hs(4) },
-  headerTitle: { flex: 1, fontSize: ms(18), fontWeight: "700", color: C.text },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  pageTitle: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: "#1A1A1A",
+  },
+  twoCol: {
+    flexDirection: "row",
+    gap: 20,
+    alignItems: "flex-start",
+  },
+  mainCol: {
+    flex: 1,
+    gap: 16,
+  },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginBottom: 4,
+  },
+  cardSub: {
+    fontSize: 13,
+    color: "#AAA",
+    marginBottom: 16,
+  },
+  inputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 48,
+    backgroundColor: "#FAFAFA",
+  },
+  input: {
+    flex: 1,
+    fontSize: 15,
+    color: "#1A1A1A",
+    outlineStyle: "none",
+  },
+  timeGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  timeSlot: {
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: "#E5E7EB",
+    backgroundColor: "#fff",
+  },
+  timeSlotActive: {
+    backgroundColor: PRIMARY,
+    borderColor: PRIMARY,
+  },
+  timeText: {
+    fontSize: 14,
+    color: "#555",
+    fontWeight: "500",
+  },
+  timeTextActive: {
+    color: "#fff",
+    fontWeight: "700",
+  },
+  noteInput: {
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    borderRadius: 12,
+    padding: 14,
+    fontSize: 14,
+    color: "#1A1A1A",
+    backgroundColor: "#FAFAFA",
+    minHeight: 100,
+    outlineStyle: "none",
+  },
+  sidebar: {
+    width: 320,
+    flexShrink: 0,
+  },
+  sideCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sideSectionTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#999",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 16,
+  },
+  sideEmpty: {
+    fontSize: 14,
+    color: "#CCC",
+    textAlign: "center",
+    paddingVertical: 20,
+  },
+  itemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F5F6F8",
+    gap: 12,
+  },
+  itemTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#1A1A1A",
+  },
+  itemSub: {
+    fontSize: 12,
+    color: "#AAA",
+    marginTop: 2,
+  },
+  itemPrice: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#1A1A1A",
+    flexShrink: 0,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#F0F1F3",
+    marginVertical: 16,
+  },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  totalLabel: {
+    fontSize: 14,
+    color: "#555",
+  },
+  totalPrice: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: PRIMARY,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+  summaryLabel: {
+    fontSize: 13,
+    color: "#888",
+    width: 36,
+  },
+  summaryValue: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#1A1A1A",
+    flex: 1,
+  },
+  submitBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: PRIMARY,
+    borderRadius: 14,
+    height: 52,
+    marginTop: 16,
+    shadowColor: PRIMARY,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  submitBtnDisabled: {
+    backgroundColor: "#CCC",
+    shadowOpacity: 0,
+  },
+  submitText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+});
+
+/* ─── MOBILE STYLES ─── */
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: C.background },
   content: { padding: hs(20) },
   section: { marginBottom: vs(24) },
   sectionTitle: { fontSize: ms(16), fontWeight: "700", color: C.text, marginBottom: vs(12) },

@@ -28,7 +28,8 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
 import { haversineKm, formatDistance } from "@/lib/distance";
-import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
+import { useResponsive } from "@/lib/responsive";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const { height: SCREEN_H } = Dimensions.get("window");
@@ -258,18 +259,7 @@ export default function MapScreen() {
 
   if (isDesktop) {
     return (
-      <View
-        style={{
-          position: "fixed" as any,
-          top: DESKTOP_NAV_HEIGHT,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 5,
-          display: isFocused ? "flex" : ("none" as any),
-          flexDirection: "row",
-        }}
-      >
+      <DesktopShell isFocused={isFocused} noPad scrollable={false} flexRow>
         {/* LEFT: 지도 */}
         <View style={{ flex: 1, position: "relative" }}>
           <LeafletMap
@@ -386,7 +376,7 @@ export default function MapScreen() {
             ))}
           </ScrollView>
         </View>
-      </View>
+      </DesktopShell>
     );
   }
 

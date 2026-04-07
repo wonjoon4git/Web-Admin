@@ -50,6 +50,16 @@ The project is structured as a pnpm workspace monorepo, enforcing a modular and 
 **UI/UX Decisions**:
 - **Expert App**: Complete UI redesign implemented across 19 Figma screens. Primary color scheme changed to green (#2DB25E) for consistency with the customer app.
 - **Customer App**: Features a 5-tab bottom navigation with intuitive screens for home, map, favorites, reservations, and profile.
+  - **Desktop View (768px+)**: Full desktop layout redesign across all major pages:
+    - `DesktopNav` (fixed GNB): logo → inline search bar → nav links → bell/cart/avatar actions, with a secondary category quicklinks bar (가방/시계/신발/의류/안경/주얼리/리폼)
+    - `DESKTOP_NAV_HEIGHT = 92px` (56px nav row + 36px category bar)
+    - `DesktopNav` rendered at root `_layout.tsx` level, appearing on all pages (tabs + non-tab)
+    - `shop/[shopId].tsx`: 2-column desktop layout with hero banner + left info/reviews + right sticky experts sidebar
+    - `search.tsx`: left category filter sidebar + right 2-column search results with thumbnail cards
+    - `booking.tsx`: 2-column form (left: date/time/note, right: sticky order summary + submit)
+    - Other pages (favorites, reservations, my, category, expert, cart, map) retain existing desktop layouts
+    - Mobile layouts (<768px) are unchanged throughout
+    - Reusable components: `components/desktop/DesktopShell.tsx`, `components/desktop/DesktopSidebar.tsx`
 - **Shared Components**: Utilizes shared components like `Header` for consistency across applications.
 - **Notifications**: Integrated notification screens with icons and swipe-to-delete functionality.
 - **Payment Flow**: Dedicated sections for payment requests and detailed payment information in both expert and customer apps.

@@ -10,6 +10,8 @@ import { CartProvider } from "@/contexts/CartContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppSplash } from "@/components/AppSplash";
+import { DesktopNav } from "@/components/DesktopNav";
+import { DESKTOP_BREAKPOINT, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,6 +21,16 @@ function AppGate() {
   const segments = useSegments();
   const [splashDone, setSplashDone] = useState(false);
   const [ready, setReady] = useState(false);
+  const [isDesktopState, setIsDesktopState] = useState(
+    Platform.OS === "web" && typeof window !== "undefined" && window.innerWidth >= DESKTOP_BREAKPOINT
+  );
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const handler = () => setIsDesktopState(window.innerWidth >= DESKTOP_BREAKPOINT);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -46,9 +58,15 @@ function AppGate() {
     return <View style={{ flex: 1, backgroundColor: "#2DB25E" }} />;
   }
 
+  const isDesktop = isDesktopState;
+  const isTabScreen = segments[0] === "(tabs)";
+  const isAuthScreen = segments[0] === "login" || segments[0] === "register";
+
   return (
     <>
       <StatusBar style={token && !splashDone ? "light" : "dark"} />
+      {isDesktop && !isAuthScreen && <DesktopNav />}
+      <View style={{ flex: 1, marginTop: isDesktop && !isAuthScreen && !isTabScreen ? DESKTOP_NAV_HEIGHT : 0 }}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" />
@@ -75,6 +93,7 @@ function AppGate() {
         <Stack.Screen name="auth/kakao/callback" />
         <Stack.Screen name="auth/privacy-consent" />
       </Stack>
+      </View>
       {token && !splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
     </>
   );

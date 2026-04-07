@@ -6,7 +6,6 @@ import React, { useEffect, useState } from "react";
 import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNotification } from "@/contexts/NotificationContext";
-import { DesktopNav } from "@/components/DesktopNav";
 import { DESKTOP_BREAKPOINT, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 function getDesktopState(): boolean {
@@ -172,7 +171,6 @@ function ClassicTabLayout() {
 
   return (
     <View style={{ flex: 1 }}>
-      {isDesktop && <DesktopNav />}
       <View style={{ flex: 1, marginTop: isDesktop ? DESKTOP_NAV_HEIGHT : 0 }}>
         <Tabs
           screenOptions={{

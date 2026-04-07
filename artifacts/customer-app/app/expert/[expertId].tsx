@@ -11,6 +11,7 @@ import {
   Dimensions,
   Animated,
   Platform,
+  type DimensionValue,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
@@ -24,6 +25,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getOrigin } from "@/lib/api";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { AppHeader } from "@/components/AppHeader";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 
 const RECENT_KEY = "recently_viewed_experts";
 
@@ -516,14 +518,13 @@ export default function ExpertDetailScreen() {
   const reviewServiceTags = expert.services.slice(0, 2).map((s) => s.title);
 
   const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
+    ? { flex: 1, alignSelf: "center" as const, width: "100%" as DimensionValue, maxWidth: CONTENT_MAX_WIDTH }
     : { flex: 1 };
 
   /* ─── DESKTOP 2-column layout ─── */
   if (isDesktop) {
     return (
-      <View style={[styles.container, { backgroundColor: "#F0F2F5" }]}>
-        <AppHeader title={`${expert.name} 전문가`} onBack={() => router.back()} />
+      <DesktopShell noPad scrollable={false} backgroundColor="#F0F2F5">
         <View style={expertDeskStyles.outer}>
           {/* LEFT: Profile panel */}
           <ScrollView
@@ -720,7 +721,7 @@ export default function ExpertDetailScreen() {
             )}
           </ScrollView>
         </View>
-      </View>
+      </DesktopShell>
     );
   }
 

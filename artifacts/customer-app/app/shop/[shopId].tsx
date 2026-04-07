@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams } from "expo-router";
@@ -19,9 +20,12 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
 import { getOrigin } from "@/lib/api";
-import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { useResponsive } from "@/lib/responsive";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { stickyTop } from "@/lib/webStyles";
 
 const C = Colors.light;
+const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
 interface Expert {
@@ -56,10 +60,22 @@ interface Shop {
   experts: Expert[];
   imageUrl: string | null;
   galleryImages: string[];
+  categories?: string[];
+  serviceTags?: string[];
 }
 
 function getPhotoUrl(objectPath: string, baseUrl: string): string {
   return `${baseUrl}/api/app/storage${objectPath}`;
+}
+
+function StarRow({ rating }: { rating: number }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 2 }}>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <PngIcon key={i} name="star" size={12} color={i < Math.round(rating) ? PRIMARY : "#E0E0E0"} />
+      ))}
+    </View>
+  );
 }
 
 export default function ShopDetailScreen() {
@@ -150,12 +166,217 @@ export default function ShopDetailScreen() {
     );
   }
 
-  const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
-    : { flex: 1 };
+  /* ─── DESKTOP 2-column layout ─── */
+  if (isDesktop) {
+    const allImgs = [
+      ...(shop.imageUrl ? [getPhotoUrl(shop.imageUrl, baseUrl)] : []),
+      ...(shop.galleryImages ?? []).map(img => getPhotoUrl(img, baseUrl)),
+    ];
+
+    return (
+      <DesktopShell backgroundColor="#F0F2F5" noPad scrollable={false}>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {/* Hero Banner */}
+          <View style={dShop.hero}>
+            {allImgs[0] ? (
+              <Image source={{ uri: allImgs[0] }} style={dShop.heroBg} resizeMode="cover" />
+            ) : (
+              <View style={[dShop.heroBg, { backgroundColor: "#C8F9E0" }]} />
+            )}
+            <View style={dShop.heroOverlay} />
+            <View style={dShop.heroContent}>
+              <Pressable onPress={() => router.back()} style={dShop.backBtn}>
+                <PngIcon name="chevron-left" size={20} color="#fff" />
+              </Pressable>
+              <View style={dShop.heroBadgeRow}>
+                {(shop.categories ?? []).slice(0, 3).map((c) => (
+                  <View key={c} style={dShop.heroBadge}>
+                    <Text style={dShop.heroBadgeText}>{c}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={dShop.heroName}>{shop.name}</Text>
+              <View style={dShop.heroMeta}>
+                <View style={dShop.heroMetaItem}>
+                  <PngIcon name="star" size={14} color="#FFD700" />
+                  <Text style={dShop.heroMetaText}>
+                    {shop.rating > 0 ? shop.rating.toFixed(1) : "—"} ({shop.reviewCount}개 리뷰)
+                  </Text>
+                </View>
+                {shop.address ? (
+                  <View style={dShop.heroMetaItem}>
+                    <PngIcon name="map-pin" size={14} color="#fff" />
+                    <Text style={dShop.heroMetaText} numberOfLines={1}>{shop.address}</Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          </View>
+
+          {/* Gallery strip */}
+          {allImgs.length > 1 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={dShop.galleryStrip} contentContainerStyle={dShop.galleryStripContent}>
+              {allImgs.map((img, i) => (
+                <Image key={i} source={{ uri: img }} style={dShop.galleryThumb} resizeMode="cover" />
+              ))}
+            </ScrollView>
+          )}
+
+          {/* 2-column main */}
+          <View style={dShop.twoCol}>
+            {/* LEFT: main content */}
+            <View style={dShop.mainCol}>
+              {/* Info card */}
+              <View style={dShop.card}>
+                <Text style={dShop.sectionTitle}>수선집 소개</Text>
+                {shop.description ? (
+                  <Text style={dShop.description}>{shop.description}</Text>
+                ) : (
+                  <Text style={dShop.descPlaceholder}>등록된 소개가 없습니다.</Text>
+                )}
+
+                <View style={dShop.detailsList}>
+                  {shop.address ? (
+                    <View style={dShop.detailRow}>
+                      <PngIcon name="map-pin" size={15} color="#888" />
+                      <Text style={dShop.detailText}>{shop.address}</Text>
+                    </View>
+                  ) : null}
+                  {shop.phone ? (
+                    <View style={dShop.detailRow}>
+                      <Feather name="phone" size={15} color="#888" />
+                      <Text style={dShop.detailText}>{shop.phone}</Text>
+                    </View>
+                  ) : null}
+                  {shop.operatingHours ? (
+                    <View style={dShop.detailRow}>
+                      <Feather name="clock" size={15} color="#888" />
+                      <Text style={dShop.detailText}>{shop.operatingHours}</Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {(shop.serviceTags ?? []).length > 0 && (
+                  <View style={dShop.tagRow}>
+                    {shop.serviceTags!.map((t) => (
+                      <View key={t} style={dShop.tag}><Text style={dShop.tagText}>{t}</Text></View>
+                    ))}
+                  </View>
+                )}
+              </View>
+
+              {/* Reviews */}
+              <View style={dShop.card}>
+                <Text style={dShop.sectionTitle}>고객 리뷰</Text>
+                {reviewsLoading ? (
+                  <ActivityIndicator color={PRIMARY} style={{ marginTop: 20 }} />
+                ) : reviews.length === 0 ? (
+                  <Text style={dShop.emptyText}>아직 리뷰가 없습니다.</Text>
+                ) : (
+                  <View style={dShop.reviewGrid}>
+                    {reviews.map((review) => (
+                      <View key={review.id} style={dShop.reviewCard}>
+                        <View style={dShop.reviewHeader}>
+                          <Text style={dShop.reviewUser}>{review.userName}</Text>
+                          <StarRow rating={review.rating} />
+                        </View>
+                        {review.content ? (
+                          <Text style={dShop.reviewContent} numberOfLines={4}>{review.content}</Text>
+                        ) : null}
+                        {review.photos && review.photos.length > 0 && (
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 8 }}>
+                            {review.photos.map((photo, i) => (
+                              <Image key={i} source={{ uri: getPhotoUrl(photo, baseUrl) }} style={dShop.reviewPhoto} resizeMode="cover" />
+                            ))}
+                          </ScrollView>
+                        )}
+                        <Text style={dShop.reviewDate}>
+                          {new Date(review.createdAt).toLocaleDateString("ko-KR")}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            </View>
+
+            {/* RIGHT: sticky sidebar with experts */}
+            <View
+              style={[
+                dShop.sidebarCol,
+                stickyTop(16) as object,
+              ]}
+            >
+              {/* Favorite + actions */}
+              <View style={dShop.card}>
+                <View style={dShop.ratingBig}>
+                  <PngIcon name="star" size={22} color={PRIMARY} />
+                  <Text style={dShop.ratingBigNum}>{shop.rating > 0 ? shop.rating.toFixed(1) : "—"}</Text>
+                  <Text style={dShop.ratingBigSub}> ({shop.reviewCount}개)</Text>
+                </View>
+                <Pressable
+                  style={[dShop.favBtn, isFavorite && dShop.favBtnActive]}
+                  onPress={toggleFavorite}
+                >
+                  <PngIcon
+                    name={isFavorite ? "heart" : "heart-outline"}
+                    size={16}
+                    color={isFavorite ? "#fff" : "#FF3B5C"}
+                  />
+                  <Text style={[dShop.favBtnText, isFavorite && { color: "#fff" }]}>
+                    {isFavorite ? "찜 완료" : "찜하기"} ({shop.favoriteCount})
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* Experts */}
+              <View style={[dShop.card, { marginTop: 16 }]}>
+                <Text style={dShop.sectionTitle}>소속 전문가</Text>
+                {(!shop.experts || shop.experts.length === 0) ? (
+                  <Text style={dShop.emptyText}>등록된 전문가가 없습니다.</Text>
+                ) : (
+                  shop.experts.map((expert) => (
+                    <Pressable
+                      key={expert.id}
+                      style={dShop.expertCard}
+                      onPress={() => router.push(`/expert/${expert.id}`)}
+                    >
+                      <Image
+                        source={expert.profileImageUrl ? { uri: expert.profileImageUrl } : EXPERT_PLACEHOLDER}
+                        style={dShop.expertAvatar}
+                        resizeMode="cover"
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text style={dShop.expertName}>{expert.name}</Text>
+                        <Text style={dShop.expertSpec} numberOfLines={1}>
+                          {(expert.specialties as string[] | undefined)?.join(", ") || "수선 전문가"}
+                        </Text>
+                        {expert.reviewCount > 0 && (
+                          <View style={dShop.expertRating}>
+                            <PngIcon name="star" size={10} color={PRIMARY} />
+                            <Text style={dShop.expertRatingText}>{expert.rating.toFixed(1)} ({expert.reviewCount})</Text>
+                          </View>
+                        )}
+                      </View>
+                      <PngIcon name="chevron-right" size={15} color="#CCC" />
+                    </Pressable>
+                  ))
+                )}
+              </View>
+            </View>
+          </View>
+
+          <View style={{ height: 60 }} />
+        </ScrollView>
+      </DesktopShell>
+    );
+  }
+
+  /* ─── MOBILE layout ─── */
+  const centeredStyle = { flex: 1 };
 
   return (
-    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={centeredStyle}>
       <AppHeader
         title={shop.name}
@@ -168,7 +389,6 @@ export default function ShopDetailScreen() {
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {/* Gallery images */}
         {(shop.galleryImages ?? []).length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.galleryStrip} contentContainerStyle={styles.galleryStripContent}>
             {shop.galleryImages.map((img, i) => (
@@ -292,6 +512,290 @@ export default function ShopDetailScreen() {
   );
 }
 
+/* ─── DESKTOP STYLES ─── */
+const dShop = StyleSheet.create({
+  hero: {
+    height: 280,
+    position: "relative",
+    overflow: "hidden",
+  },
+  heroBg: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: "100%",
+    height: "100%",
+  },
+  heroOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.45)",
+  },
+  heroContent: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 32,
+    maxWidth: 1200,
+    alignSelf: "center",
+    width: "100%",
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
+  heroBadgeRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 10,
+  },
+  heroBadge: {
+    backgroundColor: "rgba(255,255,255,0.2)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.4)",
+  },
+  heroBadgeText: {
+    fontSize: 12,
+    color: "#fff",
+    fontWeight: "600",
+  },
+  heroName: {
+    fontSize: 34,
+    fontWeight: "800",
+    color: "#fff",
+    marginBottom: 10,
+  },
+  heroMeta: {
+    flexDirection: "row",
+    gap: 20,
+    flexWrap: "wrap",
+  },
+  heroMetaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  heroMetaText: {
+    fontSize: 14,
+    color: "rgba(255,255,255,0.9)",
+  },
+  galleryStrip: {
+    backgroundColor: "#1A1A1A",
+  },
+  galleryStripContent: {
+    gap: 4,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+  },
+  galleryThumb: {
+    width: 120,
+    height: 80,
+    borderRadius: 6,
+  },
+  twoCol: {
+    flexDirection: "row",
+    gap: 20,
+    maxWidth: 1200,
+    alignSelf: "center",
+    width: "100%",
+    paddingHorizontal: 32,
+    paddingTop: 24,
+  },
+  mainCol: {
+    flex: 1,
+    gap: 16,
+  },
+  sidebarCol: {
+    width: 300,
+    flexShrink: 0,
+  },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginBottom: 16,
+  },
+  description: {
+    fontSize: 15,
+    color: "#555",
+    lineHeight: 24,
+    marginBottom: 16,
+  },
+  descPlaceholder: {
+    fontSize: 14,
+    color: "#CCC",
+    marginBottom: 16,
+  },
+  detailsList: {
+    gap: 10,
+    marginBottom: 14,
+  },
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  detailText: {
+    fontSize: 14,
+    color: "#555",
+    flex: 1,
+  },
+  tagRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 8,
+  },
+  tag: {
+    backgroundColor: "#EAF6EE",
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  tagText: {
+    fontSize: 12,
+    color: PRIMARY,
+    fontWeight: "600",
+  },
+  ratingBig: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 16,
+  },
+  ratingBigNum: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#1A1A1A",
+  },
+  ratingBigSub: {
+    fontSize: 14,
+    color: "#888",
+  },
+  favBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: "#FF3B5C",
+    backgroundColor: "#fff",
+  },
+  favBtnActive: {
+    backgroundColor: "#FF3B5C",
+    borderColor: "#FF3B5C",
+  },
+  favBtnText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#FF3B5C",
+  },
+  expertCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F5F6F8",
+  },
+  expertAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#E8E9EC",
+  },
+  expertName: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#1A1A1A",
+  },
+  expertSpec: {
+    fontSize: 12,
+    color: "#888",
+    marginTop: 2,
+  },
+  expertRating: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    marginTop: 3,
+  },
+  expertRatingText: {
+    fontSize: 11,
+    color: "#888",
+  },
+  reviewGrid: {
+    gap: 16,
+  },
+  reviewCard: {
+    backgroundColor: "#F9FAFB",
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+  },
+  reviewHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  reviewUser: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#1A1A1A",
+  },
+  reviewContent: {
+    fontSize: 14,
+    color: "#555",
+    lineHeight: 22,
+  },
+  reviewPhoto: {
+    width: 90,
+    height: 90,
+    borderRadius: 8,
+    backgroundColor: "#E5E7EB",
+  },
+  reviewDate: {
+    fontSize: 12,
+    color: "#AAA",
+    marginTop: 8,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: "#CCC",
+    textAlign: "center",
+    paddingVertical: 20,
+  },
+});
+
+/* ─── MOBILE STYLES ─── */
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
   content: { padding: hs(20) },
@@ -349,8 +853,6 @@ const styles = StyleSheet.create({
   },
   expertName: { fontSize: ms(15), fontWeight: "600", color: C.text },
   expertSpecialty: { fontSize: ms(13), color: C.textSecondary, marginTop: vs(2) },
-  expertRating: { flexDirection: "row", alignItems: "center", gap: hs(4), marginTop: vs(4) },
-  expertRatingText: { fontSize: ms(12), color: C.textTertiary },
   reviewCard: {
     backgroundColor: C.surface,
     borderRadius: hs(12),

@@ -23,6 +23,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
 import { useResponsive } from "@/lib/responsive";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 1500;
@@ -664,7 +665,7 @@ export default function ChatRoomScreen() {
 
   if (isDesktop) {
     return (
-      <View style={[styles.root, { paddingTop: insets.top, flexDirection: "row" }]}>
+      <DesktopShell noPad scrollable={false} flexRow>
         {/* LEFT SIDEBAR */}
         <View style={styles.deskSidebar}>
           <View style={styles.deskSidebarHeader}>
@@ -680,7 +681,7 @@ export default function ChatRoomScreen() {
                 <Pressable
                   key={r.id}
                   style={[styles.sidebarRoomItem, Number(chatId) === r.id && styles.sidebarRoomItemActive]}
-                  onPress={() => router.push(`/chat/${r.id}`)}
+                  onPress={() => router.replace(`/chat/${r.id}` as never)}
                 >
                   <View style={styles.sidebarRoomAvatar}>
                     <Image source={require("../../assets/images/icon-susunjip-logo.png")} style={{ width: 20, height: 20 }} resizeMode="contain" />
@@ -710,7 +711,7 @@ export default function ChatRoomScreen() {
 
         {/* RIGHT: Chat pane */}
         {chatPane}
-      </View>
+      </DesktopShell>
     );
   }
 

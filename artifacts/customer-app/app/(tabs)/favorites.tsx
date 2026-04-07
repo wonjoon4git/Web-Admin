@@ -21,7 +21,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { haversineKm, formatDistance } from "@/lib/distance";
-import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 import { getOrigin } from "@/lib/api";
@@ -149,18 +150,7 @@ export default function FavoritesScreen() {
 
   if (isDesktop) {
     return (
-      <View
-        style={{
-          position: "fixed" as any,
-          top: DESKTOP_NAV_HEIGHT,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 5,
-          display: isFocused ? "flex" : ("none" as any),
-          backgroundColor: "#F5F6F8",
-        }}
-      >
+      <DesktopShell isFocused={isFocused} backgroundColor="#F5F6F8" noPad scrollable={false}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
@@ -255,7 +245,7 @@ export default function FavoritesScreen() {
             )}
           </View>
         </ScrollView>
-      </View>
+      </DesktopShell>
     );
   }
 
