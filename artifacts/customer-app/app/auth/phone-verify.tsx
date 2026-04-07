@@ -38,10 +38,7 @@ export default function PhoneVerifyScreen() {
     setSeconds(OTP_SECONDS);
     timerRef.current = setInterval(() => {
       setSeconds(s => {
-        if (s <= 1) {
-          clearInterval(timerRef.current!);
-          return 0;
-        }
+        if (s <= 1) { clearInterval(timerRef.current!); return 0; }
         return s - 1;
       });
     }, 1000);
@@ -79,7 +76,18 @@ export default function PhoneVerifyScreen() {
 
   const handleResend = async () => {
     setCode("");
-    await handleSend();
+    const p = cleanPhone(phone);
+    setSendLoading(true);
+    try {
+      const res = await sendOtp(p);
+      setDevCode(res.devCode ?? null);
+      startTimer();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
+      Alert.alert("오류", msg);
+    } finally {
+      setSendLoading(false);
+    }
   };
 
   const handleVerify = async () => {
@@ -130,13 +138,16 @@ export default function PhoneVerifyScreen() {
     }
   };
 
+  const isPhoneValid = /^01[0-9]{8,9}$/.test(cleanPhone(phone));
+  const isCodeValid = code.length === 6 && seconds > 0;
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       {/* Back */}
-      <Pressable style={styles.backBtn} onPress={handleBack}>
+      <Pressable style={styles.backBtn} onPress={handleBack} hitSlop={12}>
         <Feather name="chevron-left" size={ms(24)} color={C.text} />
       </Pressable>
 
@@ -147,14 +158,14 @@ export default function PhoneVerifyScreen() {
         showsVerticalScrollIndicator={false}
       >
         {step === "phone" ? (
-          /* ── Step 1: Phone number ── */
+          /* ── Step 1: 휴대폰 번호 입력 ── */
           <>
             <Text style={styles.title}>
               본인인증을 위해{"\n"}휴대폰번호를 입력해주세요.
             </Text>
 
             <Text style={styles.fieldLabel}>휴대폰번호</Text>
-            <View style={styles.inputRow}>
+            <View style={styles.inputBox}>
               <TextInput
                 style={styles.input}
                 placeholder="- 없이 숫자만 입력"
@@ -163,21 +174,12 @@ export default function PhoneVerifyScreen() {
                 onChangeText={t => setPhone(cleanPhone(t))}
                 keyboardType="number-pad"
                 maxLength={11}
+                autoFocus
               />
-              <Pressable
-                style={[styles.sendBtn, (!phone || sendLoading) && styles.sendBtnDisabled]}
-                onPress={handleSend}
-                disabled={!phone || sendLoading}
-              >
-                {sendLoading
-                  ? <ActivityIndicator size="small" color="#fff" />
-                  : <Text style={[styles.sendBtnText, !phone && styles.sendBtnTextDisabled]}>인증번호 받기</Text>
-                }
-              </Pressable>
             </View>
           </>
         ) : (
-          /* ── Step 2: OTP ── */
+          /* ── Step 2: OTP 입력 ── */
           <>
             <Text style={styles.title}>
               문자로 전송된{"\n"}인증번호를 입력해주세요.
@@ -187,79 +189,74 @@ export default function PhoneVerifyScreen() {
             {devCode && (
               <View style={styles.devHint}>
                 <Feather name="info" size={ms(13)} color="#1A6FBF" />
-                <Text style={styles.devHintText}>테스트 인증번호: <Text style={styles.devCode}>{devCode}</Text></Text>
+                <Text style={styles.devHintText}>
+                  테스트 인증번호: <Text style={styles.devCode}>{devCode}</Text>
+                </Text>
               </View>
             )}
 
+            {/* OTP 입력 */}
             <Text style={styles.fieldLabel}>인증번호</Text>
-            <View style={styles.inputRow}>
+            <View style={[styles.inputBox, styles.inputBoxRow]}>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { flex: 1 }]}
                 placeholder="6자리 숫자 입력"
                 placeholderTextColor="#BBBBBB"
                 value={code}
                 onChangeText={t => setCode(cleanPhone(t))}
                 keyboardType="number-pad"
                 maxLength={6}
+                autoFocus
               />
               {seconds > 0 && (
                 <Text style={styles.timer}>{formatTime(seconds)}</Text>
               )}
-              <Pressable
-                style={[styles.sendBtn, sendLoading && styles.sendBtnDisabled]}
-                onPress={handleResend}
-                disabled={sendLoading}
-              >
+            </View>
+
+            {/* 재전송 */}
+            <View style={styles.resendRow}>
+              <Text style={styles.resendGuide}>인증번호를 받지 못하셨나요?</Text>
+              <Pressable onPress={handleResend} disabled={sendLoading} hitSlop={8}>
                 {sendLoading
-                  ? <ActivityIndicator size="small" color="#fff" />
-                  : <Text style={styles.sendBtnText}>재전송</Text>
+                  ? <ActivityIndicator size="small" color={C.primary} />
+                  : <Text style={styles.resendBtn}>재전송</Text>
                 }
               </Pressable>
             </View>
 
-            <Text style={styles.fieldLabel}>휴대폰번호</Text>
-            <View style={[styles.inputRow, { marginBottom: 0 }]}>
-              <TextInput
-                style={styles.input}
-                value={phone}
-                onChangeText={t => setPhone(cleanPhone(t))}
-                keyboardType="number-pad"
-                maxLength={11}
-              />
-              <Pressable
-                style={[styles.sendBtn, styles.sendBtnDisabled]}
-                onPress={handleSend}
-                disabled
-              >
-                <Text style={[styles.sendBtnText, styles.sendBtnTextDisabled]}>인증번호 받기</Text>
-              </Pressable>
+            {/* 전송된 번호 */}
+            <View style={styles.sentToRow}>
+              <Feather name="smartphone" size={ms(14)} color={C.textSecondary} />
+              <Text style={styles.sentToText}>
+                {cleanPhone(phone).replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")}으로 전송됨
+              </Text>
             </View>
           </>
         )}
       </ScrollView>
 
-      {/* Footer */}
+      {/* Footer 버튼 */}
       <View style={styles.footer}>
         {step === "phone" ? (
           <Pressable
-            style={[styles.confirmBtn, (!phone || sendLoading) && styles.confirmBtnDisabled]}
+            style={[styles.confirmBtn, (!isPhoneValid || sendLoading) && styles.confirmBtnDisabled]}
             onPress={handleSend}
-            disabled={!phone || sendLoading}
+            disabled={!isPhoneValid || sendLoading}
           >
             {sendLoading
               ? <ActivityIndicator size="small" color="#fff" />
-              : <Text style={[styles.confirmBtnText, !phone && styles.confirmBtnTextDisabled]}>확인</Text>
+              : <Text style={styles.confirmBtnText}>인증번호 받기</Text>
             }
           </Pressable>
         ) : (
           <Pressable
-            style={[styles.confirmBtn, (code.length !== 6 || verifyLoading || seconds === 0) && styles.confirmBtnDisabled]}
+            style={[styles.confirmBtn, (!isCodeValid || verifyLoading) && styles.confirmBtnDisabled]}
             onPress={handleVerify}
-            disabled={code.length !== 6 || verifyLoading || seconds === 0}
+            disabled={!isCodeValid || verifyLoading}
           >
             {verifyLoading
               ? <ActivityIndicator size="small" color="#fff" />
-              : <Text style={[styles.confirmBtnText, (code.length !== 6 || seconds === 0) && styles.confirmBtnTextDisabled]}>확인</Text>
+              : <Text style={styles.confirmBtnText}>확인</Text>
             }
           </Pressable>
         )}
@@ -290,49 +287,72 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: C.text,
     lineHeight: ms(34),
-    marginBottom: vs(36),
+    marginBottom: vs(40),
   },
 
   fieldLabel: {
     fontSize: ms(13),
     color: C.textSecondary,
-    marginBottom: vs(6),
+    marginBottom: vs(8),
     fontWeight: "500",
   },
 
-  inputRow: {
+  inputBox: {
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderRadius: hs(10),
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(14),
+    backgroundColor: "#FAFAFA",
+  },
+  inputBoxRow: {
     flexDirection: "row",
     alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E0E0E0",
-    marginBottom: vs(24),
-    paddingBottom: vs(8),
     gap: hs(8),
   },
   input: {
-    flex: 1,
     fontSize: ms(16),
     color: C.text,
-    paddingVertical: vs(4),
+    padding: 0,
   },
 
   timer: {
     fontSize: ms(14),
     color: "#E53935",
-    fontWeight: "600",
-    minWidth: hs(38),
-    textAlign: "center",
+    fontWeight: "700",
   },
 
-  sendBtn: {
-    backgroundColor: C.primary,
-    paddingHorizontal: hs(12),
-    paddingVertical: vs(8),
-    borderRadius: hs(8),
+  resendRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: hs(8),
+    marginTop: vs(14),
+    marginBottom: vs(20),
   },
-  sendBtnDisabled: { backgroundColor: "#DDDDDD" },
-  sendBtnText: { fontSize: ms(13), color: "#fff", fontWeight: "700" },
-  sendBtnTextDisabled: { color: "#AAAAAA" },
+  resendGuide: {
+    fontSize: ms(13),
+    color: C.textSecondary,
+  },
+  resendBtn: {
+    fontSize: ms(13),
+    color: C.primary,
+    fontWeight: "700",
+    textDecorationLine: "underline",
+  },
+
+  sentToRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: hs(6),
+    backgroundColor: "#F5F5F5",
+    borderRadius: hs(8),
+    paddingHorizontal: hs(12),
+    paddingVertical: vs(10),
+  },
+  sentToText: {
+    fontSize: ms(13),
+    color: C.textSecondary,
+  },
 
   devHint: {
     flexDirection: "row",
@@ -355,12 +375,11 @@ const styles = StyleSheet.create({
   },
   confirmBtn: {
     height: vs(56),
-    backgroundColor: "#DDDDDD",
+    backgroundColor: C.primary,
     borderRadius: hs(12),
     alignItems: "center",
     justifyContent: "center",
   },
   confirmBtnDisabled: { backgroundColor: "#DDDDDD" },
   confirmBtnText: { fontSize: ms(16), fontWeight: "700", color: "#FFFFFF" },
-  confirmBtnTextDisabled: { color: "#AAAAAA" },
 });
