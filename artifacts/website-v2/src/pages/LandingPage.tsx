@@ -136,9 +136,6 @@ function SplitScreen({ onSelect }: { onSelect: (v: "customer" | "expert") => voi
         onMouseLeave={() => setHovered(null)}
       >
         <div className="lp-split-content">
-          <div className="lp-split-icon-wrap lp-split-icon-customer">
-            <Smartphone size={36} />
-          </div>
           <div className="lp-split-label" style={{ color: "#166534" }}>이용자 (고객)</div>
           <h2 className="lp-split-title" style={{ color: "#0F1A12" }}>
             수선을<br />맡기고 싶어요
@@ -167,9 +164,6 @@ function SplitScreen({ onSelect }: { onSelect: (v: "customer" | "expert") => voi
         onMouseLeave={() => setHovered(null)}
       >
         <div className="lp-split-content">
-          <div className="lp-split-icon-wrap lp-split-icon-expert">
-            <Briefcase size={36} />
-          </div>
           <div className="lp-split-label" style={{ color: "#7EDBA4" }}>업주 · 전문가</div>
           <h2 className="lp-split-title" style={{ color: "white" }}>
             내 가게를<br />알리고 싶어요
