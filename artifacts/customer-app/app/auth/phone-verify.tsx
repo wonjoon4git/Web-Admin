@@ -1,19 +1,21 @@
 import { useState, useEffect, useRef } from "react";
 import {
   View, Text, TextInput, Pressable, StyleSheet,
-  Alert, ActivityIndicator, KeyboardAvoidingView, Platform,
-  ScrollView,
+  Alert, ActivityIndicator, Platform,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/contexts/AuthContext";
+import { AuthCard } from "@/components/AuthCard";
 import Colors from "@/constants/colors";
 import { ms, hs, vs } from "@/lib/scale";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const C = Colors.light;
 const OTP_SECONDS = 180;
 
 export default function PhoneVerifyScreen() {
+  const insets = useSafeAreaInsets();
   const { source, name, email, password } = useLocalSearchParams<{
     source?: string;
     name?: string;
@@ -141,145 +143,126 @@ export default function PhoneVerifyScreen() {
   const isPhoneValid = /^01[0-9]{8,9}$/.test(cleanPhone(phone));
   const isCodeValid = code.length === 6 && seconds > 0;
 
-  return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+  const header = (
+    <Pressable
+      style={[styles.backBtn, { paddingTop: Platform.OS === "web" ? 8 : Math.max(insets.top, vs(48)) }]}
+      onPress={handleBack}
+      hitSlop={12}
     >
-      {/* Back */}
-      <Pressable style={styles.backBtn} onPress={handleBack} hitSlop={12}>
-        <Feather name="chevron-left" size={ms(24)} color={C.text} />
-      </Pressable>
+      <Feather name="chevron-left" size={ms(24)} color={C.text} />
+    </Pressable>
+  );
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {step === "phone" ? (
-          /* ── Step 1: 휴대폰 번호 입력 ── */
-          <>
-            <Text style={styles.title}>
-              본인인증을 위해{"\n"}휴대폰번호를 입력해주세요.
-            </Text>
+  const footer = (
+    <>
+      {step === "phone" ? (
+        <Pressable
+          style={[styles.confirmBtn, (!isPhoneValid || sendLoading) && styles.confirmBtnDisabled]}
+          onPress={handleSend}
+          disabled={!isPhoneValid || sendLoading}
+        >
+          {sendLoading
+            ? <ActivityIndicator size="small" color="#fff" />
+            : <Text style={styles.confirmBtnText}>인증번호 받기</Text>
+          }
+        </Pressable>
+      ) : (
+        <Pressable
+          style={[styles.confirmBtn, (!isCodeValid || verifyLoading) && styles.confirmBtnDisabled]}
+          onPress={handleVerify}
+          disabled={!isCodeValid || verifyLoading}
+        >
+          {verifyLoading
+            ? <ActivityIndicator size="small" color="#fff" />
+            : <Text style={styles.confirmBtnText}>확인</Text>
+          }
+        </Pressable>
+      )}
+    </>
+  );
 
-            <Text style={styles.fieldLabel}>휴대폰번호</Text>
-            <View style={styles.inputBox}>
-              <TextInput
-                style={styles.input}
-                placeholder="- 없이 숫자만 입력"
-                placeholderTextColor="#BBBBBB"
-                value={phone}
-                onChangeText={t => setPhone(cleanPhone(t))}
-                keyboardType="number-pad"
-                maxLength={11}
-                autoFocus
-              />
-            </View>
-          </>
-        ) : (
-          /* ── Step 2: OTP 입력 ── */
-          <>
-            <Text style={styles.title}>
-              문자로 전송된{"\n"}인증번호를 입력해주세요.
-            </Text>
+  return (
+    <AuthCard header={header} footer={footer}>
+      {step === "phone" ? (
+        /* ── Step 1: 휴대폰 번호 ── */
+        <>
+          <Text style={styles.title}>
+            본인인증을 위해{"\n"}휴대폰번호를 입력해주세요.
+          </Text>
+          <Text style={styles.fieldLabel}>휴대폰번호</Text>
+          <View style={styles.inputBox}>
+            <TextInput
+              style={styles.input}
+              placeholder="- 없이 숫자만 입력"
+              placeholderTextColor="#BBBBBB"
+              value={phone}
+              onChangeText={t => setPhone(cleanPhone(t))}
+              keyboardType="number-pad"
+              maxLength={11}
+              autoFocus
+            />
+          </View>
+        </>
+      ) : (
+        /* ── Step 2: OTP ── */
+        <>
+          <Text style={styles.title}>
+            문자로 전송된{"\n"}인증번호를 입력해주세요.
+          </Text>
 
-            {/* Dev hint */}
-            {devCode && (
-              <View style={styles.devHint}>
-                <Feather name="info" size={ms(13)} color="#1A6FBF" />
-                <Text style={styles.devHintText}>
-                  테스트 인증번호: <Text style={styles.devCode}>{devCode}</Text>
-                </Text>
-              </View>
-            )}
-
-            {/* OTP 입력 */}
-            <Text style={styles.fieldLabel}>인증번호</Text>
-            <View style={[styles.inputBox, styles.inputBoxRow]}>
-              <TextInput
-                style={[styles.input, { flex: 1 }]}
-                placeholder="6자리 숫자 입력"
-                placeholderTextColor="#BBBBBB"
-                value={code}
-                onChangeText={t => setCode(cleanPhone(t))}
-                keyboardType="number-pad"
-                maxLength={6}
-                autoFocus
-              />
-              {seconds > 0 && (
-                <Text style={styles.timer}>{formatTime(seconds)}</Text>
-              )}
-            </View>
-
-            {/* 재전송 */}
-            <View style={styles.resendRow}>
-              <Text style={styles.resendGuide}>인증번호를 받지 못하셨나요?</Text>
-              <Pressable onPress={handleResend} disabled={sendLoading} hitSlop={8}>
-                {sendLoading
-                  ? <ActivityIndicator size="small" color={C.primary} />
-                  : <Text style={styles.resendBtn}>재전송</Text>
-                }
-              </Pressable>
-            </View>
-
-            {/* 전송된 번호 */}
-            <View style={styles.sentToRow}>
-              <Feather name="smartphone" size={ms(14)} color={C.textSecondary} />
-              <Text style={styles.sentToText}>
-                {cleanPhone(phone).replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")}으로 전송됨
+          {devCode && (
+            <View style={styles.devHint}>
+              <Feather name="info" size={ms(13)} color="#1A6FBF" />
+              <Text style={styles.devHintText}>
+                테스트 인증번호: <Text style={styles.devCode}>{devCode}</Text>
               </Text>
             </View>
-          </>
-        )}
-      </ScrollView>
+          )}
 
-      {/* Footer 버튼 */}
-      <View style={styles.footer}>
-        {step === "phone" ? (
-          <Pressable
-            style={[styles.confirmBtn, (!isPhoneValid || sendLoading) && styles.confirmBtnDisabled]}
-            onPress={handleSend}
-            disabled={!isPhoneValid || sendLoading}
-          >
-            {sendLoading
-              ? <ActivityIndicator size="small" color="#fff" />
-              : <Text style={styles.confirmBtnText}>인증번호 받기</Text>
-            }
-          </Pressable>
-        ) : (
-          <Pressable
-            style={[styles.confirmBtn, (!isCodeValid || verifyLoading) && styles.confirmBtnDisabled]}
-            onPress={handleVerify}
-            disabled={!isCodeValid || verifyLoading}
-          >
-            {verifyLoading
-              ? <ActivityIndicator size="small" color="#fff" />
-              : <Text style={styles.confirmBtnText}>확인</Text>
-            }
-          </Pressable>
-        )}
-      </View>
-    </KeyboardAvoidingView>
+          <Text style={styles.fieldLabel}>인증번호</Text>
+          <View style={[styles.inputBox, styles.inputBoxRow]}>
+            <TextInput
+              style={[styles.input, { flex: 1 }]}
+              placeholder="6자리 숫자 입력"
+              placeholderTextColor="#BBBBBB"
+              value={code}
+              onChangeText={t => setCode(cleanPhone(t))}
+              keyboardType="number-pad"
+              maxLength={6}
+              autoFocus
+            />
+            {seconds > 0 && (
+              <Text style={styles.timer}>{formatTime(seconds)}</Text>
+            )}
+          </View>
+
+          <View style={styles.resendRow}>
+            <Text style={styles.resendGuide}>인증번호를 받지 못하셨나요?</Text>
+            <Pressable onPress={handleResend} disabled={sendLoading} hitSlop={8}>
+              {sendLoading
+                ? <ActivityIndicator size="small" color={C.primary} />
+                : <Text style={styles.resendBtn}>재전송</Text>
+              }
+            </Pressable>
+          </View>
+
+          <View style={styles.sentToRow}>
+            <Feather name="smartphone" size={ms(14)} color={C.textSecondary} />
+            <Text style={styles.sentToText}>
+              {cleanPhone(phone).replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")}으로 전송됨
+            </Text>
+          </View>
+        </>
+      )}
+    </AuthCard>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-
   backBtn: {
-    paddingHorizontal: hs(16),
-    paddingTop: vs(56),
+    paddingHorizontal: hs(4),
     paddingBottom: vs(8),
     alignSelf: "flex-start",
-  },
-
-  scroll: { flex: 1 },
-  scrollContent: {
-    paddingHorizontal: hs(24),
-    paddingTop: vs(16),
-    paddingBottom: vs(24),
   },
 
   title: {
@@ -367,12 +350,6 @@ const styles = StyleSheet.create({
   devHintText: { fontSize: ms(13), color: "#1A6FBF" },
   devCode: { fontWeight: "700", letterSpacing: 1 },
 
-  footer: {
-    paddingHorizontal: hs(24),
-    paddingBottom: vs(40),
-    paddingTop: vs(12),
-    backgroundColor: "#FFFFFF",
-  },
   confirmBtn: {
     height: vs(56),
     backgroundColor: C.primary,

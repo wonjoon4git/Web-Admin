@@ -1,30 +1,33 @@
 import { useState } from "react";
 import {
-  View, Text, Pressable, StyleSheet, ScrollView, Platform,
+  View, Text, Pressable, StyleSheet, Platform,
   Alert, ActivityIndicator,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/contexts/AuthContext";
+import { AuthCard } from "@/components/AuthCard";
 import Colors from "@/constants/colors";
 import { ms, hs, vs } from "@/lib/scale";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const C = Colors.light;
 
 const TERMS = [
-  { key: "age14",      label: "만 14세 이상입니다.",                    required: true,  url: null },
-  { key: "service",    label: "서비스 이용약관 동의",                   required: true,  url: "https://suseonzip.com/terms/service" },
-  { key: "ecommerce",  label: "전자금융거래 기본약관 동의",             required: true,  url: "https://suseonzip.com/terms/ecommerce" },
-  { key: "privacy",    label: "개인정보 수집 및 이용 동의",             required: true,  url: "https://suseonzip.com/privacy" },
-  { key: "privacy3rd", label: "개인정보 제3자 제공 동의",              required: true,  url: "https://suseonzip.com/terms/privacy-third" },
-  { key: "smsMarketing", label: "SMS 이벤트등 마케팅 수신 동의",       required: false, url: null },
-  { key: "emailMarketing", label: "이메일 이벤트등 마케팅 수신 동의",  required: false, url: null },
+  { key: "age14",         label: "만 14세 이상입니다.",                   required: true,  url: null },
+  { key: "service",       label: "서비스 이용약관 동의",                  required: true,  url: "https://suseonzip.com/terms/service" },
+  { key: "ecommerce",     label: "전자금융거래 기본약관 동의",            required: true,  url: "https://suseonzip.com/terms/ecommerce" },
+  { key: "privacy",       label: "개인정보 수집 및 이용 동의",            required: true,  url: "https://suseonzip.com/privacy" },
+  { key: "privacy3rd",    label: "개인정보 제3자 제공 동의",             required: true,  url: "https://suseonzip.com/terms/privacy-third" },
+  { key: "smsMarketing",  label: "SMS 이벤트등 마케팅 수신 동의",        required: false, url: null },
+  { key: "emailMarketing",label: "이메일 이벤트등 마케팅 수신 동의",     required: false, url: null },
 ] as const;
 
 type TermKey = typeof TERMS[number]["key"];
 
 export default function TermsScreen() {
+  const insets = useSafeAreaInsets();
   const { source, name, email, password } = useLocalSearchParams<{
     source?: string;
     name?: string;
@@ -78,102 +81,78 @@ export default function TermsScreen() {
       return;
     }
     setLoading(true);
-    try {
-      await logout();
-    } finally {
-      setLoading(false);
-    }
+    try { await logout(); } finally { setLoading(false); }
     router.replace("/login");
   };
 
+  const header = (
+    <Pressable
+      style={[styles.backBtn, { paddingTop: Platform.OS === "web" ? 8 : Math.max(insets.top, vs(48)) }]}
+      onPress={handleBack}
+      disabled={loading}
+      hitSlop={12}
+    >
+      <Feather name="chevron-left" size={ms(24)} color={C.text} />
+    </Pressable>
+  );
+
+  const footer = (
+    <Pressable
+      style={[styles.nextBtn, !allRequired && styles.nextBtnDisabled]}
+      onPress={handleNext}
+      disabled={!allRequired || loading}
+    >
+      {loading
+        ? <ActivityIndicator size="small" color="#fff" />
+        : <Text style={[styles.nextBtnText, !allRequired && styles.nextBtnTextDisabled]}>다음</Text>
+      }
+    </Pressable>
+  );
+
   return (
-    <View style={styles.container}>
-      {/* Back button */}
-      <Pressable style={styles.backBtn} onPress={handleBack} disabled={loading}>
-        <Feather name="chevron-left" size={ms(24)} color={C.text} />
+    <AuthCard header={header} footer={footer}>
+      <Text style={styles.title}>약관에 동의해주세요.</Text>
+
+      {/* 전체 동의 */}
+      <Pressable style={styles.allRow} onPress={toggleAll}>
+        <Text style={styles.allLabel}>아래 약관에 모두 동의합니다.</Text>
+        <Feather name="check" size={ms(20)} color={allChecked ? C.primary : "#CCCCCC"} />
       </Pressable>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.title}>약관에 동의해주세요.</Text>
+      <View style={styles.divider} />
 
-        {/* All-agree row */}
-        <Pressable style={styles.allRow} onPress={toggleAll}>
-          <Text style={styles.allLabel}>아래 약관에 모두 동의합니다.</Text>
-          <Feather
-            name="check"
-            size={ms(20)}
-            color={allChecked ? C.primary : "#CCCCCC"}
-          />
-        </Pressable>
-
-        {/* Divider */}
-        <View style={styles.divider} />
-
-        {/* Individual terms */}
-        {TERMS.map(t => (
-          <View key={t.key} style={styles.termRow}>
-            <Pressable style={styles.termLeft} onPress={() => toggle(t.key)}>
-              <Text style={styles.termLabel}>
-                {t.label}
-                <Text style={t.required ? styles.required : styles.optional}>
-                  {t.required ? "(필수)" : "(선택)"}
-                </Text>
+      {/* 개별 항목 */}
+      {TERMS.map(t => (
+        <View key={t.key} style={styles.termRow}>
+          <Pressable style={styles.termLeft} onPress={() => toggle(t.key)}>
+            <Text style={styles.termLabel}>
+              {t.label}
+              <Text style={t.required ? styles.required : styles.optional}>
+                {" "}{t.required ? "(필수)" : "(선택)"}
               </Text>
-            </Pressable>
-            <View style={styles.termRight}>
-              {t.url && (
-                <Pressable onPress={() => openUrl(t.url!)} hitSlop={8} style={styles.viewBtn}>
-                  <Feather name="chevron-right" size={ms(16)} color="#CCCCCC" />
-                </Pressable>
-              )}
-              <Pressable onPress={() => toggle(t.key)} hitSlop={8}>
-                <Feather
-                  name="check"
-                  size={ms(18)}
-                  color={checked[t.key] ? C.primary : "#CCCCCC"}
-                />
+            </Text>
+          </Pressable>
+          <View style={styles.termRight}>
+            {t.url && (
+              <Pressable onPress={() => openUrl(t.url!)} hitSlop={8} style={styles.viewBtn}>
+                <Feather name="chevron-right" size={ms(16)} color="#CCCCCC" />
               </Pressable>
-            </View>
+            )}
+            <Pressable onPress={() => toggle(t.key)} hitSlop={8}>
+              <Feather name="check" size={ms(18)} color={checked[t.key] ? C.primary : "#CCCCCC"} />
+            </Pressable>
           </View>
-        ))}
-      </ScrollView>
-
-      {/* Footer */}
-      <View style={styles.footer}>
-        <Pressable
-          style={[styles.nextBtn, !allRequired && styles.nextBtnDisabled]}
-          onPress={handleNext}
-          disabled={!allRequired || loading}
-        >
-          {loading
-            ? <ActivityIndicator size="small" color="#fff" />
-            : <Text style={[styles.nextBtnText, !allRequired && styles.nextBtnTextDisabled]}>다음</Text>
-          }
-        </Pressable>
-      </View>
-    </View>
+        </View>
+      ))}
+    </AuthCard>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-
   backBtn: {
-    paddingHorizontal: hs(16),
-    paddingTop: vs(56),
+    paddingHorizontal: hs(4),
     paddingBottom: vs(8),
     alignSelf: "flex-start",
-  },
-
-  scroll: { flex: 1 },
-  scrollContent: {
-    paddingHorizontal: hs(24),
-    paddingTop: vs(16),
-    paddingBottom: vs(24),
   },
 
   title: {
@@ -220,29 +199,11 @@ const styles = StyleSheet.create({
     color: C.text,
     lineHeight: ms(20),
   },
-  required: {
-    color: C.textTertiary,
-    fontWeight: "400",
-    fontSize: ms(13),
-  },
-  optional: {
-    color: "#AAAAAA",
-    fontWeight: "400",
-    fontSize: ms(13),
-  },
-  termRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: hs(4),
-  },
+  required: { color: C.textTertiary, fontWeight: "400", fontSize: ms(13) },
+  optional: { color: "#AAAAAA", fontWeight: "400", fontSize: ms(13) },
+  termRight: { flexDirection: "row", alignItems: "center", gap: hs(4) },
   viewBtn: { padding: hs(2) },
 
-  footer: {
-    paddingHorizontal: hs(24),
-    paddingBottom: vs(40),
-    paddingTop: vs(12),
-    backgroundColor: "#FFFFFF",
-  },
   nextBtn: {
     height: vs(56),
     backgroundColor: C.primary,
