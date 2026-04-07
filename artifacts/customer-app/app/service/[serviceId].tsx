@@ -26,14 +26,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 const SCREEN_W = Dimensions.get("window").width;
 const PHOTO_H = Math.round(SCREEN_W * 0.7);
 const DESK_STICKY = Platform.select<object>({
-  web: { position: "sticky", top: 80 },
+  web: { position: "sticky", top: DESKTOP_NAV_HEIGHT },
   default: {},
 })!;
 

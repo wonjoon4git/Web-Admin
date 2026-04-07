@@ -21,12 +21,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import ScheduleSheet from "@/components/ScheduleSheet";
 import BookingConfirmSheet from "@/components/BookingConfirmSheet";
 import { apiFetch } from "@/lib/api";
-import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const BG = "#F6F8FA";
 const CART_STICKY = Platform.select<object>({
-  web: { position: "sticky", top: 80 },
+  web: { position: "sticky", top: DESKTOP_NAV_HEIGHT },
   default: {},
 })!;
 
