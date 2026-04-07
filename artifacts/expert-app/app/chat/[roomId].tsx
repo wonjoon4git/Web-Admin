@@ -201,7 +201,7 @@ export default function ExpertChatRoomScreen() {
         });
         if (res.ok) {
           const data = await res.json();
-          setSidebarRooms(Array.isArray(data) ? data : (data.rooms ?? []));
+          setSidebarRooms(Array.isArray(data) ? data : (data.chatRooms ?? []));
         }
       } catch {}
     };
