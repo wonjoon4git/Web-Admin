@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
   /* Desktop page header */
   deskPageHeader: {
     paddingHorizontal: 40,
-    paddingTop: 32,
+    paddingTop: 12,
     paddingBottom: 8,
   },
   deskPageTitle: {
