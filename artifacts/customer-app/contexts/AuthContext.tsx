@@ -10,6 +10,7 @@ export interface UserData {
   name: string;
   email: string;
   profileImageUrl?: string | null;
+  phone?: string | null;
 }
 
 interface AuthContextType {
@@ -19,7 +20,10 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   loginWithKakaoCode: (code: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
-  confirmKakaoConsent: () => Promise<void>;
+  confirmKakaoConsent: (phone: string) => Promise<void>;
+  sendOtp: (phone: string) => Promise<{ devCode?: string }>;
+  verifyOtp: (phone: string, code: string) => Promise<void>;
+  updatePhone: (phone: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (user: UserData) => Promise<void>;
 }
@@ -102,11 +106,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { isNewUser: data.isNewUser };
   }, []);
 
-  const confirmKakaoConsent = useCallback(async () => {
+  const confirmKakaoConsent = useCallback(async (phone: string) => {
     if (!kakaoTempToken) throw new Error("임시 토큰이 없습니다.");
     const data = await apiFetch<{ token: string; user: UserData }>("/auth/kakao/confirm", {
       method: "POST",
-      body: JSON.stringify({ tempToken: kakaoTempToken, agreedToPrivacy: true }),
+      body: JSON.stringify({ tempToken: kakaoTempToken, agreedToPrivacy: true, phone }),
     });
     setKakaoTempToken(null);
     setToken(data.token);
@@ -116,6 +120,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSecureItem(AUTH_USER_KEY, JSON.stringify(data.user)),
     ]);
   }, [kakaoTempToken]);
+
+  const sendOtp = useCallback(async (phone: string): Promise<{ devCode?: string }> => {
+    return apiFetch<{ success: boolean; devCode?: string }>("/auth/send-otp", {
+      method: "POST",
+      body: JSON.stringify({ phone }),
+    });
+  }, []);
+
+  const verifyOtp = useCallback(async (phone: string, code: string): Promise<void> => {
+    await apiFetch<{ success: boolean }>("/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ phone, code }),
+    });
+  }, []);
+
+  const updatePhone = useCallback(async (phone: string): Promise<void> => {
+    await apiFetch<{ success: boolean }>("/auth/update-phone", {
+      method: "POST",
+      body: JSON.stringify({ phone }),
+    });
+    if (user) {
+      const updated = { ...user, phone };
+      setUser(updated);
+      await setSecureItem(AUTH_USER_KEY, JSON.stringify(updated));
+    }
+  }, [token, user]);
 
   const logout = useCallback(async () => {
     setToken(null);
@@ -133,7 +163,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, user, isLoading, login, register, loginWithKakaoCode, confirmKakaoConsent, logout, updateUser }}>
+    <AuthContext.Provider value={{
+      token, user, isLoading,
+      login, register, loginWithKakaoCode,
+      confirmKakaoConsent, sendOtp, verifyOtp, updatePhone,
+      logout, updateUser,
+    }}>
       {children}
     </AuthContext.Provider>
   );

@@ -118,7 +118,7 @@ export default function LoginScreen() {
         }
         const { isNewUser } = await loginWithKakaoCode(code, redirectUri);
         if (isNewUser) {
-          router.replace("/auth/privacy-consent");
+          router.replace({ pathname: "/auth/terms", params: { source: "kakao" } });
         } else {
           router.replace("/(tabs)");
         }

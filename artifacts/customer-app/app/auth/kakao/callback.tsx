@@ -46,7 +46,7 @@ export default function KakaoCallbackScreen() {
     loginWithKakaoCode(code, redirectUri)
       .then(({ isNewUser }) => {
         if (isNewUser) {
-          router.replace("/auth/privacy-consent");
+          router.replace({ pathname: "/auth/terms", params: { source: "kakao" } });
         } else {
           router.replace("/(tabs)");
         }

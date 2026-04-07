@@ -47,6 +47,13 @@ function verifyKakaoTempToken(token: string): KakaoTempPayload {
   return decoded;
 }
 
+/* ─── In-memory OTP store (dev) ─── */
+const otpStore = new Map<string, { code: string; expiresAt: number }>();
+
+function generateOtp(): string {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
 const router = Router();
 
 router.post("/register", async (req, res) => {
@@ -266,7 +273,7 @@ router.post("/kakao", async (req, res) => {
 
 router.post("/kakao/confirm", async (req, res) => {
   try {
-    const { tempToken, agreedToPrivacy } = req.body as { tempToken: string; agreedToPrivacy: boolean };
+    const { tempToken, agreedToPrivacy, phone } = req.body as { tempToken: string; agreedToPrivacy: boolean; phone?: string };
     if (!tempToken) {
       return void res.status(400).json({ error: "tempToken은 필수입니다." });
     }
@@ -283,16 +290,20 @@ router.post("/kakao/confirm", async (req, res) => {
 
     const [existing] = await db.select().from(usersTable).where(eq(usersTable.kakaoId, payload.kakaoId));
     if (existing) {
+      if (phone) {
+        await db.update(usersTable).set({ phone }).where(eq(usersTable.id, existing.id));
+      }
       const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
       return void res.json({
         token,
-        user: { id: existing.id, name: existing.name, email: existing.email, phone: existing.phone },
+        user: { id: existing.id, name: existing.name, email: existing.email, phone: phone ?? existing.phone },
       });
     }
 
     const [newUser] = await db.insert(usersTable).values({
       name: payload.name,
       email: payload.email,
+      phone: phone ?? null,
       loginMethod: "카카오",
       hasPassword: false,
       kakaoId: payload.kakaoId,
@@ -305,6 +316,84 @@ router.post("/kakao/confirm", async (req, res) => {
     });
   } catch (err) {
     console.error("[/auth/kakao/confirm]", err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+/* ─── OTP: 발송 ─── */
+router.post("/send-otp", async (req, res) => {
+  try {
+    const { phone } = req.body as { phone?: string };
+    if (!phone || !/^01[0-9]{8,9}$/.test(phone)) {
+      return void res.status(400).json({ error: "유효한 휴대폰 번호를 입력해주세요." });
+    }
+
+    const code = generateOtp();
+    otpStore.set(phone, { code, expiresAt: Date.now() + 3 * 60 * 1000 });
+
+    /* 실제 SMS 발송 서비스 연동 시 여기에 추가 */
+    console.log(`[OTP] phone=${phone} code=${code}`);
+
+    return void res.json({
+      success: true,
+      devCode: process.env.NODE_ENV !== "production" ? code : undefined,
+    });
+  } catch (err) {
+    console.error("[/auth/send-otp]", err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+/* ─── OTP: 검증 + 전화번호 저장 ─── */
+router.post("/verify-otp", async (req, res) => {
+  try {
+    const { phone, code } = req.body as { phone?: string; code?: string };
+    if (!phone || !code) {
+      return void res.status(400).json({ error: "phone과 code는 필수입니다." });
+    }
+
+    const stored = otpStore.get(phone);
+    if (!stored) {
+      return void res.status(400).json({ error: "인증번호를 먼저 요청해주세요." });
+    }
+    if (Date.now() > stored.expiresAt) {
+      otpStore.delete(phone);
+      return void res.status(400).json({ error: "인증번호가 만료되었습니다. 다시 요청해주세요." });
+    }
+    if (stored.code !== code) {
+      return void res.status(400).json({ error: "인증번호가 올바르지 않습니다." });
+    }
+
+    otpStore.delete(phone);
+    return void res.json({ success: true });
+  } catch (err) {
+    console.error("[/auth/verify-otp]", err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+/* ─── 전화번호 저장 (이메일 가입 후) ─── */
+router.post("/update-phone", async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith("Bearer ")) {
+      return void res.status(401).json({ error: "인증이 필요합니다." });
+    }
+    const token = authHeader.slice(7);
+    let decoded: { id: number };
+    try {
+      decoded = jwt.verify(token, JWT_SECRET) as { id: number };
+    } catch {
+      return void res.status(401).json({ error: "유효하지 않은 토큰입니다." });
+    }
+
+    const { phone } = req.body as { phone?: string };
+    if (!phone) return void res.status(400).json({ error: "phone은 필수입니다." });
+
+    await db.update(usersTable).set({ phone }).where(eq(usersTable.id, decoded.id));
+    return void res.json({ success: true });
+  } catch (err) {
+    console.error("[/auth/update-phone]", err);
     return void res.status(500).json({ error: "서버 오류" });
   }
 });
