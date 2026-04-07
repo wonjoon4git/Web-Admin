@@ -7,9 +7,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
-import { router } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { getApiBaseUrl } from "@/utils/api";
 
@@ -22,9 +22,159 @@ const ERROR = "#E53935";
 
 const ICON_ALERT = require("../../assets/images/icon-alert-hex.png");
 const ICON_LOCATION = require("../../assets/images/my-icon-location.png");
+const ICON_SEARCH = require("../../assets/images/icon-search.png");
 
 const BASE_URL = getApiBaseUrl();
 const KAKAO_KEY = process.env.EXPO_PUBLIC_KAKAO_MAP_JS_KEY ?? "";
+
+/* ── Daum Postcode ── */
+declare global {
+  interface Window {
+    daum?: {
+      Postcode: new (opts: {
+        oncomplete: (d: { address: string; roadAddress: string; jibunAddress: string }) => void;
+      }) => { open: () => void };
+    };
+  }
+}
+
+function loadDaumPostcode(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") { resolve(); return; }
+    if (window.daum?.Postcode) { resolve(); return; }
+    const s = document.createElement("script");
+    s.src = "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+    s.onload = () => resolve();
+    document.head.appendChild(s);
+  });
+}
+
+/* ── Shop Form Panel ── */
+function ShopFormPanel({
+  token,
+  shopId,
+  initialName,
+  initialAddress,
+  onSaved,
+  onCancel,
+}: {
+  token: string;
+  shopId?: number;
+  initialName: string;
+  initialAddress: string;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(initialName);
+  const [baseAddress, setBaseAddress] = useState(initialAddress);
+  const [detailAddress, setDetailAddress] = useState("");
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [nameFocused, setNameFocused] = useState(false);
+  const [detailFocused, setDetailFocused] = useState(false);
+
+  const openDaumPostcode = async () => {
+    if (Platform.OS !== "web") return;
+    setSearchLoading(true);
+    try {
+      await loadDaumPostcode();
+      new window.daum!.Postcode({
+        oncomplete: (data) => {
+          setBaseAddress(data.roadAddress || data.jibunAddress || data.address);
+          setDetailAddress("");
+        },
+      }).open();
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    setErrorMsg("");
+    if (!name.trim()) { setErrorMsg("가게명을 입력해주세요."); return; }
+    if (!baseAddress.trim()) { setErrorMsg("가게 위치를 검색해주세요."); return; }
+    const fullAddress = detailAddress.trim()
+      ? `${baseAddress.trim()} ${detailAddress.trim()}`
+      : baseAddress.trim();
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/shop`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), address: fullAddress }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({})) as { error?: string };
+        setErrorMsg(err.error ?? "저장에 실패했습니다.");
+        return;
+      }
+      onSaved();
+    } catch {
+      setErrorMsg("네트워크 오류가 발생했습니다.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <View style={sf.root}>
+      <View style={sf.formHeader}>
+        <Text style={sf.formTitle}>가게 정보 {shopId ? "수정" : "추가"}</Text>
+        <Pressable onPress={onCancel} style={sf.cancelBtn}>
+          <Text style={sf.cancelTxt}>취소</Text>
+        </Pressable>
+      </View>
+
+      <View style={sf.field}>
+        <Text style={sf.label}>가게명</Text>
+        <TextInput
+          style={[sf.input, nameFocused && sf.inputFocused]}
+          placeholder="가게명 입력"
+          placeholderTextColor="#BEBFC2"
+          value={name}
+          onChangeText={setName}
+          onFocus={() => setNameFocused(true)}
+          onBlur={() => setNameFocused(false)}
+          maxLength={50}
+        />
+      </View>
+
+      <View style={sf.field}>
+        <Text style={sf.label}>가게 위치</Text>
+        <Pressable
+          style={[sf.searchRow, !!baseAddress && sf.searchRowFilled]}
+          onPress={openDaumPostcode}
+          disabled={searchLoading}
+        >
+          {searchLoading
+            ? <ActivityIndicator size="small" color={TEXT_SUB} />
+            : <Image source={ICON_SEARCH} style={[sf.searchIcon, { tintColor: "#BEBFC2" } as any]} resizeMode="contain" />
+          }
+          <Text style={[sf.searchText, !!baseAddress && sf.searchTextFilled]} numberOfLines={1}>
+            {baseAddress || "도로명/건물명/지번으로 검색"}
+          </Text>
+        </Pressable>
+        <TextInput
+          style={[sf.input, { marginTop: 8 }, detailFocused && sf.inputFocused]}
+          placeholder="상세 주소 입력 (선택)"
+          placeholderTextColor="#BEBFC2"
+          value={detailAddress}
+          onChangeText={setDetailAddress}
+          onFocus={() => setDetailFocused(true)}
+          onBlur={() => setDetailFocused(false)}
+          maxLength={100}
+        />
+      </View>
+
+      {!!errorMsg && <Text style={sf.errorTxt}>{errorMsg}</Text>}
+
+      <Pressable style={[sf.submitBtn, submitting && { opacity: 0.6 }]} onPress={handleSubmit} disabled={submitting}>
+        {submitting ? <ActivityIndicator color="#fff" /> : <Text style={sf.submitTxt}>{shopId ? "수정하기" : "등록하기"}</Text>}
+      </Pressable>
+    </View>
+  );
+}
 
 /* ── Kakao mini map ── */
 function KakaoMapMini({ lat, lng }: { lat: number; lng: number }) {
@@ -466,6 +616,7 @@ export function BusinessInfoPanel({ onBack }: { onBack: () => void }) {
   const [hoursJson, setHoursJson] = useState<BusinessHoursJson | null>(null);
   const [schedulingInterval, setSchedulingIntervalState] = useState<30 | 60>(60);
   const [loading, setLoading] = useState(true);
+  const [editingShop, setEditingShop] = useState(false);
   const [editingHours, setEditingHours] = useState(false);
 
   const fetchData = useCallback(async () => {
@@ -496,31 +647,49 @@ export function BusinessInfoPanel({ onBack }: { onBack: () => void }) {
 
   const shopSection = (
     <View style={bi.card}>
-      <View style={bi.cardHeader}>
-        <Text style={bi.cardTitle}>가게 정보</Text>
-        <Pressable hitSlop={10} onPress={() => router.push(shop ? `/shop-info-form?shopId=${shop.id}` : "/shop-info-form")}>
-          <Text style={bi.actionText}>{shop ? "수정" : "추가"}</Text>
-        </Pressable>
-      </View>
-      {shop ? (
-        <View style={bi.shopContent}>
-          <View style={bi.mapWrap}>
-            {shop.lat && shop.lng && Platform.OS === "web"
-              ? <KakaoMapMini lat={shop.lat} lng={shop.lng} />
-              : (
-                <View style={bi.mapPlaceholder}>
-                  <Image source={ICON_LOCATION} style={[bi.mapPinIcon, { tintColor: "#888" }]} resizeMode="contain" />
-                </View>
-              )}
-          </View>
-          <Text style={bi.shopName}>{shop.name}</Text>
-          <Text style={bi.shopAddress}>{shop.address}</Text>
-        </View>
+      {editingShop ? (
+        <ShopFormPanel
+          token={token!}
+          shopId={shop?.id}
+          initialName={shop?.name ?? ""}
+          initialAddress={shop?.address ?? ""}
+          onSaved={async () => {
+            setEditingShop(false);
+            setLoading(true);
+            await fetchData();
+            setLoading(false);
+          }}
+          onCancel={() => setEditingShop(false)}
+        />
       ) : (
-        <View style={bi.emptyCard}>
-          <Image source={ICON_ALERT} style={bi.alertIcon} resizeMode="contain" />
-          <Text style={bi.emptyText}>가게 정보를 추가해주세요</Text>
-        </View>
+        <>
+          <View style={bi.cardHeader}>
+            <Text style={bi.cardTitle}>가게 정보</Text>
+            <Pressable hitSlop={10} onPress={() => setEditingShop(true)}>
+              <Text style={bi.actionText}>{shop ? "수정" : "추가"}</Text>
+            </Pressable>
+          </View>
+          {shop ? (
+            <View style={bi.shopContent}>
+              <View style={bi.mapWrap}>
+                {shop.lat && shop.lng && Platform.OS === "web"
+                  ? <KakaoMapMini lat={shop.lat} lng={shop.lng} />
+                  : (
+                    <View style={bi.mapPlaceholder}>
+                      <Image source={ICON_LOCATION} style={[bi.mapPinIcon, { tintColor: "#888" }]} resizeMode="contain" />
+                    </View>
+                  )}
+              </View>
+              <Text style={bi.shopName}>{shop.name}</Text>
+              <Text style={bi.shopAddress}>{shop.address}</Text>
+            </View>
+          ) : (
+            <View style={bi.emptyCard}>
+              <Image source={ICON_ALERT} style={bi.alertIcon} resizeMode="contain" />
+              <Text style={bi.emptyText}>가게 정보를 추가해주세요</Text>
+            </View>
+          )}
+        </>
       )}
     </View>
   );
@@ -741,4 +910,39 @@ const bi = StyleSheet.create({
     padding: 24,
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8,
   },
+});
+
+/* ── Shop form styles ── */
+const sf = StyleSheet.create({
+  root: { gap: 20 },
+  formHeader: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "#F0F0F0",
+  },
+  formTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
+  cancelBtn: { paddingHorizontal: 12, paddingVertical: 6 },
+  cancelTxt: { fontSize: 14, color: "#888" },
+  field: { gap: 8 },
+  label: { fontSize: 14, fontWeight: "700", color: TEXT_MAIN },
+  input: {
+    borderWidth: 1, borderColor: BORDER2, borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 13,
+    fontSize: 15, color: TEXT_MAIN,
+    outlineStyle: "none" as any,
+  },
+  inputFocused: { borderColor: PRIMARY },
+  searchRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    borderWidth: 1, borderColor: BORDER2, borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 13,
+  },
+  searchRowFilled: { borderColor: PRIMARY },
+  searchIcon: { width: 18, height: 18, flexShrink: 0 },
+  searchText: { flex: 1, fontSize: 15, color: "#BEBFC2" },
+  searchTextFilled: { color: TEXT_MAIN },
+  errorTxt: { fontSize: 13, color: ERROR, textAlign: "center" },
+  submitBtn: {
+    backgroundColor: PRIMARY, borderRadius: 12, paddingVertical: 14, alignItems: "center",
+  },
+  submitTxt: { fontSize: 15, fontWeight: "700", color: "#fff" },
 });
