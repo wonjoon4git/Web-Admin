@@ -74,7 +74,6 @@ export function DesktopNav() {
           {/* Logo */}
           <Pressable style={styles.logoWrap} onPress={() => router.navigate("/(tabs)" as never)}>
             <Text style={styles.logoText}>수선집</Text>
-            <View style={styles.logoDot} />
           </Pressable>
 
           {/* Search */}
