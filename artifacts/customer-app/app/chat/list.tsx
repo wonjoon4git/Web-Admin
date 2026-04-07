@@ -19,7 +19,6 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
 import { useResponsive } from "@/lib/responsive";
-import { DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 const C = Colors.light;
 const PRIMARY = "#2DB25E";

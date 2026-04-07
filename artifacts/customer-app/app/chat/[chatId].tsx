@@ -680,7 +680,7 @@ export default function ChatRoomScreen() {
                 <Pressable
                   key={r.id}
                   style={[styles.sidebarRoomItem, Number(chatId) === r.id && styles.sidebarRoomItemActive]}
-                  onPress={() => router.replace(`/chat/${r.id}` as any)}
+                  onPress={() => router.push(`/chat/${r.id}`)}
                 >
                   <View style={styles.sidebarRoomAvatar}>
                     <Image source={require("../../assets/images/icon-susunjip-logo.png")} style={{ width: 20, height: 20 }} resizeMode="contain" />
