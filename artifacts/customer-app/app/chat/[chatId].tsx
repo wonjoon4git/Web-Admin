@@ -1548,8 +1548,16 @@ const styles = StyleSheet.create({
     paddingVertical: vs(10),
     fontSize: ms(14),
     color: "#1A1A1A",
+    outlineStyle: "none" as any,
   },
-  imageBtn: { width: hs(36), height: hs(36), alignItems: "center", justifyContent: "center" },
+  imageBtn: {
+    width: hs(36),
+    height: hs(36),
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    outlineStyle: "none" as any,
+  },
   sendBtn: {
     width: hs(36),
     height: hs(36),
@@ -1557,6 +1565,8 @@ const styles = StyleSheet.create({
     backgroundColor: PRIMARY,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
+    outlineStyle: "none" as any,
   },
   sendBtnDisabled: { backgroundColor: "#E4E6EA" },
 

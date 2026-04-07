@@ -1482,8 +1482,14 @@ const styles = StyleSheet.create({
     paddingVertical: vs(12),
     fontSize: ms(14),
     color: "#111",
+    outlineStyle: "none" as any,
   },
-  inputIconBtn: { alignItems: "center", justifyContent: "center" },
+  inputIconBtn: {
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    outlineStyle: "none" as any,
+  },
   inputIcon: { width: hs(26), height: hs(26) },
   sendIcon: { width: hs(24), height: hs(24) },
 
