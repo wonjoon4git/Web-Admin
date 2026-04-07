@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
-  Image,
   TextInput,
   StyleSheet,
   Pressable,
@@ -26,11 +25,6 @@ import { getPublicApiBaseUrl } from "@/utils/api";
 
 const C = Colors.light;
 const BASE_URL = getPublicApiBaseUrl();
-
-const IMG = {
-  logoIcon: require("@/assets/images/login-logo-icon.png"),
-  logoText: require("@/assets/images/login-logo-text.png"),
-};
 
 interface Shop {
   id: number;
@@ -358,8 +352,10 @@ export default function RegisterScreen() {
           <View style={desk.blob2} />
           <View style={desk.brandInner}>
             <View style={desk.logoRow}>
-              <Image source={IMG.logoIcon} style={desk.logoIcon} resizeMode="contain" />
-              <Image source={IMG.logoText} style={desk.logoTextImg} resizeMode="contain" />
+              <View style={desk.logoMark}>
+                <Feather name="scissors" size={20} color="#0D8F55" />
+              </View>
+              <Text style={desk.brandText}>수선집</Text>
             </View>
             <Text style={desk.tagline}>전문가로 등록하고{"\n"}스마트하게 관리하세요</Text>
             <Text style={desk.taglineSub}>예약, 수선, 정산까지 한 곳에서 관리할 수 있습니다.</Text>
@@ -651,20 +647,20 @@ const desk = StyleSheet.create({
   },
   blob1: {
     position: "absolute",
-    width: 360,
-    height: 360,
-    borderRadius: 180,
+    width: 380,
+    height: 380,
+    borderRadius: 190,
     backgroundColor: "rgba(255,255,255,0.06)",
     top: -80,
     right: -80,
   },
   blob2: {
     position: "absolute",
-    width: 240,
-    height: 240,
-    borderRadius: 120,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
     backgroundColor: "rgba(255,255,255,0.05)",
-    bottom: -50,
+    bottom: -60,
     left: -40,
   },
   brandInner: { maxWidth: 380, width: "100%", zIndex: 1 },
@@ -672,11 +668,23 @@ const desk = StyleSheet.create({
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 36,
+    gap: 12,
+    marginBottom: 40,
   },
-  logoIcon: { width: 48, height: 48 },
-  logoTextImg: { width: 120, height: 52 },
+  logoMark: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandText: {
+    fontFamily: "YeongdoOTF-Bold",
+    fontSize: 28,
+    color: "#fff",
+    letterSpacing: -0.5,
+  },
 
   tagline: {
     fontSize: 28,
@@ -684,13 +692,13 @@ const desk = StyleSheet.create({
     color: "#fff",
     lineHeight: 40,
     letterSpacing: -0.7,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   taglineSub: {
     fontSize: 14,
     color: "rgba(255,255,255,0.72)",
     lineHeight: 22,
-    marginBottom: 40,
+    marginBottom: 44,
   },
 
   stepList: { gap: 18 },
@@ -724,7 +732,7 @@ const desk = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 40,
+    paddingVertical: 48,
     paddingHorizontal: 32,
     width: "100%",
   },
@@ -733,15 +741,15 @@ const desk = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "#E4E7EC",
-    padding: 40,
+    padding: 44,
     width: "100%",
-    maxWidth: 460,
+    maxWidth: 440,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 24,
   },
-  cardHeader: { marginBottom: 24 },
+  cardHeader: { marginBottom: 28 },
   cardBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -751,18 +759,18 @@ const desk = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   cardBadgeText: { fontSize: 12, fontWeight: "600", color: "#13A664" },
   formTitle: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "800",
     color: "#111827",
     letterSpacing: -0.5,
     marginBottom: 6,
   },
   formSubtitle: { fontSize: 14, color: "#6B7280", lineHeight: 21 },
-  switchBtn: { marginTop: 20, alignItems: "center" },
+  switchBtn: { marginTop: 24, alignItems: "center" },
 });
 
 /* ── Notice banner ── */

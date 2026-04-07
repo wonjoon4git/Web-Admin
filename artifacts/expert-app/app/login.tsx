@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   View,
   Text,
-  Image,
   TextInput,
   StyleSheet,
   Pressable,
@@ -19,11 +18,6 @@ import Colors from "@/constants/colors";
 import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 
 const C = Colors.light;
-
-const IMG = {
-  logoIcon: require("@/assets/images/login-logo-icon.png"),
-  logoText: require("@/assets/images/login-logo-text.png"),
-};
 
 type LoginStatus = "pending" | "rejected" | null;
 
@@ -172,20 +166,22 @@ export default function LoginScreen() {
 
   const formProps = { email, setEmail, password, setPassword, loading, showPw, setShowPw, loginStatus, errorMsg, handleLogin };
 
+  /* ── Desktop layout ── */
   if (isDesktop) {
     return (
       <View style={desk.root}>
         {/* Left brand panel */}
         <View style={desk.brandPanel}>
-          {/* Decorative blobs */}
           <View style={desk.blob1} />
           <View style={desk.blob2} />
 
           <View style={desk.brandInner}>
             {/* Logo */}
             <View style={desk.logoRow}>
-              <Image source={IMG.logoIcon} style={desk.logoIcon} resizeMode="contain" />
-              <Image source={IMG.logoText} style={desk.logoTextImg} resizeMode="contain" />
+              <View style={desk.logoMark}>
+                <Feather name="scissors" size={20} color="#0D8F55" />
+              </View>
+              <Text style={desk.brandText}>수선집</Text>
             </View>
 
             {/* Tagline */}
@@ -217,7 +213,6 @@ export default function LoginScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <View style={desk.formCard}>
-              {/* Card header */}
               <View style={desk.cardHeader}>
                 <View style={desk.cardBadge}>
                   <Feather name="shield" size={12} color="#13A664" />
@@ -235,6 +230,7 @@ export default function LoginScreen() {
     );
   }
 
+  /* ── Mobile layout ── */
   return (
     <KeyboardAvoidingView
       style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
@@ -246,12 +242,13 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.inner}>
+          {/* Logo section */}
           <View style={styles.logoSection}>
-            <Text style={styles.taglineText}>고쳐쓰는 생활의 기준</Text>
-            <View style={styles.logoRow}>
-              <Image source={IMG.logoIcon} style={styles.logoIcon} resizeMode="contain" />
-              <Image source={IMG.logoText} style={styles.logoTextImg} resizeMode="contain" />
+            <View style={styles.logoIconWrap}>
+              <Feather name="scissors" size={28} color="#fff" />
             </View>
+            <Text style={styles.brandName}>수선집</Text>
+            <Text style={styles.taglineText}>고쳐쓰는 생활의 기준</Text>
           </View>
 
           <LoginForm {...formProps} />
@@ -261,6 +258,7 @@ export default function LoginScreen() {
   );
 }
 
+/* ─────────────────────── Shared form styles ─────────────────────── */
 const form = StyleSheet.create({
   emailSection: {
     alignSelf: "stretch",
@@ -359,6 +357,7 @@ const form = StyleSheet.create({
   registerLinkText: { fontSize: ms(14), color: C.textSecondary },
 });
 
+/* ─────────────────────── Mobile styles ─────────────────────── */
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -368,41 +367,45 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: vs(40),
+    paddingVertical: vs(48),
   },
   inner: {
     width: hs(335),
     alignItems: "center",
-    gap: vs(80),
+    gap: vs(56),
   },
   logoSection: {
-    alignSelf: "stretch",
     alignItems: "center",
-    gap: vs(6),
+    gap: vs(10),
+  },
+  logoIconWrap: {
+    width: hs(72),
+    height: hs(72),
+    borderRadius: hs(20),
+    backgroundColor: C.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: vs(4),
+    shadowColor: C.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
+  },
+  brandName: {
+    fontFamily: "YeongdoOTF-Bold",
+    fontSize: ms(40),
+    color: C.primary,
+    letterSpacing: -1,
+    lineHeight: ms(44),
   },
   taglineText: {
-    fontSize: ms(16),
-    fontWeight: "700",
-    color: "#13A664",
+    fontSize: ms(14),
+    color: C.textSecondary,
     textAlign: "center",
-    letterSpacing: -0.16,
-    paddingHorizontal: hs(20),
-  },
-  logoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: hs(8),
-  },
-  logoIcon: {
-    width: hs(56),
-    height: vs(56),
-  },
-  logoTextImg: {
-    width: hs(123),
-    height: vs(53),
   },
 });
 
+/* ─────────────────────── Desktop styles ─────────────────────── */
 const desk = StyleSheet.create({
   root: {
     flex: 1,
@@ -443,26 +446,34 @@ const desk = StyleSheet.create({
     width: "100%",
     zIndex: 1,
   },
+
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     marginBottom: 40,
   },
-  logoIcon: {
-    width: 48,
-    height: 48,
+  logoMark: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  logoTextImg: {
-    width: 120,
-    height: 52,
+  brandText: {
+    fontFamily: "YeongdoOTF-Bold",
+    fontSize: 28,
+    color: "#fff",
+    letterSpacing: -0.5,
   },
+
   tagline: {
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: "800",
     color: "#fff",
-    lineHeight: 42,
-    letterSpacing: -0.8,
+    lineHeight: 40,
+    letterSpacing: -0.7,
     marginBottom: 14,
   },
   taglineSub: {
@@ -472,7 +483,7 @@ const desk = StyleSheet.create({
     marginBottom: 44,
   },
   featureList: {
-    gap: 16,
+    gap: 18,
   },
   featureItem: {
     flexDirection: "row",

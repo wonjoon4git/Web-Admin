@@ -62,6 +62,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     ...Feather.font,
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
+    "YeongdoOTF-Bold": require("../assets/fonts/YeongdoOTF-Bold.otf"),
   });
   if (!fontsLoaded && !fontError) return null;
   return (
