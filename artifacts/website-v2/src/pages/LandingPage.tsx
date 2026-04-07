@@ -37,11 +37,7 @@ function Header({ visitorType, setVisitorType }: { visitorType: VisitorType; set
     }}>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 }}>
         <div style={{ display: "flex", alignItems: "center", cursor: "pointer" }} onClick={() => { setVisitorType(null); scrollTo("top"); }}>
-          <img
-            src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="수선집"
-            style={{ height: 36, width: "auto", mixBlendMode: "multiply" }}
-          />
+          <span className="logo-yeongdo" style={{ fontSize: 26 }}>수선집</span>
         </div>
         <nav style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <div className="lp-nav-links">
@@ -158,10 +154,7 @@ function SplitScreen({ onSelect }: { onSelect: (v: "customer" | "expert") => voi
 
       {/* 중앙 로고 오버레이 */}
       <div className="lp-split-logo-overlay">
-        <img
-          src={`${import.meta.env.BASE_URL}logo.png`}
-          alt="수선집"
-        />
+        <span className="logo-yeongdo lp-split-logo-text">수선집</span>
         <span className="lp-split-logo-tagline">수선 · 리폼 전문가 연결 플랫폼</span>
       </div>
 
@@ -1774,8 +1767,8 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
         <div className="lp-footer-cols" style={{ display: "flex", gap: 48, flexWrap: "wrap", marginBottom: 32 }}>
           <div style={{ flex: 1, minWidth: 220 }}>
             <div style={{ marginBottom: 14 }}>
-              <div style={{ background: "white", borderRadius: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "6px 12px" }}>
-                <img src={`${import.meta.env.BASE_URL}logo.png`} alt="수선집 로고" style={{ height: 32, mixBlendMode: "multiply" }} />
+              <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                <span className="logo-yeongdo" style={{ fontSize: 24, color: "white" }}>수선집</span>
               </div>
             </div>
             <p style={{ fontSize: 14, lineHeight: 1.8, maxWidth: 280 }}>

@@ -761,10 +761,8 @@ section h2 {
   white-space: nowrap;
 }
 
-.lp-split-logo-overlay img {
-  height: clamp(28px, 3vw, 40px);
-  width: auto;
-  mix-blend-mode: multiply;
+.lp-split-logo-text {
+  font-size: clamp(22px, 2.8vw, 36px);
 }
 
 .lp-split-logo-tagline {
