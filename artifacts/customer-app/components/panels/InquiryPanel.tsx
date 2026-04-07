@@ -10,6 +10,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
+const BG = "#F5F6F8";
 
 type MsgType = "bot" | "user" | "chip-group";
 interface ChatMsg {
@@ -103,8 +104,11 @@ export function InquiryPanel() {
     }, 800);
   };
 
+  const canSend = input.trim().length > 0;
+
   return (
     <View style={s.root}>
+      {/* Chat messages */}
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
@@ -116,7 +120,7 @@ export function InquiryPanel() {
             return (
               <View key={msg.id} style={s.botRow}>
                 <View style={s.botAvatar}>
-                  <Feather name="scissors" size={14} color="#fff" />
+                  <Feather name="scissors" size={13} color="#fff" />
                 </View>
                 <View style={s.botBubble}>
                   <Text style={s.botTxt}>{msg.content}</Text>
@@ -128,7 +132,7 @@ export function InquiryPanel() {
           if (msg.type === "user") {
             return (
               <View key={msg.id} style={s.userRow}>
-                <View style={[s.userBubble, selectedOption && msg.id.startsWith("user-") && s.userBubbleSelected]}>
+                <View style={s.userBubble}>
                   <Text style={s.userBubbleTxt}>{msg.content}</Text>
                 </View>
               </View>
@@ -154,26 +158,26 @@ export function InquiryPanel() {
           }
           return null;
         })}
-        <View style={{ height: 16 }} />
+        <View style={{ height: 12 }} />
       </ScrollView>
 
+      {/* Input bar */}
       <View style={s.inputBar}>
         <TextInput
           style={s.textInput}
           placeholder="내용을 입력하세요"
-          placeholderTextColor="#AAA"
+          placeholderTextColor="#BABABA"
           value={input}
           onChangeText={setInput}
           multiline
           maxLength={500}
-          onSubmitEditing={sendMessage}
         />
         <Pressable
-          style={[s.sendBtn, !input.trim() && s.sendBtnDisabled]}
+          style={[s.sendBtn, canSend && s.sendBtnActive]}
           onPress={sendMessage}
-          disabled={!input.trim()}
+          disabled={!canSend}
         >
-          <Feather name="send" size={16} color={input.trim() ? "#fff" : "#AAA"} />
+          <Feather name="send" size={17} color={canSend ? "#fff" : "#C8CDD6"} />
         </Pressable>
       </View>
     </View>
@@ -181,91 +185,90 @@ export function InquiryPanel() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#F5F6F8" },
-  chatContent: { padding: 14, gap: 10 },
+  root: { flex: 1, backgroundColor: BG, flexDirection: "column" },
 
-  botRow: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
+  chatContent: { padding: 16, gap: 12 },
+
+  // Bot message
+  botRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   botAvatar: {
-    width: 30, height: 30, borderRadius: 15,
+    width: 32, height: 32, borderRadius: 16,
     backgroundColor: PRIMARY,
     alignItems: "center", justifyContent: "center",
     flexShrink: 0, marginTop: 2,
   },
   botBubble: {
     backgroundColor: "#fff",
-    borderRadius: 12,
-    borderTopLeftRadius: 4,
-    padding: 12,
-    maxWidth: "78%",
-    gap: 6,
+    borderRadius: 14, borderTopLeftRadius: 4,
+    padding: 12, maxWidth: "76%", gap: 6,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
   },
-  botTxt: { fontSize: 13, color: "#1A1A1A", lineHeight: 20 },
-  msgTime: { fontSize: 11, color: "#AAA" },
+  botTxt: { fontSize: 13.5, color: "#1A1A1A", lineHeight: 21 },
+  msgTime: { fontSize: 10.5, color: "#BBBBBB" },
 
+  // User message
   userRow: { alignItems: "flex-end" },
   userBubble: {
-    backgroundColor: "#E0E2E6",
-    borderRadius: 12,
-    borderTopRightRadius: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    backgroundColor: PRIMARY,
+    borderRadius: 14, borderTopRightRadius: 4,
+    paddingHorizontal: 13, paddingVertical: 9,
     maxWidth: "72%",
   },
-  userBubbleSelected: { backgroundColor: "#3A3A3A" },
-  userBubbleTxt: { fontSize: 13, color: "#1A1A1A" },
+  userBubbleTxt: { fontSize: 13.5, color: "#fff", lineHeight: 20 },
 
+  // Quick-reply chips
   chipGroupRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "flex-end",
-    gap: 6,
-    marginTop: 4,
+    flexDirection: "row", flexWrap: "wrap",
+    justifyContent: "flex-end", gap: 7, marginTop: 4,
   },
   chipBtn: {
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: "#D0D2D6",
+    backgroundColor: "#fff", borderRadius: 20,
+    paddingHorizontal: 13, paddingVertical: 8,
+    borderWidth: 1, borderColor: "#E0E2E6",
   },
-  chipBtnBack: { borderColor: PRIMARY },
-  chipBtnTxt: { fontSize: 12, fontWeight: "500", color: "#1A1A1A" },
-  chipBtnTxtBack: { color: PRIMARY },
+  chipBtnBack: { borderColor: PRIMARY, backgroundColor: "#F0FBF5" },
+  chipBtnTxt: { fontSize: 12.5, fontWeight: "500", color: "#333" },
+  chipBtnTxtBack: { color: PRIMARY, fontWeight: "600" },
 
+  // Input bar
   inputBar: {
     flexDirection: "row",
     alignItems: "flex-end",
-    paddingHorizontal: 12,
-    paddingTop: 8,
+    paddingHorizontal: 14,
+    paddingTop: 10,
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderTopWidth: 1,
     borderTopColor: "#EBEBEB",
-    gap: 8,
+    gap: 10,
   },
   textInput: {
     flex: 1,
-    minHeight: 36,
-    maxHeight: 90,
-    borderRadius: 18,
-    backgroundColor: "#F5F6F8",
+    minHeight: 40,
+    maxHeight: 100,
+    borderRadius: 10,
+    backgroundColor: "#F3F4F6",
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    fontSize: 13,
+    paddingTop: 10,
+    paddingBottom: 10,
+    fontSize: 14,
     color: "#1A1A1A",
+    borderWidth: 1,
+    borderColor: "#E8E9EC",
     outlineStyle: "none" as any,
+    textAlignVertical: "top",
   },
   sendBtn: {
-    width: 34, height: 34, borderRadius: 17,
-    backgroundColor: PRIMARY,
+    width: 40, height: 40, borderRadius: 10,
+    backgroundColor: "#E8E9EC",
     alignItems: "center", justifyContent: "center",
     flexShrink: 0,
+    marginBottom: 0,
   },
-  sendBtnDisabled: { backgroundColor: "#E4E6EA" },
+  sendBtnActive: {
+    backgroundColor: PRIMARY,
+  },
 });
