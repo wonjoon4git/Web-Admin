@@ -238,18 +238,17 @@ function HoursDayRow({
         </Pressable>
       </View>
       {!hours.closed && Platform.OS === "web" && (
-        React.createElement("div", { style: { display: "flex", gap: 16, alignItems: "center", marginTop: 8 } },
+        React.createElement("div", { style: { display: "flex", flexDirection: "column" as const, gap: 6, marginTop: 8 } },
           React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } },
-            React.createElement("span", { style: { fontSize: 12, color: TEXT_SUB, minWidth: 28 } }, "시작"),
+            React.createElement("span", { style: { fontSize: 12, color: TEXT_SUB, width: 28, flexShrink: 0 } }, "시작"),
             React.createElement(SelectTimePicker as any, {
               value: hours.open,
               onChange: (t: string) => onChange({ ...hours, open: t }),
               minutes,
             }),
           ),
-          React.createElement("span", { style: { color: "#CCC" } }, "→"),
           React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } },
-            React.createElement("span", { style: { fontSize: 12, color: TEXT_SUB, minWidth: 28 } }, "종료"),
+            React.createElement("span", { style: { fontSize: 12, color: TEXT_SUB, width: 28, flexShrink: 0 } }, "종료"),
             React.createElement(SelectTimePicker as any, {
               value: hours.close,
               onChange: (t: string) => onChange({ ...hours, close: t }),
@@ -434,16 +433,15 @@ function HoursFormPanel({
             </Pressable>
           </View>
           {breakEnabled && Platform.OS === "web" && (
-            React.createElement("div", { style: { display: "flex", gap: 16, alignItems: "center", marginTop: 10 } },
+            React.createElement("div", { style: { display: "flex", flexDirection: "column" as const, gap: 6, marginTop: 10 } },
               React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } },
-                React.createElement("span", { style: { fontSize: 12, color: TEXT_SUB, minWidth: 28 } }, "시작"),
+                React.createElement("span", { style: { fontSize: 12, color: TEXT_SUB, width: 28, flexShrink: 0 } }, "시작"),
                 React.createElement(SelectTimePicker as any, {
                   value: breakStart, onChange: setBreakStart, minutes,
                 }),
               ),
-              React.createElement("span", { style: { color: "#CCC" } }, "→"),
               React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } },
-                React.createElement("span", { style: { fontSize: 12, color: TEXT_SUB, minWidth: 28 } }, "종료"),
+                React.createElement("span", { style: { fontSize: 12, color: TEXT_SUB, width: 28, flexShrink: 0 } }, "종료"),
                 React.createElement(SelectTimePicker as any, {
                   value: breakEnd, onChange: setBreakEnd, minutes,
                 }),
