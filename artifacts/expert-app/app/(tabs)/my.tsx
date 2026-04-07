@@ -17,6 +17,7 @@ import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from
 import { getApiBaseUrl } from "@/utils/api";
 import { ServicesPanel } from "@/components/panels/ServicesPanel";
 import { BusinessInfoPanel } from "@/components/panels/BusinessInfoPanel";
+import { ReviewsPanel } from "@/components/panels/ReviewsPanel";
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
@@ -56,7 +57,7 @@ export default function MyScreen() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isFocused, setIsFocused] = useState(true);
-  const [activePanel, setActivePanel] = useState<null | "services" | "business-info">(null);
+  const [activePanel, setActivePanel] = useState<null | "reviews" | "services" | "business-info">(null);
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
@@ -171,7 +172,7 @@ export default function MyScreen() {
       title: "리뷰 관리",
       sub: "리뷰 확인 및 수정 요청",
       badge: reviewCount !== null ? `${reviewCount}개` : "—",
-      onPress: () => router.push("/reviews"),
+      onPress: () => isDesktop ? setActivePanel("reviews") : router.push("/reviews"),
     },
     {
       icon: ICON_SERVICE,
@@ -204,49 +205,52 @@ export default function MyScreen() {
         }}
       >
         <View style={dStyles.outer}>
-          <Text style={dStyles.pageTitle}>MY</Text>
           {loading ? (
             <View style={dStyles.loadingBox}>
               <ActivityIndicator color={PRIMARY} size="large" />
             </View>
           ) : (
-            <View style={dStyles.twoCol}>
-              {/* LEFT: 프로필 카드 + 로그아웃 */}
-              <View style={dStyles.leftCol}>
-                <View style={dStyles.profileCard}>
-                  {isRegistered && (
-                    <Pressable onPress={() => router.push("/expert-profile")} style={dStyles.editBtn}>
-                      <Text style={dStyles.editBtnTxt}>수정</Text>
-                    </Pressable>
-                  )}
-                  <AvatarSection size={96} />
-                  {isRegistered && (
-                    <View style={dStyles.careerBadge}>
-                      <Image source={ICON_VERIFIED} style={{ width: 16, height: 16 }} resizeMode="contain" />
-                      <Text style={dStyles.careerBadgeTxt}>경력 {careerYears}년</Text>
-                    </View>
-                  )}
-                  <Text style={dStyles.expertName}>{expertName} 전문가</Text>
+            <>
+              {/* ── 상단: compact 프로필 스트립 ── */}
+              <View style={dStyles.profileStrip}>
+                <AvatarSection size={72} />
+                <View style={dStyles.stripInfo}>
+                  <View style={dStyles.stripNameRow}>
+                    <Text style={dStyles.stripName}>{expertName} 전문가</Text>
+                    {isRegistered && careerYears !== null && (
+                      <View style={dStyles.careerPill}>
+                        <Image source={ICON_VERIFIED} style={{ width: 13, height: 13 }} resizeMode="contain" />
+                        <Text style={dStyles.careerPillTxt}>경력 {careerYears}년</Text>
+                      </View>
+                    )}
+                  </View>
                   {profile?.bio ? (
-                    <Text style={dStyles.bioTxt} numberOfLines={3}>{profile.bio}</Text>
+                    <Text style={dStyles.stripBio} numberOfLines={2}>{profile.bio}</Text>
+                  ) : !isRegistered ? (
+                    <Text style={dStyles.stripBioEmpty}>소개가 없습니다. 전문가 정보를 등록해주세요.</Text>
                   ) : null}
-                  {!isRegistered && (
-                    <Pressable style={dStyles.registerBtn} onPress={() => router.push("/expert-profile")}>
-                      <Text style={dStyles.registerBtnTxt}>+ 전문가 정보 등록하기</Text>
-                    </Pressable>
-                  )}
                 </View>
-                <Pressable
-                  style={dStyles.logoutBtn}
-                  onPress={async () => { await logout(); router.replace("/login"); }}
-                >
-                  <Text style={dStyles.logoutTxt}>로그아웃</Text>
-                </Pressable>
+                <View style={dStyles.stripActions}>
+                  <Pressable
+                    style={dStyles.editBtn}
+                    onPress={() => router.push("/expert-profile")}
+                  >
+                    <Text style={dStyles.editBtnTxt}>{isRegistered ? "소개 수정" : "+ 정보 등록"}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={dStyles.logoutBtn}
+                    onPress={async () => { await logout(); router.replace("/login"); }}
+                  >
+                    <Text style={dStyles.logoutTxt}>로그아웃</Text>
+                  </Pressable>
+                </View>
               </View>
 
-              {/* RIGHT: 메뉴 카드들 또는 인라인 패널 */}
-              <View style={dStyles.rightCol}>
-                {activePanel === "services" ? (
+              {/* ── 하단: 설정 영역 ── */}
+              <View style={dStyles.settingsArea}>
+                {activePanel === "reviews" ? (
+                  <ReviewsPanel onBack={() => setActivePanel(null)} />
+                ) : activePanel === "services" ? (
                   <ServicesPanel onBack={() => setActivePanel(null)} />
                 ) : activePanel === "business-info" ? (
                   <BusinessInfoPanel onBack={() => setActivePanel(null)} />
@@ -263,7 +267,7 @@ export default function MyScreen() {
                             <Text style={dStyles.menuCardTitle}>{item.title}</Text>
                             <Text style={dStyles.menuCardSub}>{item.sub}</Text>
                           </View>
-                          <View style={dStyles.menuCardBadge}>
+                          <View style={dStyles.menuCardBadgeWrap}>
                             <Text style={dStyles.menuCardBadgeTxt}>{item.badge}</Text>
                           </View>
                           <Text style={dStyles.menuChevron}>›</Text>
@@ -273,7 +277,7 @@ export default function MyScreen() {
                   </>
                 )}
               </View>
-            </View>
+            </>
           )}
         </View>
         <View style={{ height: 60 }} />
@@ -470,93 +474,91 @@ const dStyles = StyleSheet.create({
     width: "100%",
     maxWidth: CONTENT_MAX_WIDTH,
     paddingHorizontal: 40,
-    paddingTop: 40,
+    paddingTop: 36,
   },
-  pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415", marginBottom: 28 },
   loadingBox: { alignItems: "center", paddingVertical: 80 },
-  twoCol: { flexDirection: "row", gap: 32 },
-  leftCol: { width: 300, flexShrink: 0 },
-  rightCol: { flex: 1, minHeight: 500 },
 
-  profileCard: {
+  /* Compact profile strip */
+  profileStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
     backgroundColor: "#fff",
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    padding: 28,
-    alignItems: "center",
-    gap: 12,
+    borderColor: "#E5E8EE",
+    paddingVertical: 22,
+    paddingHorizontal: 28,
+    marginBottom: 24,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    position: "relative",
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
   },
+  stripInfo: { flex: 1, gap: 6 },
+  stripNameRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  stripName: { fontSize: 20, fontWeight: "800", color: TEXT_MAIN },
+  careerPill: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: "#E8F7EE", borderRadius: 20,
+    paddingHorizontal: 10, paddingVertical: 4,
+  },
+  careerPillTxt: { fontSize: 12, fontWeight: "700", color: PRIMARY },
+  stripBio: { fontSize: 14, color: TEXT_SUB, lineHeight: 20 },
+  stripBioEmpty: { fontSize: 13, color: "#BBBBBB", fontStyle: "italic" },
+  stripActions: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 0 },
   editBtn: {
-    position: "absolute",
-    top: 16, right: 16,
-    paddingHorizontal: 12, paddingVertical: 5,
+    paddingHorizontal: 16, paddingVertical: 8,
     borderRadius: 20,
     backgroundColor: "#E8F7EE",
   },
   editBtnTxt: { fontSize: 13, fontWeight: "600", color: PRIMARY },
-  careerBadge: {
-    flexDirection: "row", alignItems: "center",
-    backgroundColor: "#E8F7EE", borderRadius: 20,
-    paddingHorizontal: 14, paddingVertical: 6, gap: 6,
-    marginTop: 4,
-  },
-  careerBadgeTxt: { fontSize: 13, fontWeight: "700", color: PRIMARY },
-  expertName: { fontSize: 20, fontWeight: "800", color: TEXT_MAIN, textAlign: "center" },
-  bioTxt: { fontSize: 14, color: TEXT_SUB, textAlign: "center", lineHeight: 22, paddingHorizontal: 8 },
-  registerBtn: {
-    backgroundColor: PRIMARY, borderRadius: 10,
-    paddingHorizontal: 20, paddingVertical: 10, marginTop: 4,
-  },
-  registerBtnTxt: { fontSize: 14, fontWeight: "600", color: "#fff" },
   logoutBtn: {
-    marginTop: 16,
-    paddingVertical: 14,
-    borderRadius: 12,
-    borderWidth: 1, borderColor: "#E0E2E6",
-    alignItems: "center",
+    paddingHorizontal: 16, paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1, borderColor: "#DDD",
     backgroundColor: "#fff",
   },
-  logoutTxt: { fontSize: 15, fontWeight: "600", color: "#888" },
+  logoutTxt: { fontSize: 13, fontWeight: "600", color: "#999" },
 
-  menuSectionTitle: { fontSize: 18, fontWeight: "700", color: TEXT_MAIN, marginBottom: 16 },
-  menuGrid: { gap: 12 },
-  menuCard: {
+  /* Settings area */
+  settingsArea: { minHeight: 400 },
+  menuSectionTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN, marginBottom: 14 },
+  menuGrid: {
     flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 20,
     gap: 16,
+  },
+  menuCard: {
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#E5E8EE",
+    padding: 22,
+    gap: 12,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowRadius: 8,
   },
   menuIconWrap: {
-    width: 56, height: 56,
+    width: 52, height: 52,
     borderRadius: 14,
-    backgroundColor: "#F5F6F8",
+    backgroundColor: "#F0FAF4",
     alignItems: "center", justifyContent: "center",
     flexShrink: 0,
   },
-  menuIcon: { width: 36, height: 36 },
-  menuCardInfo: { flex: 1, gap: 4 },
-  menuCardTitle: { fontSize: 17, fontWeight: "700", color: TEXT_MAIN },
-  menuCardSub: { fontSize: 13, color: TEXT_SUB },
-  menuCardBadge: {
+  menuIcon: { width: 30, height: 30 },
+  menuCardInfo: { flex: 1, gap: 3 },
+  menuCardTitle: { fontSize: 16, fontWeight: "700", color: TEXT_MAIN },
+  menuCardSub: { fontSize: 13, color: TEXT_SUB, lineHeight: 18 },
+  menuCardBadgeWrap: {
     backgroundColor: "#E8F7EE",
     borderRadius: 20,
-    paddingHorizontal: 14, paddingVertical: 6,
-    flexShrink: 0,
+    paddingHorizontal: 12, paddingVertical: 5,
   },
-  menuCardBadgeTxt: { fontSize: 14, fontWeight: "600", color: PRIMARY },
-  menuChevron: { fontSize: 22, color: "#CCC", flexShrink: 0, lineHeight: 26 },
+  menuCardBadgeTxt: { fontSize: 13, fontWeight: "700", color: PRIMARY },
+  menuChevron: { fontSize: 20, color: "#CCC", lineHeight: 24, alignSelf: "flex-end" },
 });
