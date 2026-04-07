@@ -25,7 +25,12 @@ const TERMS = [
 type TermKey = typeof TERMS[number]["key"];
 
 export default function TermsScreen() {
-  const { source } = useLocalSearchParams<{ source?: string }>();
+  const { source, name, email, password } = useLocalSearchParams<{
+    source?: string;
+    name?: string;
+    email?: string;
+    password?: string;
+  }>();
   const { logout } = useAuth();
 
   const [checked, setChecked] = useState<Record<TermKey, boolean>>({
@@ -60,11 +65,18 @@ export default function TermsScreen() {
     if (!allRequired) return;
     router.push({
       pathname: "/auth/phone-verify",
-      params: { source: source ?? "kakao" },
+      params: {
+        source: source ?? "kakao",
+        ...(source === "email" ? { name, email, password } : {}),
+      },
     });
   };
 
   const handleBack = async () => {
+    if (source === "email") {
+      router.back();
+      return;
+    }
     setLoading(true);
     try {
       await logout();

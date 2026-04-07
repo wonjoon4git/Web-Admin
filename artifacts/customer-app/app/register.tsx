@@ -37,16 +37,15 @@ export default function RegisterScreen() {
       Alert.alert("알림", "비밀번호가 일치하지 않습니다.");
       return;
     }
-    setLoading(true);
-    try {
-      await register(name.trim(), email.trim(), password);
-      router.replace({ pathname: "/auth/terms", params: { source: "email" } });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
-      Alert.alert("회원가입 실패", msg);
-    } finally {
-      setLoading(false);
-    }
+    router.push({
+      pathname: "/auth/terms",
+      params: {
+        source: "email",
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      },
+    });
   };
 
   return (

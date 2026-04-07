@@ -18,7 +18,7 @@ interface AuthContextType {
   user: UserData | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   loginWithKakaoCode: (code: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
   confirmKakaoConsent: (phone: string) => Promise<void>;
   sendOtp: (phone: string) => Promise<{ devCode?: string }>;
@@ -68,10 +68,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ]);
   }, []);
 
-  const register = useCallback(async (name: string, email: string, password: string) => {
+  const register = useCallback(async (name: string, email: string, password: string, phone?: string) => {
     const data = await apiFetch<{ token: string; user: UserData }>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ name, email, password, agreedToPrivacy: true }),
+      body: JSON.stringify({ name, email, password, phone, agreedToPrivacy: true }),
     });
     setToken(data.token);
     setUser(data.user);

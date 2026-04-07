@@ -14,8 +14,13 @@ const C = Colors.light;
 const OTP_SECONDS = 180;
 
 export default function PhoneVerifyScreen() {
-  const { source } = useLocalSearchParams<{ source?: string }>();
-  const { sendOtp, verifyOtp, confirmKakaoConsent, updatePhone, logout } = useAuth();
+  const { source, name, email, password } = useLocalSearchParams<{
+    source?: string;
+    name?: string;
+    email?: string;
+    password?: string;
+  }>();
+  const { sendOtp, verifyOtp, confirmKakaoConsent, register } = useAuth();
 
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -91,10 +96,15 @@ export default function PhoneVerifyScreen() {
     try {
       await verifyOtp(p, code);
 
-      if (source === "kakao" || source === "naver" || source === "apple") {
-        await confirmKakaoConsent(p);
+      if (source === "email") {
+        if (!name || !email || !password) {
+          Alert.alert("오류", "가입 정보가 누락되었습니다. 다시 시도해주세요.");
+          router.replace("/register");
+          return;
+        }
+        await register(name, email, password, p);
       } else {
-        await updatePhone(p);
+        await confirmKakaoConsent(p);
       }
 
       router.replace("/(tabs)");
