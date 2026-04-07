@@ -7,7 +7,6 @@ import {
   Pressable,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   ActivityIndicator,
   Modal,
   FlatList,
@@ -50,6 +49,9 @@ export default function RegisterScreen() {
   const [showPw, setShowPw] = useState(false);
   const [showPw2, setShowPw2] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [registerDone, setRegisterDone] = useState(false);
 
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
   const [shopModalVisible, setShopModalVisible] = useState(false);
@@ -87,24 +89,23 @@ export default function RegisterScreen() {
   }, [shopSearch, shopModalVisible, fetchShops]);
 
   const handleRegister = async () => {
+    setFieldError(null);
+    setSubmitError(null);
     if (!name.trim() || !email.trim() || !phone.trim() || !password.trim()) {
-      Alert.alert("알림", "모든 항목을 입력해주세요.");
+      setFieldError("모든 항목을 입력해주세요.");
       return;
     }
     if (password !== confirmPassword) {
-      Alert.alert("알림", "비밀번호가 일치하지 않습니다.");
+      setFieldError("비밀번호가 일치하지 않습니다.");
       return;
     }
     setLoading(true);
     try {
       await register(name.trim(), email.trim(), phone.trim(), password, selectedShop?.id);
-      Alert.alert(
-        "회원가입 완료",
-        "회원가입이 완료되었습니다.\n관리자 승인 후 로그인하실 수 있습니다.",
-        [{ text: "확인", onPress: () => router.replace("/login") }],
-      );
+      setRegisterDone(true);
+      setTimeout(() => router.replace("/login"), 3000);
     } catch (e: unknown) {
-      Alert.alert("회원가입 실패", e instanceof Error ? e.message : "다시 시도해주세요.");
+      setSubmitError(e instanceof Error ? e.message : "회원가입에 실패했습니다. 다시 시도해주세요.");
     } finally {
       setLoading(false);
     }
@@ -311,6 +312,13 @@ export default function RegisterScreen() {
         <Text style={styles.shopAddress} numberOfLines={1}>{selectedShop.address}</Text>
       ) : null}
 
+      {fieldError ? (
+        <View style={styles.inlineError}>
+          <Feather name="alert-circle" size={14} color="#B91C1C" />
+          <Text style={styles.inlineErrorText}>{fieldError}</Text>
+        </View>
+      ) : null}
+
       <Pressable
         style={[styles.submitBtn, loading && { opacity: 0.7 }]}
         onPress={handleRegister}
@@ -318,6 +326,13 @@ export default function RegisterScreen() {
       >
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>회원가입</Text>}
       </Pressable>
+
+      {submitError ? (
+        <View style={styles.inlineError}>
+          <Feather name="alert-circle" size={14} color="#B91C1C" />
+          <Text style={styles.inlineErrorText}>{submitError}</Text>
+        </View>
+      ) : null}
     </View>
   );
 
@@ -340,6 +355,22 @@ export default function RegisterScreen() {
       </View>
       <Feather name="chevron-right" size={14} color="#92400E" />
     </Pressable>
+  );
+
+  /* ── Success screen (shared) ── */
+  const successScreen = (
+    <View style={success.container}>
+      <View style={success.iconWrap}>
+        <Feather name="check-circle" size={40} color="#13A664" />
+      </View>
+      <Text style={success.title}>회원가입이 완료되었습니다!</Text>
+      <Text style={success.desc}>
+        관리자 승인 후 로그인하실 수 있습니다.{"\n"}잠시 후 로그인 화면으로 이동합니다.
+      </Text>
+      <Pressable style={success.btn} onPress={() => router.replace("/login")}>
+        <Text style={success.btnText}>로그인 화면으로 이동</Text>
+      </Pressable>
+    </View>
   );
 
   /* ── Desktop layout ── */
@@ -383,6 +414,8 @@ export default function RegisterScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <View style={desk.formCard}>
+              {registerDone ? successScreen : (
+              <>
               <View style={desk.cardHeader}>
                 <View style={desk.cardBadge}>
                   <Feather name="user-check" size={12} color="#13A664" />
@@ -402,6 +435,8 @@ export default function RegisterScreen() {
                   <Text style={{ color: C.primary, fontWeight: "600" }}>로그인</Text>
                 </Text>
               </Pressable>
+              </>
+              )}
             </View>
           </ScrollView>
         </View>
@@ -432,16 +467,20 @@ export default function RegisterScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>회원가입</Text>
-        <Text style={styles.subtitle}>수선집에 오신 것을 환영합니다</Text>
-        {listingNoticeBanner}
-        {formFields}
-        <Pressable onPress={() => router.replace("/login")} style={styles.switchBtn}>
-          <Text style={styles.switchText}>
-            이미 계정이 있으신가요?{" "}
-            <Text style={{ color: C.primary, fontWeight: "600" }}>로그인</Text>
-          </Text>
-        </Pressable>
+        {registerDone ? successScreen : (
+          <>
+            <Text style={styles.title}>회원가입</Text>
+            <Text style={styles.subtitle}>수선집에 오신 것을 환영합니다</Text>
+            {listingNoticeBanner}
+            {formFields}
+            <Pressable onPress={() => router.replace("/login")} style={styles.switchBtn}>
+              <Text style={styles.switchText}>
+                이미 계정이 있으신가요?{" "}
+                <Text style={{ color: C.primary, fontWeight: "600" }}>로그인</Text>
+              </Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
 
       {mobileShopModal}
@@ -515,6 +554,17 @@ const styles = StyleSheet.create({
   submitText: { color: "#fff", fontSize: ms(15), fontWeight: "700" },
   switchBtn: { marginTop: vs(24), alignItems: "center" },
   switchText: { fontSize: ms(14), color: C.textSecondary },
+
+  inlineError: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: hs(6),
+    backgroundColor: "#FEF2F2",
+    borderRadius: hs(8),
+    paddingHorizontal: hs(12),
+    paddingVertical: vs(8),
+  },
+  inlineErrorText: { flex: 1, fontSize: ms(13), color: "#B91C1C" },
 
   /* mobile modal wrapper */
   modalContainer: { flex: 1, backgroundColor: C.surface },
@@ -812,5 +862,46 @@ const notice = StyleSheet.create({
     fontWeight: "700",
     textDecorationLine: "underline",
     color: "#92400E",
+  },
+});
+
+const success = StyleSheet.create({
+  container: {
+    alignItems: "center",
+    paddingVertical: 40,
+    paddingHorizontal: 20,
+    gap: 16,
+  },
+  iconWrap: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#DCFCE7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#111827",
+    textAlign: "center",
+  },
+  desc: {
+    fontSize: 14,
+    color: "#6B7280",
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  btn: {
+    marginTop: 8,
+    backgroundColor: "#13A664",
+    borderRadius: 12,
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+  },
+  btnText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "700",
   },
 });
