@@ -127,7 +127,7 @@ export default function MyScreen() {
           <View style={dMy.container}>
             {!token ? (
               <View style={dMy.loginBox}>
-                <PngIcon name="user" size={48} color="#DDD" />
+                <Image source={PLACEHOLDER} style={{ width: 48, height: 48, opacity: 0.35 }} />
                 <Text style={dMy.loginTitle}>{"로그인하고 더 많은\n기능을 이용해보세요"}</Text>
                 <Text style={dMy.loginSub}>{"예약, 찜, 리뷰 등 다양한 서비스를\n로그인 후 이용할 수 있어요"}</Text>
                 <Pressable style={dMy.loginBtn} onPress={() => router.push("/login")}>
