@@ -5,6 +5,7 @@ import {
   FlatList,
   Image,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -19,6 +20,7 @@ import { apiFetch } from "@/lib/api";
 const PRIMARY = "#2DB25E";
 const SHEET_HEIGHT = Dimensions.get("window").height * 0.55;
 const EXPERT_PLACEHOLDER = require("../assets/images/icon-profile-placeholder.png");
+const IS_WEB = Platform.OS === "web";
 
 interface Expert {
   id: number;
@@ -101,6 +103,7 @@ export default function ShopExpertsSheet({
 }: ShopExpertsSheetProps) {
   const insets = useSafeAreaInsets();
   const slideAnim = useRef(new Animated.Value(SHEET_HEIGHT)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
   const [experts, setExperts] = useState<Expert[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -120,6 +123,22 @@ export default function ShopExpertsSheet({
       toValue: SHEET_HEIGHT,
       duration: 220,
       useNativeDriver: false,
+    }).start(cb);
+  };
+
+  const fadeIn = (cb?: () => void) => {
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 180,
+      useNativeDriver: true,
+    }).start(cb);
+  };
+
+  const fadeOut = (cb?: () => void) => {
+    Animated.timing(fadeAnim, {
+      toValue: 0,
+      duration: 150,
+      useNativeDriver: true,
     }).start(cb);
   };
 
@@ -145,24 +164,84 @@ export default function ShopExpertsSheet({
 
       if (isAlreadyOpen && shopChanged && !isAnimating.current) {
         isAnimating.current = true;
-        slideOut(() => {
+        if (IS_WEB) {
           prevShopId.current = shopId;
           fetchExperts(shopId);
-          slideIn(() => { isAnimating.current = false; });
-        });
+          isAnimating.current = false;
+        } else {
+          slideOut(() => {
+            prevShopId.current = shopId;
+            fetchExperts(shopId);
+            slideIn(() => { isAnimating.current = false; });
+          });
+        }
       } else if (!isAlreadyOpen) {
         setModalVisible(true);
         prevShopId.current = shopId;
         fetchExperts(shopId);
-        slideIn();
+        if (IS_WEB) {
+          fadeIn();
+        } else {
+          slideIn();
+        }
       }
     } else if (!visible) {
-      slideOut(() => {
-        setModalVisible(false);
-        prevShopId.current = null;
-      });
+      if (IS_WEB) {
+        fadeOut(() => {
+          setModalVisible(false);
+          prevShopId.current = null;
+        });
+      } else {
+        slideOut(() => {
+          setModalVisible(false);
+          prevShopId.current = null;
+        });
+      }
     }
   }, [visible, shopId]);
+
+  const listContent = loading ? (
+    <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
+  ) : experts.length === 0 ? (
+    <View style={styles.empty}>
+      <PngIcon name="search-gray" size={40} color="#CCC" />
+      <Text style={styles.emptyText}>소속 전문가가 없습니다</Text>
+    </View>
+  ) : (
+    <FlatList
+      data={experts}
+      keyExtractor={(item) => String(item.id)}
+      contentContainerStyle={styles.list}
+      showsVerticalScrollIndicator={false}
+      renderItem={({ item }) => (
+        <ExpertCard
+          expert={item}
+          onPress={() => {
+            onSelectExpert(item.id);
+            onClose();
+          }}
+        />
+      )}
+    />
+  );
+
+  if (IS_WEB) {
+    return (
+      <Modal visible={modalVisible} transparent animationType="none" onRequestClose={onClose}>
+        <Pressable style={deskStyles.overlay} onPress={onClose} />
+        <Animated.View style={[deskStyles.dialog, { opacity: fadeAnim }]}>
+          <View style={deskStyles.header}>
+            <Text style={deskStyles.headerTitle}>전문가 선택</Text>
+            <Pressable onPress={onClose} style={deskStyles.closeBtn}>
+              <PngIcon name="x" size={20} color="#1A1A1A" />
+            </Pressable>
+          </View>
+          <Text style={deskStyles.headline}>수선을 맡길 전문가를 선택해주세요</Text>
+          <View style={deskStyles.body}>{listContent}</View>
+        </Animated.View>
+      </Modal>
+    );
+  }
 
   return (
     <Modal visible={modalVisible} transparent animationType="none" onRequestClose={onClose}>
@@ -189,35 +268,63 @@ export default function ShopExpertsSheet({
 
         <Text style={styles.headline}>수선을 맡길 전문가를 선택해주세요</Text>
 
-        {loading ? (
-          <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
-        ) : experts.length === 0 ? (
-          <View style={styles.empty}>
-            <PngIcon name="search-gray" size={40} color="#CCC" />
-            <Text style={styles.emptyText}>소속 전문가가 없습니다</Text>
-          </View>
-        ) : (
-          <FlatList
-            data={experts}
-            keyExtractor={(item) => String(item.id)}
-            contentContainerStyle={styles.list}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <ExpertCard
-                expert={item}
-                onPress={() => {
-                  onSelectExpert(item.id);
-                  onClose();
-                }}
-              />
-            )}
-          />
-        )}
+        {listContent}
       </Animated.View>
     </Modal>
   );
 }
 
+/* ─── Desktop dialog styles ─── */
+const deskStyles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  dialog: {
+    position: "absolute",
+    top: "50%" as any,
+    left: "50%" as any,
+    transform: [{ translateX: "-50%" as any }, { translateY: "-50%" as any }],
+    width: 520,
+    maxHeight: "75%" as any,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    elevation: 16,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F2F3F5",
+    position: "relative",
+  },
+  headerTitle: { fontSize: 17, fontWeight: "700", color: "#1A1A1A" },
+  closeBtn: {
+    position: "absolute",
+    right: 16,
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: "#F5F5F5",
+  },
+  headline: {
+    fontSize: 14,
+    color: "#666",
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  body: { flex: 1 },
+});
+
+/* ─── Mobile sheet styles ─── */
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
