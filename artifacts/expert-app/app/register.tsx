@@ -13,6 +13,7 @@ import {
   Modal,
   FlatList,
   ScrollView,
+  Linking,
 } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -326,6 +327,27 @@ export default function RegisterScreen() {
     </View>
   );
 
+  /* ── Listing notice banner (shared) ── */
+  const listingNoticeBanner = (
+    <Pressable
+      style={notice.banner}
+      onPress={() => Linking.openURL("https://suseonzip.com")}
+    >
+      <View style={notice.iconWrap}>
+        <Feather name="info" size={16} color="#92400E" />
+      </View>
+      <View style={notice.body}>
+        <Text style={notice.title}>입점 신청은 하셨나요?</Text>
+        <Text style={notice.desc}>
+          아직 신청 전이라면{" "}
+          <Text style={notice.link}>suseonzip.com</Text>
+          {" "}에서 먼저 입점 신청을 해주세요.
+        </Text>
+      </View>
+      <Feather name="chevron-right" size={14} color="#92400E" />
+    </Pressable>
+  );
+
   /* ── Desktop layout ── */
   if (isDesktop) {
     return (
@@ -374,6 +396,8 @@ export default function RegisterScreen() {
                 <Text style={desk.formSubtitle}>수선집에 오신 것을 환영합니다</Text>
               </View>
 
+              {listingNoticeBanner}
+
               {formFields}
 
               <Pressable onPress={() => router.replace("/login")} style={desk.switchBtn}>
@@ -414,6 +438,7 @@ export default function RegisterScreen() {
       >
         <Text style={styles.title}>회원가입</Text>
         <Text style={styles.subtitle}>수선집에 오신 것을 환영합니다</Text>
+        {listingNoticeBanner}
         {formFields}
         <Pressable onPress={() => router.replace("/login")} style={styles.switchBtn}>
           <Text style={styles.switchText}>
@@ -437,7 +462,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingHorizontal: hs(24), paddingTop: vs(20), paddingBottom: vs(40) },
   title: { fontSize: ms(28), fontWeight: "700", color: C.text, marginBottom: vs(8) },
-  subtitle: { fontSize: ms(15), color: C.textSecondary, marginBottom: vs(32) },
+  subtitle: { fontSize: ms(15), color: C.textSecondary, marginBottom: vs(16) },
   form: { gap: vs(10) },
 
   inputWrapper: {
@@ -738,4 +763,46 @@ const desk = StyleSheet.create({
   },
   formSubtitle: { fontSize: 14, color: "#6B7280", lineHeight: 21 },
   switchBtn: { marginTop: 20, alignItems: "center" },
+});
+
+/* ── Notice banner ── */
+const notice = StyleSheet.create({
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "#FFFBEB",
+    borderWidth: 1,
+    borderColor: "#FDE68A",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 16,
+  },
+  iconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#FEF3C7",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  body: { flex: 1 },
+  title: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#92400E",
+    marginBottom: 2,
+  },
+  desc: {
+    fontSize: 12,
+    color: "#78350F",
+    lineHeight: 17,
+  },
+  link: {
+    fontWeight: "700",
+    textDecorationLine: "underline",
+    color: "#92400E",
+  },
 });
