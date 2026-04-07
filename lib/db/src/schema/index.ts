@@ -347,3 +347,15 @@ export const notifySignupsTable = pgTable("notify_signups", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 export type NotifySignup = typeof notifySignupsTable.$inferSelect;
+
+export const careerVerificationRequestsTable = pgTable("career_verification_requests", {
+  id: serial("id").primaryKey(),
+  expertId: integer("expert_id").notNull().references(() => expertsTable.id),
+  businessLicenseImageUrl: text("business_license_image_url").notNull(),
+  status: text("status").notNull().default("pending"),
+  reviewedCareerStartYear: integer("reviewed_career_start_year"),
+  rejectionReason: text("rejection_reason"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+export type CareerVerificationRequest = typeof careerVerificationRequestsTable.$inferSelect;

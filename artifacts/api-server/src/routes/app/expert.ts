@@ -10,7 +10,7 @@ import {
   expertServicesTable, membershipsTable, chatRoomsTable, messagesTable,
   expertSchedulesTable, reviewDisputesTable, reviewsTable, usersTable,
   serviceTemplatesTable, expertNotificationsTable, priceOffersTable,
-  paymentRequestsTable,
+  paymentRequestsTable, careerVerificationRequestsTable,
 } from "@workspace/db/schema";
 
 import { eq, and, sql, asc, desc, not } from "drizzle-orm";
@@ -1336,6 +1336,85 @@ router.put("/reservations/:reservationId/repair-result", async (req, res) => {
       .where(eq(reservationsTable.id, reservationId))
       .returning();
     return void res.json(fmtRes(updated as unknown as Record<string, unknown>));
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+/* ── 경력 인증 신청 엔드포인트 ── */
+
+router.get("/career-verification/status", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const [latest] = await db
+      .select()
+      .from(careerVerificationRequestsTable)
+      .where(eq(careerVerificationRequestsTable.expertId, expertId))
+      .orderBy(desc(careerVerificationRequestsTable.createdAt))
+      .limit(1);
+    if (!latest) return void res.json({ status: null, request: null });
+    return void res.json({
+      status: latest.status,
+      request: {
+        id: latest.id,
+        businessLicenseImageUrl: latest.businessLicenseImageUrl,
+        status: latest.status,
+        reviewedCareerStartYear: latest.reviewedCareerStartYear,
+        rejectionReason: latest.rejectionReason,
+        createdAt: latest.createdAt instanceof Date ? latest.createdAt.toISOString() : latest.createdAt,
+        updatedAt: latest.updatedAt instanceof Date ? latest.updatedAt.toISOString() : latest.updatedAt,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+router.post("/career-verification/upload", async (req, res) => {
+  try {
+    const { data, mimeType } = req.body as { data: string; mimeType: string };
+    if (!data || !mimeType) return void res.status(400).json({ error: "data, mimeType 필수" });
+    const ext = mimeType.split("/")[1]?.replace("jpeg", "jpg") ?? "bin";
+    const filename = `career-${randomUUID()}.${ext}`;
+    const buffer = Buffer.from(data, "base64");
+    if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
+    const domain = process.env["REPLIT_DEV_DOMAIN"] ?? "localhost";
+    return void res.json({ url: `https://${domain}/api/uploads/${filename}` });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "업로드 실패" });
+  }
+});
+
+router.post("/career-verification", async (req, res) => {
+  try {
+    const expertId = req.appUser!.id;
+    const { businessLicenseImageUrl } = req.body as { businessLicenseImageUrl: string };
+    if (!businessLicenseImageUrl) return void res.status(400).json({ error: "사업자등록증 이미지 URL 필수" });
+
+    // 이미 대기 중인 신청이 있으면 중복 신청 불가
+    const [pending] = await db
+      .select({ id: careerVerificationRequestsTable.id })
+      .from(careerVerificationRequestsTable)
+      .where(and(
+        eq(careerVerificationRequestsTable.expertId, expertId),
+        eq(careerVerificationRequestsTable.status, "pending")
+      ))
+      .limit(1);
+    if (pending) return void res.status(409).json({ error: "이미 심사 중인 신청이 있습니다." });
+
+    const [created] = await db
+      .insert(careerVerificationRequestsTable)
+      .values({ expertId, businessLicenseImageUrl, status: "pending" })
+      .returning();
+    return void res.status(201).json({
+      id: created.id,
+      status: created.status,
+      createdAt: created.createdAt instanceof Date ? created.createdAt.toISOString() : created.createdAt,
+    });
   } catch (err) {
     console.error(err);
     return void res.status(500).json({ error: "서버 오류" });

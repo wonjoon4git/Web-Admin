@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,11 +21,6 @@ const TEXT_SUB = "#888888";
 const BORDER = "#E0E2E6";
 const ERROR = "#E53935";
 
-const ICON_CAL = require("../assets/images/my-icon-calendar.png");
-
-const CURRENT_YEAR = new Date().getFullYear();
-const YEARS = Array.from({ length: CURRENT_YEAR - 1969 }, (_, i) => CURRENT_YEAR - i);
-
 export default function ExpertProfileScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
@@ -35,13 +28,10 @@ export default function ExpertProfileScreen() {
   const BASE_URL = getApiBaseUrl();
 
   const [loadingProfile, setLoadingProfile] = useState(true);
-  const [careerStartYear, setCareerStartYear] = useState<number | null>(null);
   const [bio, setBio] = useState("");
-  const [yearPickerVisible, setYearPickerVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  /* 기존 프로필 데이터 로딩 */
   useEffect(() => {
     if (!token) { setLoadingProfile(false); return; }
     void (async () => {
@@ -50,19 +40,16 @@ export default function ExpertProfileScreen() {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
-          const d = await res.json() as { careerStartYear?: number | null; bio?: string | null };
-          if (d.careerStartYear) setCareerStartYear(d.careerStartYear);
+          const d = await res.json() as { bio?: string | null };
           if (d.bio) setBio(d.bio);
         }
       } catch {
-        // ignore — 빈 상태로 진행
+        // ignore
       } finally {
         setLoadingProfile(false);
       }
     })();
   }, [token]);
-
-  const careerYears = careerStartYear ? CURRENT_YEAR - careerStartYear : null;
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -71,10 +58,6 @@ export default function ExpertProfileScreen() {
 
   const handleSubmit = async () => {
     setErrorMsg("");
-    if (!careerStartYear) {
-      setErrorMsg("경력 시작 연도를 선택해주세요.");
-      return;
-    }
     if (!bio.trim()) {
       setErrorMsg("전문가 소개를 입력해주세요.");
       return;
@@ -87,7 +70,7 @@ export default function ExpertProfileScreen() {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ careerStartYear, bio: bio.trim() }),
+        body: JSON.stringify({ bio: bio.trim() }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { error?: string };
@@ -102,18 +85,9 @@ export default function ExpertProfileScreen() {
     }
   };
 
-  /* ── 공통 콘텐츠 JSX ──────────────────────────── */
   const formContent = (
     <>
-      <Text style={styles.label}>경력 시작 연도</Text>
-      <Pressable style={styles.yearInput} onPress={() => setYearPickerVisible(true)}>
-        <Image source={ICON_CAL} style={styles.calIcon} resizeMode="contain" />
-        <Text style={[styles.yearText, !careerStartYear && styles.placeholder]}>
-          {careerStartYear ? `${careerStartYear}년 (경력 ${careerYears}년)` : "연도 선택"}
-        </Text>
-      </Pressable>
-      <Text style={styles.hint}>자동으로 경력이 계산됩니다</Text>
-      <Text style={[styles.label, { marginTop: 28 }]}>전문가 소개</Text>
+      <Text style={styles.label}>전문가 소개</Text>
       <TextInput
         style={styles.bioInput}
         placeholder={"경력, 작업 가능 범위, 강점을 자유롭게 작성해주세요\n(예: 가죽 수선 10년 경력, 명품 복원 전문 등)"}
@@ -124,36 +98,10 @@ export default function ExpertProfileScreen() {
         maxLength={500}
         textAlignVertical="top"
       />
+      <Text style={styles.hint}>경력 인증은 MY 탭에서 신청할 수 있습니다.</Text>
     </>
   );
 
-  const modalYear = (
-    <Modal visible={yearPickerVisible} transparent animationType="slide" onRequestClose={() => setYearPickerVisible(false)}>
-      <Pressable style={styles.modalOverlay} onPress={() => setYearPickerVisible(false)}>
-        <View style={styles.pickerSheet}>
-          <View style={styles.pickerHeader}>
-            <Text style={styles.pickerTitle}>경력 시작 연도 선택</Text>
-            <Pressable onPress={() => setYearPickerVisible(false)} hitSlop={12}>
-              <Text style={styles.pickerClose}>✕</Text>
-            </Pressable>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 320 }}>
-            {YEARS.map((y) => (
-              <Pressable
-                key={y}
-                style={[styles.yearRow, careerStartYear === y && styles.yearRowSelected]}
-                onPress={() => { setCareerStartYear(y); setYearPickerVisible(false); }}
-              >
-                <Text style={[styles.yearRowText, careerStartYear === y && styles.yearRowTextSelected]}>{y}년</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      </Pressable>
-    </Modal>
-  );
-
-  /* ── 데스크탑 ────────────────────────────────── */
   if (isDesktop) {
     return (
       <DesktopShell maxWidth={640}>
@@ -177,12 +125,10 @@ export default function ExpertProfileScreen() {
             </Pressable>
           </View>
         )}
-        {modalYear}
       </DesktopShell>
     );
   }
 
-  /* ── 모바일 ────────────────────────────────── */
   if (loadingProfile) {
     return (
       <View style={[styles.container, { paddingTop: insets.top, alignItems: "center", justifyContent: "center" }]}>
@@ -217,15 +163,12 @@ export default function ExpertProfileScreen() {
           {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>저장하기</Text>}
         </Pressable>
       </View>
-
-      {modalYear}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
-
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -236,9 +179,7 @@ const styles = StyleSheet.create({
   headerSide: { width: hs(32), alignItems: "flex-end" },
   headerTitle: { fontSize: ms(16), fontWeight: "600", color: TEXT_MAIN },
   closeText: { fontSize: ms(18), color: "#555" },
-
   scroll: { flex: 1 },
-
   pageTitle: {
     fontSize: ms(20),
     fontWeight: "700",
@@ -252,22 +193,7 @@ const styles = StyleSheet.create({
     color: TEXT_MAIN,
     marginBottom: vs(10),
   },
-  yearInput: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: hs(12),
-    paddingHorizontal: hs(14),
-    paddingVertical: vs(14),
-    gap: hs(10),
-    backgroundColor: "#fff",
-  },
-  calIcon: { width: hs(22), height: hs(22) },
-  yearText: { fontSize: ms(15), color: TEXT_MAIN, flex: 1 },
-  placeholder: { color: "#C0C2C6" },
   hint: { fontSize: ms(13), color: TEXT_SUB, marginTop: vs(8) },
-
   bioInput: {
     borderWidth: 1,
     borderColor: BORDER,
@@ -279,7 +205,6 @@ const styles = StyleSheet.create({
     minHeight: vs(140),
     outlineStyle: "none" as any,
   },
-
   footer: {
     paddingHorizontal: hs(20),
     paddingTop: vs(12),
@@ -300,37 +225,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   submitText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.35)",
-    justifyContent: "flex-end",
-  },
-  pickerSheet: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: hs(20),
-    borderTopRightRadius: hs(20),
-    paddingHorizontal: hs(20),
-    paddingTop: vs(16),
-    paddingBottom: vs(32),
-  },
-  pickerHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: vs(16),
-  },
-  pickerTitle: { fontSize: ms(16), fontWeight: "700", color: TEXT_MAIN },
-  pickerClose: { fontSize: ms(18), color: "#555" },
-  yearRow: {
-    paddingVertical: vs(14),
-    paddingHorizontal: hs(4),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#EBEBEB",
-  },
-  yearRowSelected: { backgroundColor: "#E8F7EE" },
-  yearRowText: { fontSize: ms(16), color: TEXT_MAIN },
-  yearRowTextSelected: { color: PRIMARY, fontWeight: "700" },
 });
 
 const dStyles = StyleSheet.create({

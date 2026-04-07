@@ -19,6 +19,8 @@ import { ServicesPanel } from "@/components/panels/ServicesPanel";
 import { BusinessInfoPanel } from "@/components/panels/BusinessInfoPanel";
 import { ReviewsPanel } from "@/components/panels/ReviewsPanel";
 
+type CareerVerificationStatus = "pending" | "approved" | "rejected" | null;
+
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
 const TEXT_MAIN = "#111111";
@@ -56,6 +58,9 @@ export default function MyScreen() {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [careerVerificationStatus, setCareerVerificationStatus] = useState<CareerVerificationStatus>(null);
+  const [careerRejectionReason, setCareerRejectionReason] = useState<string | null>(null);
+
   const [isFocused, setIsFocused] = useState(true);
   const [activePanel, setActivePanel] = useState<null | "reviews" | "services" | "business-info">(null);
   useFocusEffect(
@@ -71,10 +76,11 @@ export default function MyScreen() {
         if (!token) { setLoading(false); return; }
         setLoading(true);
         try {
-          const [reviewRes, meRes, svcRes] = await Promise.all([
+          const [reviewRes, meRes, svcRes, cvRes] = await Promise.all([
             fetch(`${BASE_URL}/expert/reviews`, { headers: { Authorization: `Bearer ${token}` } }),
             fetch(`${BASE_URL}/expert/me`, { headers: { Authorization: `Bearer ${token}` } }),
             fetch(`${BASE_URL}/expert/services`, { headers: { Authorization: `Bearer ${token}` } }),
+            fetch(`${BASE_URL}/expert/career-verification/status`, { headers: { Authorization: `Bearer ${token}` } }),
           ]);
           if (meRes.ok) {
             const d = await meRes.json() as ExpertProfile & { shop: { name?: string } | null };
@@ -88,6 +94,11 @@ export default function MyScreen() {
           if (svcRes.ok) {
             const d = await svcRes.json() as { services: Array<{ isActive: boolean }> };
             setServiceCount(d.services?.filter(s => s.isActive).length ?? 0);
+          }
+          if (cvRes.ok) {
+            const d = await cvRes.json() as { status: string | null; request: { rejectionReason?: string | null } | null };
+            setCareerVerificationStatus((d.status ?? null) as CareerVerificationStatus);
+            setCareerRejectionReason(d.request?.rejectionReason ?? null);
           }
         } catch {
           // ignore
@@ -144,6 +155,36 @@ export default function MyScreen() {
   const careerYears = profile?.careerStartYear ? CURRENT_YEAR - profile.careerStartYear : null;
   const profileImageUrl = profile?.profileImageUrl ?? null;
   const expertName = profile?.name ?? user?.name ?? "전문가";
+
+  const CareerVerificationButton = ({ style }: { style?: object }) => {
+    if (careerVerificationStatus === "pending") {
+      return (
+        <View style={[cvStyles.badge, cvStyles.pendingBadge, style]}>
+          <Text style={[cvStyles.badgeTxt, { color: "#B45309" }]}>⏳ 심사 중</Text>
+        </View>
+      );
+    }
+    if (careerVerificationStatus === "rejected") {
+      return (
+        <View style={{ gap: vs(6) }}>
+          <View style={[cvStyles.badge, cvStyles.rejectedBadge, style]}>
+            <Text style={[cvStyles.badgeTxt, { color: "#DC2626" }]}>✕ 반려됨</Text>
+          </View>
+          {!!careerRejectionReason && (
+            <Text style={cvStyles.rejectionReason}>{careerRejectionReason}</Text>
+          )}
+          <Pressable style={[cvStyles.actionBtn, style]} onPress={() => router.push("/career-verification" as never)}>
+            <Text style={cvStyles.actionBtnTxt}>재신청하기</Text>
+          </Pressable>
+        </View>
+      );
+    }
+    return (
+      <Pressable style={[cvStyles.actionBtn, style]} onPress={() => router.push("/career-verification" as never)}>
+        <Text style={cvStyles.actionBtnTxt}>경력 인증 신청하기</Text>
+      </Pressable>
+    );
+  };
 
   const AvatarSection = ({ size = 80 }: { size?: number }) => (
     <Pressable onPress={openAvatarPicker} style={{ position: "relative", marginBottom: isDesktop ? 0 : vs(4) }}>
@@ -237,6 +278,9 @@ export default function MyScreen() {
                   >
                     <Text style={dStyles.editBtnTxt}>{isRegistered ? "소개 수정" : "+ 정보 등록"}</Text>
                   </Pressable>
+                  {careerVerificationStatus !== "approved" && (
+                    <CareerVerificationButton style={{ alignSelf: "stretch" }} />
+                  )}
                   <Pressable
                     style={dStyles.logoutBtn}
                     onPress={async () => { await logout(); router.replace("/login"); }}
@@ -333,14 +377,18 @@ export default function MyScreen() {
             {!!profile?.bio && (
               <Text style={styles.bioText} numberOfLines={2}>{profile.bio}</Text>
             )}
+            {careerVerificationStatus !== "approved" && (
+              <CareerVerificationButton style={{ alignSelf: "stretch" }} />
+            )}
           </View>
         ) : (
           <View style={styles.profileCard}>
             <AvatarSection size={hs(80)} />
             <Text style={styles.expertName}>{expertName} 전문가</Text>
             <Pressable style={styles.registerBtn} onPress={() => router.push("/expert-profile")}>
-              <Text style={styles.registerBtnText}>+ 전문가 정보 등록하기</Text>
+              <Text style={styles.registerBtnText}>+ 소개 등록하기</Text>
             </Pressable>
+            <CareerVerificationButton style={{ alignSelf: "stretch" }} />
           </View>
         )}
 
@@ -561,4 +609,26 @@ const dStyles = StyleSheet.create({
   },
   menuCardBadgeTxt: { fontSize: 13, fontWeight: "700", color: PRIMARY },
   menuChevron: { fontSize: 20, color: "#CCC", lineHeight: 24, alignSelf: "flex-end" },
+});
+
+const cvStyles = StyleSheet.create({
+  badge: {
+    borderRadius: hs(20),
+    paddingHorizontal: hs(14),
+    paddingVertical: vs(6),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pendingBadge: { backgroundColor: "#FEF3C7" },
+  rejectedBadge: { backgroundColor: "#FEE2E2" },
+  badgeTxt: { fontSize: ms(13), fontWeight: "700" },
+  rejectionReason: { fontSize: ms(12), color: "#888", textAlign: "center" },
+  actionBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: hs(10),
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(10),
+    alignItems: "center",
+  },
+  actionBtnTxt: { fontSize: ms(14), fontWeight: "700", color: "#fff" },
 });

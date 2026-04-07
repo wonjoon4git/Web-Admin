@@ -485,6 +485,9 @@ importers:
 
   artifacts/expert-app:
     dependencies:
+      expo-image-picker:
+        specifier: ~17.0.10
+        version: 17.0.10(expo@54.0.33)
       expo-secure-store:
         specifier: ~15.0.8
         version: 15.0.8(expo@54.0.33)
