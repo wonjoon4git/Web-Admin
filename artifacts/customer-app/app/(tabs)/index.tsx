@@ -11,6 +11,7 @@ import {
   Platform,
   useWindowDimensions,
   Animated,
+  Linking,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
@@ -35,59 +36,63 @@ const GRAD_START = "#DBFFEF";
 const BANNER_SLIDES = [
   {
     gradColors: ["#C2E8D2", "#D8F2E6", "#EBF7F1"] as const,
-    badge: "전문가 매칭 서비스",
+    badge: "이용자 서비스 안내",
     badgeColor: "#2DB25E",
-    titleMain: "내 소중한 물건,",
-    titleHighlight: "전문가",
-    titleSuffix: "에게 맡기세요",
+    titleMain: "수선이 이렇게",
+    titleHighlight: "쉬울 줄 몰랐어요",
+    titleSuffix: "",
     accentColor: "#2DB25E",
     titleColor: "#0F1A12",
-    descText: "가방·시계·신발·의류 전문 수선 서비스\n어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건, 지금 바로!",
+    descText: "어디서 맡겨야 할지 몰라 미뤄뒀던 그 물건,\n지금 바로 가까운 전문가에게 맡겨보세요",
     descColor: "#4A6A52",
-    ctaLabel: "수선집 시작하기",
+    ctaLabel: "수선 시작하기",
     ctaRoute: "/search",
     ctaBg: "#2DB25E",
     ctaTextColor: "#fff",
-    stats: [{ num: "5,000+", label: "검증된 전문가" }, { num: "4.9★", label: "평균 평점" }, { num: "24h", label: "당일 수선" }],
+    stats: [{ num: "내 주변", label: "전문가 연결" }, { num: "1:1", label: "맞춤 채팅" }, { num: "간편", label: "수선 접수" }],
     showChar: true,
+    isDark: false,
   },
   {
-    gradColors: ["#D0EBFF", "#DDEFFF", "#EBF5FF"] as const,
-    badge: "빠른 픽업 서비스",
-    badgeColor: "#1A6FBF",
-    titleMain: "당일 수선,",
-    titleHighlight: "빠른 픽업",
-    titleSuffix: " 서비스",
-    accentColor: "#1A6FBF",
-    titleColor: "#062545",
-    descText: "집에서 편하게 예약하고\n전문가가 직접 방문해 수거해드립니다",
-    descColor: "#2A5880",
-    ctaLabel: "방문 예약하기",
-    ctaRoute: "/search",
-    ctaBg: "#1A6FBF",
-    ctaTextColor: "#fff",
-    stats: [{ num: "30분", label: "평균 응답 시간" }, { num: "당일", label: "수거 가능" }, { num: "무료", label: "픽업 상담" }],
+    gradColors: ["#1A3A26", "#0F2A1A", "#0A1F14"] as const,
+    badge: "전문가 입점 안내",
+    badgeColor: "#7EDBA4",
+    titleMain: "내 가게를 더 많은",
+    titleHighlight: "고객에게",
+    titleSuffix: " 알리세요",
+    accentColor: "#7EDBA4",
+    titleColor: "#FFFFFF",
+    descText: "수선집에 입점하면 주변 고객과 바로 연결됩니다.\n별도 마케팅 없이도 꾸준한 예약을 받아보세요.",
+    descColor: "rgba(255,255,255,0.70)",
+    ctaLabel: "전문가 앱 받기",
+    ctaRoute: "/",
+    ctaBg: "#7EDBA4",
+    ctaTextColor: "#0A1F14",
+    stats: [{ num: "자동 노출", label: "주변 고객에게" }, { num: "바로 연결", label: "예약 · 문의" }, { num: "0원", label: "초기 입점비" }],
     showChar: false,
-    rightType: "pickup" as const,
+    rightType: "expertDark" as const,
+    isDark: true,
   },
   {
-    gradColors: ["#FFF0CC", "#FFF5DC", "#FFFBF0"] as const,
-    badge: "검증된 전문가",
-    badgeColor: "#C97B00",
-    titleMain: "5,000명의",
-    titleHighlight: "검증된",
-    titleSuffix: " 전문가",
-    accentColor: "#C97B00",
-    titleColor: "#3A1F00",
-    descText: "믿을 수 있는 전문가를 직접 선택하고\n리뷰와 포트폴리오로 꼼꼼히 비교하세요",
-    descColor: "#7A4500",
-    ctaLabel: "전문가 찾기",
-    ctaRoute: "/map",
-    ctaBg: "#C97B00",
+    gradColors: ["#1C0B36", "#35113C", "#1A0A2E"] as const,
+    badge: "인스타그램",
+    badgeColor: "#E1306C",
+    titleMain: "수선집 일상은",
+    titleHighlight: "인스타에서도",
+    titleSuffix: "",
+    accentColor: "#E1306C",
+    titleColor: "#FFFFFF",
+    descText: "수선 스토리, 전문가 소식, 꿀팁까지\n팔로우하고 가장 먼저 확인하세요",
+    descColor: "rgba(255,255,255,0.70)",
+    ctaLabel: "팔로우하기",
+    ctaRoute: "/",
+    ctaExternal: "https://www.instagram.com/suseonzip/",
+    ctaBg: "#E1306C",
     ctaTextColor: "#fff",
-    stats: [{ num: "4.9", label: "평균 평점" }, { num: "10만+", label: "실제 리뷰" }, { num: "즉시", label: "예약 확정" }],
+    stats: [],
     showChar: false,
-    rightType: "expert" as const,
+    rightType: "instagram" as const,
+    isDark: true,
   },
 ];
 
@@ -558,7 +563,13 @@ function DesktopHome({
               {/* CTA button */}
               <Pressable
                 style={[dStyles.heroCta, { backgroundColor: sl.ctaBg }]}
-                onPress={() => router.push(sl.ctaRoute as never)}
+                onPress={() => {
+                  if ((sl as any).ctaExternal) {
+                    Linking.openURL((sl as any).ctaExternal);
+                  } else {
+                    router.push(sl.ctaRoute as never);
+                  }
+                }}
               >
                 <Text style={[dStyles.heroCtaTxt, { color: sl.ctaTextColor }]}>{sl.ctaLabel}</Text>
                 <Feather name="arrow-right" size={16} color={sl.ctaTextColor} />
@@ -592,48 +603,49 @@ function DesktopHome({
                     ))}
                   </View>
                 </>
-              ) : sl.rightType === "pickup" ? (
-                /* Slide 2: Pickup visual */
+              ) : (sl as any).rightType === "expertDark" ? (
+                /* Slide 2: 전문가 비주얼 (dark green) */
                 <View style={dStyles.slideVisual}>
-                  <View style={[dStyles.slideVisualCenter, { backgroundColor: "rgba(26,111,191,0.10)", borderColor: "rgba(26,111,191,0.18)" }]}>
-                    <Text style={[dStyles.slideVisualBigNum, { color: "#1A6FBF" }]}>24h</Text>
-                    <Text style={[dStyles.slideVisualBigLabel, { color: "#2A5880" }]}>당일 처리 보장</Text>
+                  <View style={[dStyles.slideVisualCenter, { backgroundColor: "rgba(126,219,164,0.12)", borderColor: "rgba(126,219,164,0.25)" }]}>
+                    <Text style={[dStyles.slideVisualBigNum, { color: "#7EDBA4" }]}>0원</Text>
+                    <Text style={[dStyles.slideVisualBigLabel, { color: "rgba(255,255,255,0.70)" }]}>초기 입점비</Text>
                   </View>
                   <View style={dStyles.slideVisualCards}>
-                    <View style={[dStyles.slideVisualCard, { borderColor: "rgba(26,111,191,0.15)" }]}>
-                      <Text style={dStyles.slideVisualCardIcon}>🚀</Text>
-                      <Text style={[dStyles.slideVisualCardTxt, { color: "#062545" }]}>빠른 픽업</Text>
-                    </View>
-                    <View style={[dStyles.slideVisualCard, { borderColor: "rgba(26,111,191,0.15)" }]}>
-                      <Text style={dStyles.slideVisualCardIcon}>📍</Text>
-                      <Text style={[dStyles.slideVisualCardTxt, { color: "#062545" }]}>방문 수선</Text>
-                    </View>
-                    <View style={[dStyles.slideVisualCard, { borderColor: "rgba(26,111,191,0.15)" }]}>
-                      <Text style={dStyles.slideVisualCardIcon}>✅</Text>
-                      <Text style={[dStyles.slideVisualCardTxt, { color: "#062545" }]}>무료 상담</Text>
-                    </View>
+                    {[
+                      { icon: "📣", txt: "자동 노출" },
+                      { icon: "📅", txt: "즉시 예약" },
+                      { icon: "💰", txt: "투명 정산" },
+                    ].map((c, i) => (
+                      <View key={i} style={[dStyles.slideVisualCard, { backgroundColor: "rgba(255,255,255,0.07)", borderColor: "rgba(126,219,164,0.20)" }]}>
+                        <Text style={dStyles.slideVisualCardIcon}>{c.icon}</Text>
+                        <Text style={[dStyles.slideVisualCardTxt, { color: "rgba(255,255,255,0.85)" }]}>{c.txt}</Text>
+                      </View>
+                    ))}
                   </View>
                 </View>
               ) : (
-                /* Slide 3: Expert visual */
+                /* Slide 3: 인스타그램 비주얼 */
                 <View style={dStyles.slideVisual}>
-                  <View style={[dStyles.slideVisualCenter, { backgroundColor: "rgba(201,123,0,0.09)", borderColor: "rgba(201,123,0,0.20)" }]}>
-                    <Text style={[dStyles.slideVisualBigNum, { color: "#C97B00" }]}>4.9★</Text>
-                    <Text style={[dStyles.slideVisualBigLabel, { color: "#7A4500" }]}>평균 평점</Text>
-                  </View>
+                  <LinearGradient
+                    colors={["#f9ce34", "#ee2a7b", "#6228d7"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={dStyles.igCircle}
+                  >
+                    <Feather name="instagram" size={72} color="white" />
+                    <Text style={dStyles.igHandle}>@suseonzip</Text>
+                  </LinearGradient>
                   <View style={dStyles.slideVisualCards}>
-                    <View style={[dStyles.slideVisualCard, { borderColor: "rgba(201,123,0,0.18)" }]}>
-                      <Text style={dStyles.slideVisualCardIcon}>👩‍🔧</Text>
-                      <Text style={[dStyles.slideVisualCardTxt, { color: "#3A1F00" }]}>5,000+ 전문가</Text>
-                    </View>
-                    <View style={[dStyles.slideVisualCard, { borderColor: "rgba(201,123,0,0.18)" }]}>
-                      <Text style={dStyles.slideVisualCardIcon}>💬</Text>
-                      <Text style={[dStyles.slideVisualCardTxt, { color: "#3A1F00" }]}>리뷰 10만+</Text>
-                    </View>
-                    <View style={[dStyles.slideVisualCard, { borderColor: "rgba(201,123,0,0.18)" }]}>
-                      <Text style={dStyles.slideVisualCardIcon}>🏆</Text>
-                      <Text style={[dStyles.slideVisualCardTxt, { color: "#3A1F00" }]}>즉시 예약</Text>
-                    </View>
+                    {[
+                      { icon: "✨", txt: "수선 스토리" },
+                      { icon: "📸", txt: "전문가 소식" },
+                      { icon: "💡", txt: "꿀팁 공유" },
+                    ].map((c, i) => (
+                      <View key={i} style={[dStyles.slideVisualCard, { backgroundColor: "rgba(255,255,255,0.07)", borderColor: "rgba(225,48,108,0.30)" }]}>
+                        <Text style={dStyles.slideVisualCardIcon}>{c.icon}</Text>
+                        <Text style={[dStyles.slideVisualCardTxt, { color: "rgba(255,255,255,0.85)" }]}>{c.txt}</Text>
+                      </View>
+                    ))}
                   </View>
                 </View>
               )}
@@ -641,36 +653,37 @@ function DesktopHome({
           </Animated.View>
 
           {/* Bottom control pill */}
-          <View style={dStyles.slideCtrlWrap}>
-            <View style={dStyles.slideCtrlPill}>
-              {/* Prev */}
-              <Pressable style={dStyles.slideCtrlBtn} onPress={prevSlide}>
-                <Feather name="chevron-left" size={15} color="#3A4A3E" />
-              </Pressable>
-
-              {/* Dots */}
-              <View style={dStyles.slideCtrlDots}>
-                {BANNER_SLIDES.map((_, i) => (
-                  <Pressable key={i} onPress={() => goToSlide(i)} hitSlop={6}>
-                    <View style={[dStyles.slideCtrlDot, i === slideIdx && { width: 20, backgroundColor: sl.accentColor }]} />
+          {(() => {
+            const isDark = (sl as any).isDark ?? false;
+            const pillBg = isDark ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.76)";
+            const pillBorder = isDark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.07)";
+            const iconColor = isDark ? "rgba(255,255,255,0.85)" : "#3A4A3E";
+            const dotInactive = isDark ? "rgba(255,255,255,0.25)" : "rgba(45,178,94,0.22)";
+            const sepColor = isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.10)";
+            return (
+              <View style={dStyles.slideCtrlWrap}>
+                <View style={[dStyles.slideCtrlPill, { backgroundColor: pillBg, borderColor: pillBorder }]}>
+                  <Pressable style={dStyles.slideCtrlBtn} onPress={prevSlide}>
+                    <Feather name="chevron-left" size={15} color={iconColor} />
                   </Pressable>
-                ))}
+                  <View style={dStyles.slideCtrlDots}>
+                    {BANNER_SLIDES.map((_, i) => (
+                      <Pressable key={i} onPress={() => goToSlide(i)} hitSlop={6}>
+                        <View style={[dStyles.slideCtrlDot, { backgroundColor: dotInactive }, i === slideIdx && { width: 20, backgroundColor: sl.accentColor }]} />
+                      </Pressable>
+                    ))}
+                  </View>
+                  <View style={[dStyles.slideCtrlSep, { backgroundColor: sepColor }]} />
+                  <Pressable style={dStyles.slideCtrlBtn} onPress={() => setPaused(p => !p)}>
+                    <Feather name={paused ? "play" : "pause"} size={13} color={iconColor} />
+                  </Pressable>
+                  <Pressable style={dStyles.slideCtrlBtn} onPress={nextSlide}>
+                    <Feather name="chevron-right" size={15} color={iconColor} />
+                  </Pressable>
+                </View>
               </View>
-
-              {/* Separator */}
-              <View style={dStyles.slideCtrlSep} />
-
-              {/* Pause/Play */}
-              <Pressable style={dStyles.slideCtrlBtn} onPress={() => setPaused(p => !p)}>
-                <Feather name={paused ? "play" : "pause"} size={13} color="#3A4A3E" />
-              </Pressable>
-
-              {/* Next */}
-              <Pressable style={dStyles.slideCtrlBtn} onPress={nextSlide}>
-                <Feather name="chevron-right" size={15} color="#3A4A3E" />
-              </Pressable>
-            </View>
-          </View>
+            );
+          })()}
         </View>
 
         {/* MAIN CONTENT */}
@@ -912,13 +925,14 @@ const styles = StyleSheet.create({
 const dStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F8F8F8" },
 
-  heroOuter: { width: "100%", overflow: "hidden", position: "relative", paddingBottom: 40 },
+  heroOuter: { width: "100%", overflow: "hidden", position: "relative", paddingBottom: 40, minHeight: 560 },
   heroInner: {
     alignSelf: "center", width: "100%",
     flexDirection: "row", alignItems: "center",
     paddingHorizontal: 64, paddingTop: 60, paddingBottom: 52,
     justifyContent: "space-between",
     maxWidth: 1280,
+    minHeight: 480,
   },
 
   /* Badge pill */
@@ -978,6 +992,13 @@ const dStyles = StyleSheet.create({
   },
   slideVisualCardIcon: { fontSize: 26 },
   slideVisualCardTxt: { fontSize: 12, fontWeight: "700", textAlign: "center" },
+
+  /* Instagram visual */
+  igCircle: {
+    width: 220, height: 220, borderRadius: 48,
+    alignItems: "center", justifyContent: "center", gap: 10,
+  },
+  igHandle: { color: "white", fontWeight: "800", fontSize: 16, letterSpacing: -0.5 },
 
   /* Control pill */
   slideCtrlWrap: { alignItems: "center", marginTop: 0, paddingBottom: 12 },
