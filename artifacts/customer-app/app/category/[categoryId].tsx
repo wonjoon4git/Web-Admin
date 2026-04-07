@@ -166,75 +166,79 @@ function FilterModal({
 
   const isWeb = Platform.OS === "web";
 
-  const filterContent = (
-    <>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={filterStyles.content}>
-        <Text style={filterStyles.headline}>
-          필요한 서비스를{" "}
-          <Text style={{ color: PRIMARY, fontWeight: "700" }}>모두</Text>{" "}
-          선택해주세요
-        </Text>
+  const filterScrollBody = (scrollStyle?: object) => (
+    <ScrollView
+      style={scrollStyle}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={filterStyles.content}
+    >
+      <Text style={filterStyles.headline}>
+        필요한 서비스를{" "}
+        <Text style={{ color: PRIMARY, fontWeight: "700" }}>모두</Text>{" "}
+        선택해주세요
+      </Text>
 
-        {serviceOptions.length > 0 && (
-          <View style={filterStyles.section}>
-            <Text style={filterStyles.sectionTitle}>제공서비스</Text>
-            <View style={filterStyles.grid}>
-              <View style={filterStyles.col}>
-                {left.map((svc) => (
-                  <CheckRow
-                    key={svc}
-                    label={svc}
-                    checked={localServices.includes(svc)}
-                    onToggle={() => toggleService(svc)}
-                  />
-                ))}
-              </View>
-              <View style={filterStyles.col}>
-                {right.map((svc) => (
-                  <CheckRow
-                    key={svc}
-                    label={svc}
-                    checked={localServices.includes(svc)}
-                    onToggle={() => toggleService(svc)}
-                  />
-                ))}
-              </View>
-            </View>
-          </View>
-        )}
-
-        <View style={filterStyles.divider} />
-
+      {serviceOptions.length > 0 && (
         <View style={filterStyles.section}>
-          <Text style={filterStyles.sectionTitle}>수령 방식</Text>
+          <Text style={filterStyles.sectionTitle}>제공서비스</Text>
           <View style={filterStyles.grid}>
             <View style={filterStyles.col}>
-              <CheckRow
-                label="방문"
-                checked={localDelivery.includes("방문")}
-                onToggle={() => toggleDelivery("방문")}
-              />
+              {left.map((svc) => (
+                <CheckRow
+                  key={svc}
+                  label={svc}
+                  checked={localServices.includes(svc)}
+                  onToggle={() => toggleService(svc)}
+                />
+              ))}
             </View>
             <View style={filterStyles.col}>
-              <CheckRow
-                label="배달"
-                checked={localDelivery.includes("배달")}
-                onToggle={() => toggleDelivery("배달")}
-              />
+              {right.map((svc) => (
+                <CheckRow
+                  key={svc}
+                  label={svc}
+                  checked={localServices.includes(svc)}
+                  onToggle={() => toggleService(svc)}
+                />
+              ))}
             </View>
           </View>
         </View>
-      </ScrollView>
+      )}
 
-      <View style={filterStyles.footer}>
-        <Pressable style={filterStyles.clearBtn} onPress={clearAll}>
-          <Text style={filterStyles.clearBtnText}>전체 선택 해제</Text>
-        </Pressable>
-        <Pressable style={filterStyles.applyBtn} onPress={apply}>
-          <Text style={filterStyles.applyBtnText}>적용하기</Text>
-        </Pressable>
+      <View style={filterStyles.divider} />
+
+      <View style={filterStyles.section}>
+        <Text style={filterStyles.sectionTitle}>수령 방식</Text>
+        <View style={filterStyles.grid}>
+          <View style={filterStyles.col}>
+            <CheckRow
+              label="방문"
+              checked={localDelivery.includes("방문")}
+              onToggle={() => toggleDelivery("방문")}
+            />
+          </View>
+          <View style={filterStyles.col}>
+            <CheckRow
+              label="배달"
+              checked={localDelivery.includes("배달")}
+              onToggle={() => toggleDelivery("배달")}
+            />
+          </View>
+        </View>
       </View>
-    </>
+    </ScrollView>
+  );
+
+  const filterFooter = (
+    <View style={filterStyles.footer}>
+      <Pressable style={filterStyles.clearBtn} onPress={clearAll}>
+        <Text style={filterStyles.clearBtnText}>전체 선택 해제</Text>
+      </Pressable>
+      <Pressable style={filterStyles.applyBtn} onPress={apply}>
+        <Text style={filterStyles.applyBtnText}>적용하기</Text>
+      </Pressable>
+    </View>
   );
 
   if (isWeb) {
@@ -248,7 +252,8 @@ function FilterModal({
               <PngIcon name="x" size={20} color="#1A1A1A" />
             </Pressable>
           </View>
-          {filterContent}
+          {filterScrollBody({ flex: 1 })}
+          {filterFooter}
         </View>
       </Modal>
     );
@@ -270,7 +275,8 @@ function FilterModal({
             <PngIcon name="x" size={22} color="#1A1A1A" />
           </Pressable>
         </View>
-        {filterContent}
+        {filterScrollBody()}
+        {filterFooter}
       </Animated.View>
     </Modal>
   );

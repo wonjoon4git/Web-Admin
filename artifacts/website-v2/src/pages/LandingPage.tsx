@@ -1478,7 +1478,7 @@ function BusinessOnboardingSection() {
             >
               <div style={{
                 position: "absolute", top: -10, right: 20,
-                fontSize: 90, fontWeight: 900, color: `${step.color}10`,
+                fontSize: 90, fontWeight: 900, color: `${step.color}40`,
                 lineHeight: 1, userSelect: "none", pointerEvents: "none",
               }}>
                 {step.step}
@@ -1501,17 +1501,6 @@ function BusinessOnboardingSection() {
               </div>
               <h3 style={{ fontSize: 21, fontWeight: 800, color: "#0F1A12", marginBottom: 10 }}>{step.title}</h3>
               <p style={{ fontSize: 15, color: "#6B7A6E", lineHeight: 1.75, margin: 0 }}>{step.desc}</p>
-              {i < steps.length - 1 && (
-                <div className="biz-step-arrow" style={{
-                  position: "absolute", right: -14, top: "50%", transform: "translateY(-50%)",
-                  width: 28, height: 28, borderRadius: "50%",
-                  background: PRIMARY, color: "white",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  zIndex: 2, boxShadow: `0 2px 10px ${PRIMARY}60`,
-                }}>
-                  <ArrowRight size={14} />
-                </div>
-              )}
             </div>
           ))}
         </div>
