@@ -10,6 +10,7 @@ const DEFAULT_LNG = 127.0558;
 const DEFAULT_LEVEL = 3;
 
 const KAKAO_KEY = process.env.EXPO_PUBLIC_KAKAO_MAP_JS_KEY ?? "";
+const REPLIT_DOMAIN = process.env.EXPO_PUBLIC_DOMAIN ?? "";
 
 const CAT_TEXT_COLOR: Record<string, string> = {
   의류: "#1FA86A",
@@ -41,11 +42,16 @@ function loadKakaoMaps(): Promise<void> {
     }
     const script = document.createElement("script");
     script.id = "kakao-maps-script";
-    script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false`;
+    // use https:// explicitly to avoid protocol-relative URL issues
+    script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false`;
     script.onload = () => {
-      (window as any).kakao.maps.load(() => resolve());
+      try {
+        (window as any).kakao.maps.load(() => resolve());
+      } catch (e) {
+        reject(new Error("Kakao Maps init failed"));
+      }
     };
-    script.onerror = () => reject(new Error("Kakao Maps SDK load failed"));
+    script.onerror = () => reject(new Error("SDK_LOAD_FAILED"));
     document.head.appendChild(script);
   });
 }
@@ -92,6 +98,7 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
   const overlaysRef = useRef<Map<number, any>>(new Map());
   const selStateRef = useRef<Map<number, boolean>>(new Map());
   const [mapReady, setMapReady] = useState(false);
+  const [sdkError, setSdkError] = useState<string | null>(null);
   const onShopSelectRef = useRef(onShopSelect);
   const onMapMoveRef = useRef(onMapMove);
 
@@ -117,26 +124,28 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
 
   useEffect(() => {
     let mounted = true;
+    setSdkError(null);
     loadKakaoMaps()
-    .then(() => {
-      if (!mounted || !containerRef.current || mapRef.current) return;
-      const { kakao } = window as any;
-      const map = new kakao.maps.Map(containerRef.current, {
-        center: new kakao.maps.LatLng(DEFAULT_LAT, DEFAULT_LNG),
-        level: DEFAULT_LEVEL,
+      .then(() => {
+        if (!mounted || !containerRef.current || mapRef.current) return;
+        const { kakao } = window as any;
+        const map = new kakao.maps.Map(containerRef.current, {
+          center: new kakao.maps.LatLng(DEFAULT_LAT, DEFAULT_LNG),
+          level: DEFAULT_LEVEL,
+        });
+        const fireMove = () => {
+          const c = map.getCenter();
+          onMapMoveRef.current?.(c.getLat(), c.getLng(), map.getLevel());
+        };
+        kakao.maps.event.addListener(map, "dragend", fireMove);
+        kakao.maps.event.addListener(map, "zoom_changed", fireMove);
+        mapRef.current = map;
+        if (mounted) setMapReady(true);
+      })
+      .catch((err: Error) => {
+        console.error("[KakaoMap] SDK 로드 실패:", err.message);
+        if (mounted) setSdkError(err.message);
       });
-      const fireMove = () => {
-        const c = map.getCenter();
-        onMapMoveRef.current?.(c.getLat(), c.getLng(), map.getLevel());
-      };
-      kakao.maps.event.addListener(map, "dragend", fireMove);
-      kakao.maps.event.addListener(map, "zoom_changed", fireMove);
-      mapRef.current = map;
-      if (mounted) setMapReady(true);
-    })
-    .catch((err: Error) => {
-      console.error("[KakaoMap] SDK 로드 실패:", err.message);
-    });
 
     return () => {
       mounted = false;
@@ -197,6 +206,70 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
       }
     });
   }, [mapReady, shops, selectedShopId]);
+
+  /* ── Error state: SDK failed to load ── */
+  if (sdkError) {
+    const currentDomain = REPLIT_DOMAIN || (typeof window !== "undefined" ? window.location.hostname : "");
+    const isDomainError = sdkError === "SDK_LOAD_FAILED";
+    return (
+      <div style={{
+        position: "absolute", top: 0, left: 0, width: "100%", height: "100%",
+        background: "#F0F4F0",
+        display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center",
+        fontFamily: "sans-serif",
+        padding: "32px",
+        boxSizing: "border-box",
+      }}>
+        <div style={{
+          background: "#fff",
+          borderRadius: "16px",
+          padding: "32px 28px",
+          maxWidth: "460px",
+          width: "100%",
+          boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
+          textAlign: "center",
+        }}>
+          <div style={{ fontSize: "36px", marginBottom: "12px" }}>🗺️</div>
+          <div style={{ fontSize: "16px", fontWeight: "700", color: "#1A1A1A", marginBottom: "8px" }}>
+            카카오 지도를 불러올 수 없어요
+          </div>
+          {isDomainError ? (
+            <>
+              <div style={{ fontSize: "13px", color: "#666", lineHeight: "1.7", marginBottom: "20px" }}>
+                현재 도메인이 카카오 앱에 등록되지 않아 지도 SDK 로드가 차단됐습니다.
+              </div>
+              <div style={{
+                background: "#F5F6F8",
+                borderRadius: "10px",
+                padding: "12px 16px",
+                marginBottom: "20px",
+                textAlign: "left",
+              }}>
+                <div style={{ fontSize: "11px", color: "#888", fontWeight: "600", marginBottom: "6px" }}>
+                  카카오 개발자 콘솔에 아래 도메인을 추가해주세요
+                </div>
+                <div style={{
+                  fontSize: "12px", color: "#2DB25E", fontWeight: "700",
+                  wordBreak: "break-all", fontFamily: "monospace",
+                }}>
+                  https://{currentDomain}
+                </div>
+              </div>
+              <div style={{ fontSize: "12px", color: "#888", lineHeight: "1.6" }}>
+                developers.kakao.com → 내 애플리케이션 → 앱 설정 → 플랫폼 → Web<br/>
+                사이트 도메인에 위 주소 추가 후 저장
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize: "13px", color: "#666" }}>
+              네트워크 상태를 확인하고 새로고침해 주세요.
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
