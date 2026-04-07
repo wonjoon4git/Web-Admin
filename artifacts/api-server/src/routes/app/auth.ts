@@ -75,7 +75,7 @@ const router = Router();
 
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password, phone, agreedToPrivacy } = req.body;
+    const { name, email, password, phone, agreedToPrivacy, agreedMarketingSms, agreedMarketingEmail } = req.body;
     if (!name || !email || !password) {
       return void res.status(400).json({ error: "이름, 이메일, 비밀번호는 필수입니다." });
     }
@@ -96,6 +96,8 @@ router.post("/register", async (req, res) => {
       passwordHash,
       loginMethod: "이메일",
       hasPassword: true,
+      agreedMarketingSms: !!agreedMarketingSms,
+      agreedMarketingEmail: !!agreedMarketingEmail,
     }).returning();
 
     const token = signToken({ id: user.id, role: "user", email: user.email! });
@@ -290,7 +292,10 @@ router.post("/kakao", async (req, res) => {
 
 router.post("/kakao/confirm", async (req, res) => {
   try {
-    const { tempToken, agreedToPrivacy, phone } = req.body as { tempToken: string; agreedToPrivacy: boolean; phone?: string };
+    const { tempToken, agreedToPrivacy, phone, agreedMarketingSms, agreedMarketingEmail } = req.body as {
+      tempToken: string; agreedToPrivacy: boolean; phone?: string;
+      agreedMarketingSms?: boolean; agreedMarketingEmail?: boolean;
+    };
     if (!tempToken) {
       return void res.status(400).json({ error: "tempToken은 필수입니다." });
     }
@@ -324,6 +329,8 @@ router.post("/kakao/confirm", async (req, res) => {
       loginMethod: "카카오",
       hasPassword: false,
       kakaoId: payload.kakaoId,
+      agreedMarketingSms: !!agreedMarketingSms,
+      agreedMarketingEmail: !!agreedMarketingEmail,
     }).returning();
 
     const token = signToken({ id: newUser.id, role: "user", email: newUser.email ?? "" });
@@ -420,8 +427,9 @@ router.post("/naver", async (req, res) => {
 /* ─── Naver 신규 사용자 가입 확정 ─── */
 router.post("/naver/confirm", async (req, res) => {
   try {
-    const { tempToken, agreedToPrivacy, phone } = req.body as {
+    const { tempToken, agreedToPrivacy, phone, agreedMarketingSms, agreedMarketingEmail } = req.body as {
       tempToken: string; agreedToPrivacy: boolean; phone?: string;
+      agreedMarketingSms?: boolean; agreedMarketingEmail?: boolean;
     };
     if (!tempToken || !agreedToPrivacy) {
       return void res.status(400).json({ error: "tempToken과 약관 동의는 필수입니다." });
@@ -457,6 +465,8 @@ router.post("/naver/confirm", async (req, res) => {
       phone: phone ?? null,
       loginMethod: isNaver ? "네이버" : "카카오",
       hasPassword: false,
+      agreedMarketingSms: !!agreedMarketingSms,
+      agreedMarketingEmail: !!agreedMarketingEmail,
       ...(isNaver ? { naverId } : { kakaoId: payload.kakaoId }),
     }).returning();
 

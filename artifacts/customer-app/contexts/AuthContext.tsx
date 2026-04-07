@@ -13,16 +13,21 @@ export interface UserData {
   phone?: string | null;
 }
 
+interface MarketingConsent {
+  agreedMarketingSms: boolean;
+  agreedMarketingEmail: boolean;
+}
+
 interface AuthContextType {
   token: string | null;
   user: UserData | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
+  register: (name: string, email: string, password: string, phone?: string, marketing?: MarketingConsent) => Promise<void>;
   loginWithKakaoCode: (code: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
   loginWithNaverCode: (code: string, state: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
-  confirmSocialConsent: (phone: string, source: "kakao" | "naver") => Promise<void>;
-  confirmKakaoConsent: (phone: string) => Promise<void>;
+  confirmSocialConsent: (phone: string, source: "kakao" | "naver", marketing?: MarketingConsent) => Promise<void>;
+  confirmKakaoConsent: (phone: string, marketing?: MarketingConsent) => Promise<void>;
   sendOtp: (phone: string) => Promise<{ devCode?: string }>;
   verifyOtp: (phone: string, code: string) => Promise<void>;
   updatePhone: (phone: string) => Promise<void>;
@@ -70,10 +75,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ]);
   }, []);
 
-  const register = useCallback(async (name: string, email: string, password: string, phone?: string) => {
+  const register = useCallback(async (name: string, email: string, password: string, phone?: string, marketing?: MarketingConsent) => {
     const data = await apiFetch<{ token: string; user: UserData }>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ name, email, password, phone, agreedToPrivacy: true }),
+      body: JSON.stringify({
+        name, email, password, phone, agreedToPrivacy: true,
+        agreedMarketingSms: marketing?.agreedMarketingSms ?? false,
+        agreedMarketingEmail: marketing?.agreedMarketingEmail ?? false,
+      }),
     });
     setToken(data.token);
     setUser(data.user);
@@ -133,12 +142,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { isNewUser: data.isNewUser };
   }, []);
 
-  const confirmSocialConsent = useCallback(async (phone: string, source: "kakao" | "naver") => {
+  const confirmSocialConsent = useCallback(async (phone: string, source: "kakao" | "naver", marketing?: MarketingConsent) => {
     if (!kakaoTempToken) throw new Error("임시 토큰이 없습니다.");
     const endpoint = source === "naver" ? "/auth/naver/confirm" : "/auth/kakao/confirm";
     const data = await apiFetch<{ token: string; user: UserData }>(endpoint, {
       method: "POST",
-      body: JSON.stringify({ tempToken: kakaoTempToken, agreedToPrivacy: true, phone }),
+      body: JSON.stringify({
+        tempToken: kakaoTempToken,
+        agreedToPrivacy: true,
+        phone,
+        agreedMarketingSms: marketing?.agreedMarketingSms ?? false,
+        agreedMarketingEmail: marketing?.agreedMarketingEmail ?? false,
+      }),
     });
     setKakaoTempToken(null);
     setToken(data.token);
@@ -149,8 +164,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ]);
   }, [kakaoTempToken]);
 
-  const confirmKakaoConsent = useCallback(async (phone: string) => {
-    await confirmSocialConsent(phone, "kakao");
+  const confirmKakaoConsent = useCallback(async (phone: string, marketing?: MarketingConsent) => {
+    await confirmSocialConsent(phone, "kakao", marketing);
   }, [confirmSocialConsent]);
 
   const sendOtp = useCallback(async (phone: string): Promise<{ devCode?: string }> => {

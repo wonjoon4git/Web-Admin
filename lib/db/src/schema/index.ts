@@ -110,6 +110,8 @@ export const usersTable = pgTable("users", {
   hasPassword: boolean("has_password").notNull().default(false),
   kakaoId: text("kakao_id").unique(),
   naverId: text("naver_id").unique(),
+  agreedMarketingSms: boolean("agreed_marketing_sms").notNull().default(false),
+  agreedMarketingEmail: boolean("agreed_marketing_email").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

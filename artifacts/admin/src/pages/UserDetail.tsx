@@ -144,6 +144,21 @@ export default function UserDetail() {
               )}
             </div>
           </div>
+          <div className="mt-4 pt-4 border-t border-border">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">마케팅 수신 동의</p>
+            <div className="flex gap-2">
+              {user.agreedMarketingSms ? (
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700 border border-green-200">SMS 동의</span>
+              ) : (
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border">SMS 미동의</span>
+              )}
+              {user.agreedMarketingEmail ? (
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700 border border-green-200">이메일 동의</span>
+              ) : (
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border">이메일 미동의</span>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Login methods */}

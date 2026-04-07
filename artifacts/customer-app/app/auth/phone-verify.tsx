@@ -16,13 +16,19 @@ const OTP_SECONDS = 180;
 
 export default function PhoneVerifyScreen() {
   const insets = useSafeAreaInsets();
-  const { source, name, email, password } = useLocalSearchParams<{
+  const { source, name, email, password, smsMarketing, emailMarketing } = useLocalSearchParams<{
     source?: string;
     name?: string;
     email?: string;
     password?: string;
+    smsMarketing?: string;
+    emailMarketing?: string;
   }>();
   const { sendOtp, verifyOtp, confirmSocialConsent, confirmKakaoConsent, register } = useAuth();
+  const marketing = {
+    agreedMarketingSms: smsMarketing === "1",
+    agreedMarketingEmail: emailMarketing === "1",
+  };
 
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -117,11 +123,11 @@ export default function PhoneVerifyScreen() {
           router.replace("/register");
           return;
         }
-        await register(name, email, password, p);
+        await register(name, email, password, p, marketing);
       } else if (source === "naver") {
-        await confirmSocialConsent(p, "naver");
+        await confirmSocialConsent(p, "naver", marketing);
       } else {
-        await confirmKakaoConsent(p);
+        await confirmKakaoConsent(p, marketing);
       }
 
       router.replace("/(tabs)");

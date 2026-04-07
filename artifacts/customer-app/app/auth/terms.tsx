@@ -70,6 +70,8 @@ export default function TermsScreen() {
       pathname: "/auth/phone-verify",
       params: {
         source: source ?? "kakao",
+        smsMarketing: checked.smsMarketing ? "1" : "0",
+        emailMarketing: checked.emailMarketing ? "1" : "0",
         ...(source === "email" ? { name, email, password } : {}),
       },
     });
