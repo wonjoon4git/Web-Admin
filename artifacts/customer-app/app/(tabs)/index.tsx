@@ -925,83 +925,83 @@ const styles = StyleSheet.create({
 const dStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F8F8F8" },
 
-  heroOuter: { width: "100%", overflow: "hidden", position: "relative", paddingBottom: 40, minHeight: 560 },
+  /* ── Banner ── */
+  heroOuter: { width: "100%", overflow: "hidden", position: "relative" },
   heroInner: {
     alignSelf: "center", width: "100%",
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 64, paddingTop: 60, paddingBottom: 52,
-    justifyContent: "space-between",
-    maxWidth: 1280,
-    minHeight: 480,
+    paddingHorizontal: 72, paddingTop: 40, paddingBottom: 36,
+    maxWidth: 1200,
+    gap: 64,
+    height: 400,
   },
 
   /* Badge pill */
   heroBadge: {
-    flexDirection: "row", alignItems: "center", gap: 7,
+    flexDirection: "row", alignItems: "center", gap: 6,
     alignSelf: "flex-start",
     borderRadius: 999, borderWidth: 1,
-    paddingHorizontal: 14, paddingVertical: 7,
-    marginBottom: 22,
+    paddingHorizontal: 12, paddingVertical: 6,
+    marginBottom: 16,
   },
-  heroBadgeDot: { width: 7, height: 7, borderRadius: 3.5 },
-  heroBadgeText: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5 },
+  heroBadgeDot: { width: 6, height: 6, borderRadius: 3 },
+  heroBadgeText: { fontSize: 12, fontWeight: "700", letterSpacing: 0.4 },
 
-  heroLeft: { flex: 1, paddingRight: 56, maxWidth: 540 },
-  heroTitle: { fontSize: 46, fontWeight: "900", lineHeight: 62, marginBottom: 16, letterSpacing: -1.2 },
-  heroDesc: { fontSize: 17, lineHeight: 28, marginBottom: 32 },
+  heroLeft: { flex: 1 },
+  heroTitle: { fontSize: 36, fontWeight: "900", lineHeight: 50, marginBottom: 12, letterSpacing: -1 },
+  heroDesc: { fontSize: 15, lineHeight: 25, marginBottom: 24 },
   heroCta: {
-    flexDirection: "row", alignItems: "center", gap: 10,
-    borderRadius: 14, paddingHorizontal: 28, paddingVertical: 16,
+    flexDirection: "row", alignItems: "center", gap: 8,
+    borderRadius: 12, paddingHorizontal: 22, paddingVertical: 13,
     alignSelf: "flex-start",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.14, shadowRadius: 14, elevation: 6,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.13, shadowRadius: 10, elevation: 5,
   },
-  heroCtaTxt: { fontSize: 16, fontWeight: "700" },
+  heroCtaTxt: { fontSize: 15, fontWeight: "700" },
 
   /* Stats row */
-  heroStatsRow: { flexDirection: "row", gap: 32, marginTop: 36 },
+  heroStatsRow: { flexDirection: "row", gap: 24, marginTop: 22 },
   heroStatItem: { alignItems: "flex-start" },
-  heroStatNum: { fontSize: 26, fontWeight: "800", letterSpacing: -0.5 },
-  heroStatLabel: { fontSize: 12, marginTop: 2, fontWeight: "500" },
+  heroStatNum: { fontSize: 20, fontWeight: "800", letterSpacing: -0.4 },
+  heroStatLabel: { fontSize: 11, marginTop: 2, fontWeight: "500" },
 
   heroRight: {
-    flexDirection: "row", alignItems: "flex-end",
-    gap: 12, paddingBottom: 0,
+    flex: 1, alignItems: "center", justifyContent: "center",
+    flexDirection: "row", gap: 12,
   },
-  heroBuildingsRow: { flexDirection: "row", alignItems: "flex-end", gap: 6 },
-  heroBuilding: { borderRadius: 6 },
-  heroChar: { width: 268, height: 184 },
+  heroBuildingsRow: { flexDirection: "row", alignItems: "flex-end", gap: 5 },
+  heroBuilding: { borderRadius: 5 },
+  heroChar: { width: 200, height: 140 },
 
   /* Right-side visuals for slides 2 & 3 */
-  slideVisual: { alignItems: "center", gap: 16, minWidth: 280 },
+  slideVisual: { alignItems: "center", gap: 14, flex: 1, justifyContent: "center" },
   slideVisualCenter: {
     alignItems: "center", justifyContent: "center",
-    borderRadius: 28, borderWidth: 1.5,
-    paddingHorizontal: 40, paddingVertical: 28,
-    minWidth: 220,
+    borderRadius: 24, borderWidth: 1.5,
+    paddingHorizontal: 36, paddingVertical: 24,
+    minWidth: 190,
   },
-  slideVisualBigNum: { fontSize: 52, fontWeight: "900", letterSpacing: -1.5, lineHeight: 62 },
-  slideVisualBigLabel: { fontSize: 14, fontWeight: "600", marginTop: 4 },
-  slideVisualCards: { flexDirection: "row", gap: 12 },
+  slideVisualBigNum: { fontSize: 42, fontWeight: "900", letterSpacing: -1.2, lineHeight: 52 },
+  slideVisualBigLabel: { fontSize: 13, fontWeight: "600", marginTop: 4 },
+  slideVisualCards: { flexDirection: "row", gap: 10 },
   slideVisualCard: {
-    alignItems: "center", gap: 6,
-    backgroundColor: "rgba(255,255,255,0.7)",
-    borderRadius: 16, borderWidth: 1,
-    paddingHorizontal: 18, paddingVertical: 14,
-    minWidth: 80,
+    alignItems: "center", gap: 5,
+    borderRadius: 14, borderWidth: 1,
+    paddingHorizontal: 16, paddingVertical: 12,
+    minWidth: 76,
   },
-  slideVisualCardIcon: { fontSize: 26 },
-  slideVisualCardTxt: { fontSize: 12, fontWeight: "700", textAlign: "center" },
+  slideVisualCardIcon: { fontSize: 22 },
+  slideVisualCardTxt: { fontSize: 11, fontWeight: "700", textAlign: "center" },
 
   /* Instagram visual */
   igCircle: {
-    width: 220, height: 220, borderRadius: 48,
-    alignItems: "center", justifyContent: "center", gap: 10,
+    width: 170, height: 170, borderRadius: 40,
+    alignItems: "center", justifyContent: "center", gap: 8,
   },
-  igHandle: { color: "white", fontWeight: "800", fontSize: 16, letterSpacing: -0.5 },
+  igHandle: { color: "white", fontWeight: "800", fontSize: 14, letterSpacing: -0.4 },
 
   /* Control pill */
-  slideCtrlWrap: { alignItems: "center", marginTop: 0, paddingBottom: 12 },
+  slideCtrlWrap: { alignItems: "center", paddingVertical: 14 },
   slideCtrlPill: {
     flexDirection: "row", alignItems: "center", gap: 2,
     backgroundColor: "rgba(255,255,255,0.76)",
@@ -1012,7 +1012,7 @@ const dStyles = StyleSheet.create({
     shadowOpacity: 0.09, shadowRadius: 14, elevation: 4,
   },
   slideCtrlBtn: {
-    width: 30, height: 30, borderRadius: 15,
+    width: 28, height: 28, borderRadius: 14,
     alignItems: "center", justifyContent: "center",
   },
   slideCtrlDots: { flexDirection: "row", gap: 5, alignItems: "center", paddingHorizontal: 6 },
@@ -1027,10 +1027,10 @@ const dStyles = StyleSheet.create({
 
   content: {
     alignSelf: "center", width: "100%",
-    paddingHorizontal: 48, paddingTop: 52, paddingBottom: 80,
+    paddingHorizontal: 48, paddingTop: 36, paddingBottom: 80,
   },
 
-  serviceRow: { flexDirection: "row", gap: 8, marginBottom: 36, justifyContent: "center" },
+  serviceRow: { flexDirection: "row", gap: 8, marginBottom: 28, justifyContent: "center" },
   serviceTab: {
     paddingHorizontal: 24, paddingVertical: 10,
     borderRadius: 50, borderWidth: 1.5,
