@@ -357,6 +357,7 @@ export default function MapScreen() {
           {/* 매장 리스트 */}
           <ScrollView
             showsVerticalScrollIndicator={false}
+            style={{ flex: 1 }}
             contentContainerStyle={{ paddingBottom: 20 }}
           >
             {shops.map((shop) => (
