@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { View, Image, StyleSheet, Animated } from "react-native";
+import { View, Image, StyleSheet, Animated, Platform } from "react-native";
 
 const IMG = {
   logoIcon: require("@/assets/images/splash-logo-icon.png"),
@@ -34,11 +34,16 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
   );
 }
 
+const containerBase =
+  Platform.OS === "web"
+    ? ({ position: "fixed", top: 0, left: 0, right: 0, bottom: 0 } as object)
+    : StyleSheet.absoluteFillObject;
+
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...containerBase,
     backgroundColor: "#13A664",
-    zIndex: 999,
+    zIndex: 9999,
     alignItems: "center",
     justifyContent: "center",
   },
