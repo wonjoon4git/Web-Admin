@@ -157,10 +157,17 @@ export default function MyScreen() {
   const expertName = profile?.name ?? user?.name ?? "전문가";
 
   const CareerVerificationButton = ({ style }: { style?: object }) => {
+    if (careerVerificationStatus === "approved") {
+      return (
+        <View style={[cvStyles.badge, cvStyles.approvedBadge, style]}>
+          <Text style={[cvStyles.badgeTxt, { color: "#166534" }]}>✓ 경력이 인증되었습니다</Text>
+        </View>
+      );
+    }
     if (careerVerificationStatus === "pending") {
       return (
         <View style={[cvStyles.badge, cvStyles.pendingBadge, style]}>
-          <Text style={[cvStyles.badgeTxt, { color: "#B45309" }]}>⏳ 심사 중</Text>
+          <Text style={[cvStyles.badgeTxt, { color: "#B45309" }]}>⏳ 경력 인증 심사 중</Text>
         </View>
       );
     }
@@ -168,7 +175,7 @@ export default function MyScreen() {
       return (
         <View style={{ gap: vs(6) }}>
           <View style={[cvStyles.badge, cvStyles.rejectedBadge, style]}>
-            <Text style={[cvStyles.badgeTxt, { color: "#DC2626" }]}>✕ 반려됨</Text>
+            <Text style={[cvStyles.badgeTxt, { color: "#DC2626" }]}>✕ 경력 인증 반려됨</Text>
           </View>
           {!!careerRejectionReason && (
             <Text style={cvStyles.rejectionReason}>{careerRejectionReason}</Text>
@@ -278,9 +285,7 @@ export default function MyScreen() {
                   >
                     <Text style={dStyles.editBtnTxt}>{isRegistered ? "소개 수정" : "+ 정보 등록"}</Text>
                   </Pressable>
-                  {careerVerificationStatus !== "approved" && (
-                    <CareerVerificationButton style={{ alignSelf: "stretch" }} />
-                  )}
+                  <CareerVerificationButton style={{ alignSelf: "stretch" }} />
                   <Pressable
                     style={dStyles.logoutBtn}
                     onPress={async () => { await logout(); router.replace("/login"); }}
@@ -377,9 +382,7 @@ export default function MyScreen() {
             {!!profile?.bio && (
               <Text style={styles.bioText} numberOfLines={2}>{profile.bio}</Text>
             )}
-            {careerVerificationStatus !== "approved" && (
-              <CareerVerificationButton style={{ alignSelf: "stretch" }} />
-            )}
+            <CareerVerificationButton style={{ alignSelf: "stretch" }} />
           </View>
         ) : (
           <View style={styles.profileCard}>
@@ -619,6 +622,7 @@ const cvStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  approvedBadge: { backgroundColor: "#DCFCE7" },
   pendingBadge: { backgroundColor: "#FEF3C7" },
   rejectedBadge: { backgroundColor: "#FEE2E2" },
   badgeTxt: { fontSize: ms(13), fontWeight: "700" },
