@@ -40,8 +40,6 @@ function LoginForm({
 }) {
   return (
     <View style={form.emailSection}>
-      <Text style={form.emailTitle}>이메일 로그인</Text>
-
       <View style={form.inputWrapper}>
         <Feather name="mail" size={16} color={C.textTertiary} style={form.inputIcon} />
         <TextInput
@@ -129,6 +127,12 @@ function LoginForm({
   );
 }
 
+const FEATURES = [
+  { icon: "calendar" as const, label: "예약 관리", desc: "신규 예약 요청을 한눈에 확인하고 수락·거절" },
+  { icon: "scissors" as const, label: "수선 진행", desc: "진행 중인 수선 내역과 고객 커뮤니케이션" },
+  { icon: "check-circle" as const, label: "완료·정산", desc: "완료된 수선 이력과 매출 현황 파악" },
+];
+
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
@@ -171,19 +175,41 @@ export default function LoginScreen() {
   if (isDesktop) {
     return (
       <View style={desk.root}>
+        {/* Left brand panel */}
         <View style={desk.brandPanel}>
+          {/* Decorative blobs */}
+          <View style={desk.blob1} />
+          <View style={desk.blob2} />
+
           <View style={desk.brandInner}>
+            {/* Logo */}
             <View style={desk.logoRow}>
               <Image source={IMG.logoIcon} style={desk.logoIcon} resizeMode="contain" />
               <Image source={IMG.logoText} style={desk.logoTextImg} resizeMode="contain" />
             </View>
-            <Text style={desk.tagline}>고쳐쓰는 생활의 기준</Text>
-            <Text style={desk.brandDesc}>
-              전문가를 위한 수선 업무 관리 플랫폼{"\n"}예약·진행·완료를 한 곳에서
-            </Text>
+
+            {/* Tagline */}
+            <Text style={desk.tagline}>전문가를 위한{"\n"}수선 업무 관리 플랫폼</Text>
+            <Text style={desk.taglineSub}>예약부터 완료까지, 모든 업무를 한 곳에서 관리하세요.</Text>
+
+            {/* Feature list */}
+            <View style={desk.featureList}>
+              {FEATURES.map((f) => (
+                <View key={f.label} style={desk.featureItem}>
+                  <View style={desk.featureIconWrap}>
+                    <Feather name={f.icon} size={16} color="#13A664" />
+                  </View>
+                  <View style={desk.featureText}>
+                    <Text style={desk.featureLabel}>{f.label}</Text>
+                    <Text style={desk.featureDesc}>{f.desc}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
           </View>
         </View>
 
+        {/* Right form panel */}
         <View style={desk.formPanel}>
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -191,8 +217,16 @@ export default function LoginScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <View style={desk.formCard}>
-              <Text style={desk.formTitle}>로그인</Text>
-              <Text style={desk.formSubtitle}>수선집 전문가 계정으로 로그인해주세요</Text>
+              {/* Card header */}
+              <View style={desk.cardHeader}>
+                <View style={desk.cardBadge}>
+                  <Feather name="shield" size={12} color="#13A664" />
+                  <Text style={desk.cardBadgeText}>전문가 전용</Text>
+                </View>
+                <Text style={desk.formTitle}>로그인</Text>
+                <Text style={desk.formSubtitle}>수선집 전문가 계정으로 로그인해주세요</Text>
+              </View>
+
               <LoginForm {...formProps} />
             </View>
           </ScrollView>
@@ -232,12 +266,6 @@ const form = StyleSheet.create({
     alignSelf: "stretch",
     gap: vs(12),
   },
-  emailTitle: {
-    fontSize: ms(20),
-    fontWeight: "700",
-    color: C.text,
-    marginBottom: vs(4),
-  },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
@@ -245,7 +273,7 @@ const form = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
     borderRadius: hs(12),
-    backgroundColor: C.background,
+    backgroundColor: "#FAFAFA",
     paddingHorizontal: hs(14),
   },
   inputIcon: { marginRight: hs(10) },
@@ -379,50 +407,107 @@ const desk = StyleSheet.create({
   root: {
     flex: 1,
     flexDirection: "row" as any,
-    backgroundColor: "#F5F6F8",
+    backgroundColor: "#F0F2F5",
     ...(Platform.OS === "web" ? ({ position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0 }) : {}),
   },
+
+  /* ── Left brand panel ── */
   brandPanel: {
     flex: 1,
-    backgroundColor: "#13A664",
+    backgroundColor: "#0D8F55",
     alignItems: "center",
     justifyContent: "center",
-    padding: 48,
+    padding: 56,
+    overflow: "hidden",
+  },
+  blob1: {
+    position: "absolute",
+    width: 380,
+    height: 380,
+    borderRadius: 190,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    top: -80,
+    right: -80,
+  },
+  blob2: {
+    position: "absolute",
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    bottom: -60,
+    left: -40,
   },
   brandInner: {
-    maxWidth: 340,
+    maxWidth: 380,
     width: "100%",
+    zIndex: 1,
   },
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginBottom: 28,
+    marginBottom: 40,
   },
   logoIcon: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 48,
   },
   logoTextImg: {
-    width: 130,
-    height: 56,
-    tintColor: "#fff",
+    width: 120,
+    height: 52,
   },
   tagline: {
-    fontSize: 26,
+    fontSize: 30,
     fontWeight: "800",
     color: "#fff",
-    marginBottom: 16,
-    letterSpacing: -0.5,
+    lineHeight: 42,
+    letterSpacing: -0.8,
+    marginBottom: 14,
   },
-  brandDesc: {
-    fontSize: 15,
-    color: "rgba(255,255,255,0.8)",
-    lineHeight: 24,
+  taglineSub: {
+    fontSize: 14,
+    color: "rgba(255,255,255,0.72)",
+    lineHeight: 22,
+    marginBottom: 44,
   },
+  featureList: {
+    gap: 16,
+  },
+  featureItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+  },
+  featureIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 2,
+  },
+  featureText: {
+    flex: 1,
+  },
+  featureLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#fff",
+    marginBottom: 2,
+  },
+  featureDesc: {
+    fontSize: 13,
+    color: "rgba(255,255,255,0.68)",
+    lineHeight: 19,
+  },
+
+  /* ── Right form panel ── */
   formPanel: {
     flex: 1,
-    backgroundColor: "#F5F6F8",
+    backgroundColor: "#F0F2F5",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -430,32 +515,52 @@ const desk = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 40,
-    paddingHorizontal: 24,
+    paddingVertical: 48,
+    paddingHorizontal: 32,
     width: "100%",
   },
   formCard: {
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#E0E2E6",
-    padding: 40,
+    borderColor: "#E4E7EC",
+    padding: 44,
     width: "100%",
     maxWidth: 440,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+  },
+  cardHeader: {
+    marginBottom: 28,
+  },
+  cardBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    alignSelf: "flex-start",
+    backgroundColor: "#ECFDF5",
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginBottom: 16,
+  },
+  cardBadgeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#13A664",
   },
   formTitle: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "800",
-    color: "#111",
-    marginBottom: 8,
+    color: "#111827",
+    letterSpacing: -0.5,
+    marginBottom: 6,
   },
   formSubtitle: {
     fontSize: 14,
-    color: "#888",
-    marginBottom: 28,
+    color: "#6B7280",
+    lineHeight: 21,
   },
 });
