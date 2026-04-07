@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useListExperts, useListShops } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Search, X, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown, Star } from "lucide-react";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { Search, X, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown, Star, BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { ShopCombobox } from "@/components/ShopCombobox";
+import CareerVerificationList from "@/pages/CareerVerificationList";
 
 type Status = "" | "PENDING" | "APPROVED" | "REJECTED";
 type SortKey = "name" | "email" | "phone" | "status" | "shopName" | "createdAt" | "reviewCount";
@@ -51,6 +52,7 @@ function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; s
 }
 
 export default function ExpertList() {
+  const [pageTab, setPageTab] = useState<"list" | "career">("list");
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<Status>("");
   const [applied, setApplied] = useState<Filters>(EMPTY);
@@ -75,6 +77,16 @@ export default function ExpertList() {
 
   const { data: shopsData } = useListShops({ page: 1, limit: 200 });
   const shops = shopsData?.shops ?? [];
+
+  const { data: pendingCareerData } = useQuery({
+    queryKey: ["/api/career-verifications", "pending"],
+    queryFn: async () => {
+      const res = await fetch("/api/career-verifications?status=pending", { credentials: "include" });
+      if (!res.ok) return { requests: [] };
+      return res.json() as Promise<{ requests: { id: number }[] }>;
+    },
+  });
+  const pendingCareerCount = pendingCareerData?.requests.length ?? 0;
 
   const applyFilters = () => { setApplied({ ...draft }); setPage(1); };
   const resetFilters = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
@@ -127,6 +139,36 @@ export default function ExpertList() {
         <h1>전문가 관리</h1>
         <p className="text-muted-foreground text-[13.5px] mt-1">전문가 가입 승인 및 검수</p>
       </div>
+
+      {/* Page-level tabs */}
+      <div className="tab-bar" style={{ marginBottom: 20 }}>
+        <button
+          className={`tab-item ${pageTab === "list" ? "active" : ""}`}
+          onClick={() => setPageTab("list")}
+        >
+          전문가 목록
+        </button>
+        <button
+          className={`tab-item ${pageTab === "career" ? "active" : ""}`}
+          onClick={() => setPageTab("career")}
+          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+        >
+          경력 인증 신청
+          {pendingCareerCount > 0 && (
+            <span style={{
+              fontSize: 10, fontWeight: 700, color: "#fff",
+              background: "hsl(0 84% 58%)", borderRadius: 10,
+              padding: "1px 6px", lineHeight: 1.6,
+            }}>
+              {pendingCareerCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {pageTab === "career" && <CareerVerificationList />}
+
+      {pageTab === "list" && <>
 
       {/* Status tabs */}
       <div className="tab-bar">
@@ -341,6 +383,7 @@ export default function ExpertList() {
           </div>
         </div>
       )}
+      </>}
     </div>
   );
 }

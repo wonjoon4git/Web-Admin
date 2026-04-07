@@ -21,7 +21,6 @@ import NoticeList from "@/pages/NoticeList";
 import SettlementList from "@/pages/SettlementList";
 import ShopApplicationList from "@/pages/ShopApplicationList";
 import NotifySignupList from "@/pages/NotifySignupList";
-import CareerVerificationList from "@/pages/CareerVerificationList";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -53,7 +52,6 @@ function Router() {
         <Route path="/settlements" component={SettlementList} />
         <Route path="/shop-applications" component={ShopApplicationList} />
         <Route path="/notify-signups" component={NotifySignupList} />
-        <Route path="/career-verifications" component={CareerVerificationList} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

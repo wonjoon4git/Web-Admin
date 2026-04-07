@@ -1,9 +1,10 @@
 import { Link, useLocation } from "wouter";
 import { useGetDashboardStats, DashboardStats } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard, Store, Users, UserCircle,
-  CalendarCheck, MessageSquare, LogOut, Flag, Megaphone, Banknote, ClipboardList, Bell, BadgeCheck
+  CalendarCheck, MessageSquare, LogOut, Flag, Megaphone, Banknote, ClipboardList, Bell
 } from "lucide-react";
 import logoIcon from "@assets/image_1774114291521.png";
 import logoText from "@assets/Untitled-1_1774114262685.png";
@@ -26,7 +27,6 @@ const navItems: NavItem[] = [
   { path: "/settlements", label: "정산 관리", icon: <Banknote size={16} />, badgeKey: "pendingSettlements" },
   { path: "/shop-applications", label: "입점 신청", icon: <ClipboardList size={16} />, badgeKey: "pendingApplications" },
   { path: "/notify-signups", label: "런칭 알림 신청", icon: <Bell size={16} /> },
-  { path: "/career-verifications", label: "경력 인증 신청", icon: <BadgeCheck size={16} /> },
   { path: "/notices", label: "공지사항", icon: <Megaphone size={16} /> },
 ];
 
@@ -41,7 +41,6 @@ const sectionLabels: Record<string, string> = {
   "/settlements": "정산 관리",
   "/shop-applications": "입점 신청",
   "/notify-signups": "런칭 알림 신청",
-  "/career-verifications": "경력 인증 신청",
   "/notices": "공지사항",
 };
 
@@ -49,6 +48,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { data: stats } = useGetDashboardStats();
   const { username, logout } = useAuth();
+
+  const { data: careerPendingData } = useQuery({
+    queryKey: ["/api/career-verifications", "pending", "layout"],
+    queryFn: async () => {
+      const res = await fetch("/api/career-verifications?status=pending", { credentials: "include" });
+      if (!res.ok) return { requests: [] };
+      return res.json() as Promise<{ requests: { id: number }[] }>;
+    },
+    staleTime: 30_000,
+  });
+  const pendingCareerCount = careerPendingData?.requests.length ?? 0;
 
   const activeItem = navItems.find(n =>
     n.path === "/" ? location === "/" : location.startsWith(n.path)
@@ -109,6 +119,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {badgeCount > 0 && (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center text-white" style={{ background: "hsl(0 84% 58%)" }}>
                     {badgeCount}
+                  </span>
+                )}
+                {item.path === "/experts" && pendingCareerCount > 0 && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center text-white" style={{ background: "hsl(32 95% 48%)" }} title="경력 인증 대기">
+                    +{pendingCareerCount}
                   </span>
                 )}
               </Link>

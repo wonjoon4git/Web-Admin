@@ -8,8 +8,9 @@ import {
   useUpdateExpertProfile,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle, XCircle, Loader2, Save, Eye, EyeOff, ChevronDown, ChevronUp, Star, Store, User, Wrench, Tag, Briefcase, MessageSquare } from "lucide-react";
+import { ArrowLeft, CheckCircle, XCircle, Loader2, Save, Eye, EyeOff, ChevronDown, ChevronUp, Star, Store, User, Wrench, Tag, Briefcase, MessageSquare, BadgeCheck, ZoomIn } from "lucide-react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 const SPECIALTIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
 type Specialty = typeof SPECIALTIES[number];
@@ -423,8 +424,9 @@ export default function ExpertDetail() {
           </div>
         </div>
 
-        {/* Right Column: Reviews */}
-        <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+        {/* Right Column: Career Verification + Reviews */}
+        <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto space-y-4">
+          <ExpertCareerVerification expertId={expertId} />
           <ExpertReviews expertId={expertId} specialties={expert.specialties ?? []} />
         </div>
       </div>
@@ -592,6 +594,242 @@ function ExpertReviews({ expertId, specialties }: { expertId: number; specialtie
               )}
             </div>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface CareerVerificationRequest {
+  id: number;
+  expertId: number;
+  businessLicenseImageUrl: string;
+  status: "pending" | "approved" | "rejected";
+  reviewedCareerStartYear: number | null;
+  rejectionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function fmtDate(s: string) {
+  return new Date(s).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
+}
+
+function ExpertCareerVerification({ expertId }: { expertId: number }) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [careerYearInput, setCareerYearInput] = useState("");
+  const [rejectionReasonInput, setRejectionReasonInput] = useState("");
+  const [updating, setUpdating] = useState(false);
+  const [imageZoomed, setImageZoomed] = useState(false);
+
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ["/api/career-verifications", "by-expert", expertId],
+    queryFn: async () => {
+      const res = await fetch(`/api/career-verifications?expertId=${expertId}`, { credentials: "include" });
+      if (!res.ok) return { requests: [] as CareerVerificationRequest[] };
+      return res.json() as Promise<{ requests: CareerVerificationRequest[] }>;
+    },
+  });
+
+  const latest = data?.requests[0] ?? null;
+
+  const statusMap: Record<string, { label: string; color: string; bg: string }> = {
+    pending:  { label: "심사 중", color: "hsl(32 95% 38%)",  bg: "hsl(32 95% 48% / 0.1)" },
+    approved: { label: "승인됨", color: "hsl(148 60% 35%)", bg: "hsl(148 60% 40% / 0.1)" },
+    rejected: { label: "반려됨", color: "hsl(0 84% 50%)",   bg: "hsl(0 84% 58% / 0.1)" },
+  };
+
+  const handleApprove = async () => {
+    if (!latest || updating) return;
+    const year = Number(careerYearInput);
+    if (!year || year < 1970 || year > new Date().getFullYear()) {
+      toast({ title: "오류", description: "올바른 경력 시작 연도를 입력하세요.", variant: "destructive" });
+      return;
+    }
+    if (!window.confirm(`경력 인증을 승인하시겠습니까?\n경력 시작 연도: ${year}년`)) return;
+
+    setUpdating(true);
+    try {
+      const res = await fetch(`/api/career-verifications/${latest.id}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ careerStartYear: year }),
+      });
+      if (res.ok) {
+        toast({ title: "승인 완료" });
+        await refetch();
+        qc.invalidateQueries({ queryKey: [`/api/experts/${expertId}`] });
+      } else {
+        const err = await res.json() as { error?: string };
+        toast({ title: "오류", description: err.error ?? "승인 실패", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "오류", description: "네트워크 오류", variant: "destructive" });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!latest || updating) return;
+    if (!window.confirm("경력 인증을 반려하시겠습니까?")) return;
+
+    setUpdating(true);
+    try {
+      const res = await fetch(`/api/career-verifications/${latest.id}/reject`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ rejectionReason: rejectionReasonInput.trim() || null }),
+      });
+      if (res.ok) {
+        toast({ title: "반려 완료" });
+        await refetch();
+      } else {
+        const err = await res.json() as { error?: string };
+        toast({ title: "오류", description: err.error ?? "반려 실패", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "오류", description: "네트워크 오류", variant: "destructive" });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  if (isLoading || !latest) return null;
+
+  const st = statusMap[latest.status];
+
+  return (
+    <div className="bg-card border border-border rounded-lg p-6">
+      <div className="flex items-center gap-2 mb-4">
+        <BadgeCheck size={18} className="text-muted-foreground" />
+        <h3 className="font-semibold">경력 인증 신청</h3>
+        <span style={{
+          display: "inline-flex", alignItems: "center",
+          padding: "2px 8px", borderRadius: 12,
+          fontSize: 11, fontWeight: 600, color: st.color, background: st.bg,
+        }}>
+          {st.label}
+        </span>
+      </div>
+
+      <div className="space-y-2 text-sm mb-4">
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">신청일</span>
+          <span>{fmtDate(latest.createdAt)}</span>
+        </div>
+        {latest.reviewedCareerStartYear && (
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">승인 연도</span>
+            <span className="font-semibold" style={{ color: "hsl(148 60% 35%)" }}>
+              {latest.reviewedCareerStartYear}년
+            </span>
+          </div>
+        )}
+        {latest.rejectionReason && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground flex-shrink-0">반려 사유</span>
+            <span style={{ color: "hsl(0 84% 50%)", textAlign: "right" }}>{latest.rejectionReason}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Business license image */}
+      <div
+        className="relative rounded-lg overflow-hidden border border-border cursor-pointer mb-4"
+        style={{ background: "#000" }}
+        onClick={() => setImageZoomed(true)}
+      >
+        <img
+          src={latest.businessLicenseImageUrl}
+          alt="사업자등록증"
+          style={{ width: "100%", display: "block", maxHeight: 180, objectFit: "contain" }}
+        />
+        <div style={{
+          position: "absolute", bottom: 6, right: 6,
+          background: "rgba(0,0,0,0.6)", borderRadius: 6, padding: "3px 8px",
+          display: "flex", alignItems: "center", gap: 4, color: "#fff", fontSize: 11,
+        }}>
+          <ZoomIn size={11} />원본 보기
+        </div>
+      </div>
+
+      {/* Actions - pending only */}
+      {latest.status === "pending" && (
+        <div className="space-y-3 pt-3 border-t border-border">
+          <div>
+            <label className="block text-xs font-semibold mb-1.5">경력 시작 연도 (승인 시)</label>
+            <input
+              type="number"
+              value={careerYearInput}
+              onChange={e => setCareerYearInput(e.target.value)}
+              placeholder="예: 2010"
+              min="1970"
+              max={new Date().getFullYear()}
+              className="w-full px-3 py-2 text-sm border border-input rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            <Button
+              onClick={handleApprove}
+              disabled={updating || !careerYearInput}
+              className="mt-2 w-full gap-2"
+              size="sm"
+            >
+              {updating ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
+              승인하기
+            </Button>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1.5">반려 사유 (선택)</label>
+            <textarea
+              value={rejectionReasonInput}
+              onChange={e => setRejectionReasonInput(e.target.value)}
+              placeholder="반려 사유를 입력하세요"
+              rows={2}
+              className="w-full px-3 py-2 text-sm border border-input rounded-md bg-background resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+              style={{ fontFamily: "inherit" }}
+            />
+            <Button
+              variant="destructive"
+              onClick={handleReject}
+              disabled={updating}
+              className="mt-2 w-full gap-2"
+              size="sm"
+            >
+              {updating ? <Loader2 size={13} className="animate-spin" /> : <XCircle size={13} />}
+              반려하기
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Image zoom modal */}
+      {imageZoomed && (
+        <div
+          style={{
+            position: "fixed", inset: 0, zIndex: 1000,
+            background: "rgba(0,0,0,0.85)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            cursor: "zoom-out",
+          }}
+          onClick={() => setImageZoomed(false)}
+        >
+          <img
+            src={latest.businessLicenseImageUrl}
+            alt="사업자등록증 원본"
+            style={{ maxWidth: "90vw", maxHeight: "90vh", objectFit: "contain", borderRadius: 8 }}
+            onClick={e => e.stopPropagation()}
+          />
+          <button
+            onClick={() => setImageZoomed(false)}
+            style={{
+              position: "absolute", top: 20, right: 20,
+              background: "rgba(255,255,255,0.15)", border: "none", borderRadius: 8,
+              color: "#fff", fontSize: 20, cursor: "pointer", padding: "6px 12px",
+            }}
+          >✕</button>
         </div>
       )}
     </div>

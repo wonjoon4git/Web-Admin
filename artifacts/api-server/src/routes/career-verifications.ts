@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { careerVerificationRequestsTable, expertsTable } from "@workspace/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 
 const router = Router();
 
@@ -42,6 +42,15 @@ const selectFields = {
 router.get("/", async (req, res) => {
   try {
     const status = req.query.status as string | undefined;
+    const expertId = req.query.expertId ? Number(req.query.expertId) : undefined;
+
+    const conditions: ReturnType<typeof eq>[] = [];
+    if (status && ["pending", "approved", "rejected"].includes(status)) {
+      conditions.push(eq(careerVerificationRequestsTable.status, status));
+    }
+    if (expertId && !isNaN(expertId)) {
+      conditions.push(eq(careerVerificationRequestsTable.expertId, expertId));
+    }
 
     let query = db
       .select(selectFields)
@@ -49,8 +58,10 @@ router.get("/", async (req, res) => {
       .leftJoin(expertsTable, eq(careerVerificationRequestsTable.expertId, expertsTable.id))
       .$dynamic();
 
-    if (status && ["pending", "approved", "rejected"].includes(status)) {
-      query = query.where(eq(careerVerificationRequestsTable.status, status));
+    if (conditions.length === 1) {
+      query = query.where(conditions[0]);
+    } else if (conditions.length > 1) {
+      query = query.where(and(...conditions));
     }
 
     const rows = await query.orderBy(desc(careerVerificationRequestsTable.createdAt));
