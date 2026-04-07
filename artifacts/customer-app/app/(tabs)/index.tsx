@@ -925,7 +925,7 @@ const dStyles = StyleSheet.create({
     paddingHorizontal: 48, paddingTop: 52, paddingBottom: 80,
   },
 
-  serviceRow: { flexDirection: "row", gap: 8, marginBottom: 36 },
+  serviceRow: { flexDirection: "row", gap: 8, marginBottom: 36, justifyContent: "center" },
   serviceTab: {
     paddingHorizontal: 24, paddingVertical: 10,
     borderRadius: 50, borderWidth: 1.5,
