@@ -20,7 +20,7 @@ export default function PhoneVerifyScreen() {
     email?: string;
     password?: string;
   }>();
-  const { sendOtp, verifyOtp, confirmKakaoConsent, register } = useAuth();
+  const { sendOtp, verifyOtp, confirmSocialConsent, confirmKakaoConsent, register } = useAuth();
 
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -103,6 +103,8 @@ export default function PhoneVerifyScreen() {
           return;
         }
         await register(name, email, password, p);
+      } else if (source === "naver") {
+        await confirmSocialConsent(p, "naver");
       } else {
         await confirmKakaoConsent(p);
       }

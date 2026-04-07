@@ -7,9 +7,13 @@ import jwt from "jsonwebtoken";
 import { signToken } from "../../middleware/jwt";
 
 const KAKAO_REST_API_KEY = process.env.KAKAO_REST_API_KEY ?? "";
+const NAVER_CLIENT_ID = process.env.NAVER_CLIENT_ID ?? "";
+const NAVER_CLIENT_SECRET = process.env.NAVER_CLIENT_SECRET ?? "";
 const JWT_SECRET = process.env["JWT_SECRET"] ?? "suseonzip_jwt_dev_secret_2026";
 
 const KAKAO_CALLBACK_PATH = "/customer-app/auth/kakao/callback";
+const NAVER_CALLBACK_PATH = "/customer-app/auth/naver/callback";
+
 const ALLOWED_KAKAO_REDIRECT_URIS: Set<string> = new Set([
   "customer-app://auth/kakao/callback",
   "https://suseonzip.com" + KAKAO_CALLBACK_PATH,
@@ -20,6 +24,19 @@ const ALLOWED_KAKAO_REDIRECT_URIS: Set<string> = new Set([
     ? process.env.KAKAO_EXTRA_REDIRECT_URIS.split(",").map(s => s.trim()).filter(Boolean)
     : []),
 ]);
+
+const ALLOWED_NAVER_REDIRECT_URIS: Set<string> = new Set([
+  "customer-app://auth/naver/callback",
+  "https://suseonzip.com" + NAVER_CALLBACK_PATH,
+  ...(process.env.REPLIT_DEV_DOMAIN
+    ? [`https://${process.env.REPLIT_DEV_DOMAIN}${NAVER_CALLBACK_PATH}`]
+    : []),
+]);
+
+function isAllowedNaverRedirectUri(uri: string): boolean {
+  if (!uri) return false;
+  return ALLOWED_NAVER_REDIRECT_URIS.has(uri);
+}
 
 const EXPO_GO_CALLBACK_RE = /^exp:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/--\/auth\/kakao\/callback$/;
 
@@ -316,6 +333,140 @@ router.post("/kakao/confirm", async (req, res) => {
     });
   } catch (err) {
     console.error("[/auth/kakao/confirm]", err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+/* ─── Naver OAuth URL 생성 ─── */
+router.get("/naver-url", (req, res) => {
+  const { redirectUri, state } = req.query as { redirectUri?: string; state?: string };
+  if (!redirectUri || !state) {
+    return void res.status(400).json({ error: "redirectUri와 state는 필수입니다." });
+  }
+  if (!NAVER_CLIENT_ID) {
+    return void res.status(500).json({ error: "네이버 로그인 설정이 완료되지 않았습니다." });
+  }
+  const url =
+    `https://nid.naver.com/oauth2.0/authorize` +
+    `?response_type=code` +
+    `&client_id=${NAVER_CLIENT_ID}` +
+    `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+    `&state=${state}`;
+  return void res.json({ url });
+});
+
+/* ─── Naver OAuth 코드 교환 + 로그인/가입 ─── */
+router.post("/naver", async (req, res) => {
+  try {
+    const { code, state, redirectUri } = req.body as { code: string; state: string; redirectUri: string };
+    if (!code || !redirectUri) {
+      return void res.status(400).json({ error: "code와 redirectUri는 필수입니다." });
+    }
+    if (!isAllowedNaverRedirectUri(redirectUri)) {
+      return void res.status(400).json({ error: "허용되지 않은 redirect_uri입니다." });
+    }
+    if (!NAVER_CLIENT_ID || !NAVER_CLIENT_SECRET) {
+      return void res.status(500).json({ error: "네이버 로그인 설정이 완료되지 않았습니다." });
+    }
+
+    const tokenRes = await fetch(
+      `https://nid.naver.com/oauth2.0/token?grant_type=authorization_code` +
+      `&client_id=${NAVER_CLIENT_ID}` +
+      `&client_secret=${NAVER_CLIENT_SECRET}` +
+      `&code=${code}` +
+      `&state=${state}`,
+      { method: "GET" }
+    );
+    const tokenData = await tokenRes.json() as { access_token?: string; error?: string; error_description?: string };
+    if (!tokenData.access_token) {
+      const desc = tokenData.error_description ?? tokenData.error ?? "토큰 발급 실패";
+      return void res.status(400).json({ error: desc });
+    }
+
+    const profileRes = await fetch("https://openapi.naver.com/v1/nid/me", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profileData = await profileRes.json() as {
+      resultcode: string;
+      message: string;
+      response?: { id: string; name?: string; email?: string; mobile?: string };
+    };
+    if (profileData.resultcode !== "00" || !profileData.response) {
+      return void res.status(400).json({ error: "프로필 조회 실패" });
+    }
+
+    const naverId = profileData.response.id;
+    const naverName = profileData.response.name ?? "네이버 사용자";
+    const naverEmail = profileData.response.email ?? null;
+
+    const [existing] = await db.select().from(usersTable).where(eq(usersTable.naverId, naverId));
+    if (existing) {
+      const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
+      return void res.json({
+        token,
+        user: { id: existing.id, name: existing.name, email: existing.email, phone: existing.phone },
+        isNewUser: false,
+      });
+    }
+
+    const tempToken = signKakaoTempToken({ kakaoId: `naver:${naverId}`, name: naverName, email: naverEmail });
+    return void res.json({ tempToken, isNewUser: true });
+  } catch (err) {
+    console.error("[/auth/naver]", err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+/* ─── Naver 신규 사용자 가입 확정 ─── */
+router.post("/naver/confirm", async (req, res) => {
+  try {
+    const { tempToken, agreedToPrivacy, phone } = req.body as {
+      tempToken: string; agreedToPrivacy: boolean; phone?: string;
+    };
+    if (!tempToken || !agreedToPrivacy) {
+      return void res.status(400).json({ error: "tempToken과 약관 동의는 필수입니다." });
+    }
+
+    let payload: KakaoTempPayload;
+    try {
+      payload = verifyKakaoTempToken(tempToken);
+    } catch {
+      return void res.status(400).json({ error: "유효하지 않은 임시 토큰입니다." });
+    }
+
+    const isNaver = payload.kakaoId.startsWith("naver:");
+    const naverId = isNaver ? payload.kakaoId.slice(6) : null;
+
+    const whereClause = isNaver
+      ? eq(usersTable.naverId, naverId!)
+      : eq(usersTable.kakaoId, payload.kakaoId);
+
+    const [existing] = await db.select().from(usersTable).where(whereClause);
+    if (existing) {
+      if (phone) await db.update(usersTable).set({ phone }).where(eq(usersTable.id, existing.id));
+      const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
+      return void res.json({
+        token,
+        user: { id: existing.id, name: existing.name, email: existing.email, phone: phone ?? existing.phone },
+      });
+    }
+
+    const [newUser] = await db.insert(usersTable).values({
+      name: payload.name,
+      email: payload.email,
+      phone: phone ?? null,
+      loginMethod: isNaver ? "네이버" : "카카오",
+      hasPassword: false,
+      ...(isNaver ? { naverId } : { kakaoId: payload.kakaoId }),
+    }).returning();
+
+    const token = signToken({ id: newUser.id, role: "user", email: newUser.email ?? "" });
+    return void res.status(201).json({
+      token,
+      user: { id: newUser.id, name: newUser.name, email: newUser.email, phone: newUser.phone },
+    });
+  } catch (err) {
+    console.error("[/auth/naver/confirm]", err);
     return void res.status(500).json({ error: "서버 오류" });
   }
 });

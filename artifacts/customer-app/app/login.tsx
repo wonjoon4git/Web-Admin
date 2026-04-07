@@ -20,6 +20,7 @@ import * as Linking from "expo-linking";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
+import { getOrigin } from "@/lib/api";
 import Colors from "@/constants/colors";
 
 const KAKAO_REST_KEY = process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY ?? "";
@@ -55,12 +56,13 @@ type LoginView = "social" | "email";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { login, loginWithKakaoCode } = useAuth();
+  const { login, loginWithKakaoCode, loginWithNaverCode } = useAuth();
   const [view, setView] = useState<LoginView>("social");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [kakaoLoading, setKakaoLoading] = useState(false);
+  const [naverLoading, setNaverLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
 
   const handleLogin = async () => {
@@ -131,6 +133,59 @@ export default function LoginScreen() {
     }
   };
 
+  const handleNaverLogin = async () => {
+    setNaverLoading(true);
+    try {
+      const redirectUri = Platform.OS === "web"
+        ? `${window.location.origin}/customer-app/auth/naver/callback`
+        : Linking.createURL("auth/naver/callback");
+      const state = generateOAuthState();
+
+      const urlRes = await fetch(
+        `${getOrigin()}/api/app/auth/naver-url?redirectUri=${encodeURIComponent(redirectUri)}&state=${state}`
+      );
+      if (!urlRes.ok) {
+        const err = await urlRes.json() as { error?: string };
+        Alert.alert("오류", err.error ?? "네이버 로그인 URL을 가져오지 못했습니다.");
+        return;
+      }
+      const { url } = await urlRes.json() as { url: string };
+
+      if (Platform.OS === "web") {
+        window.sessionStorage.setItem("naver_oauth_state", state);
+        window.location.href = url;
+        return;
+      }
+
+      const result = await WebBrowser.openAuthSessionAsync(url, redirectUri);
+      if (result.type === "success") {
+        const parsed = new URL(result.url);
+        const code = parsed.searchParams.get("code");
+        const returnedState = parsed.searchParams.get("state");
+        const error = parsed.searchParams.get("error");
+        if (error || !code) {
+          Alert.alert("네이버 로그인", "로그인이 취소되었습니다.");
+          return;
+        }
+        if (returnedState !== state) {
+          Alert.alert("오류", "보안 검증에 실패했습니다. 다시 시도해주세요.");
+          return;
+        }
+        const { isNewUser } = await loginWithNaverCode(code, returnedState, redirectUri);
+        if (isNewUser) {
+          router.replace({ pathname: "/auth/terms", params: { source: "naver" } });
+        } else {
+          router.replace("/(tabs)");
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
+      Alert.alert("네이버 로그인 실패", msg);
+    } finally {
+      setNaverLoading(false);
+    }
+  };
+
   const handleSocialNotReady = (method: string) => {
     Alert.alert(method, "현재 준비 중인 로그인 방식입니다.");
   };
@@ -170,10 +225,13 @@ export default function LoginScreen() {
                 </Pressable>
 
                 <Pressable
-                  style={({ pressed }) => [styles.socialBtn, { backgroundColor: "#5AC467" }, pressed && styles.pressed]}
-                  onPress={() => handleSocialNotReady("네이버")}
+                  style={({ pressed }) => [styles.socialBtn, { backgroundColor: "#5AC467" }, pressed && styles.pressed, naverLoading && { opacity: 0.7 }]}
+                  onPress={handleNaverLogin}
+                  disabled={naverLoading}
                 >
-                  <Image source={IMG.btnNaver} style={styles.btnContent} resizeMode="contain" />
+                  {naverLoading
+                    ? <ActivityIndicator size="small" color="#fff" />
+                    : <Image source={IMG.btnNaver} style={styles.btnContent} resizeMode="contain" />}
                 </Pressable>
 
                 <Pressable

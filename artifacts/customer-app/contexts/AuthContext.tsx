@@ -20,6 +20,8 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   loginWithKakaoCode: (code: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
+  loginWithNaverCode: (code: string, state: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
+  confirmSocialConsent: (phone: string, source: "kakao" | "naver") => Promise<void>;
   confirmKakaoConsent: (phone: string) => Promise<void>;
   sendOtp: (phone: string) => Promise<{ devCode?: string }>;
   verifyOtp: (phone: string, code: string) => Promise<void>;
@@ -106,9 +108,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { isNewUser: data.isNewUser };
   }, []);
 
-  const confirmKakaoConsent = useCallback(async (phone: string) => {
+  const loginWithNaverCode = useCallback(async (code: string, state: string, redirectUri: string): Promise<{ isNewUser: boolean }> => {
+    const data = await apiFetch<
+      | { token: string; user: UserData; isNewUser: false }
+      | { tempToken: string; isNewUser: true }
+    >("/auth/naver", {
+      method: "POST",
+      body: JSON.stringify({ code, state, redirectUri }),
+    });
+
+    if (!data.isNewUser) {
+      const existing = data as { token: string; user: UserData; isNewUser: false };
+      setToken(existing.token);
+      setUser(existing.user);
+      await Promise.all([
+        setSecureItem(AUTH_TOKEN_KEY, existing.token),
+        setSecureItem(AUTH_USER_KEY, JSON.stringify(existing.user)),
+      ]);
+    } else {
+      const pending = data as { tempToken: string; isNewUser: true };
+      setKakaoTempToken(pending.tempToken);
+    }
+
+    return { isNewUser: data.isNewUser };
+  }, []);
+
+  const confirmSocialConsent = useCallback(async (phone: string, source: "kakao" | "naver") => {
     if (!kakaoTempToken) throw new Error("임시 토큰이 없습니다.");
-    const data = await apiFetch<{ token: string; user: UserData }>("/auth/kakao/confirm", {
+    const endpoint = source === "naver" ? "/auth/naver/confirm" : "/auth/kakao/confirm";
+    const data = await apiFetch<{ token: string; user: UserData }>(endpoint, {
       method: "POST",
       body: JSON.stringify({ tempToken: kakaoTempToken, agreedToPrivacy: true, phone }),
     });
@@ -120,6 +148,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSecureItem(AUTH_USER_KEY, JSON.stringify(data.user)),
     ]);
   }, [kakaoTempToken]);
+
+  const confirmKakaoConsent = useCallback(async (phone: string) => {
+    await confirmSocialConsent(phone, "kakao");
+  }, [confirmSocialConsent]);
 
   const sendOtp = useCallback(async (phone: string): Promise<{ devCode?: string }> => {
     return apiFetch<{ success: boolean; devCode?: string }>("/auth/send-otp", {
@@ -165,8 +197,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider value={{
       token, user, isLoading,
-      login, register, loginWithKakaoCode,
-      confirmKakaoConsent, sendOtp, verifyOtp, updatePhone,
+      login, register, loginWithKakaoCode, loginWithNaverCode,
+      confirmSocialConsent, confirmKakaoConsent,
+      sendOtp, verifyOtp, updatePhone,
       logout, updateUser,
     }}>
       {children}
