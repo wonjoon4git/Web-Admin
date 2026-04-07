@@ -225,7 +225,9 @@ export default function ReservationsScreen() {
         <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
           <View style={dRes.loginWrap}>
             <View style={dRes.loginBox}>
-              <Feather name="calendar" size={44} color="#CCC" />
+              <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                <Feather name="calendar" size={44} color="#CCC" />
+              </View>
               <Text style={dRes.loginTitle}>{"예약 내역을\n한곳에서 확인하세요"}</Text>
               <Text style={dRes.loginSub}>{"예약 현황, 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}</Text>
               <Pressable style={dRes.loginBtn} onPress={() => router.push("/login" as never)}>

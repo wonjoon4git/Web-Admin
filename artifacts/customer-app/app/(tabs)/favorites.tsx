@@ -154,7 +154,9 @@ export default function FavoritesScreen() {
         <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
           <View style={dFav.loginWrap}>
             <View style={dFav.loginBox}>
-              <PngIcon name="heart-outline" size={44} color="#CCC" />
+              <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                <PngIcon name="heart-outline" size={44} color="#CCC" />
+              </View>
               <Text style={dFav.loginTitle}>{"찜한 수선집과\n전문가를 모아보세요"}</Text>
               <Text style={dFav.loginSub}>{"마음에 드는 수선집과 전문가를\n로그인 후 저장할 수 있어요"}</Text>
               <Pressable style={dFav.loginBtn} onPress={() => router.push("/login" as never)}>
