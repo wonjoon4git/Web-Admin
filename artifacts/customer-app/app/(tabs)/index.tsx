@@ -592,13 +592,13 @@ function DesktopHome({
                 /* Slide 1: Character + buildings */
                 <>
                   <View style={dStyles.heroBuildingsRow}>
-                    {[{ w: 18, h: 52, op: 0.4 }, { w: 30, h: 80, op: 0.65 }, { w: 16, h: 44, op: 0.5 }].map((b, i) => (
+                    {[{ w: 26, h: 76, op: 0.4 }, { w: 42, h: 116, op: 0.65 }, { w: 22, h: 64, op: 0.5 }].map((b, i) => (
                       <View key={i} style={[dStyles.heroBuilding, { width: b.w, height: b.h, opacity: b.op, backgroundColor: "#2DB25E" }]} />
                     ))}
                   </View>
                   <Image source={require("../../assets/images/hero-character.png")} style={dStyles.heroChar} resizeMode="contain" />
                   <View style={dStyles.heroBuildingsRow}>
-                    {[{ w: 16, h: 44, op: 0.5 }, { w: 30, h: 80, op: 0.65 }, { w: 18, h: 52, op: 0.4 }].map((b, i) => (
+                    {[{ w: 22, h: 64, op: 0.5 }, { w: 42, h: 116, op: 0.65 }, { w: 26, h: 76, op: 0.4 }].map((b, i) => (
                       <View key={i} style={[dStyles.heroBuilding, { width: b.w, height: b.h, opacity: b.op, backgroundColor: "#2DB25E" }]} />
                     ))}
                   </View>
@@ -930,9 +930,9 @@ const dStyles = StyleSheet.create({
   heroInner: {
     alignSelf: "center", width: "100%",
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 72, paddingTop: 40, paddingBottom: 36,
+    paddingHorizontal: 48, paddingTop: 40, paddingBottom: 36,
     maxWidth: 1200,
-    gap: 64,
+    gap: 32,
     height: 400,
   },
 
@@ -947,7 +947,7 @@ const dStyles = StyleSheet.create({
   heroBadgeDot: { width: 6, height: 6, borderRadius: 3 },
   heroBadgeText: { fontSize: 12, fontWeight: "700", letterSpacing: 0.4 },
 
-  heroLeft: { flex: 1 },
+  heroLeft: { width: 400, flexShrink: 0 },
   heroTitle: { fontSize: 36, fontWeight: "900", lineHeight: 50, marginBottom: 12, letterSpacing: -1 },
   heroDesc: { fontSize: 15, lineHeight: 25, marginBottom: 24 },
   heroCta: {
@@ -971,7 +971,7 @@ const dStyles = StyleSheet.create({
   },
   heroBuildingsRow: { flexDirection: "row", alignItems: "flex-end", gap: 5 },
   heroBuilding: { borderRadius: 5 },
-  heroChar: { width: 200, height: 140 },
+  heroChar: { width: 260, height: 182 },
 
   /* Right-side visuals for slides 2 & 3 */
   slideVisual: { alignItems: "center", gap: 14, flex: 1, justifyContent: "center" },
