@@ -238,6 +238,7 @@ export default function ReservationsScreen() {
           contentContainerStyle={{ paddingBottom: 60 }}
         >
           <View style={dRes.container}>
+            <Text style={dRes.pageTitle}>마이수선</Text>
 
             {!token ? (
               <View style={dRes.emptyBox}>
@@ -602,8 +603,14 @@ const dRes = StyleSheet.create({
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: "center",
     width: "100%",
-    paddingHorizontal: 40,
-    paddingTop: 32,
+    paddingHorizontal: 48,
+    paddingTop: 40,
+  },
+  pageTitle: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#1A1A1A",
+    marginBottom: 28,
   },
   twoCol: {
     flexDirection: "row",
@@ -612,9 +619,25 @@ const dRes = StyleSheet.create({
   },
   leftCol: {
     flex: 3,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
   rightCol: {
     flex: 2,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
   colHeader: {
     marginBottom: 16,

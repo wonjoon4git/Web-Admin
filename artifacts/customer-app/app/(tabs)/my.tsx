@@ -125,6 +125,7 @@ export default function MyScreen() {
           contentContainerStyle={{ paddingBottom: 60 }}
         >
           <View style={dMy.container}>
+            {token && <Text style={dMy.pageTitle}>MY</Text>}
             {!token ? (
               <View style={dMy.loginBox}>
                 <Image source={PLACEHOLDER} style={{ width: 48, height: 48, opacity: 0.35 }} />
@@ -358,17 +359,31 @@ const dMy = StyleSheet.create({
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: "center",
     width: "100%",
-    paddingHorizontal: 40,
-    paddingTop: 32,
+    paddingHorizontal: 48,
+    paddingTop: 40,
+  },
+  pageTitle: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#1A1A1A",
+    marginBottom: 28,
   },
   loginBox: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 80,
+    paddingVertical: 64,
     gap: 14,
     backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 40,
+    borderRadius: 20,
+    padding: 48,
+    maxWidth: 520,
+    alignSelf: "center",
+    width: "100%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 2,
   },
   loginTitle: {
     fontSize: 20,

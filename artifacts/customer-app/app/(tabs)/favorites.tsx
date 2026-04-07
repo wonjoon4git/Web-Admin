@@ -167,7 +167,7 @@ export default function FavoritesScreen() {
           contentContainerStyle={{ paddingBottom: 60 }}
         >
           <View style={dFav.container}>
-
+            <Text style={dFav.pageTitle}>찜 목록</Text>
             {/* 서비스 탭 + 카테고리 */}
             <View style={dFav.topBar}>
               <View style={dFav.tabRow}>
@@ -568,19 +568,25 @@ const dFav = StyleSheet.create({
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: "center",
     width: "100%",
-    paddingHorizontal: 40,
-    paddingTop: 32,
+    paddingHorizontal: 48,
+    paddingTop: 40,
+  },
+  pageTitle: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#1A1A1A",
+    marginBottom: 24,
   },
   topBar: {
     backgroundColor: "#fff",
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 24,
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 28,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   tabRow: {
     flexDirection: "row",
@@ -638,7 +644,7 @@ const dFav = StyleSheet.create({
   },
   cardImg: {
     width: "100%",
-    height: 160,
+    height: 180,
     backgroundColor: "#EBEBEB",
   },
   heartOverlay: {
