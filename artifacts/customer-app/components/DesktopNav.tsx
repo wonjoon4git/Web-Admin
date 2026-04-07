@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Pressable, Image, StyleSheet, Platform } from "react-native";
+import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { router, useSegments } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
@@ -30,11 +30,6 @@ export function DesktopNav() {
     <View style={styles.nav as any}>
       <View style={styles.inner}>
         <Pressable style={styles.logo} onPress={() => router.navigate("/(tabs)" as any)}>
-          <Image
-            source={require("@/assets/images/icon-susunjip-logo.png")}
-            style={styles.logoImg}
-            resizeMode="contain"
-          />
           <Text style={styles.logoText}>수선집</Text>
         </Pressable>
 
