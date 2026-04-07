@@ -40,6 +40,8 @@ interface ChatRoom {
   reservationId: number | null;
   reservationCount: number;
   expertUnreadCount: number;
+  lastMessageAt: string | null;
+  lastMessage: string | null;
 }
 
 interface ReservationSummary {
@@ -765,7 +767,7 @@ export default function ExpertChatRoomScreen() {
               </View>
               <Pressable
                 style={[styles.modalSubmitBtn, (!counterAmountStr || offerActionLoading) && styles.modalSubmitBtnDisabled]}
-                onPress={handleCounterOffer}
+                onPress={submitCounterOffer}
                 disabled={!counterAmountStr || offerActionLoading}
               >
                 {offerActionLoading
