@@ -338,10 +338,11 @@ export default function MapScreen() {
                     onPress={() => setSelectedCat((prev) => (prev === cat ? null : cat))}
                   >
                     <Image
-                      source={(active ? CAT_IMG_SELECTED[cat] : CAT_IMG[cat]) as ImageSourcePropType}
-                      style={dMap.catPillImg}
+                      source={CAT_IMG_ICON[cat] as ImageSourcePropType}
+                      style={dMap.catChipIcon}
                       resizeMode="contain"
                     />
+                    <Text style={[dMap.catChipText, active && dMap.catChipTextActive]}>{cat}</Text>
                   </Pressable>
                 );
               })}
@@ -674,9 +675,10 @@ const dMap = StyleSheet.create({
     outlineStyle: "none" as any,
   },
   catRow: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     paddingBottom: 8,
     gap: 0,
+    alignItems: "center",
   },
   catScrollView: {
     height: 54,
@@ -691,12 +693,29 @@ const dMap = StyleSheet.create({
     flexDirection: "column",
   },
   catChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
     borderRadius: 20,
-    overflow: "hidden",
-    marginHorizontal: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    marginHorizontal: 3,
+    gap: 6,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.10,
+    shadowRadius: 4,
+    elevation: 3,
+    borderWidth: 1.5,
+    borderColor: "#EEEEEE",
   },
-  catChipActive: {},
-  catPillImg: { width: 72, height: 38 },
+  catChipActive: {
+    backgroundColor: "#2DB25E",
+    borderColor: "#2DB25E",
+  },
+  catChipIcon: { width: 22, height: 22 },
+  catChipText: { fontSize: 13, fontWeight: "600" as const, color: "#333" },
+  catChipTextActive: { color: "#fff" },
   regionRow: {
     flexDirection: "row",
     justifyContent: "space-between",
