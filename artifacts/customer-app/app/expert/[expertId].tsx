@@ -522,14 +522,14 @@ export default function ExpertDetailScreen() {
   /* ─── DESKTOP 2-column layout ─── */
   if (isDesktop) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: "#F0F2F5" }]}>
         <AppHeader title={`${expert.name} 전문가`} onBack={() => router.back()} />
         <View style={expertDeskStyles.outer}>
           {/* LEFT: Profile panel */}
           <ScrollView
             style={expertDeskStyles.left}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 60 }}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 28, paddingBottom: 40 }}
           >
             {/* Avatar */}
             <View style={expertDeskStyles.avatarWrap}>
@@ -644,7 +644,7 @@ export default function ExpertDetailScreen() {
           <ScrollView
             style={expertDeskStyles.right}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 60 }}
+            contentContainerStyle={{ paddingHorizontal: 28, paddingVertical: 28, paddingBottom: 40 }}
           >
             {/* Services */}
             <Text style={expertDeskStyles.rightSectionTitle}>제공 서비스</Text>
@@ -1247,10 +1247,28 @@ const expertDeskStyles = StyleSheet.create({
   outer: {
     flex: 1, flexDirection: "row",
     alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH,
-    paddingHorizontal: 40, paddingTop: 32, gap: 32,
+    paddingHorizontal: 40, paddingTop: 28, paddingBottom: 32, gap: 24,
   },
-  left: { width: 300 },
-  right: { flex: 1 },
+  left: {
+    width: 320,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  right: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
+    elevation: 3,
+  },
   avatarWrap: { alignItems: "center", marginBottom: 16 },
   avatar: { width: 120, height: 120, borderRadius: 60, backgroundColor: "#E8EAED" },
   avatarPlaceholder: { alignItems: "center", justifyContent: "center" },

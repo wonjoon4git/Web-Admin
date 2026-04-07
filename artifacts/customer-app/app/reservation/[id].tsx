@@ -258,11 +258,11 @@ export default function ReservationDetailScreen() {
     : styles.badgeActiveTxt;
 
   const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 800, backgroundColor: "#fff" }
     : { flex: 1 };
 
   return (
-    <View style={[styles.root, { paddingTop: isDesktop ? 0 : insets.top }]}>
+    <View style={[styles.root, { paddingTop: isDesktop ? 0 : insets.top }, isDesktop && { backgroundColor: "#F0F2F5" }]}>
       <View style={centeredStyle}>
       <AppHeader
         title="예약 상세"

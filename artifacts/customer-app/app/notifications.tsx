@@ -15,7 +15,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { apiFetch } from "@/lib/api";
 import { useNotification } from "@/contexts/NotificationContext";
-import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -209,13 +209,9 @@ export default function NotificationsScreen() {
     }
   }
 
-  const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
-    : { flex: 1 };
-
   return (
-    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
-      <View style={centeredStyle}>
+    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }, isDesktop && styles.deskBg]}>
+      <View style={isDesktop ? styles.deskOuter : { flex: 1 }}>
       <View style={styles.header}>
         <Pressable
           style={styles.headerSide}
@@ -268,6 +264,22 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
+  deskBg: { backgroundColor: "#F0F2F5" },
+  deskOuter: {
+    flex: 1,
+    maxWidth: 720,
+    width: "100%",
+    alignSelf: "center" as const,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    marginVertical: 32,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
+    elevation: 3,
+    overflow: "hidden" as const,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
