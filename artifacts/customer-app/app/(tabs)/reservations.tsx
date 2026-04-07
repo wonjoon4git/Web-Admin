@@ -220,6 +220,23 @@ export default function ReservationsScreen() {
   });
 
   if (isDesktop) {
+    if (!token) {
+      return (
+        <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
+          <View style={dRes.loginWrap}>
+            <View style={dRes.loginBox}>
+              <Feather name="calendar" size={44} color="#CCC" />
+              <Text style={dRes.loginTitle}>{"예약 내역을\n한곳에서 확인하세요"}</Text>
+              <Text style={dRes.loginSub}>{"예약 현황, 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}</Text>
+              <Pressable style={dRes.loginBtn} onPress={() => router.push("/login" as never)}>
+                <Text style={dRes.loginBtnTxt}>로그인</Text>
+              </Pressable>
+            </View>
+          </View>
+        </DesktopShell>
+      );
+    }
+
     return (
       <DesktopShell isFocused={isFocused} backgroundColor="#F5F6F8" noPad scrollable={false}>
         <ScrollView
@@ -230,16 +247,7 @@ export default function ReservationsScreen() {
           <View style={dRes.container}>
             <Text style={dRes.pageTitle}>마이수선</Text>
 
-            {!token ? (
-              <View style={dRes.emptyBox}>
-                <Feather name="calendar" size={44} color="#DDD" />
-                <Text style={dRes.emptyTitle}>로그인 후 이용해주세요</Text>
-                <Pressable style={dRes.loginBtn} onPress={() => router.push("/login")}>
-                  <Text style={dRes.loginBtnTxt}>로그인</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <View style={dRes.twoCol}>
+            <View style={dRes.twoCol}>
                 {/* LEFT: 예약 목록 — 2-column card grid */}
                 <View style={dRes.leftCol}>
                   <View style={dRes.colHeader}>
@@ -323,7 +331,6 @@ export default function ReservationsScreen() {
                   )}
                 </View>
               </View>
-            )}
           </View>
         </ScrollView>
       </DesktopShell>
@@ -722,14 +729,32 @@ const dRes = StyleSheet.create({
   },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
   emptySub: { fontSize: 14, color: "#BBB", textAlign: "center" },
+  loginWrap: {
+    flex: 1, alignItems: "center", justifyContent: "center", padding: 24,
+  },
+  loginBox: {
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 48,
+    maxWidth: 480,
+    width: "100%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+  },
+  loginTitle: { fontSize: 20, fontWeight: "700", color: "#1A1A1A", textAlign: "center", lineHeight: 30 },
+  loginSub: { fontSize: 14, color: "#888", textAlign: "center", lineHeight: 22 },
   loginBtn: {
     backgroundColor: PRIMARY,
-    paddingHorizontal: 32,
-    paddingVertical: 12,
+    paddingHorizontal: 48,
+    paddingVertical: 13,
     borderRadius: 10,
     marginTop: 8,
   },
-  loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: 15 },
+  loginBtnTxt: { color: "#fff", fontWeight: "700", fontSize: 15 },
 });
 
 const prog = StyleSheet.create({

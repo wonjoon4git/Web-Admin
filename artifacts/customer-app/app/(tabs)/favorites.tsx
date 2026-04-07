@@ -149,6 +149,23 @@ export default function FavoritesScreen() {
   });
 
   if (isDesktop) {
+    if (!token) {
+      return (
+        <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
+          <View style={dFav.loginWrap}>
+            <View style={dFav.loginBox}>
+              <PngIcon name="heart-outline" size={44} color="#CCC" />
+              <Text style={dFav.loginTitle}>{"찜한 수선집과\n전문가를 모아보세요"}</Text>
+              <Text style={dFav.loginSub}>{"마음에 드는 수선집과 전문가를\n로그인 후 저장할 수 있어요"}</Text>
+              <Pressable style={dFav.loginBtn} onPress={() => router.push("/login" as never)}>
+                <Text style={dFav.loginBtnTxt}>로그인</Text>
+              </Pressable>
+            </View>
+          </View>
+        </DesktopShell>
+      );
+    }
+
     return (
       <DesktopShell isFocused={isFocused} backgroundColor="#F5F6F8" noPad scrollable={false}>
         <ScrollView
@@ -189,11 +206,6 @@ export default function FavoritesScreen() {
 
             {loading ? (
               <ActivityIndicator color={PRIMARY} style={{ marginTop: 80 }} />
-            ) : !token ? (
-              <View style={dFav.emptyBox}>
-                <PngIcon name="heart-outline" size={44} color="#DDD" />
-                <Text style={dFav.emptyTitle}>로그인 후 이용해주세요</Text>
-              </View>
             ) : (filtered.length === 0 && expertFavs.length === 0) ? (
               <View style={dFav.emptyBox}>
                 <PngIcon name="heart-outline" size={44} color="#DDD" />
@@ -679,6 +691,33 @@ const dFav = StyleSheet.create({
   },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
   emptySub: { fontSize: 14, color: "#BBB", textAlign: "center" },
+
+  loginWrap: {
+    flex: 1, alignItems: "center", justifyContent: "center", padding: 24,
+  },
+  loginBox: {
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 48,
+    maxWidth: 480,
+    width: "100%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+  },
+  loginTitle: { fontSize: 20, fontWeight: "700", color: "#1A1A1A", textAlign: "center", lineHeight: 30 },
+  loginSub: { fontSize: 14, color: "#888", textAlign: "center", lineHeight: 22 },
+  loginBtn: {
+    backgroundColor: PRIMARY,
+    paddingHorizontal: 48,
+    paddingVertical: 13,
+    borderRadius: 10,
+    marginTop: 8,
+  },
+  loginBtnTxt: { color: "#fff", fontWeight: "700", fontSize: 15 },
 });
 
 const styles = StyleSheet.create({
@@ -859,13 +898,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   filterEmptyTxt: { fontSize: ms(13), color: "#BBB" },
-
-  loginBtn: {
-    backgroundColor: PRIMARY,
-    paddingHorizontal: hs(32),
-    paddingVertical: vs(12),
-    borderRadius: hs(10),
-    marginTop: vs(8),
-  },
-  loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: ms(15) },
 });
