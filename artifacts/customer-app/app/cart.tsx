@@ -394,12 +394,17 @@ export default function CartScreen() {
   );
 
   return (
-    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
+    <View style={[styles.container, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }]}>
       <View style={{ alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, flex: 1 }}>
-        <AppHeader title="장바구니" onBack={() => router.back()} />
+        {!isDesktop && <AppHeader title="장바구니" onBack={() => router.back()} />}
 
         {items.length === 0 ? (
           <>
+            {isDesktop && (
+              <View style={styles.deskPageHeader}>
+                <Text style={styles.deskPageTitle}>장바구니</Text>
+              </View>
+            )}
             {tabRowJSX}
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconWrap}>
@@ -414,6 +419,12 @@ export default function CartScreen() {
             </View>
           </>
         ) : (
+          <>
+            {isDesktop && (
+              <View style={styles.deskPageHeader}>
+                <Text style={styles.deskPageTitle}>장바구니</Text>
+              </View>
+            )}
           <View style={isDesktop ? styles.deskRow : { flex: 1 }}>
             {/* LEFT / MAIN column */}
             <View style={isDesktop ? styles.deskMainCol : { flex: 1 }}>
@@ -480,6 +491,7 @@ export default function CartScreen() {
               </View>
             )}
           </View>
+          </>
         )}
       </View>
 
@@ -834,6 +846,18 @@ const styles = StyleSheet.create({
   },
   bookingBtnDisabled: { backgroundColor: "#C8C9CC" },
   bookingBtnText: { color: "#fff", fontSize: ms(16), fontWeight: "700" },
+
+  /* Desktop page header */
+  deskPageHeader: {
+    paddingHorizontal: 40,
+    paddingTop: 32,
+    paddingBottom: 8,
+  },
+  deskPageTitle: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#1A1A1A",
+  },
 
   /* Desktop layout */
   deskRow: {
