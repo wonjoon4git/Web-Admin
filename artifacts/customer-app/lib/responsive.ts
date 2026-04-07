@@ -2,7 +2,7 @@ import { useWindowDimensions, Platform } from "react-native";
 
 export const DESKTOP_BREAKPOINT = 768;
 export const CONTENT_MAX_WIDTH = 1400;
-export const DESKTOP_NAV_HEIGHT = 112;
+export const DESKTOP_NAV_HEIGHT = 68;
 
 function getViewportWidth(): number {
   if (Platform.OS === "web" && typeof window !== "undefined") {

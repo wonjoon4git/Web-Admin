@@ -31,20 +31,9 @@ const NAV_LINKS = [
   { label: "MY", tab: "my", href: "/(tabs)/my" },
 ] as const;
 
-const CATEGORY_LINKS = [
-  { label: "가방", id: "bags", emoji: "👜" },
-  { label: "시계", id: "watches", emoji: "⌚" },
-  { label: "신발", id: "shoes", emoji: "👟" },
-  { label: "의류", id: "clothing", emoji: "👔" },
-  { label: "안경", id: "glasses", emoji: "👓" },
-  { label: "주얼리", id: "jewelry", emoji: "💍" },
-  { label: "리폼", id: "reform", emoji: "✂️" },
-] as const;
-
 const navFixed: WebStyleMap = webStyle({ position: "fixed", top: 0, left: 0, right: 0, zIndex: 1000 });
 
 const NAV_TOP_H = 68;
-const CAT_BAR_H = 44;
 
 export function DesktopNav() {
   const segments = useSegments();
@@ -182,34 +171,13 @@ export function DesktopNav() {
         </View>
       </View>
 
-      {/* ── CATEGORY BAR ── */}
-      <View style={styles.catBar}>
-        <View style={styles.catBarInner}>
-          {CATEGORY_LINKS.map((cat) => {
-            const isActive = (segments as string[]).includes(cat.id);
-            return (
-              <Pressable
-                key={cat.id}
-                style={[styles.catLink, isActive && styles.catLinkActive]}
-                onPress={() => router.push(`/category/${cat.id}` as never)}
-              >
-                <Text style={styles.catEmoji}>{cat.emoji}</Text>
-                <Text style={[styles.catLinkText, isActive && styles.catLinkTextActive]}>
-                  {cat.label}
-                </Text>
-                {isActive && <View style={styles.catLinkUnderline} />}
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   navWrapper: {
-    height: DESKTOP_NAV_HEIGHT,
+    height: NAV_TOP_H,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#EAECEF",
@@ -376,57 +344,4 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
 
-  // ── Category bar ──────────────────────────────────────────────────────────
-  catBar: {
-    height: CAT_BAR_H,
-    borderTopWidth: 1,
-    borderTopColor: "#F0F1F3",
-    backgroundColor: "#fff",
-    justifyContent: "center",
-  },
-  catBarInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    maxWidth: 1400,
-    alignSelf: "center",
-    width: "100%",
-    height: "100%",
-    gap: 4,
-    paddingHorizontal: 30,
-  },
-  catLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 10,
-    gap: 5,
-    position: "relative",
-  },
-  catLinkActive: {
-    backgroundColor: "#F0FAF4",
-  },
-  catEmoji: {
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  catLinkText: {
-    fontSize: 13.5,
-    color: "#555",
-    fontWeight: "500",
-  },
-  catLinkTextActive: {
-    color: PRIMARY,
-    fontWeight: "700",
-  },
-  catLinkUnderline: {
-    position: "absolute",
-    bottom: -1,
-    left: 14,
-    right: 14,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: PRIMARY,
-  },
 });
