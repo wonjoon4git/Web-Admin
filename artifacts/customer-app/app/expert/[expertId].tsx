@@ -22,6 +22,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getOrigin } from "@/lib/api";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const RECENT_KEY = "recently_viewed_experts";
 
@@ -413,6 +414,7 @@ function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
 
 export default function ExpertDetailScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { expertId, tab } = useLocalSearchParams<{ expertId: string; tab?: string }>();
   const { itemCount } = useCart();
 
@@ -512,8 +514,13 @@ export default function ExpertDetailScreen() {
 
   const reviewServiceTags = expert.services.slice(0, 2).map((s) => s.title);
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
+    : { flex: 1 };
+
   return (
     <View style={styles.container}>
+      <View style={centeredStyle}>
       <Animated.View
         style={[styles.stickyHeader, { paddingTop: insets.top, opacity: headerOpacity }]}
         pointerEvents="none"
@@ -734,6 +741,7 @@ export default function ExpertDetailScreen() {
 
         <View style={{ height: 60 }} />
       </Animated.ScrollView>
+      </View>
     </View>
   );
 }

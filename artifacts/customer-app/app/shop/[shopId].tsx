@@ -19,6 +19,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
 import { getOrigin } from "@/lib/api";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const C = Colors.light;
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -63,6 +64,7 @@ function getPhotoUrl(objectPath: string, baseUrl: string): string {
 
 export default function ShopDetailScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { shopId } = useLocalSearchParams<{ shopId: string }>();
   const { token } = useAuth();
   const [shop, setShop] = useState<Shop | null>(null);
@@ -148,8 +150,13 @@ export default function ShopDetailScreen() {
     );
   }
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 900 }
+    : { flex: 1 };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={centeredStyle}>
       <AppHeader
         title={shop.name}
         onBack={() => router.back()}
@@ -280,6 +287,7 @@ export default function ShopDetailScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      </View>
     </View>
   );
 }

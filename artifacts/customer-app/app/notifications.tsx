@@ -15,6 +15,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { apiFetch } from "@/lib/api";
 import { useNotification } from "@/contexts/NotificationContext";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -140,6 +141,7 @@ function SwipeableItem({
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const { refresh } = useNotification();
+  const { isDesktop } = useResponsive();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -207,8 +209,13 @@ export default function NotificationsScreen() {
     }
   }
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 760 }
+    : { flex: 1 };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={centeredStyle}>
       <View style={styles.header}>
         <Pressable
           style={styles.headerSide}
@@ -254,6 +261,7 @@ export default function NotificationsScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
         />
       )}
+      </View>
     </View>
   );
 }

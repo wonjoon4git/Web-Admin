@@ -15,6 +15,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import Colors from "@/constants/colors";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const C = Colors.light;
 
@@ -29,6 +30,7 @@ interface SearchResult {
 
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -48,8 +50,13 @@ export default function SearchScreen() {
     }
   }, [query]);
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 860 }
+    : { flex: 1 };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={centeredStyle}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <PngIcon name="arrow-left" size={22} color={C.text} />
@@ -102,6 +109,7 @@ export default function SearchScreen() {
           ))
         )}
       </ScrollView>
+      </View>
     </View>
   );
 }

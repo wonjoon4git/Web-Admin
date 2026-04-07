@@ -20,6 +20,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { apiFetch } from "@/lib/api";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const MIN_CHARS = 20;
@@ -58,6 +59,7 @@ const RATING_CATS: RatingCategory[] = [
 
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const {
     reservationId,
     expertId,
@@ -161,8 +163,13 @@ export default function ReviewScreen() {
     }
   };
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 700 }
+    : { flex: 1 };
+
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={centeredStyle}>
       <AppHeader
         title="리뷰 작성"
         right={
@@ -306,6 +313,7 @@ export default function ReviewScreen() {
             </Text>
           )}
         </Pressable>
+      </View>
       </View>
     </View>
   );

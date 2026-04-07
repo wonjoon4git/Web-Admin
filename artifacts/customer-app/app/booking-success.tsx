@@ -9,36 +9,45 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ms, hs, vs } from "@/lib/scale";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 
 export default function BookingSuccessScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
+
+  const innerStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 480, justifyContent: "space-between" as const }
+    : { flex: 1 as const };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom + vs(24) }]}>
-      <View style={styles.body}>
-        <View style={styles.illustrationWrap}>
-          <Image
-            source={require("../assets/images/mascot-booking-complete.png")}
-            style={{ width: hs(180), height: vs(220) }}
-            resizeMode="contain"
-          />
+      <View style={innerStyle}>
+        {isDesktop && <View style={{ height: 40 }} />}
+        <View style={styles.body}>
+          <View style={styles.illustrationWrap}>
+            <Image
+              source={require("../assets/images/mascot-booking-complete.png")}
+              style={{ width: hs(180), height: vs(220) }}
+              resizeMode="contain"
+            />
+          </View>
+
+          <Text style={styles.title}>예약 신청이 완료되었습니다</Text>
+          <Text style={styles.subtitle}>
+            전문가가 예약을 확인 중입니다.{"\n"}예약이 확정되면 알림으로 안내드릴게요.
+          </Text>
         </View>
 
-        <Text style={styles.title}>예약 신청이 완료되었습니다</Text>
-        <Text style={styles.subtitle}>
-          전문가가 예약을 확인 중입니다.{"\n"}예약이 확정되면 알림으로 안내드릴게요.
-        </Text>
-      </View>
-
-      <View style={styles.footer}>
-        <Pressable
-          style={styles.homeBtn}
-          onPress={() => router.replace("/(tabs)")}
-        >
-          <Text style={styles.homeBtnText}>돌아가기</Text>
-        </Pressable>
+        <View style={styles.footer}>
+          <Pressable
+            style={styles.homeBtn}
+            onPress={() => router.replace("/(tabs)")}
+          >
+            <Text style={styles.homeBtnText}>돌아가기</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );

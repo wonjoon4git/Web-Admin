@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -64,6 +65,7 @@ interface ServiceDetail {
 }
 
 export default function ServiceDetailScreen() {
+  const { isDesktop } = useResponsive();
   const insets = useSafeAreaInsets();
   const { serviceId, expertId: expertIdParam } = useLocalSearchParams<{
     serviceId: string;
@@ -282,8 +284,13 @@ export default function ServiceDetailScreen() {
       ? `${service.priceMin.toLocaleString()}원`
       : `${service.priceMin.toLocaleString()}원~`;
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 920 }
+    : { flex: 1 };
+
   return (
     <View style={styles.container}>
+      <View style={centeredStyle}>
       {/* 웹 전용 파일 input */}
       {Platform.OS === "web" && (
         <input
@@ -569,6 +576,7 @@ export default function ServiceDetailScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      </View>
     </View>
   );
 }

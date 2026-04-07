@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
 import Colors from "@/constants/colors";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const C = Colors.light;
 
@@ -30,6 +31,7 @@ const TIME_SLOTS = [
 
 export default function BookingScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { items, clearCart } = useCart();
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -73,8 +75,13 @@ export default function BookingScreen() {
     }
   };
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 680 }
+    : { flex: 1 };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={centeredStyle}>
       <AppHeader title="예약하기" onBack={() => router.back()} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
@@ -145,6 +152,7 @@ export default function BookingScreen() {
         </Pressable>
         <View style={{ height: 40 }} />
       </ScrollView>
+      </View>
     </View>
   );
 }

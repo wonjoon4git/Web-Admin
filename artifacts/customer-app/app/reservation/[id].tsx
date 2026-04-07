@@ -17,6 +17,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -151,6 +152,7 @@ function fmtDate(s: string | null | undefined): string {
 
 export default function ReservationDetailScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [reservation, setReservation] = useState<ReservationDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -255,8 +257,13 @@ export default function ReservationDetailScreen() {
     ? styles.badgeCompletedTxt
     : styles.badgeActiveTxt;
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 860 }
+    : { flex: 1 };
+
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={centeredStyle}>
       <AppHeader
         title="예약 상세"
         right={
@@ -531,6 +538,7 @@ export default function ReservationDetailScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      </View>
     </View>
   );
 }

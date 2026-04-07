@@ -21,6 +21,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import ScheduleSheet from "@/components/ScheduleSheet";
 import BookingConfirmSheet from "@/components/BookingConfirmSheet";
 import { apiFetch } from "@/lib/api";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const BG = "#F6F8FA";
@@ -47,6 +48,7 @@ interface QuoteInfo {
 
 export default function CartScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { items, removeItem, updateItemQuote } = useCart();
   const { token } = useAuth();
 
@@ -200,8 +202,13 @@ export default function CartScreen() {
 
   const isCheckoutDisabled = items.length === 0 || !scheduledAt || hasUnresolvedQuotes;
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
+    : { flex: 1 };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={centeredStyle}>
       <AppHeader title="장바구니" onBack={() => router.back()} />
 
       <View style={styles.tabRow}>
@@ -443,6 +450,7 @@ export default function CartScreen() {
         onClose={() => setBookingSheetVisible(false)}
         onEdit={() => setBookingSheetVisible(false)}
       />
+      </View>
     </View>
   );
 }

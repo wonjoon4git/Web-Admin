@@ -22,10 +22,11 @@ import { haversineKm, formatDistance } from "@/lib/distance";
 import { CATEGORY_FILTER_OPTIONS } from "@/lib/constants";
 import Colors from "@/constants/colors";
 import ShopExpertsSheet from "@/components/ShopExpertsSheet";
+import { getOrigin } from "@/lib/api";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const C = Colors.light;
 const PRIMARY = "#2DB25E";
-import { getOrigin } from "@/lib/api";
 const BASE_URL = getOrigin();
 const ICON_BACK = require("../../assets/images/icon-chevron-left.png");
 function getImageUrl(path: string | null | undefined): string | null {
@@ -326,6 +327,7 @@ function ShopCard({
 
 export default function CategoryShopsScreen() {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const { categoryId } = useLocalSearchParams<{ categoryId: string }>();
   const { itemCount } = useCart();
   const { token } = useAuth();
@@ -432,8 +434,13 @@ export default function CategoryShopsScreen() {
     }
   }, [shops, sortKey]);
 
+  const centeredStyle = isDesktop
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
+    : { flex: 1 };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={centeredStyle}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Pressable onPress={() => router.back()} hitSlop={12}>
@@ -606,6 +613,7 @@ export default function CategoryShopsScreen() {
         onClose={() => setShowExpertsSheet(false)}
         onSelectExpert={(expertId) => router.push(`/expert/${expertId}`)}
       />
+      </View>
     </View>
   );
 }
