@@ -15,6 +15,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { ServicesPanel } from "@/components/panels/ServicesPanel";
+import { BusinessInfoPanel } from "@/components/panels/BusinessInfoPanel";
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
@@ -54,6 +56,7 @@ export default function MyScreen() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isFocused, setIsFocused] = useState(true);
+  const [activePanel, setActivePanel] = useState<null | "services" | "business-info">(null);
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
@@ -175,14 +178,14 @@ export default function MyScreen() {
       title: "제공 서비스 관리",
       sub: "서비스 추가 및 수정",
       badge: serviceCount !== null ? `${serviceCount}개` : "—",
-      onPress: () => router.push("/services"),
+      onPress: () => isDesktop ? setActivePanel("services") : router.push("/services"),
     },
     {
       icon: ICON_LOCATION,
       title: "영업 정보",
       sub: "위치·영업시간 설정",
       badge: shopName ?? "추가하기",
-      onPress: () => router.push("/business-info"),
+      onPress: () => isDesktop ? setActivePanel("business-info") : router.push("/business-info"),
     },
   ];
 
@@ -197,76 +200,83 @@ export default function MyScreen() {
           zIndex: 5,
           display: isFocused ? "flex" : ("none" as any),
           backgroundColor: "#F5F6F8",
+          overflow: "auto" as any,
         }}
       >
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
-          <View style={dStyles.outer}>
-            <Text style={dStyles.pageTitle}>MY</Text>
-            {loading ? (
-              <View style={dStyles.loadingBox}>
-                <ActivityIndicator color={PRIMARY} size="large" />
-              </View>
-            ) : (
-              <View style={dStyles.twoCol}>
-                {/* LEFT: 프로필 카드 + 로그아웃 */}
-                <View style={dStyles.leftCol}>
-                  <View style={dStyles.profileCard}>
-                    {isRegistered && (
-                      <Pressable onPress={() => router.push("/expert-profile")} style={dStyles.editBtn}>
-                        <Text style={dStyles.editBtnTxt}>수정</Text>
-                      </Pressable>
-                    )}
-                    <AvatarSection size={96} />
-                    {isRegistered && (
-                      <View style={dStyles.careerBadge}>
-                        <Image source={ICON_VERIFIED} style={{ width: 16, height: 16 }} resizeMode="contain" />
-                        <Text style={dStyles.careerBadgeTxt}>경력 {careerYears}년</Text>
-                      </View>
-                    )}
-                    <Text style={dStyles.expertName}>{expertName} 전문가</Text>
-                    {profile?.bio ? (
-                      <Text style={dStyles.bioTxt} numberOfLines={3}>{profile.bio}</Text>
-                    ) : null}
-                    {!isRegistered && (
-                      <Pressable style={dStyles.registerBtn} onPress={() => router.push("/expert-profile")}>
-                        <Text style={dStyles.registerBtnTxt}>+ 전문가 정보 등록하기</Text>
-                      </Pressable>
-                    )}
-                  </View>
-                  <Pressable
-                    style={dStyles.logoutBtn}
-                    onPress={async () => { await logout(); router.replace("/login"); }}
-                  >
-                    <Text style={dStyles.logoutTxt}>로그아웃</Text>
-                  </Pressable>
+        <View style={dStyles.outer}>
+          <Text style={dStyles.pageTitle}>MY</Text>
+          {loading ? (
+            <View style={dStyles.loadingBox}>
+              <ActivityIndicator color={PRIMARY} size="large" />
+            </View>
+          ) : (
+            <View style={dStyles.twoCol}>
+              {/* LEFT: 프로필 카드 + 로그아웃 */}
+              <View style={dStyles.leftCol}>
+                <View style={dStyles.profileCard}>
+                  {isRegistered && (
+                    <Pressable onPress={() => router.push("/expert-profile")} style={dStyles.editBtn}>
+                      <Text style={dStyles.editBtnTxt}>수정</Text>
+                    </Pressable>
+                  )}
+                  <AvatarSection size={96} />
+                  {isRegistered && (
+                    <View style={dStyles.careerBadge}>
+                      <Image source={ICON_VERIFIED} style={{ width: 16, height: 16 }} resizeMode="contain" />
+                      <Text style={dStyles.careerBadgeTxt}>경력 {careerYears}년</Text>
+                    </View>
+                  )}
+                  <Text style={dStyles.expertName}>{expertName} 전문가</Text>
+                  {profile?.bio ? (
+                    <Text style={dStyles.bioTxt} numberOfLines={3}>{profile.bio}</Text>
+                  ) : null}
+                  {!isRegistered && (
+                    <Pressable style={dStyles.registerBtn} onPress={() => router.push("/expert-profile")}>
+                      <Text style={dStyles.registerBtnTxt}>+ 전문가 정보 등록하기</Text>
+                    </Pressable>
+                  )}
                 </View>
+                <Pressable
+                  style={dStyles.logoutBtn}
+                  onPress={async () => { await logout(); router.replace("/login"); }}
+                >
+                  <Text style={dStyles.logoutTxt}>로그아웃</Text>
+                </Pressable>
+              </View>
 
-                {/* RIGHT: 메뉴 카드들 */}
-                <View style={dStyles.rightCol}>
-                  <Text style={dStyles.menuSectionTitle}>설정</Text>
-                  <View style={dStyles.menuGrid}>
-                    {MENU_ITEMS.map((item) => (
-                      <Pressable key={item.title} style={dStyles.menuCard} onPress={item.onPress}>
-                        <View style={dStyles.menuIconWrap}>
-                          <Image source={item.icon} style={dStyles.menuIcon} resizeMode="contain" />
-                        </View>
-                        <View style={dStyles.menuCardInfo}>
-                          <Text style={dStyles.menuCardTitle}>{item.title}</Text>
-                          <Text style={dStyles.menuCardSub}>{item.sub}</Text>
-                        </View>
-                        <View style={dStyles.menuCardBadge}>
-                          <Text style={dStyles.menuCardBadgeTxt}>{item.badge}</Text>
-                        </View>
-                        <Text style={dStyles.menuChevron}>›</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
+              {/* RIGHT: 메뉴 카드들 또는 인라인 패널 */}
+              <View style={dStyles.rightCol}>
+                {activePanel === "services" ? (
+                  <ServicesPanel onBack={() => setActivePanel(null)} />
+                ) : activePanel === "business-info" ? (
+                  <BusinessInfoPanel onBack={() => setActivePanel(null)} />
+                ) : (
+                  <>
+                    <Text style={dStyles.menuSectionTitle}>설정</Text>
+                    <View style={dStyles.menuGrid}>
+                      {MENU_ITEMS.map((item) => (
+                        <Pressable key={item.title} style={dStyles.menuCard} onPress={item.onPress}>
+                          <View style={dStyles.menuIconWrap}>
+                            <Image source={item.icon} style={dStyles.menuIcon} resizeMode="contain" />
+                          </View>
+                          <View style={dStyles.menuCardInfo}>
+                            <Text style={dStyles.menuCardTitle}>{item.title}</Text>
+                            <Text style={dStyles.menuCardSub}>{item.sub}</Text>
+                          </View>
+                          <View style={dStyles.menuCardBadge}>
+                            <Text style={dStyles.menuCardBadgeTxt}>{item.badge}</Text>
+                          </View>
+                          <Text style={dStyles.menuChevron}>›</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </>
+                )}
               </View>
-            )}
-          </View>
-          <View style={{ height: 60 }} />
-        </ScrollView>
+            </View>
+          )}
+        </View>
+        <View style={{ height: 60 }} />
       </View>
     );
   }
@@ -464,9 +474,9 @@ const dStyles = StyleSheet.create({
   },
   pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415", marginBottom: 28 },
   loadingBox: { alignItems: "center", paddingVertical: 80 },
-  twoCol: { flexDirection: "row", gap: 32, alignItems: "flex-start" },
+  twoCol: { flexDirection: "row", gap: 32 },
   leftCol: { width: 300, flexShrink: 0 },
-  rightCol: { flex: 1 },
+  rightCol: { flex: 1, minHeight: 500 },
 
   profileCard: {
     backgroundColor: "#fff",

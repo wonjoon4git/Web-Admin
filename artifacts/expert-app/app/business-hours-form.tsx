@@ -156,7 +156,150 @@ const drum = StyleSheet.create({
   textSelected: { fontSize: ms(20), color: TEXT_MAIN, fontWeight: "600" },
 });
 
-/* ─────────────────── TimePicker Modal ─────────────────── */
+/* ─────────────────── Desktop Time Picker ─────────────────── */
+function DesktopTimePicker({
+  visible,
+  initialTime,
+  minutes,
+  onConfirm,
+  onCancel,
+}: {
+  visible: boolean;
+  initialTime: string | null;
+  minutes: number[];
+  onConfirm: (time: string) => void;
+  onCancel: () => void;
+}) {
+  const init = parse24(initialTime ?? "09:00", minutes);
+  const [ampmIdx, setAmpmIdx] = useState<number>(init.ampm);
+  const [hourIdx, setHourIdx] = useState<number>(HOURS.indexOf(init.hour) < 0 ? 0 : HOURS.indexOf(init.hour));
+  const [minIdx, setMinIdx] = useState<number>(init.minIdx);
+
+  useEffect(() => {
+    if (visible) {
+      const t = parse24(initialTime ?? "09:00", minutes);
+      setAmpmIdx(t.ampm);
+      setHourIdx(HOURS.indexOf(t.hour) < 0 ? 0 : HOURS.indexOf(t.hour));
+      setMinIdx(t.minIdx);
+    }
+  }, [visible, initialTime, minutes]);
+
+  if (!visible) return null;
+
+  const selStyle: React.CSSProperties = {
+    height: 36,
+    border: "1px solid #E0E2E6",
+    borderRadius: 8,
+    padding: "0 8px",
+    fontSize: 14,
+    color: TEXT_MAIN,
+    backgroundColor: "#fff",
+    cursor: "pointer",
+    outline: "none",
+    flex: "1 1 0",
+  };
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
+      <Pressable style={dtp.backdrop} onPress={onCancel} />
+      <View style={dtp.centered}>
+        <View style={dtp.card}>
+          <Text style={dtp.title}>시간 선택</Text>
+          {Platform.OS === "web" ? (
+            React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center" } },
+              React.createElement("select", {
+                style: selStyle,
+                value: ampmIdx,
+                onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setAmpmIdx(Number(e.target.value)),
+              },
+                React.createElement("option", { value: 0 }, "오전"),
+                React.createElement("option", { value: 1 }, "오후"),
+              ),
+              React.createElement("select", {
+                style: selStyle,
+                value: hourIdx,
+                onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setHourIdx(Number(e.target.value)),
+              },
+                ...HOURS.map((h, i) =>
+                  React.createElement("option", { key: i, value: i }, String(h))
+                )
+              ),
+              React.createElement("span", { style: { fontSize: 18, color: "#888", flexShrink: 0 } }, ":"),
+              React.createElement("select", {
+                style: selStyle,
+                value: minIdx,
+                onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setMinIdx(Number(e.target.value)),
+              },
+                ...minutes.map((m, i) =>
+                  React.createElement("option", { key: i, value: i }, String(m).padStart(2, "0"))
+                )
+              ),
+            )
+          ) : (
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+              <Text style={dtp.previewTime}>
+                {ampmIdx === 0 ? "오전" : "오후"} {HOURS[hourIdx]}:{String(minutes[minIdx]).padStart(2, "0")}
+              </Text>
+            </View>
+          )}
+          <View style={dtp.btnRow}>
+            <Pressable style={dtp.cancelBtn} onPress={onCancel}>
+              <Text style={dtp.cancelText}>취소</Text>
+            </Pressable>
+            <Pressable
+              style={dtp.confirmBtn}
+              onPress={() => onConfirm(build24(ampmIdx as 0 | 1, HOURS[hourIdx], minutes[minIdx]))}
+            >
+              <Text style={dtp.confirmText}>확인</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const dtp = StyleSheet.create({
+  backdrop: {
+    position: "absolute" as any,
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.25)",
+  },
+  centered: {
+    position: "absolute" as any,
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    pointerEvents: "box-none" as any,
+  },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    width: 320,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    gap: 16,
+  },
+  title: { fontSize: 16, fontWeight: "700", color: TEXT_MAIN },
+  previewTime: { fontSize: 20, fontWeight: "700", color: PRIMARY },
+  btnRow: { flexDirection: "row", gap: 10, marginTop: 4 },
+  cancelBtn: {
+    flex: 1, paddingVertical: 11, borderRadius: 10,
+    borderWidth: 1, borderColor: "#E0E2E6",
+    alignItems: "center",
+  },
+  cancelText: { fontSize: 15, fontWeight: "600", color: "#666" },
+  confirmBtn: {
+    flex: 1, paddingVertical: 11, borderRadius: 10,
+    backgroundColor: PRIMARY, alignItems: "center",
+  },
+  confirmText: { fontSize: 15, fontWeight: "600", color: "#fff" },
+});
+
+/* ─────────────────── TimePicker Modal (mobile) ─────────────────── */
 function TimePickerModal({
   visible,
   initialTime,
@@ -602,7 +745,15 @@ export default function BusinessHoursFormScreen() {
     </ScrollView>
   );
 
-  const timePicker = (
+  const timePicker = isDesktop ? (
+    <DesktopTimePicker
+      visible={pickerVisible}
+      initialTime={pickerInitial}
+      minutes={getMinutes(schedulingInterval)}
+      onConfirm={handlePickerConfirm}
+      onCancel={() => setPickerVisible(false)}
+    />
+  ) : (
     <TimePickerModal
       visible={pickerVisible}
       initialTime={pickerInitial}
