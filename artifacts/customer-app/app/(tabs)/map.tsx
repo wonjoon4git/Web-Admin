@@ -30,6 +30,8 @@ import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { useResponsive } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { useNotification } from "@/contexts/NotificationContext";
+import { useCart } from "@/contexts/CartContext";
 
 const PRIMARY = "#2DB25E";
 const { height: SCREEN_H } = Dimensions.get("window");
@@ -69,6 +71,16 @@ const CAT_IMG_SELECTED: Record<string, ReturnType<typeof require>> = {
   리폼: require("../../assets/images/icon-cat-reform-selected.png"),
 };
 
+const CAT_IMG_ICON: Record<string, ReturnType<typeof require>> = {
+  의류: require("../../assets/images/cat-clothing.png"),
+  가방: require("../../assets/images/cat-bag.png"),
+  신발: require("../../assets/images/cat-shoes.png"),
+  안경: require("../../assets/images/cat-glasses.png"),
+  시계: require("../../assets/images/cat-watch.png"),
+  주얼리: require("../../assets/images/cat-jewelry.png"),
+  리폼: require("../../assets/images/cat-reform.png"),
+};
+
 interface Shop {
   id: number;
   name: string;
@@ -92,6 +104,8 @@ export default function MapScreen() {
   const mapRef = useRef<LeafletMapHandle>(null);
   const { token } = useAuth();
   const { isDesktop } = useResponsive();
+  const { unreadCount } = useNotification();
+  const { itemCount } = useCart();
 
   const [shops, setShops] = useState<Shop[]>([]);
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
@@ -383,6 +397,8 @@ export default function MapScreen() {
     );
   }
 
+  const HEADER_H = vs(52);
+
   return (
     <View style={styles.root}>
       {/* MAP */}
@@ -395,9 +411,32 @@ export default function MapScreen() {
         />
       </View>
 
+      {/* HEADER BAR */}
+      <View style={[styles.mapHeaderBar, { paddingTop: insets.top, height: insets.top + HEADER_H }]} pointerEvents="box-none">
+        <Text style={styles.mapHeaderTitle} pointerEvents="none">지도</Text>
+        <View style={styles.mapHeaderRight} pointerEvents="auto">
+          <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={styles.mapHeaderIcon}>
+            <PngIcon name="bell" size={ms(20)} color="#1A1A1A" />
+            {unreadCount > 0 && (
+              <View style={styles.mapHeaderBadge}>
+                <Text style={styles.mapHeaderBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+              </View>
+            )}
+          </Pressable>
+          <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.mapHeaderIcon}>
+            <PngIcon name="cart" size={ms(20)} color="#1A1A1A" />
+            {itemCount > 0 && (
+              <View style={styles.mapHeaderBadge}>
+                <Text style={styles.mapHeaderBadgeTxt}>{itemCount > 9 ? "9+" : itemCount}</Text>
+              </View>
+            )}
+          </Pressable>
+        </View>
+      </View>
+
       {/* TOP OVERLAY */}
       <View
-        style={[styles.topOverlay, { top: insets.top + 8 }]}
+        style={[styles.topOverlay, { top: insets.top + HEADER_H + vs(8) }]}
         pointerEvents="box-none"
       >
         <View style={styles.searchBar} pointerEvents="auto">
@@ -441,10 +480,11 @@ export default function MapScreen() {
                 }
               >
                 <Image
-                  source={(active ? CAT_IMG_SELECTED[cat] : CAT_IMG[cat]) as ImageSourcePropType}
-                  style={styles.catPillImg}
+                  source={CAT_IMG_ICON[cat] as ImageSourcePropType}
+                  style={styles.catChipIcon}
                   resizeMode="contain"
                 />
+                <Text style={[styles.catChipText, active && styles.catChipTextActive]}>{cat}</Text>
               </Pressable>
             );
           })}
@@ -763,14 +803,83 @@ const styles = StyleSheet.create({
     outlineStyle: "none" as any,
   },
 
-  catRow: { paddingHorizontal: 0, gap: 0, paddingVertical: vs(2) },
-  catChip: {
-    borderRadius: hs(20),
-    overflow: "hidden",
-    marginHorizontal: hs(2),
+  mapHeaderBar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#fff",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E8E8E8",
+    zIndex: 25,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingHorizontal: hs(16),
+    paddingBottom: vs(10),
   },
-  catChipActive: {},
-  catPillImg: { width: hs(72), height: vs(38) },
+  mapHeaderTitle: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    textAlign: "center",
+    fontSize: ms(16),
+    fontWeight: "600",
+    color: "#1A1A1A",
+    bottom: vs(10),
+    pointerEvents: "none",
+  },
+  mapHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginLeft: "auto",
+    gap: hs(2),
+  },
+  mapHeaderIcon: {
+    position: "relative",
+    width: hs(36),
+    height: hs(36),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mapHeaderBadge: {
+    position: "absolute",
+    top: 2,
+    right: 2,
+    minWidth: hs(16),
+    height: vs(16),
+    borderRadius: hs(8),
+    backgroundColor: "#FF3B30",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: hs(2),
+  },
+  mapHeaderBadgeTxt: { fontSize: ms(9), fontWeight: "700", color: "#fff" },
+
+  catRow: { paddingHorizontal: hs(4), gap: 0, paddingVertical: vs(2) },
+  catChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: hs(20),
+    paddingHorizontal: hs(12),
+    paddingVertical: vs(7),
+    marginHorizontal: hs(3),
+    gap: hs(6),
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.10,
+    shadowRadius: 4,
+    elevation: 3,
+    borderWidth: 1.5,
+    borderColor: "#EEEEEE",
+  },
+  catChipActive: {
+    backgroundColor: PRIMARY,
+    borderColor: PRIMARY,
+  },
+  catChipIcon: { width: hs(22), height: hs(22) },
+  catChipText: { fontSize: ms(13), fontWeight: "600", color: "#333" },
+  catChipTextActive: { color: "#fff" },
 
   mapActions: {
     position: "absolute",

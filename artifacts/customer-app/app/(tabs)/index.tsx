@@ -242,6 +242,9 @@ export default function HomeScreen() {
   const gap = 10;
   const innerW = rawWidth - pad * 2;
   const iconItemW = Math.floor((innerW - gap * 3) / 4);
+  const largeW = Math.round(innerW * 0.57);
+  const largeH = hs(148);
+  const smallH = Math.round((largeH - gap) / 2);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -334,23 +337,64 @@ export default function HomeScreen() {
             <Text style={styles.laundryEmptyText}>준비 중입니다</Text>
           </View>
         ) : (
-          <View style={[styles.catSection, { flexDirection: "row", flexWrap: "wrap", gap }]}>
-            {REPAIR_CATEGORIES.map((cat) => (
+          <View style={styles.catSection}>
+            {/* 상단 Bento: 가방(크게) + 시계/신발(세로 2개) */}
+            <View style={[styles.catTopRow, { gap, marginBottom: gap }]}>
               <Pressable
-                key={cat.id}
-                style={[styles.catIconItem, { width: iconItemW }]}
-                onPress={() => router.push(`/category/${cat.id}`)}
+                style={[styles.catLargeCard, { width: largeW, height: largeH }]}
+                onPress={() => router.push(`/category/${REPAIR_CATEGORIES[0].id}`)}
               >
-                <View style={[styles.catIconBox, { width: iconItemW, height: iconItemW }]}>
+                <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
+                <Image
+                  source={REPAIR_CATEGORIES[0].image}
+                  style={{ width: hs(88), height: hs(88), position: "absolute", right: -10, bottom: -10 }}
+                  resizeMode="contain"
+                />
+              </Pressable>
+              <View style={{ flex: 1, gap }}>
+                <Pressable
+                  style={[styles.catSmallCard, { height: smallH }]}
+                  onPress={() => router.push(`/category/${REPAIR_CATEGORIES[1].id}`)}
+                >
+                  <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[1].label}</Text>
                   <Image
-                    source={cat.image}
-                    style={{ width: Math.round(iconItemW * 0.65), height: Math.round(iconItemW * 0.65) }}
+                    source={REPAIR_CATEGORIES[1].image}
+                    style={{ width: hs(48), height: hs(48), position: "absolute", right: -6, bottom: -6 }}
                     resizeMode="contain"
                   />
-                </View>
-                <Text style={styles.catIconLabel}>{cat.label}</Text>
-              </Pressable>
-            ))}
+                </Pressable>
+                <Pressable
+                  style={[styles.catSmallCard, { height: smallH }]}
+                  onPress={() => router.push(`/category/${REPAIR_CATEGORIES[2].id}`)}
+                >
+                  <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[2].label}</Text>
+                  <Image
+                    source={REPAIR_CATEGORIES[2].image}
+                    style={{ width: hs(48), height: hs(48), position: "absolute", right: -6, bottom: -6 }}
+                    resizeMode="contain"
+                  />
+                </Pressable>
+              </View>
+            </View>
+            {/* 하단 아이콘 그리드: 의류/안경/주얼리/리폼 */}
+            <View style={[styles.catIconRow, { gap }]}>
+              {REPAIR_CATEGORIES.slice(3).map((cat) => (
+                <Pressable
+                  key={cat.id}
+                  style={[styles.catIconItem, { width: iconItemW }]}
+                  onPress={() => router.push(`/category/${cat.id}`)}
+                >
+                  <View style={[styles.catIconBox, { width: iconItemW, height: iconItemW }]}>
+                    <Image
+                      source={cat.image}
+                      style={{ width: Math.round(iconItemW * 0.65), height: Math.round(iconItemW * 0.65) }}
+                      resizeMode="contain"
+                    />
+                  </View>
+                  <Text style={styles.catIconLabel}>{cat.label}</Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         )}
 
