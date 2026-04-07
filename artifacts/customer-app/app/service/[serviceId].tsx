@@ -400,7 +400,7 @@ export default function ServiceDetailScreen() {
   /* ─── DESKTOP 2-column layout ─── */
   if (isDesktop) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: "#F0F2F5" }]}>
         {Platform.OS === "web" && (
           <input
             ref={fileInputRef as React.RefObject<HTMLInputElement>}
@@ -412,153 +412,205 @@ export default function ServiceDetailScreen() {
           />
         )}
         <AppHeader title={service?.title ?? ""} onBack={() => router.back()} />
-        <View style={styles.deskOuter}>
-          {/* LEFT: 서비스 정보 */}
-          <ScrollView
-            style={styles.deskLeft}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 60 }}
-          >
-            <View style={styles.deskHero}>
-              {service.imageUrl ? (
-                <Image source={{ uri: service.imageUrl }} style={styles.deskHeroImg} resizeMode="cover" />
-              ) : (
-                <View style={[styles.deskHero, styles.deskHeroPlaceholder]}>
-                  <Feather name="image" size={48} color="#CCC" />
-                </View>
-              )}
-            </View>
-            <View style={styles.deskBody}>
-              <View style={[styles.titleRow, { marginBottom: 8 }]}>
-                <Text style={styles.title}>{service.title}</Text>
-                {isQuote && (
-                  <View style={styles.quoteBadge}>
-                    <Text style={styles.quoteBadgeTxt}>견적요청</Text>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={deskStyles.scrollContent}>
+          <View style={deskStyles.outer}>
+
+            {/* ── LEFT: 이미지 + 상세정보 ── */}
+            <View style={deskStyles.left}>
+              {/* Image card */}
+              <View style={deskStyles.imgCard}>
+                {service.imageUrl ? (
+                  <Image source={{ uri: service.imageUrl }} style={deskStyles.heroImg} resizeMode="cover" />
+                ) : (
+                  <View style={deskStyles.heroPlaceholder}>
+                    <Feather name="image" size={56} color="#D0D0D0" />
+                    <Text style={deskStyles.placeholderTxt}>서비스 이미지</Text>
                   </View>
                 )}
               </View>
-              {service.description ? (
-                <Text style={[styles.desc, { marginBottom: 20 }]}>{service.description}</Text>
-              ) : null}
-              <View style={[styles.reviewRow, { marginBottom: 28 }]}>
-                <Text style={styles.reviewCount}>
-                  리뷰 {service.reviewCount > 999 ? "999+" : service.reviewCount}개
-                </Text>
-                <Pressable onPress={() => router.push(`/expert/${service.expertId}?tab=reviews`)}>
-                  <Text style={styles.reviewLink}>리뷰보기</Text>
-                </Pressable>
-              </View>
-              {service.expert && (
-                <View style={styles.expertChip}>
-                  <Image
-                    source={service.expert.profileImageUrl ? { uri: service.expert.profileImageUrl } : EXPERT_PLACEHOLDER}
-                    style={styles.expertAvatar}
-                    resizeMode="cover"
-                  />
-                  <Text style={styles.expertChipName}>{service.expert.name} 전문가</Text>
-                  {service.shop && (
-                    <Text style={styles.expertChipShop}> · {service.shop.name}</Text>
+
+              {/* Info card */}
+              <View style={deskStyles.infoCard}>
+                {/* Category + quote badge */}
+                <View style={deskStyles.badgeRow}>
+                  <View style={deskStyles.catBadge}>
+                    <Text style={deskStyles.catTxt}>{service.category}</Text>
+                  </View>
+                  {isQuote && (
+                    <View style={deskStyles.quoteBadge}>
+                      <Text style={deskStyles.quoteBadgeTxt}>견적요청</Text>
+                    </View>
                   )}
                 </View>
-              )}
-            </View>
-          </ScrollView>
 
-          {/* RIGHT: 가격·옵션·CTA 패널 */}
-          <View style={[styles.deskSideCol, DESK_STICKY]}>
-            <View style={styles.deskActionPanel}>
-              {/* Price */}
-              {isQuote ? (
-                <>
-                  <Text style={styles.deskPriceLabel}>가격</Text>
-                  <Text style={[styles.deskPriceValue, { color: "#1565C0", fontSize: 18 }]}>
-                    전문가 견적 후 확정
+                {/* Title */}
+                <Text style={deskStyles.infoTitle}>{service.title}</Text>
+
+                {/* Rating row */}
+                <View style={deskStyles.ratingRow}>
+                  <Feather name="star" size={15} color="#FFBA08" />
+                  <Text style={deskStyles.ratingVal}>
+                    {service.avgRating != null ? service.avgRating.toFixed(1) : "-"}
                   </Text>
-                </>
-              ) : (
-                <>
-                  <Text style={styles.deskPriceLabel}>가격</Text>
-                  <Text style={styles.deskPriceValue}>{priceText}</Text>
-                  {selectedOptions.length > 0 && (
-                    <Text style={styles.deskTotalPrice}>총 {totalPrice.toLocaleString()}원</Text>
+                  <Text style={deskStyles.reviewCnt}>
+                    ({service.reviewCount > 999 ? "999+" : service.reviewCount}개 리뷰)
+                  </Text>
+                  {service.reviewCount > 0 && (
+                    <Pressable onPress={() => router.push(`/expert/${service.expertId}?tab=reviews`)}>
+                      <Text style={deskStyles.reviewLink}>모두 보기</Text>
+                    </Pressable>
                   )}
-                </>
-              )}
-
-              {/* Duration */}
-              {service.estimatedDuration ? (
-                <View style={[styles.durationRow, { marginTop: 12 }]}>
-                  <Feather name="clock" size={14} color="#AAA" />
-                  <Text style={styles.durationText}>예상 소요: {service.estimatedDuration}</Text>
                 </View>
-              ) : null}
 
-              {/* Options */}
-              {!isQuote && service.options.length > 0 && (
-                <>
-                  <View style={styles.deskDivider} />
-                  <Text style={styles.deskOptionsTitle}>옵션 선택</Text>
-                  <View style={styles.optionsList}>
+                <View style={deskStyles.infoDivider} />
+
+                {/* Description */}
+                {service.description ? (
+                  <View style={deskStyles.section}>
+                    <View style={deskStyles.sectionTitleRow}>
+                      <View style={deskStyles.sectionAccent} />
+                      <Text style={deskStyles.sectionTitle}>서비스 소개</Text>
+                    </View>
+                    <Text style={deskStyles.descTxt}>{service.description}</Text>
+                  </View>
+                ) : null}
+
+                {/* Duration */}
+                {service.estimatedDuration ? (
+                  <View style={deskStyles.section}>
+                    <View style={deskStyles.infoRow}>
+                      <View style={deskStyles.infoIconWrap}>
+                        <Feather name="clock" size={16} color={PRIMARY} />
+                      </View>
+                      <View>
+                        <Text style={deskStyles.infoRowLabel}>예상 소요 시간</Text>
+                        <Text style={deskStyles.infoRowVal}>{service.estimatedDuration}</Text>
+                      </View>
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* Expert */}
+                {service.expert && (
+                  <View style={deskStyles.section}>
+                    <View style={deskStyles.sectionTitleRow}>
+                      <View style={deskStyles.sectionAccent} />
+                      <Text style={deskStyles.sectionTitle}>담당 전문가</Text>
+                    </View>
+                    <Pressable
+                      style={deskStyles.expertCard}
+                      onPress={() => router.push(`/expert/${service.expertId}`)}
+                    >
+                      <Image
+                        source={service.expert.profileImageUrl ? { uri: service.expert.profileImageUrl } : EXPERT_PLACEHOLDER}
+                        style={deskStyles.expertAvatar}
+                        resizeMode="cover"
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text style={deskStyles.expertName}>{service.expert.name} 전문가</Text>
+                        {service.shop && (
+                          <Text style={deskStyles.expertShop}>{service.shop.name}</Text>
+                        )}
+                      </View>
+                      <Feather name="chevron-right" size={18} color="#CCC" />
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            </View>
+
+            {/* ── RIGHT: 가격·옵션·CTA (sticky) ── */}
+            <View style={[deskStyles.rightCol, DESK_STICKY]}>
+              <View style={deskStyles.actionCard}>
+
+                {/* Price */}
+                <Text style={deskStyles.priceLabel}>가격</Text>
+                {isQuote ? (
+                  <Text style={deskStyles.quotePriceVal}>견적 후 확정</Text>
+                ) : (
+                  <>
+                    <Text style={deskStyles.priceVal}>{priceText}</Text>
+                    {selectedOptions.length > 0 && (
+                      <Text style={deskStyles.totalPrice}>합계 {totalPrice.toLocaleString()}원</Text>
+                    )}
+                  </>
+                )}
+
+                {service.estimatedDuration ? (
+                  <View style={deskStyles.durationRow}>
+                    <Feather name="clock" size={13} color="#AAA" />
+                    <Text style={deskStyles.durationTxt}>예상 소요: {service.estimatedDuration}</Text>
+                  </View>
+                ) : null}
+
+                {/* Options */}
+                {!isQuote && service.options.length > 0 && (
+                  <>
+                    <View style={deskStyles.optDivider} />
+                    <Text style={deskStyles.optTitle}>옵션 선택</Text>
                     {service.options.map((opt, idx) => {
                       const checked = selectedOptions.includes(idx);
                       return (
-                        <Pressable key={idx} style={styles.optionRow} onPress={() => toggleOption(idx)}>
-                          <View style={styles.optionLeft}>
-                            <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                              {checked && <Feather name="check" size={11} color="#fff" />}
+                        <Pressable key={idx} style={deskStyles.optRow} onPress={() => toggleOption(idx)}>
+                          <View style={[deskStyles.checkbox, checked && deskStyles.checkboxChecked]}>
+                            {checked && <Feather name="check" size={11} color="#fff" />}
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <View style={deskStyles.optTitleRow}>
+                              <Text style={deskStyles.optName}>{opt.title}</Text>
+                              <Text style={deskStyles.optPrice}>+{opt.price.toLocaleString()}원</Text>
                             </View>
-                            <View style={styles.optionInfo}>
-                              <View style={styles.optionTitleRow}>
-                                <Text style={styles.optionTitle}>{opt.title}</Text>
-                                <Text style={styles.optionPrice}>+{opt.price.toLocaleString()}원</Text>
-                              </View>
-                              {opt.description ? (
-                                <Text style={styles.optionDesc} numberOfLines={2}>{opt.description}</Text>
-                              ) : null}
-                            </View>
+                            {opt.description ? (
+                              <Text style={deskStyles.optDesc} numberOfLines={2}>{opt.description}</Text>
+                            ) : null}
                           </View>
                         </Pressable>
                       );
                     })}
+                  </>
+                )}
+
+                {/* Quote info box */}
+                {isQuote && (
+                  <View style={deskStyles.quoteInfoBox}>
+                    <Feather name="info" size={14} color="#1565C0" />
+                    <Text style={deskStyles.quoteInfoTxt}>
+                      사진과 상황 설명을 남기면 전문가가 견적을 제안드립니다.
+                    </Text>
                   </View>
-                </>
-              )}
+                )}
 
-              {/* Quote info */}
-              {isQuote && (
-                <View style={[styles.quoteInfoBox, { marginTop: 16 }]}>
-                  <Feather name="info" size={15} color="#1565C0" />
-                  <Text style={styles.quoteInfoTxt}>
-                    사진과 상황 설명을 남기면 전문가가 견적을 제안드립니다. 견적 확정 후 예약할 수 있습니다.
-                  </Text>
-                </View>
-              )}
+                <View style={deskStyles.optDivider} />
 
-              <View style={styles.deskDivider} />
-
-              {/* CTA */}
-              {alreadyInCart ? (
-                <Pressable style={styles.cartBtn} onPress={() => router.push("/cart")}>
-                  <PngIcon name="cart" size={18} color="#fff" />
-                  <Text style={styles.cartBtnText}>장바구니 보기</Text>
-                </Pressable>
-              ) : isQuote ? (
-                <Pressable style={styles.quoteBtn} onPress={() => setQuoteSheetVisible(true)}>
-                  <Feather name="file-text" size={18} color="#fff" />
-                  <Text style={styles.cartBtnText}>견적 요청하기</Text>
-                </Pressable>
-              ) : (
-                <Pressable
-                  style={[styles.cartBtn, adding && styles.cartBtnAdding]}
-                  onPress={handleAddToCart}
-                  disabled={adding}
-                >
-                  <Text style={styles.cartBtnText}>{totalPrice.toLocaleString()}원 추가하기</Text>
-                </Pressable>
-              )}
+                {/* CTA */}
+                {alreadyInCart ? (
+                  <Pressable style={deskStyles.ctaBtn} onPress={() => router.push("/cart")}>
+                    <PngIcon name="cart" size={18} color="#fff" />
+                    <Text style={deskStyles.ctaBtnTxt}>장바구니 보기</Text>
+                  </Pressable>
+                ) : isQuote ? (
+                  <Pressable
+                    style={[deskStyles.ctaBtn, { backgroundColor: "#1565C0" }]}
+                    onPress={() => setQuoteSheetVisible(true)}
+                  >
+                    <Feather name="file-text" size={18} color="#fff" />
+                    <Text style={deskStyles.ctaBtnTxt}>견적 요청하기</Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    style={[deskStyles.ctaBtn, adding && { opacity: 0.7 }]}
+                    onPress={handleAddToCart}
+                    disabled={adding}
+                  >
+                    <Text style={deskStyles.ctaBtnTxt}>{totalPrice.toLocaleString()}원 추가하기</Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
+
           </View>
-        </View>
+        </ScrollView>
         {quoteModalJSX}
       </View>
     );
@@ -870,27 +922,103 @@ const styles = StyleSheet.create({
   doneBtnSecondaryTxt: { color: PRIMARY, fontSize: ms(14), fontWeight: "700" },
   doneBtnPrimary: { flex: 1, height: vs(50), borderRadius: hs(12), backgroundColor: PRIMARY, alignItems: "center", justifyContent: "center" },
   doneBtnPrimaryTxt: { color: "#fff", fontSize: ms(14), fontWeight: "700" },
+});
 
-  /* ─── Desktop 2-column ─── */
-  deskOuter: {
+/* ─── Desktop-only styles ─── */
+const deskStyles = StyleSheet.create({
+  scrollContent: { flexGrow: 1 },
+  outer: {
     alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH,
-    flex: 1, flexDirection: "row", paddingHorizontal: 40,
-    paddingTop: 32, gap: 32, alignItems: "flex-start",
+    flexDirection: "row", paddingHorizontal: 40, paddingTop: 28, paddingBottom: 48,
+    gap: 24, alignItems: "flex-start",
   },
-  deskLeft: { flex: 3 },
-  deskHero: { borderRadius: 14, overflow: "hidden", height: 380, backgroundColor: "#F2F3F5", marginBottom: 28 },
-  deskHeroImg: { width: "100%" as DimensionValue, height: "100%" as DimensionValue },
-  deskHeroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
-  deskBody: { gap: 4 },
-  deskSideCol: { width: 320, alignSelf: "flex-start" as const },
-  deskActionPanel: {
-    backgroundColor: "#fff", borderRadius: 16, padding: 24,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08, shadowRadius: 16, elevation: 4,
+  left: { flex: 1, gap: 20 },
+
+  /* Image card */
+  imgCard: {
+    borderRadius: 20, overflow: "hidden", height: 320, backgroundColor: "#E8EAED",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07, shadowRadius: 10, elevation: 3,
   },
-  deskPriceLabel: { fontSize: 13, color: "#888", marginBottom: 4 },
-  deskPriceValue: { fontSize: 26, fontWeight: "800" as const, color: "#1A1A1A", marginBottom: 4 },
-  deskTotalPrice: { fontSize: 14, color: PRIMARY, marginBottom: 12 },
-  deskDivider: { height: 1, backgroundColor: "#F2F3F5", marginVertical: 16 },
-  deskOptionsTitle: { fontSize: 14, fontWeight: "700" as const, color: "#1A1A1A", marginBottom: 12 },
+  heroImg: { width: "100%" as DimensionValue, height: "100%" as DimensionValue },
+  heroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
+  placeholderTxt: { fontSize: 14, color: "#CCC" },
+
+  /* Info card */
+  infoCard: {
+    backgroundColor: "#fff", borderRadius: 20, padding: 28,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07, shadowRadius: 10, elevation: 3,
+  },
+  badgeRow: { flexDirection: "row", gap: 8, marginBottom: 14 },
+  catBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20, backgroundColor: "#EAF6EE" },
+  catTxt: { fontSize: 13, color: PRIMARY, fontWeight: "600" as const },
+  quoteBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20, backgroundColor: "#E8F0FE" },
+  quoteBadgeTxt: { fontSize: 13, color: "#1565C0", fontWeight: "600" as const },
+  infoTitle: { fontSize: 26, fontWeight: "800" as const, color: "#1A1A1A", marginBottom: 10, lineHeight: 34 },
+  ratingRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 20 },
+  ratingVal: { fontSize: 15, fontWeight: "700" as const, color: "#1A1A1A" },
+  reviewCnt: { fontSize: 14, color: "#888" },
+  reviewLink: { fontSize: 14, color: PRIMARY, fontWeight: "600" as const, marginLeft: 4 },
+  infoDivider: { height: 1, backgroundColor: "#F2F3F5", marginBottom: 24 },
+  section: { marginBottom: 24 },
+  sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+  sectionAccent: { width: 3, height: 18, backgroundColor: PRIMARY, borderRadius: 2 },
+  sectionTitle: { fontSize: 16, fontWeight: "700" as const, color: "#1A1A1A" },
+  descTxt: { fontSize: 15, color: "#555", lineHeight: 26 },
+  infoRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  infoIconWrap: {
+    width: 42, height: 42, borderRadius: 12, backgroundColor: "#EAF6EE",
+    alignItems: "center", justifyContent: "center",
+  },
+  infoRowLabel: { fontSize: 12, color: "#888", marginBottom: 2 },
+  infoRowVal: { fontSize: 15, fontWeight: "600" as const, color: "#1A1A1A" },
+  expertCard: {
+    flexDirection: "row", alignItems: "center", gap: 14, padding: 16,
+    borderRadius: 14, backgroundColor: "#F8F9FA", borderWidth: 1, borderColor: "#EEEEEE",
+  },
+  expertAvatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#E0E0E0" },
+  expertName: { fontSize: 15, fontWeight: "700" as const, color: "#1A1A1A", marginBottom: 3 },
+  expertShop: { fontSize: 13, color: "#888" },
+
+  /* Right column */
+  rightCol: { width: 340, alignSelf: "flex-start" as const },
+  actionCard: {
+    backgroundColor: "#fff", borderRadius: 20, padding: 24,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.09, shadowRadius: 16, elevation: 4,
+  },
+  priceLabel: { fontSize: 12, color: "#888", marginBottom: 4, fontWeight: "500" as const },
+  priceVal: { fontSize: 28, fontWeight: "800" as const, color: "#1A1A1A", marginBottom: 2 },
+  quotePriceVal: { fontSize: 18, fontWeight: "700" as const, color: "#1565C0", marginBottom: 4 },
+  totalPrice: { fontSize: 14, color: PRIMARY, fontWeight: "600" as const, marginTop: 2 },
+  durationRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10 },
+  durationTxt: { fontSize: 13, color: "#AAA" },
+  optDivider: { height: 1, backgroundColor: "#F2F3F5", marginVertical: 16 },
+  optTitle: { fontSize: 14, fontWeight: "700" as const, color: "#1A1A1A", marginBottom: 10 },
+  optRow: {
+    flexDirection: "row", gap: 12, alignItems: "flex-start",
+    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#F8F8F8",
+  },
+  checkbox: {
+    width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: "#CCC",
+    backgroundColor: "#fff", alignItems: "center", justifyContent: "center", flexShrink: 0,
+  },
+  checkboxChecked: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  optTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 2 },
+  optName: { fontSize: 14, fontWeight: "600" as const, color: "#1A1A1A", flex: 1 },
+  optPrice: { fontSize: 13, fontWeight: "700" as const, color: "#1A1A1A" },
+  optDesc: { fontSize: 12, color: "#777", lineHeight: 18 },
+  quoteInfoBox: {
+    flexDirection: "row", gap: 8, alignItems: "flex-start",
+    backgroundColor: "#EEF4FF", borderRadius: 10, padding: 14, marginTop: 16,
+  },
+  quoteInfoTxt: { fontSize: 13, color: "#1565C0", lineHeight: 19, flex: 1 },
+  ctaBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, height: 52, borderRadius: 14, backgroundColor: PRIMARY,
+    shadowColor: PRIMARY, shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3, shadowRadius: 8, elevation: 3,
+  },
+  ctaBtnTxt: { color: "#fff", fontSize: 16, fontWeight: "700" as const },
 });
