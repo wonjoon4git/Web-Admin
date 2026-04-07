@@ -340,40 +340,47 @@ export default function HomeScreen() {
           <View style={styles.catSection}>
             {/* 상단 Bento: 가방(크게) + 시계/신발(세로 2개) */}
             <View style={[styles.catTopRow, { gap, marginBottom: gap }]}>
+              {/* 가방 — 큰 카드 */}
               <Pressable
-                key={REPAIR_CATEGORIES[0].id}
-                style={[styles.catIconItem, { width: iconItemW }]}
+                style={[styles.catLargeCard, { width: largeW, height: largeH }]}
                 onPress={() => router.push(`/category/${REPAIR_CATEGORIES[0].id}`)}
               >
                 <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[0].label}</Text>
-                <Image
-                  source={REPAIR_CATEGORIES[0].image}
-                  style={{ width: hs(88), height: hs(88), position: "absolute", right: -10, bottom: -10 }}
-                  resizeMode="contain"
-                />
+                <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+                  <Image
+                    source={REPAIR_CATEGORIES[0].image}
+                    style={{ width: hs(80), height: hs(80) }}
+                    resizeMode="contain"
+                  />
+                </View>
               </Pressable>
+              {/* 시계 + 신발 — 작은 카드 2개 세로 */}
               <View style={{ flex: 1, gap }}>
                 <Pressable
                   style={[styles.catSmallCard, { height: smallH }]}
                   onPress={() => router.push(`/category/${REPAIR_CATEGORIES[1].id}`)}
                 >
                   <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[1].label}</Text>
-                  <Image
-                    source={REPAIR_CATEGORIES[1].image}
-                    style={{ width: hs(48), height: hs(48), position: "absolute", right: -6, bottom: -6 }}
-                    resizeMode="contain"
-                  />
+                  <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+                    <Image
+                      source={REPAIR_CATEGORIES[1].image}
+                      style={{ width: hs(40), height: hs(40) }}
+                      resizeMode="contain"
+                    />
+                  </View>
                 </Pressable>
                 <Pressable
                   style={[styles.catSmallCard, { height: smallH }]}
                   onPress={() => router.push(`/category/${REPAIR_CATEGORIES[2].id}`)}
                 >
                   <Text style={styles.catCardLabel}>{REPAIR_CATEGORIES[2].label}</Text>
-                  <Image
-                    source={REPAIR_CATEGORIES[2].image}
-                    style={{ width: hs(48), height: hs(48), position: "absolute", right: -6, bottom: -6 }}
-                    resizeMode="contain"
-                  />
+                  <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+                    <Image
+                      source={REPAIR_CATEGORIES[2].image}
+                      style={{ width: hs(40), height: hs(40) }}
+                      resizeMode="contain"
+                    />
+                  </View>
                 </Pressable>
               </View>
             </View>
