@@ -18,7 +18,7 @@ export default function BookingSuccessScreen() {
   const { isDesktop } = useResponsive();
 
   const innerStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 480, justifyContent: "space-between" as const }
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, justifyContent: "space-between" as const }
     : { flex: 1 as const };
 
   return (

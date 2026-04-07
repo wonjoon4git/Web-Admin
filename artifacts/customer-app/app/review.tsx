@@ -164,7 +164,7 @@ export default function ReviewScreen() {
   };
 
   const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 700 }
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
     : { flex: 1 };
 
   return (

@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Pressable,
   ActivityIndicator,
+  DimensionValue,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
@@ -51,7 +52,7 @@ export default function SearchScreen() {
   }, [query]);
 
   const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 860 }
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
     : { flex: 1 };
 
   return (
@@ -81,7 +82,10 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={isDesktop ? styles.deskGrid : styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         {loading ? (
           <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
         ) : searched && results.length === 0 ? (
@@ -91,21 +95,22 @@ export default function SearchScreen() {
           </View>
         ) : (
           results.map((shop) => (
-            <Pressable
-              key={shop.id}
-              style={styles.card}
-              onPress={() => router.push(`/shop/${shop.id}`)}
-            >
-              <Text style={styles.shopName}>{shop.name}</Text>
-              <Text style={styles.shopDesc} numberOfLines={2}>{shop.description}</Text>
-              <View style={styles.metaRow}>
-                <PngIcon name="star" size={12} color="#2DB25E" />
-                <Text style={styles.metaText}>{shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0})</Text>
-                <Text style={styles.metaDot}>·</Text>
-                <PngIcon name="map-pin" size={12} color={C.textTertiary} />
-                <Text style={styles.metaText}>{shop.address || "주소 미등록"}</Text>
-              </View>
-            </Pressable>
+            <View key={shop.id} style={isDesktop ? styles.deskCardWrapper : undefined}>
+              <Pressable
+                style={styles.card}
+                onPress={() => router.push(`/shop/${shop.id}`)}
+              >
+                <Text style={styles.shopName}>{shop.name}</Text>
+                <Text style={styles.shopDesc} numberOfLines={2}>{shop.description}</Text>
+                <View style={styles.metaRow}>
+                  <PngIcon name="star" size={12} color="#2DB25E" />
+                  <Text style={styles.metaText}>{shop.rating?.toFixed(1) || "0.0"} ({shop.reviewCount || 0})</Text>
+                  <Text style={styles.metaDot}>·</Text>
+                  <PngIcon name="map-pin" size={12} color={C.textTertiary} />
+                  <Text style={styles.metaText}>{shop.address || "주소 미등록"}</Text>
+                </View>
+              </Pressable>
+            </View>
           ))
         )}
       </ScrollView>
@@ -154,4 +159,11 @@ const styles = StyleSheet.create({
   metaDot: { fontSize: ms(12), color: C.textTertiary, marginHorizontal: hs(2) },
   emptyContainer: { alignItems: "center", justifyContent: "center", padding: hs(60), gap: vs(12) },
   emptyText: { fontSize: ms(15), color: C.textSecondary },
+  deskGrid: {
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
+    padding: 24,
+    alignItems: "flex-start" as const,
+  },
+  deskCardWrapper: { width: "50%" as DimensionValue, padding: 8 },
 });

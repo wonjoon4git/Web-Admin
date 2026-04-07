@@ -1063,7 +1063,7 @@ const styles = StyleSheet.create({
 const deskCatStyles = StyleSheet.create({
   wrapper: {
     flex: 1, flexDirection: "row",
-    alignSelf: "center" as const, width: "100%", maxWidth: 1200,
+    alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH,
   },
   sidebar: {
     width: 220,

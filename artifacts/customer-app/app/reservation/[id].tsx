@@ -17,7 +17,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
-import { useResponsive } from "@/lib/responsive";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -258,7 +258,7 @@ export default function ReservationDetailScreen() {
     : styles.badgeActiveTxt;
 
   const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 860 }
+    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
     : { flex: 1 };
 
   return (

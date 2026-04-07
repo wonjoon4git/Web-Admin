@@ -1246,7 +1246,7 @@ const styles = StyleSheet.create({
 const expertDeskStyles = StyleSheet.create({
   outer: {
     flex: 1, flexDirection: "row",
-    alignSelf: "center" as const, width: "100%", maxWidth: 1200,
+    alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH,
     paddingHorizontal: 40, paddingTop: 32, gap: 32,
   },
   left: { width: 300 },

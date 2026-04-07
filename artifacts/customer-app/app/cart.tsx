@@ -25,6 +25,10 @@ import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const BG = "#F6F8FA";
+const CART_STICKY = Platform.select<object>({
+  web: { position: "sticky", top: 80 },
+  default: {},
+})!;
 
 const CATEGORY_LABELS: Record<string, string> = {
   clothing: "의류",
@@ -419,7 +423,7 @@ export default function CartScreen() {
 
             {/* RIGHT: desktop sticky summary panel */}
             {isDesktop && (
-              <View style={styles.deskSideCol}>
+              <View style={[styles.deskSideCol, CART_STICKY]}>
                 <View style={styles.summaryPanel}>
                   <Text style={styles.summaryPanelTitle}>결제 정보</Text>
 
@@ -844,8 +848,6 @@ const styles = StyleSheet.create({
   deskMainCol: { flex: 2 },
   deskSideCol: {
     width: 300,
-    position: "sticky" as any,
-    top: 80,
     alignSelf: "flex-start",
   },
   summaryPanel: {

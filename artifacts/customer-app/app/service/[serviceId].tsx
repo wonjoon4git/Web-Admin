@@ -873,7 +873,7 @@ const styles = StyleSheet.create({
 
   /* ─── Desktop 2-column ─── */
   deskOuter: {
-    alignSelf: "center" as const, width: "100%", maxWidth: 1100,
+    alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH,
     flex: 1, flexDirection: "row", paddingHorizontal: 40,
     paddingTop: 32, gap: 32, alignItems: "flex-start",
   },
