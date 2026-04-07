@@ -53,29 +53,43 @@ export default function NoticeListScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, isDesktop && styles.deskScrollContent]}
       >
+        {isDesktop && (
+          <View style={styles.deskPageHeader}>
+            <View style={styles.deskPageIconWrap}>
+              <Feather name="volume-2" size={24} color={PRIMARY} />
+            </View>
+            <View style={styles.deskPageHeaderText}>
+              <Text style={styles.deskPageTitle}>공지사항</Text>
+              <Text style={styles.deskPageSub}>수선집 서비스 관련 새로운 소식을 확인하세요</Text>
+            </View>
+          </View>
+        )}
+
         <View style={isDesktop ? styles.deskCard : undefined}>
           {loading ? (
             <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
           ) : notices.length === 0 ? (
             <View style={styles.empty}>
-              <PngIcon name="bell" size={40} color="#DDD" />
-              <Text style={styles.emptyTxt}>공지사항이 없습니다</Text>
+              <View style={styles.emptyIconWrap}>
+                <Feather name="volume-2" size={32} color="#CCC" />
+              </View>
+              <Text style={styles.emptyTxt}>등록된 공지사항이 없습니다</Text>
             </View>
           ) : (
-            notices.map((n) => (
+            notices.map((n, idx) => (
               <Pressable
                 key={n.id}
-                style={styles.row}
+                style={[styles.row, idx === notices.length - 1 && { borderBottomWidth: 0 }]}
                 onPress={() => router.push({ pathname: "/my/notice-detail", params: { id: n.id, title: n.title, content: n.content, createdAt: n.createdAt } })}
               >
                 <View style={styles.megaphoneIcon}>
-                  <Feather name="volume-2" size={16} color={PRIMARY} />
+                  <Feather name="volume-2" size={15} color={PRIMARY} />
                 </View>
                 <View style={styles.rowInfo}>
                   <Text style={styles.rowTitle} numberOfLines={1}>{n.title}</Text>
                   <Text style={styles.rowDate}>{fmtDate(n.createdAt)}</Text>
                 </View>
-                <PngIcon name="chevron-right" size={16} color="#AAA" />
+                <PngIcon name="chevron-right" size={15} color="#C0C0C0" />
               </Pressable>
             ))
           )}
@@ -91,16 +105,38 @@ const styles = StyleSheet.create({
   deskBg: { backgroundColor: "#F0F2F5" },
   content: { paddingTop: vs(4) },
   deskScrollContent: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 24, flexGrow: 1 },
+
+  deskPageHeader: {
+    width: "100%",
+    maxWidth: 600,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 20,
+    paddingHorizontal: 4,
+  },
+  deskPageIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: "#E8F5EE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deskPageHeaderText: { gap: 3 },
+  deskPageTitle: { fontSize: 20, fontWeight: "700", color: "#1A1A1A" },
+  deskPageSub: { fontSize: 13, color: "#888" },
+
   deskCard: {
     width: "100%",
-    maxWidth: 720,
+    maxWidth: 600,
     backgroundColor: "#fff",
     borderRadius: 16,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+    elevation: 3,
     overflow: "hidden",
   },
 
@@ -111,20 +147,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: hs(20),
     paddingVertical: vs(16),
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
+    borderBottomColor: "#F2F3F5",
   },
   megaphoneIcon: {
-    width: hs(36),
-    height: hs(36),
-    borderRadius: hs(18),
+    width: hs(38),
+    height: hs(38),
+    borderRadius: hs(10),
     backgroundColor: "#E8F5EE",
     alignItems: "center",
     justifyContent: "center",
   },
   rowInfo: { flex: 1, gap: vs(3) },
   rowTitle: { fontSize: ms(14), fontWeight: "600", color: "#1A1A1A" },
-  rowDate: { fontSize: ms(12), color: "#888" },
+  rowDate: { fontSize: ms(12), color: "#999" },
 
-  empty: { alignItems: "center", paddingVertical: vs(80), gap: vs(12) },
-  emptyTxt: { fontSize: ms(15), color: "#BBB" },
+  empty: { alignItems: "center", paddingVertical: vs(64), gap: vs(14) },
+  emptyIconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: "#F5F6F8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyTxt: { fontSize: ms(14), color: "#BBB" },
 });

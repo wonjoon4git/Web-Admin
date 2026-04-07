@@ -212,51 +212,89 @@ export default function NotificationsScreen() {
   return (
     <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }, isDesktop && styles.deskBg]}>
       <View style={isDesktop ? styles.deskOuter : { flex: 1 }}>
-      <View style={styles.header}>
-        <Pressable
-          style={styles.headerSide}
-          hitSlop={12}
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/(tabs)");
-          }}
-        >
-          <Feather name="chevron-left" size={22} color="#222" />
-        </Pressable>
-        <Text style={styles.headerTitle}>알림</Text>
-        {unreadCount > 0 ? (
-          <Pressable style={styles.headerSide} onPress={markAllRead} hitSlop={8}>
-            <Text style={styles.readAllBtn}>모두 읽기</Text>
-          </Pressable>
+        {/* Header */}
+        {isDesktop ? (
+          <View style={styles.deskHeader}>
+            <View style={styles.deskHeaderLeft}>
+              <View style={styles.deskBellWrap}>
+                <Text style={styles.deskBellEmoji}>🔔</Text>
+              </View>
+              <View>
+                <Text style={styles.deskHeaderTitle}>알림</Text>
+                {unreadCount > 0 ? (
+                  <Text style={styles.deskUnreadHint}>{unreadCount}개 읽지 않은 알림</Text>
+                ) : (
+                  <Text style={styles.deskUnreadHint}>모든 알림을 확인했어요</Text>
+                )}
+              </View>
+            </View>
+            <View style={styles.deskHeaderRight}>
+              {unreadCount > 0 && (
+                <Pressable style={styles.deskMarkAllBtn} onPress={markAllRead} hitSlop={8}>
+                  <Text style={styles.deskMarkAllTxt}>모두 읽기</Text>
+                </Pressable>
+              )}
+              <Pressable
+                hitSlop={12}
+                onPress={() => {
+                  if (router.canGoBack()) router.back();
+                  else router.replace("/(tabs)");
+                }}
+              >
+                <Feather name="x" size={20} color="#666" />
+              </Pressable>
+            </View>
+          </View>
         ) : (
-          <View style={styles.headerSide} />
+          <View style={styles.header}>
+            <Pressable
+              style={styles.headerSide}
+              hitSlop={12}
+              onPress={() => {
+                if (router.canGoBack()) router.back();
+                else router.replace("/(tabs)");
+              }}
+            >
+              <Feather name="chevron-left" size={22} color="#222" />
+            </Pressable>
+            <Text style={styles.headerTitle}>알림</Text>
+            {unreadCount > 0 ? (
+              <Pressable style={styles.headerSide} onPress={markAllRead} hitSlop={8}>
+                <Text style={styles.readAllBtn}>모두 읽기</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.headerSide} />
+            )}
+          </View>
         )}
-      </View>
 
-      {isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={PRIMARY} />
-        </View>
-      ) : notifications.length === 0 ? (
-        <View style={styles.center}>
-          <Text style={styles.emptyEmoji}>🔔</Text>
-          <Text style={styles.emptyText}>아직 알림이 없어요</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={notifications}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => (
-            <SwipeableItem
-              item={item}
-              onPress={handlePress}
-              onDelete={deleteNotification}
-            />
-          )}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
-        />
-      )}
+        {/* Content */}
+        {isLoading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={PRIMARY} />
+          </View>
+        ) : notifications.length === 0 ? (
+          <View style={styles.center}>
+            <View style={styles.emptyIconWrap}>
+              <Text style={styles.emptyEmoji}>🔔</Text>
+            </View>
+            <Text style={styles.emptyText}>아직 알림이 없어요</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={notifications}
+            keyExtractor={(item) => String(item.id)}
+            renderItem={({ item }) => (
+              <SwipeableItem
+                item={item}
+                onPress={handlePress}
+                onDelete={deleteNotification}
+              />
+            )}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+          />
+        )}
       </View>
     </View>
   );
@@ -330,8 +368,40 @@ const styles = StyleSheet.create({
   },
   separator: { height: 1, backgroundColor: BORDER, marginLeft: hs(76) },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: vs(12) },
-  emptyEmoji: { fontSize: ms(48) },
+  emptyIconWrap: {
+    width: 80, height: 80, borderRadius: 40,
+    backgroundColor: "#F5F6F8",
+    alignItems: "center", justifyContent: "center",
+  },
+  emptyEmoji: { fontSize: ms(36) },
   emptyText: { fontSize: ms(15), color: TEXT_SUB },
+
+  /* Desktop card header */
+  deskHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER,
+  },
+  deskHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 14 },
+  deskBellWrap: {
+    width: 48, height: 48, borderRadius: 14,
+    backgroundColor: "#F5F6F8",
+    alignItems: "center", justifyContent: "center",
+  },
+  deskBellEmoji: { fontSize: 22 },
+  deskHeaderTitle: { fontSize: 18, fontWeight: "700", color: TEXT_MAIN, marginBottom: 2 },
+  deskUnreadHint: { fontSize: 13, color: TEXT_SUB },
+  deskHeaderRight: { flexDirection: "row", alignItems: "center", gap: 16 },
+  deskMarkAllBtn: {
+    paddingHorizontal: 14, paddingVertical: 7,
+    borderRadius: 8, backgroundColor: "#EAF6EE",
+  },
+  deskMarkAllTxt: { fontSize: 13, color: PRIMARY, fontWeight: "600" },
+
   deleteAction: {
     backgroundColor: BADGE_RED,
     justifyContent: "center",

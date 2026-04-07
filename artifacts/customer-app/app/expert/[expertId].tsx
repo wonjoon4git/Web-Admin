@@ -529,113 +529,132 @@ export default function ExpertDetailScreen() {
           <ScrollView
             style={expertDeskStyles.left}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 28, paddingBottom: 40 }}
+            contentContainerStyle={{ paddingBottom: 40 }}
           >
-            {/* Avatar */}
+            {/* Green hero banner */}
+            <View style={expertDeskStyles.heroBanner}>
+              <View style={expertDeskStyles.heroDots} />
+            </View>
+
+            {/* Avatar overlapping banner */}
             <View style={expertDeskStyles.avatarWrap}>
-              {expert.profileImageUrl ? (
-                <Image source={{ uri: expert.profileImageUrl }} style={expertDeskStyles.avatar} resizeMode="cover" />
-              ) : (
-                <View style={[expertDeskStyles.avatar, expertDeskStyles.avatarPlaceholder]}>
-                  <Feather name="user" size={48} color="#CCC" />
+              <View style={expertDeskStyles.avatarRing}>
+                {expert.profileImageUrl ? (
+                  <Image source={{ uri: expert.profileImageUrl }} style={expertDeskStyles.avatar} resizeMode="cover" />
+                ) : (
+                  <View style={[expertDeskStyles.avatar, expertDeskStyles.avatarPlaceholder]}>
+                    <Feather name="user" size={44} color="#CCC" />
+                  </View>
+                )}
+              </View>
+            </View>
+
+            {/* Body (padded) */}
+            <View style={expertDeskStyles.profileBody}>
+              {/* Name + shop */}
+              <Text style={expertDeskStyles.name}>{expert.name} 전문가</Text>
+              {expert.shop && (
+                <Pressable
+                  style={expertDeskStyles.shopRow}
+                  onPress={() => expert.shop?.id && router.push(`/shop/${expert.shop.id}`)}
+                >
+                  <PngIcon name="shop" size={12} color={PRIMARY} />
+                  <Text style={expertDeskStyles.shopName} numberOfLines={1}>{expert.shop.name}</Text>
+                </Pressable>
+              )}
+
+              {/* Stats row */}
+              <View style={expertDeskStyles.statsRow}>
+                <View style={expertDeskStyles.statItem}>
+                  <Text style={expertDeskStyles.statVal}>{careerYears}년</Text>
+                  <Text style={expertDeskStyles.statLabel}>경력</Text>
+                </View>
+                <View style={expertDeskStyles.statDivider} />
+                <View style={expertDeskStyles.statItem}>
+                  <Text style={expertDeskStyles.statVal}>
+                    {expert.avgRating != null ? expert.avgRating.toFixed(1) : "-"}
+                  </Text>
+                  <Text style={expertDeskStyles.statLabel}>평점</Text>
+                </View>
+                <View style={expertDeskStyles.statDivider} />
+                <View style={expertDeskStyles.statItem}>
+                  <Text style={expertDeskStyles.statVal}>
+                    {expert.reviewCount > 999 ? "999+" : expert.reviewCount}
+                  </Text>
+                  <Text style={expertDeskStyles.statLabel}>리뷰</Text>
+                </View>
+              </View>
+
+              {/* Chat button */}
+              <Pressable
+                style={[expertDeskStyles.chatBtn, chatLoading && { opacity: 0.6 }]}
+                onPress={handleStartChat}
+                disabled={chatLoading}
+              >
+                <PngIcon name="inquiry" size={16} color="#fff" />
+                <Text style={expertDeskStyles.chatBtnText}>{chatLoading ? "연결 중..." : "문의하기"}</Text>
+              </Pressable>
+
+              {/* Bio */}
+              {expert.bio ? (
+                <View style={expertDeskStyles.section}>
+                  <View style={expertDeskStyles.sectionTitleRow}>
+                    <View style={expertDeskStyles.sectionAccent} />
+                    <Text style={expertDeskStyles.sectionTitle}>전문가 소개</Text>
+                  </View>
+                  <Text style={expertDeskStyles.bioText}>{expert.bio}</Text>
+                </View>
+              ) : null}
+
+              {/* Specialties */}
+              {expert.specialties.length > 0 && (
+                <View style={expertDeskStyles.tagRow}>
+                  {expert.specialties.map((s, i) => (
+                    <View key={i} style={expertDeskStyles.tag}>
+                      <Text style={expertDeskStyles.tagText}>{s}</Text>
+                    </View>
+                  ))}
                 </View>
               )}
-            </View>
 
-            {/* Name + shop */}
-            <Text style={expertDeskStyles.name}>{expert.name} 전문가</Text>
-            {expert.shop && (
-              <Pressable
-                style={expertDeskStyles.shopRow}
-                onPress={() => expert.shop?.id && router.push(`/shop/${expert.shop.id}`)}
-              >
-                <PngIcon name="shop" size={13} color={PRIMARY} />
-                <Text style={expertDeskStyles.shopName} numberOfLines={1}>{expert.shop.name}</Text>
-              </Pressable>
-            )}
-
-            {/* Stats row */}
-            <View style={expertDeskStyles.statsRow}>
-              <View style={expertDeskStyles.statItem}>
-                <Text style={expertDeskStyles.statVal}>{careerYears}년</Text>
-                <Text style={expertDeskStyles.statLabel}>경력</Text>
-              </View>
-              <View style={expertDeskStyles.statDivider} />
-              <View style={expertDeskStyles.statItem}>
-                <Text style={expertDeskStyles.statVal}>
-                  {expert.avgRating != null ? expert.avgRating.toFixed(1) : "-"}
-                </Text>
-                <Text style={expertDeskStyles.statLabel}>평점</Text>
-              </View>
-              <View style={expertDeskStyles.statDivider} />
-              <View style={expertDeskStyles.statItem}>
-                <Text style={expertDeskStyles.statVal}>
-                  {expert.reviewCount > 999 ? "999+" : expert.reviewCount}
-                </Text>
-                <Text style={expertDeskStyles.statLabel}>리뷰</Text>
-              </View>
-            </View>
-
-            {/* Chat button */}
-            <Pressable
-              style={[expertDeskStyles.chatBtn, chatLoading && { opacity: 0.6 }]}
-              onPress={handleStartChat}
-              disabled={chatLoading}
-            >
-              <PngIcon name="inquiry" size={16} color="#fff" />
-              <Text style={expertDeskStyles.chatBtnText}>{chatLoading ? "연결 중..." : "문의하기"}</Text>
-            </Pressable>
-
-            {/* Bio */}
-            {expert.bio ? (
-              <View style={expertDeskStyles.section}>
-                <Text style={expertDeskStyles.sectionTitle}>전문가 소개</Text>
-                <Text style={expertDeskStyles.bioText}>{expert.bio}</Text>
-              </View>
-            ) : null}
-
-            {/* Specialties */}
-            {expert.specialties.length > 0 && (
-              <View style={expertDeskStyles.tagRow}>
-                {expert.specialties.map((s, i) => (
-                  <View key={i} style={expertDeskStyles.tag}>
-                    <Text style={expertDeskStyles.tagText}>{s}</Text>
+              {/* Location */}
+              {expert.shop && (
+                <View style={expertDeskStyles.section}>
+                  <View style={expertDeskStyles.sectionTitleRow}>
+                    <View style={expertDeskStyles.sectionAccent} />
+                    <Text style={expertDeskStyles.sectionTitle}>위치</Text>
                   </View>
-                ))}
-              </View>
-            )}
-
-            {/* Location */}
-            {expert.shop && (
-              <View style={expertDeskStyles.section}>
-                <Text style={expertDeskStyles.sectionTitle}>위치</Text>
-                <MapPlaceholder
-                  lat={expert.shop.lat ?? null}
-                  lng={expert.shop.lng ?? null}
-                  shopName={expert.shop.name ?? ""}
-                />
-                <View style={expertDeskStyles.locationNameRow}>
-                  <PngIcon name="shop" size={13} color={PRIMARY} />
-                  <Text style={expertDeskStyles.locationName}>{expert.shop.name}</Text>
+                  <MapPlaceholder
+                    lat={expert.shop.lat ?? null}
+                    lng={expert.shop.lng ?? null}
+                    shopName={expert.shop.name ?? ""}
+                  />
+                  <View style={expertDeskStyles.locationNameRow}>
+                    <PngIcon name="shop" size={12} color={PRIMARY} />
+                    <Text style={expertDeskStyles.locationName}>{expert.shop.name}</Text>
+                  </View>
+                  {expert.shop.address ? (
+                    <Text style={expertDeskStyles.locationAddress}>{expert.shop.address}</Text>
+                  ) : null}
                 </View>
-                {expert.shop.address ? (
-                  <Text style={expertDeskStyles.locationAddress}>{expert.shop.address}</Text>
-                ) : null}
-              </View>
-            )}
+              )}
 
-            {/* Business hours */}
-            <View style={expertDeskStyles.section}>
-              <Text style={expertDeskStyles.sectionTitle}>영업시간</Text>
-              <View style={styles.hoursTable}>
-                {DAYS.map((day, i) => (
-                  <View key={day} style={styles.hoursRow}>
-                    <Text style={styles.hoursDay}>{day}</Text>
-                    <Text style={[styles.hoursTime, businessHours[i] === "휴무" && styles.hoursOff]}>
-                      {businessHours[i]}
-                    </Text>
-                  </View>
-                ))}
+              {/* Business hours */}
+              <View style={expertDeskStyles.section}>
+                <View style={expertDeskStyles.sectionTitleRow}>
+                  <View style={expertDeskStyles.sectionAccent} />
+                  <Text style={expertDeskStyles.sectionTitle}>영업시간</Text>
+                </View>
+                <View style={styles.hoursTable}>
+                  {DAYS.map((day, i) => (
+                    <View key={day} style={styles.hoursRow}>
+                      <Text style={styles.hoursDay}>{day}</Text>
+                      <Text style={[styles.hoursTime, businessHours[i] === "휴무" && styles.hoursOff]}>
+                        {businessHours[i]}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
               </View>
             </View>
           </ScrollView>
@@ -644,10 +663,18 @@ export default function ExpertDetailScreen() {
           <ScrollView
             style={expertDeskStyles.right}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 28, paddingVertical: 28, paddingBottom: 40 }}
+            contentContainerStyle={{ paddingHorizontal: 28, paddingTop: 28, paddingBottom: 40 }}
           >
-            {/* Services */}
-            <Text style={expertDeskStyles.rightSectionTitle}>제공 서비스</Text>
+            {/* Services header */}
+            <View style={expertDeskStyles.rightSectionHeader}>
+              <View style={expertDeskStyles.rightSectionAccent} />
+              <Text style={expertDeskStyles.rightSectionTitle}>제공 서비스</Text>
+              {expert.services.length > 0 && (
+                <View style={expertDeskStyles.rightSectionBadge}>
+                  <Text style={expertDeskStyles.rightSectionBadgeTxt}>{expert.services.length}</Text>
+                </View>
+              )}
+            </View>
             {expert.services.length === 0 ? (
               <View style={styles.emptyBox}>
                 <Feather name="tool" size={36} color="#CCC" />
@@ -667,10 +694,18 @@ export default function ExpertDetailScreen() {
 
             <View style={expertDeskStyles.rightSectionDivider} />
 
-            {/* Reviews */}
-            <Text style={expertDeskStyles.rightSectionTitle}>
-              리뷰{expert.reviewCount > 0 ? ` (${expert.reviewCount > 999 ? "999+" : expert.reviewCount})` : ""}
-            </Text>
+            {/* Reviews header */}
+            <View style={expertDeskStyles.rightSectionHeader}>
+              <View style={expertDeskStyles.rightSectionAccent} />
+              <Text style={expertDeskStyles.rightSectionTitle}>리뷰</Text>
+              {expert.reviewCount > 0 && (
+                <View style={expertDeskStyles.rightSectionBadge}>
+                  <Text style={expertDeskStyles.rightSectionBadgeTxt}>
+                    {expert.reviewCount > 999 ? "999+" : expert.reviewCount}
+                  </Text>
+                </View>
+              )}
+            </View>
             {expert.reviews.length === 0 ? (
               <View style={styles.emptyBox}>
                 <Feather name="message-square" size={36} color="#CCC" />
@@ -1247,56 +1282,106 @@ const expertDeskStyles = StyleSheet.create({
   outer: {
     flex: 1, flexDirection: "row",
     alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH,
-    paddingHorizontal: 40, paddingTop: 28, paddingBottom: 32, gap: 24,
+    paddingHorizontal: 40, paddingTop: 28, paddingBottom: 32, gap: 20,
   },
   left: {
-    width: 320,
+    width: 300,
     backgroundColor: "#fff",
-    borderRadius: 16,
+    borderRadius: 20,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.09,
+    shadowRadius: 16,
+    elevation: 4,
+    overflow: "hidden" as const,
   },
   right: {
     flex: 1,
     backgroundColor: "#fff",
-    borderRadius: 16,
+    borderRadius: 20,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.09,
+    shadowRadius: 16,
+    elevation: 4,
+    overflow: "hidden" as const,
   },
-  avatarWrap: { alignItems: "center", marginBottom: 16 },
-  avatar: { width: 120, height: 120, borderRadius: 60, backgroundColor: "#E8EAED" },
+
+  /* Hero banner */
+  heroBanner: {
+    height: 90,
+    backgroundColor: PRIMARY,
+    position: "relative" as const,
+  },
+  heroDots: {
+    position: "absolute" as const,
+    right: 0, top: 0, bottom: 0,
+    width: 120,
+    opacity: 0.12,
+    backgroundColor: "#fff",
+    borderRadius: 60,
+    transform: [{ scaleX: 2 }, { translateX: 40 }],
+  },
+
+  /* Avatar */
+  avatarWrap: { alignItems: "center", marginTop: -44, marginBottom: 8 },
+  avatarRing: {
+    width: 92, height: 92, borderRadius: 46,
+    backgroundColor: "#fff",
+    alignItems: "center", justifyContent: "center",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12, shadowRadius: 8, elevation: 3,
+  },
+  avatar: { width: 82, height: 82, borderRadius: 41, backgroundColor: "#E8EAED" },
   avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
-  name: { fontSize: 22, fontWeight: "800" as const, color: "#1A1A1A", textAlign: "center", marginBottom: 6 },
-  shopRow: { flexDirection: "row", alignItems: "center", gap: 5, justifyContent: "center", marginBottom: 20 },
-  shopName: { fontSize: 14, color: PRIMARY, fontWeight: "600" as const, flex: 1 },
+
+  /* Profile body (padded) */
+  profileBody: { paddingHorizontal: 20, paddingBottom: 8 },
+  name: { fontSize: 20, fontWeight: "800" as const, color: "#1A1A1A", textAlign: "center", marginBottom: 4 },
+  shopRow: { flexDirection: "row", alignItems: "center", gap: 5, justifyContent: "center", marginBottom: 16 },
+  shopName: { fontSize: 13, color: PRIMARY, fontWeight: "600" as const },
+
   statsRow: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    backgroundColor: "#F8F9FA", borderRadius: 14, padding: 16, marginBottom: 16, gap: 0,
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: "#F4FBF7", borderRadius: 14,
+    paddingVertical: 14, marginBottom: 16,
   },
-  statItem: { flex: 1, alignItems: "center", gap: 4 },
-  statVal: { fontSize: 18, fontWeight: "800" as const, color: "#1A1A1A" },
-  statLabel: { fontSize: 12, color: "#888" },
-  statDivider: { width: 1, height: 32, backgroundColor: "#E0E0E0" },
+  statItem: { flex: 1, alignItems: "center", gap: 3 },
+  statVal: { fontSize: 17, fontWeight: "800" as const, color: PRIMARY },
+  statLabel: { fontSize: 11, color: "#888", fontWeight: "500" as const },
+  statDivider: { width: 1, height: 28, backgroundColor: "#D6EEE3" },
+
   chatBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, backgroundColor: PRIMARY, borderRadius: 12, height: 48, marginBottom: 24,
+    gap: 8, backgroundColor: PRIMARY, borderRadius: 12, height: 46, marginBottom: 20,
+    shadowColor: PRIMARY, shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35, shadowRadius: 8, elevation: 3,
   },
   chatBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" as const },
-  section: { marginTop: 16, marginBottom: 8 },
-  sectionTitle: { fontSize: 15, fontWeight: "700" as const, color: "#1A1A1A", marginBottom: 10 },
-  bioText: { fontSize: 14, color: "#555", lineHeight: 22 },
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
-  tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: "#EAF6EE" },
-  tagText: { fontSize: 13, color: PRIMARY, fontWeight: "500" as const },
-  locationNameRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, marginBottom: 4 },
-  locationName: { fontSize: 14, fontWeight: "700" as const, color: "#1A1A1A" },
-  locationAddress: { fontSize: 13, color: "#777" },
-  rightSectionTitle: { fontSize: 18, fontWeight: "800" as const, color: "#1A1A1A", marginBottom: 16 },
+
+  section: { marginTop: 18, marginBottom: 6 },
+  sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
+  sectionAccent: { width: 3, height: 16, backgroundColor: PRIMARY, borderRadius: 2 },
+  sectionTitle: { fontSize: 14, fontWeight: "700" as const, color: "#1A1A1A" },
+  bioText: { fontSize: 13, color: "#555", lineHeight: 21 },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 16, marginTop: 4 },
+  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: "#EAF6EE", borderWidth: 1, borderColor: "#C8EDD8" },
+  tagText: { fontSize: 12, color: PRIMARY, fontWeight: "600" as const },
+  locationNameRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10, marginBottom: 3 },
+  locationName: { fontSize: 13, fontWeight: "700" as const, color: "#1A1A1A" },
+  locationAddress: { fontSize: 12, color: "#888", lineHeight: 18 },
+
+  /* Right panel */
+  rightSectionHeader: {
+    flexDirection: "row", alignItems: "center",
+    gap: 10, marginBottom: 18,
+  },
+  rightSectionAccent: { width: 4, height: 20, backgroundColor: PRIMARY, borderRadius: 2 },
+  rightSectionTitle: { fontSize: 17, fontWeight: "800" as const, color: "#1A1A1A", flex: 1 },
+  rightSectionBadge: {
+    paddingHorizontal: 9, paddingVertical: 3,
+    borderRadius: 20, backgroundColor: "#EAF6EE",
+  },
+  rightSectionBadgeTxt: { fontSize: 12, fontWeight: "700" as const, color: PRIMARY },
   rightSectionDivider: { height: 1, backgroundColor: "#F2F3F5", marginVertical: 28 },
 });
