@@ -59,11 +59,11 @@ function AppGate() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     ...Feather.font,
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
   });
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded && !fontError) return null;
   return (
     <GestureHandlerRootView style={styles.root}>
       <AuthProvider>
