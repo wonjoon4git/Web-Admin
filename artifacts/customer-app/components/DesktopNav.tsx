@@ -32,13 +32,13 @@ const NAV_LINKS = [
 ] as const;
 
 const CATEGORY_LINKS = [
-  { label: "가방", id: "bags" },
-  { label: "시계", id: "watches" },
-  { label: "신발", id: "shoes" },
-  { label: "의류", id: "clothing" },
-  { label: "안경", id: "glasses" },
-  { label: "주얼리", id: "jewelry" },
-  { label: "리폼", id: "reform" },
+  { label: "가방", id: "bags", emoji: "👜" },
+  { label: "시계", id: "watches", emoji: "⌚" },
+  { label: "신발", id: "shoes", emoji: "👟" },
+  { label: "의류", id: "clothing", emoji: "👔" },
+  { label: "안경", id: "glasses", emoji: "👓" },
+  { label: "주얼리", id: "jewelry", emoji: "💍" },
+  { label: "리폼", id: "reform", emoji: "✂️" },
 ] as const;
 
 const navFixed: WebStyleMap = webStyle({ position: "fixed", top: 0, left: 0, right: 0, zIndex: 1000 });
@@ -193,9 +193,11 @@ export function DesktopNav() {
                 style={[styles.catLink, isActive && styles.catLinkActive]}
                 onPress={() => router.push(`/category/${cat.id}` as never)}
               >
+                <Text style={styles.catEmoji}>{cat.emoji}</Text>
                 <Text style={[styles.catLinkText, isActive && styles.catLinkTextActive]}>
                   {cat.label}
                 </Text>
+                {isActive && <View style={styles.catLinkUnderline} />}
               </Pressable>
             );
           })}
@@ -379,36 +381,52 @@ const styles = StyleSheet.create({
     height: CAT_BAR_H,
     borderTopWidth: 1,
     borderTopColor: "#F0F1F3",
-    backgroundColor: "#FAFBFC",
+    backgroundColor: "#fff",
     justifyContent: "center",
   },
   catBarInner: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 30,
+    justifyContent: "center",
     maxWidth: 1400,
     alignSelf: "center",
     width: "100%",
     height: "100%",
-    gap: 2,
+    gap: 4,
+    paddingHorizontal: 30,
   },
   catLink: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 20,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
+    gap: 5,
+    position: "relative",
   },
   catLinkActive: {
-    backgroundColor: "#E9F8EF",
+    backgroundColor: "#F0FAF4",
+  },
+  catEmoji: {
+    fontSize: 14,
+    lineHeight: 18,
   },
   catLinkText: {
     fontSize: 13.5,
-    color: "#666",
+    color: "#555",
     fontWeight: "500",
   },
   catLinkTextActive: {
     color: PRIMARY,
     fontWeight: "700",
+  },
+  catLinkUnderline: {
+    position: "absolute",
+    bottom: -1,
+    left: 14,
+    right: 14,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: PRIMARY,
   },
 });
