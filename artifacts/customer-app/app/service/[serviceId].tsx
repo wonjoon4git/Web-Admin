@@ -15,6 +15,7 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
   Alert,
+  DimensionValue,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams } from "expo-router";
@@ -31,6 +32,10 @@ const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 const SCREEN_W = Dimensions.get("window").width;
 const PHOTO_H = Math.round(SCREEN_W * 0.7);
+const DESK_STICKY = Platform.select<object>({
+  web: { position: "sticky", top: 80 },
+  default: {},
+})!;
 
 async function uploadPhoto(file: File): Promise<string> {
   const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
@@ -403,10 +408,10 @@ export default function ServiceDetailScreen() {
             accept="image/*"
             multiple
             style={{ display: "none" }}
-            onChange={handleFileChange as any}
+            onChange={(e) => handleFileChange(e as React.ChangeEvent<HTMLInputElement>)}
           />
         )}
-        <AppHeader title={service?.title ?? ""} />
+        <AppHeader title={service?.title ?? ""} onBack={() => router.back()} />
         <View style={styles.deskOuter}>
           {/* LEFT: 서비스 정보 */}
           <ScrollView
@@ -460,7 +465,7 @@ export default function ServiceDetailScreen() {
           </ScrollView>
 
           {/* RIGHT: 가격·옵션·CTA 패널 */}
-          <View style={[styles.deskSideCol, { position: "sticky" as any, top: 80 }]}>
+          <View style={[styles.deskSideCol, DESK_STICKY]}>
             <View style={styles.deskActionPanel}>
               {/* Price */}
               {isQuote ? (
@@ -571,7 +576,7 @@ export default function ServiceDetailScreen() {
           accept="image/*"
           multiple
           style={{ display: "none" }}
-          onChange={handleFileChange as any}
+          onChange={(e) => handleFileChange(e as React.ChangeEvent<HTMLInputElement>)}
         />
       )}
 
@@ -874,7 +879,7 @@ const styles = StyleSheet.create({
   },
   deskLeft: { flex: 3 },
   deskHero: { borderRadius: 14, overflow: "hidden", height: 380, backgroundColor: "#F2F3F5", marginBottom: 28 },
-  deskHeroImg: { width: "100%", height: "100%" } as any,
+  deskHeroImg: { width: "100%" as DimensionValue, height: "100%" as DimensionValue },
   deskHeroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
   deskBody: { gap: 4 },
   deskSideCol: { width: 320, alignSelf: "flex-start" as const },

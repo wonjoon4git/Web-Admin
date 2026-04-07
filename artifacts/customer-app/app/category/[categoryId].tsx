@@ -9,11 +9,14 @@ import {
   Modal,
   Animated,
   Image,
+  Platform,
+  DimensionValue,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
+import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useCart } from "@/contexts/CartContext";
@@ -437,6 +440,143 @@ export default function CategoryShopsScreen() {
   const centeredStyle = isDesktop
     ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH }
     : { flex: 1 };
+
+  /* ─── DESKTOP: sidebar + 3-column grid ─── */
+  if (isDesktop) {
+    return (
+      <View style={styles.container}>
+        <AppHeader title="수선/수리" onBack={() => router.back()} />
+        <View style={deskCatStyles.wrapper}>
+          {/* LEFT SIDEBAR */}
+          <View style={deskCatStyles.sidebar}>
+            <Text style={deskCatStyles.sidebarHeading}>카테고리</Text>
+            {ALL_CATEGORIES.map((cat) => (
+              <Pressable
+                key={cat.id}
+                style={[deskCatStyles.catItem, activeCat === cat.id && deskCatStyles.catItemActive]}
+                onPress={() => { setActiveCat(cat.id); setAppliedServices([]); setAppliedDelivery([]); }}
+              >
+                <Text style={[deskCatStyles.catItemText, activeCat === cat.id && deskCatStyles.catItemTextActive]}>
+                  {cat.label}
+                </Text>
+              </Pressable>
+            ))}
+            <View style={deskCatStyles.sidebarDivider} />
+            <Text style={deskCatStyles.sidebarHeading}>필터</Text>
+            <Pressable
+              style={deskCatStyles.discountToggle}
+              onPress={() => setDiscountOnly(!discountOnly)}
+            >
+              <View style={[deskCatStyles.checkbox, discountOnly && deskCatStyles.checkboxActive]}>
+                {discountOnly && <Feather name="check" size={10} color="#fff" />}
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                <PngIcon name="zap" size={13} color={PRIMARY} />
+                <Text style={deskCatStyles.discountLabel}>즉시할인</Text>
+              </View>
+            </Pressable>
+            <Pressable
+              style={[deskCatStyles.filterBtn, activeFilterCount > 0 && deskCatStyles.filterBtnActive]}
+              onPress={() => setShowFilter(true)}
+            >
+              <Text style={[deskCatStyles.filterBtnText, activeFilterCount > 0 && { color: "#fff" }]}>
+                서비스 필터{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+              </Text>
+              <PngIcon name="filter" size={14} color={activeFilterCount > 0 ? "#fff" : "#555"} />
+            </Pressable>
+            {appliedServices.map((svc) => (
+              <Pressable
+                key={svc}
+                style={deskCatStyles.activeChip}
+                onPress={() => setAppliedServices((prev) => prev.filter((s) => s !== svc))}
+              >
+                <Text style={deskCatStyles.activeChipText}>{svc}</Text>
+                <PngIcon name="x" size={12} color={PRIMARY} />
+              </Pressable>
+            ))}
+          </View>
+
+          {/* RIGHT CONTENT */}
+          <View style={deskCatStyles.content}>
+            <View style={deskCatStyles.sortBar}>
+              <Text style={deskCatStyles.resultCount}>{sortedShops.length}개 업장</Text>
+              <Pressable style={deskCatStyles.sortBtn} onPress={() => setShowSort(!showSort)}>
+                <Text style={deskCatStyles.sortBtnText}>
+                  {SORT_OPTIONS.find((o) => o.key === sortKey)?.label ?? "기본순"}
+                </Text>
+                <PngIcon name="chevron-down" size={13} color="#555" />
+              </Pressable>
+            </View>
+            {showSort && (
+              <View style={deskCatStyles.sortMenu}>
+                {SORT_OPTIONS.map((opt) => (
+                  <Pressable
+                    key={opt.key}
+                    style={deskCatStyles.sortMenuItem}
+                    onPress={() => { setSortKey(opt.key); setShowSort(false); }}
+                  >
+                    <Text style={[deskCatStyles.sortMenuText, sortKey === opt.key && deskCatStyles.sortMenuTextActive]}>
+                      {opt.label}
+                    </Text>
+                    {sortKey === opt.key && <Feather name="check" size={14} color={C.primary} />}
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={deskCatStyles.grid}>
+              {loading ? (
+                <ActivityIndicator color={C.primary} style={{ marginTop: 60 }} />
+              ) : sortedShops.length === 0 ? (
+                <View style={styles.empty}>
+                  <PngIcon name="search-gray" size={44} color="#CCC" />
+                  <Text style={styles.emptyText}>
+                    {CAT_LABEL[activeCat] ?? activeCat} 카테고리에 등록된 업장이 없습니다
+                  </Text>
+                  {appliedServices.length > 0 && (
+                    <Pressable
+                      style={styles.resetBtn}
+                      onPress={() => { setAppliedServices([]); setAppliedDelivery([]); }}
+                    >
+                      <Text style={styles.resetBtnText}>필터 초기화</Text>
+                    </Pressable>
+                  )}
+                </View>
+              ) : (
+                sortedShops.map((shop) => (
+                  <View key={shop.id} style={deskCatStyles.gridItem}>
+                    <ShopCard
+                      shop={shop}
+                      isFavorite={favMap[shop.id]?.isFavorite ?? false}
+                      onToggleFavorite={() => handleToggleFavorite(shop.id)}
+                      onPress={() => { setSelectedShopId(shop.id); setShowExpertsSheet(true); }}
+                      userLat={userLat}
+                      userLng={userLng}
+                    />
+                  </View>
+                ))
+              )}
+              <View style={{ height: 40 }} />
+            </ScrollView>
+          </View>
+        </View>
+
+        <FilterModal
+          visible={showFilter}
+          categoryId={activeCat}
+          selectedServices={appliedServices}
+          selectedDelivery={appliedDelivery}
+          onApply={handleApplyFilter}
+          onClose={() => setShowFilter(false)}
+        />
+        <ShopExpertsSheet
+          visible={showExpertsSheet}
+          shopId={selectedShopId}
+          onClose={() => setShowExpertsSheet(false)}
+          onSelectExpert={(expertId) => router.push(`/expert/${expertId}`)}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }]}>
@@ -917,12 +1057,89 @@ const styles = StyleSheet.create({
   },
   resetBtnText: { color: "#fff", fontSize: ms(13), fontWeight: "600" },
 
-  /* ─── Desktop 3-column grid ─── */
-  deskGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+});
+
+/* ─── Desktop sidebar + grid styles ─── */
+const deskCatStyles = StyleSheet.create({
+  wrapper: {
+    flex: 1, flexDirection: "row",
+    alignSelf: "center" as const, width: "100%", maxWidth: 1200,
   },
-  deskGridItem: { width: "33.33%" as any, padding: 8 },
+  sidebar: {
+    width: 220,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 20,
+    borderRightWidth: 1,
+    borderRightColor: "#F0F0F0",
+  },
+  sidebarHeading: {
+    fontSize: 11, fontWeight: "700" as const, color: "#999",
+    letterSpacing: 0.8, textTransform: "uppercase" as const,
+    marginBottom: 10, marginTop: 4,
+  },
+  catItem: {
+    paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, marginBottom: 2,
+  },
+  catItemActive: { backgroundColor: "#EAF6EE" },
+  catItemText: { fontSize: 14, color: "#555" },
+  catItemTextActive: { color: PRIMARY, fontWeight: "700" as const },
+  sidebarDivider: { height: 1, backgroundColor: "#F2F3F5", marginVertical: 16 },
+  discountToggle: {
+    flexDirection: "row" as const, alignItems: "center" as const,
+    gap: 8, paddingVertical: 8, paddingHorizontal: 4,
+  },
+  checkbox: {
+    width: 16, height: 16, borderRadius: 4,
+    borderWidth: 1.5, borderColor: "#CCC",
+    alignItems: "center" as const, justifyContent: "center" as const,
+  },
+  checkboxActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  discountLabel: { fontSize: 13, color: "#444", fontWeight: "500" as const },
+  filterBtn: {
+    flexDirection: "row" as const, alignItems: "center" as const,
+    justifyContent: "space-between" as const, gap: 6,
+    paddingVertical: 8, paddingHorizontal: 12,
+    borderRadius: 8, borderWidth: 1, borderColor: "#E0E0E0",
+    marginTop: 8, marginBottom: 12,
+  },
+  filterBtnActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  filterBtnText: { fontSize: 13, color: "#555" },
+  activeChip: {
+    flexDirection: "row" as const, alignItems: "center" as const,
+    gap: 4, paddingHorizontal: 10, paddingVertical: 5,
+    borderRadius: 20, backgroundColor: "#EAF6EE", marginBottom: 6,
+  },
+  activeChipText: { fontSize: 12, color: PRIMARY, fontWeight: "500" as const },
+  content: { flex: 1, paddingLeft: 24, paddingTop: 16, position: "relative" as const },
+  sortBar: {
+    flexDirection: "row" as const, alignItems: "center" as const,
+    justifyContent: "space-between" as const,
+    paddingRight: 16, marginBottom: 12,
+  },
+  resultCount: { fontSize: 13, color: "#888" },
+  sortBtn: {
+    flexDirection: "row" as const, alignItems: "center" as const, gap: 4,
+    paddingVertical: 6, paddingHorizontal: 12,
+    borderRadius: 8, borderWidth: 1, borderColor: "#E0E0E0",
+  },
+  sortBtnText: { fontSize: 13, color: "#555" },
+  sortMenu: {
+    position: "absolute" as const, top: 44, right: 16, zIndex: 20,
+    backgroundColor: "#fff", borderRadius: 10,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1, shadowRadius: 12, elevation: 8,
+    padding: 4, minWidth: 140,
+  },
+  sortMenuItem: {
+    paddingVertical: 10, paddingHorizontal: 14,
+    flexDirection: "row" as const, alignItems: "center" as const,
+    justifyContent: "space-between" as const,
+  },
+  sortMenuText: { fontSize: 14, color: "#333" },
+  sortMenuTextActive: { color: PRIMARY, fontWeight: "700" as const },
+  grid: {
+    flexDirection: "row" as const, flexWrap: "wrap" as const, paddingBottom: 40,
+  },
+  gridItem: { width: "33.33%" as DimensionValue, padding: 8 },
 });
