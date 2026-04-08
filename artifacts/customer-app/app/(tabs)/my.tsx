@@ -510,7 +510,7 @@ const dMy = StyleSheet.create({
   },
 
   // ── Left column (panel-open) ──
-  leftCol: { width: 240, gap: 12, flexShrink: 0 },
+  leftCol: { width: 280, gap: 12, flexShrink: 0 },
 
   // Compact horizontal profile card
   profileCard: {
@@ -631,7 +631,7 @@ const dMy = StyleSheet.create({
   pageSubtitle: { fontSize: 14, color: "#6B7280", marginTop: 2 },
   defaultLayout: { flexDirection: "row", gap: 24, alignItems: "flex-start" },
 
-  leftColDefault: { width: 240, gap: 14, flexShrink: 0 },
+  leftColDefault: { width: 280, gap: 14, flexShrink: 0 },
   profileCardLarge: {
     backgroundColor: "#fff",
     borderRadius: 16,
