@@ -874,7 +874,7 @@ const deskStyles = StyleSheet.create({
     width: "100%",
     maxWidth: CONTENT_MAX_WIDTH,
     paddingHorizontal: 40,
-    paddingTop: 40,
+    paddingTop: 36,
   },
   pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415", marginBottom: 28 },
   twoCol: { flexDirection: "row", gap: 28, alignItems: "flex-start" },

@@ -386,7 +386,7 @@ const dStyles = StyleSheet.create({
     maxWidth: CONTENT_MAX_WIDTH,
     paddingHorizontal: 40,
   },
-  pageTitleRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 20 },
+  pageTitleRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 28 },
   pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415" },
   unreadPill: {
     backgroundColor: PRIMARY,

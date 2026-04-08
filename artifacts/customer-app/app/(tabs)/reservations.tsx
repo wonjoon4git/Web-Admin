@@ -806,16 +806,21 @@ function ReservationCard({ r }: { r: Reservation }) {
 const dRes = StyleSheet.create({
   /* ── 페이지 헤더 영역 ── */
   pageHeaderArea: {
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: "center",
+    width: "100%",
     paddingHorizontal: 48,
     paddingTop: 40,
     paddingBottom: 28,
-    backgroundColor: "#F0F2F5",
   },
 
   /* ── 컨텐츠 행 ── */
   contentRow: {
     flex: 1,
     flexDirection: "row",
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: "center",
+    width: "100%",
     paddingHorizontal: 48,
     paddingBottom: 32,
     gap: 20,

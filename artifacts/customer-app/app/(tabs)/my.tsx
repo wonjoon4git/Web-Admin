@@ -810,7 +810,7 @@ const dMy = StyleSheet.create({
     alignSelf: "center",
     width: "100%",
     paddingHorizontal: 48,
-    paddingTop: 32,
+    paddingTop: 40,
     paddingBottom: 32,
     gap: 20,
   },
