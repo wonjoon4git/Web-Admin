@@ -341,22 +341,6 @@ export default function ChatRoomScreen() {
     ? (mobile: object, desk: object) => [mobile, desk]
     : (mobile: object, _desk: object) => mobile;
 
-  // Inject CSS on web to force textarea to grow within the flex row inputBar.
-  // React Native Web's textarea ignores flex-grow due to intrinsic HTML sizing.
-  // Injecting with !important bypasses RNW's class system entirely.
-  useEffect(() => {
-    if (Platform.OS !== "web") return;
-    const id = "chat-input-bar-style";
-    if (document.getElementById(id)) return;
-    const style = document.createElement("style");
-    style.id = id;
-    style.textContent = "#chatInputBar > textarea { flex-grow: 1 !important; flex-shrink: 1 !important; flex-basis: 0 !important; min-width: 0 !important; width: 0 !important; }";
-    document.head.appendChild(style);
-    return () => {
-      const el = document.getElementById(id);
-      if (el) el.remove();
-    };
-  }, []);
 
   const chatPane = (
     <KeyboardAvoidingView
@@ -575,7 +559,7 @@ export default function ChatRoomScreen() {
           }}
         />
       )}
-      <View nativeID="chatInputBar" style={[isDesktop ? deskChat.inputBar : styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
+      <View style={[isDesktop ? deskChat.inputBar : styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
           style={isDesktop ? deskChat.textInput : styles.textInput}
           placeholder="내용을 입력하세요"
@@ -586,20 +570,22 @@ export default function ChatRoomScreen() {
           maxLength={500}
           onSubmitEditing={sendMessage}
         />
-        <Pressable style={isDesktop ? deskChat.imageBtn : styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
-          {uploading ? (
-            <ActivityIndicator size="small" color={PRIMARY} />
-          ) : (
-            <Feather name="image" size={20} color="#2DB25E" />
-          )}
-        </Pressable>
-        <Pressable
-          style={[styles.sendBtn, (!input.trim() || sending || uploading) && styles.sendBtnDisabled]}
-          onPress={sendMessage}
-          disabled={!input.trim() || sending || uploading}
-        >
-          <Feather name="send" size={18} color={input.trim() && !sending && !uploading ? "#fff" : "#AAA"} />
-        </Pressable>
+        <View style={[styles.inputBtns, { bottom: insets.bottom + 8 }]}>
+          <Pressable style={styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
+            {uploading ? (
+              <ActivityIndicator size="small" color={PRIMARY} />
+            ) : (
+              <Feather name="image" size={20} color="#2DB25E" />
+            )}
+          </Pressable>
+          <Pressable
+            style={[styles.sendBtn, (!input.trim() || sending || uploading) && styles.sendBtnDisabled]}
+            onPress={sendMessage}
+            disabled={!input.trim() || sending || uploading}
+          >
+            <Feather name="send" size={18} color={input.trim() && !sending && !uploading ? "#fff" : "#AAA"} />
+          </Pressable>
+        </View>
       </View>
 
       {/* 역제안 모달 */}
@@ -1553,34 +1539,38 @@ const styles = StyleSheet.create({
   reviewBarBtnTxt: { fontSize: ms(13), fontWeight: "700", color: "#1A1A1A" },
 
   inputBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    position: "relative",
     paddingHorizontal: 12,
     paddingTop: 10,
     backgroundColor: "#fff",
     borderTopWidth: 1,
     borderTopColor: "#EBEBEB",
-    gap: 8,
   },
   textInput: {
-    flexGrow: 1,
-    flexShrink: 1,
+    width: "100%",
     minHeight: 40,
     maxHeight: 100,
     borderRadius: 20,
     backgroundColor: "#F5F6F8",
-    paddingHorizontal: 16,
+    paddingLeft: 16,
+    paddingRight: 96,
     paddingVertical: 10,
     fontSize: 14,
     color: "#1A1A1A",
     outlineStyle: "none" as any,
+  },
+  inputBtns: {
+    position: "absolute",
+    right: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   imageBtn: {
     width: 36,
     height: 36,
     alignItems: "center",
     justifyContent: "center",
-    flexShrink: 0,
     outlineStyle: "none" as any,
   },
   sendBtn: {
@@ -1668,7 +1658,6 @@ const deskChat = StyleSheet.create({
   reviewBarTxt: { fontSize: 13, lineHeight: 18 },
   reviewBarBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
 
-  inputBar: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12, paddingTop: 10, gap: 8, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
-  textInput: { flexGrow: 1, flexShrink: 1, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
-  imageBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center", flexShrink: 0, outlineStyle: "none" as any },
+  inputBar: { position: "relative", paddingHorizontal: 12, paddingTop: 10, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
+  textInput: { width: "100%", minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingLeft: 16, paddingRight: 96, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
 });
