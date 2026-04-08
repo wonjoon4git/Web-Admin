@@ -278,7 +278,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
         </Pressable>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView showsVerticalScrollIndicator={false} style={IS_WEB ? { flex: 1 } : undefined} contentContainerStyle={{ paddingBottom: 8 }}>
         <Text style={styles.sectionHeading}>예약할 일정을 선택해주세요</Text>
 
         {/* Date Section */}
@@ -416,7 +416,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
         )}
       </ScrollView>
 
-      <View style={styles.confirmRow}>
+      <View style={[styles.confirmRow, IS_WEB && deskStyles.confirmRowDesk]}>
         <Pressable
           style={[styles.confirmBtn, !canConfirm && styles.confirmBtnDisabled]}
           onPress={handleConfirm}
@@ -431,8 +431,13 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
   if (IS_WEB) {
     return (
       <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={deskStyles.dialog}>{sheetContent}</View>
+        {/* backdrop + centering wrapper: tap outside to close */}
+        <Pressable style={deskStyles.backdropContainer} onPress={onClose}>
+          {/* dialog: tap inside does NOT close (stops propagation) */}
+          <Pressable style={deskStyles.dialog} onPress={() => {}}>
+            {sheetContent}
+          </Pressable>
+        </Pressable>
       </Modal>
     );
   }
@@ -449,16 +454,19 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
 
 /* ─── Desktop dialog styles ─── */
 const deskStyles = StyleSheet.create({
+  backdropContainer: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
   dialog: {
-    position: "absolute",
-    top: "50%" as any,
-    left: "50%" as any,
-    transform: [{ translateX: "-50%" as any }, { translateY: "-50%" as any }],
     width: 560,
-    maxHeight: "85%" as any,
+    maxHeight: "82%" as any,
     backgroundColor: "#fff",
     borderRadius: 20,
     overflow: "hidden",
+    flexDirection: "column",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.18,
@@ -479,6 +487,9 @@ const deskStyles = StyleSheet.create({
     padding: 6,
     borderRadius: 8,
     backgroundColor: "#F5F5F5",
+  },
+  confirmRowDesk: {
+    paddingBottom: 24,
   },
 });
 
