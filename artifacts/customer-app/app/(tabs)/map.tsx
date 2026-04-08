@@ -30,6 +30,7 @@ import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { useResponsive } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
 
@@ -303,6 +304,19 @@ export default function MapScreen() {
 
         {/* RIGHT: 사이드바 */}
         <View style={dMap.sidebar}>
+          {/* 페이지 헤더 */}
+          <DesktopPageHeader
+            icon="map-pin"
+            title="지도 검색"
+            subtitle="주변 수선집과 전문가를 찾아보세요"
+            right={
+              shops.length > 0 ? (
+                <View style={dMap.totalBadge}>
+                  <Text style={dMap.totalBadgeTxt}>총 {shops.length}건</Text>
+                </View>
+              ) : undefined
+            }
+          />
           {/* 고정 상단: 검색 + 카테고리 */}
           <View style={dMap.sidebarTop}>
             <View style={dMap.searchBox}>
@@ -650,16 +664,25 @@ const dMap = StyleSheet.create({
     backgroundColor: "#fff",
     borderLeftWidth: 1,
     borderLeftColor: "#E8EAED",
-    position: "relative",
+    flexDirection: "column",
     overflow: "hidden",
   },
   sidebarTop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
     zIndex: 2,
     backgroundColor: "#fff",
+  },
+  totalBadge: {
+    backgroundColor: "#ECFDF5",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#BBF7D0",
+  },
+  totalBadgeTxt: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: PRIMARY,
   },
   searchBox: {
     flexDirection: "row",
@@ -688,12 +711,9 @@ const dMap = StyleSheet.create({
     flexShrink: 0,
   },
   listSection: {
-    position: "absolute",
-    top: 130,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    flex: 1,
     flexDirection: "column",
+    overflow: "hidden",
   },
   catChip: {
     flexDirection: "row",
