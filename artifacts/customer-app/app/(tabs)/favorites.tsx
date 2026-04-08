@@ -9,6 +9,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
@@ -74,6 +75,9 @@ export default function FavoritesScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
   const { isDesktop } = useResponsive();
+  const { width: screenWidth } = useWindowDimensions();
+  // 96 = container paddingHorizontal*2, 32 = grid gap*2 for 3 columns, 4 = safety buffer
+  const favCardWidth = Math.floor((Math.min(screenWidth, CONTENT_MAX_WIDTH) - 96 - 32 - 4) / 3);
   const { openLoginModal } = useLoginModal();
 
   const [favorites, setFavorites] = useState<FavoriteShop[]>([]);
@@ -252,6 +256,7 @@ export default function FavoritesScreen() {
                           onDelete={() => handleUnfavorite(fav.id)}
                           userLat={userLat}
                           userLng={userLng}
+                          cardWidth={favCardWidth}
                         />
                       ))}
                     </View>
@@ -273,6 +278,7 @@ export default function FavoritesScreen() {
                           key={fav.id}
                           fav={fav}
                           onDelete={() => handleUnfavorite(fav.id)}
+                          cardWidth={favCardWidth}
                         />
                       ))}
                     </View>
@@ -408,7 +414,7 @@ export default function FavoritesScreen() {
   );
 }
 
-function DesktopShopCard({ fav, onDelete, userLat, userLng }: { fav: FavoriteShop; onDelete: () => void; userLat: number | null; userLng: number | null }) {
+function DesktopShopCard({ fav, onDelete, userLat, userLng, cardWidth }: { fav: FavoriteShop; onDelete: () => void; userLat: number | null; userLng: number | null; cardWidth?: number }) {
   const shop = fav.shop!;
   const allImgs = [getImageUrl(shop.imageUrl), ...(shop.galleryImages ?? []).map(getImageUrl)].filter(Boolean) as string[];
   const mainImg = allImgs[0] ?? null;
@@ -418,7 +424,7 @@ function DesktopShopCard({ fav, onDelete, userLat, userLng }: { fav: FavoriteSho
       : null;
 
   return (
-    <Pressable style={dFav.card} onPress={() => router.push(`/shop/${shop.id}`)}>
+    <Pressable style={[dFav.card, cardWidth ? { width: cardWidth } : undefined]} onPress={() => router.push(`/shop/${shop.id}`)}>
       <View style={dFav.cardImgWrap}>
         {mainImg ? (
           <Image source={{ uri: mainImg }} style={dFav.cardImg} resizeMode="cover" />
@@ -461,11 +467,11 @@ function DesktopShopCard({ fav, onDelete, userLat, userLng }: { fav: FavoriteSho
   );
 }
 
-function DesktopExpertCard({ fav, onDelete }: { fav: FavoriteShop; onDelete: () => void }) {
+function DesktopExpertCard({ fav, onDelete, cardWidth }: { fav: FavoriteShop; onDelete: () => void; cardWidth?: number }) {
   const expert = fav.expert!;
   const imgSrc = expert.profileImageUrl ? { uri: expert.profileImageUrl } : null;
   return (
-    <Pressable style={dFav.card} onPress={() => router.push(`/expert/${expert.id}`)}>
+    <Pressable style={[dFav.card, cardWidth ? { width: cardWidth } : undefined]} onPress={() => router.push(`/expert/${expert.id}`)}>
       <View style={dFav.cardImgWrap}>
         <Image source={imgSrc ?? EXPERT_PLACEHOLDER} style={[dFav.cardImg, { borderRadius: 12 }]} resizeMode="cover" />
         <Pressable
@@ -737,7 +743,7 @@ const dFav = StyleSheet.create({
   /* ── 카드 ── */
   card: {
     width: Platform.OS === "web" ? ("calc(33.333% - 11px)" as string) : "33%",
-    minWidth: 260,
+    minWidth: 200,
     backgroundColor: D_TOKENS.cardBg,
     borderRadius: D_TOKENS.cardRadius,
     overflow: "hidden",

@@ -513,8 +513,9 @@ function DesktopHome({
   serviceTab, setServiceTab, refreshing, onRefresh, screenWidth,
 }: DesktopHomeProps) {
   const contentWidth = Math.min(screenWidth, CONTENT_MAX_WIDTH);
-  const innerWidth = contentWidth - 96;
-  const reviewColWidth = Math.floor((innerWidth - 40) / 3);
+  // 96 = content paddingHorizontal*2, 56 = sectionCard padding*2, 32 = reviewGrid gap*2
+  const innerWidth = contentWidth - 96 - 56;
+  const reviewColWidth = Math.floor((innerWidth - 32) / 3);
 
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
