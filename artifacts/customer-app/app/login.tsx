@@ -334,7 +334,8 @@ export default function LoginScreen() {
                   placeholder="휴대폰 번호 입력 (- 없이)"
                   placeholderTextColor={C.textTertiary}
                   value={phoneNumber}
-                  onChangeText={(t) => { setPhoneNumber(t); setErrorMsg(null); }}
+                  onChangeText={setPhoneNumber}
+                  onFocus={() => setErrorMsg(null)}
                   keyboardType="phone-pad"
                 />
               </View>
@@ -378,7 +379,8 @@ export default function LoginScreen() {
                   placeholder="인증번호 6자리"
                   placeholderTextColor={C.textTertiary}
                   value={verifyCode}
-                  onChangeText={(t) => { setVerifyCode(t); setErrorMsg(null); }}
+                  onChangeText={setVerifyCode}
+                  onFocus={() => setErrorMsg(null)}
                   keyboardType="number-pad"
                   maxLength={6}
                 />
@@ -425,7 +427,8 @@ export default function LoginScreen() {
                   placeholder="이메일"
                   placeholderTextColor={C.textTertiary}
                   value={email}
-                  onChangeText={(t) => { setEmail(t); setErrorMsg(null); }}
+                  onChangeText={setEmail}
+                  onFocus={() => setErrorMsg(null)}
                   autoCapitalize="none"
                   keyboardType="email-address"
                 />
@@ -438,7 +441,8 @@ export default function LoginScreen() {
                   placeholder="비밀번호"
                   placeholderTextColor={C.textTertiary}
                   value={password}
-                  onChangeText={(t) => { setPassword(t); setErrorMsg(null); }}
+                  onChangeText={setPassword}
+                  onFocus={() => setErrorMsg(null)}
                   secureTextEntry={!showPw}
                 />
                 <Pressable style={dLogin.eyeBtn} onPress={() => setShowPw(!showPw)}>
@@ -613,7 +617,8 @@ export default function LoginScreen() {
                   placeholder="휴대폰 번호 입력 (- 없이)"
                   placeholderTextColor={C.textTertiary}
                   value={phoneNumber}
-                  onChangeText={(t) => { setPhoneNumber(t); setErrorMsg(null); }}
+                  onChangeText={setPhoneNumber}
+                  onFocus={() => setErrorMsg(null)}
                   keyboardType="phone-pad"
                 />
               </View>
@@ -651,7 +656,8 @@ export default function LoginScreen() {
                   placeholder="인증번호 6자리"
                   placeholderTextColor={C.textTertiary}
                   value={verifyCode}
-                  onChangeText={(t) => { setVerifyCode(t); setErrorMsg(null); }}
+                  onChangeText={setVerifyCode}
+                  onFocus={() => setErrorMsg(null)}
                   keyboardType="number-pad"
                   maxLength={6}
                 />
@@ -691,7 +697,8 @@ export default function LoginScreen() {
                   placeholder="이메일"
                   placeholderTextColor={C.textTertiary}
                   value={email}
-                  onChangeText={(t) => { setEmail(t); setErrorMsg(null); }}
+                  onChangeText={setEmail}
+                  onFocus={() => setErrorMsg(null)}
                   autoCapitalize="none"
                   keyboardType="email-address"
                   textContentType="emailAddress"
@@ -705,7 +712,8 @@ export default function LoginScreen() {
                   placeholder="비밀번호"
                   placeholderTextColor={C.textTertiary}
                   value={password}
-                  onChangeText={(t) => { setPassword(t); setErrorMsg(null); }}
+                  onChangeText={setPassword}
+                  onFocus={() => setErrorMsg(null)}
                   secureTextEntry={!showPw}
                   textContentType="password"
                 />
