@@ -570,7 +570,7 @@ export default function ChatRoomScreen() {
           maxLength={500}
           onSubmitEditing={sendMessage}
         />
-        <View style={[styles.inputBtns, { bottom: insets.bottom + 8 }]}>
+        <View style={styles.inputBtns}>
           <Pressable style={styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
             {uploading ? (
               <ActivityIndicator size="small" color={PRIMARY} />
@@ -1539,7 +1539,9 @@ const styles = StyleSheet.create({
   reviewBarBtnTxt: { fontSize: ms(13), fontWeight: "700", color: "#1A1A1A" },
 
   inputBar: {
-    position: "relative",
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
     paddingHorizontal: 12,
     paddingTop: 10,
     backgroundColor: "#fff",
@@ -1547,24 +1549,23 @@ const styles = StyleSheet.create({
     borderTopColor: "#EBEBEB",
   },
   textInput: {
-    width: "100%",
+    flex: 1,
     minHeight: 40,
     maxHeight: 100,
     borderRadius: 20,
     backgroundColor: "#F5F6F8",
     paddingLeft: 16,
-    paddingRight: 96,
+    paddingRight: 16,
     paddingVertical: 10,
     fontSize: 14,
     color: "#1A1A1A",
     outlineStyle: "none" as any,
   },
   inputBtns: {
-    position: "absolute",
-    right: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    paddingBottom: 2,
   },
   imageBtn: {
     width: 36,
@@ -1658,6 +1659,6 @@ const deskChat = StyleSheet.create({
   reviewBarTxt: { fontSize: 13, lineHeight: 18 },
   reviewBarBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
 
-  inputBar: { position: "relative", paddingHorizontal: 12, paddingTop: 10, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
-  textInput: { width: "100%", minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingLeft: 16, paddingRight: 96, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
+  inputBar: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 10, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
+  textInput: { flex: 1, minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingLeft: 16, paddingRight: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
 });

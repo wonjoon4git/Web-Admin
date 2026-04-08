@@ -805,9 +805,9 @@ const st = StyleSheet.create({
   reviewBarBtn: { backgroundColor: PRIMARY, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
   reviewBarBtnTxt: { fontSize: 13, fontWeight: "700", color: "#fff" },
 
-  inputBar: { position: "relative", paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
-  textInput: { width: "100%", minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingLeft: 16, paddingRight: 96, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
-  inputBtns: { position: "absolute", right: 20, bottom: 20, flexDirection: "row", alignItems: "center", gap: 8 },
+  inputBar: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
+  textInput: { flex: 1, minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingLeft: 16, paddingRight: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
+  inputBtns: { flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 2 },
   imageBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: PRIMARY, alignItems: "center", justifyContent: "center" },
   sendBtnDisabled: { backgroundColor: "#E5E7EB" },
