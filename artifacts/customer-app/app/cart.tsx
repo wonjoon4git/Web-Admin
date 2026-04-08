@@ -411,22 +411,21 @@ export default function CartScreen() {
   );
 
   return (
-    <View style={[styles.container, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }]}>
-      <View style={{ alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, flex: 1 }}>
+    <View style={[styles.container, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}>
+      <View style={[{ alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, flex: 1 }, isDesktop && styles.deskWrapper]}>
         {!isDesktop && <AppHeader title="장바구니" onBack={() => router.back()} />}
+
+        {isDesktop && (
+          <DesktopPageHeader
+            icon="shopping-bag"
+            title="장바구니"
+            subtitle="수선 서비스를 담고 한번에 예약하세요"
+          />
+        )}
 
         {items.length === 0 ? (
           <>
-            {isDesktop && (
-              <View style={styles.deskPageHeader}>
-                <DesktopPageHeader
-                  icon="shopping-bag"
-                  title="장바구니"
-                  subtitle="수선 서비스를 담고 한번에 예약하세요"
-                  noMargin
-                />
-              </View>
-            )}
+            <View style={isDesktop ? styles.deskCard : { flex: 1 }}>
             {tabRowJSX}
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconWrap}>
@@ -439,19 +438,10 @@ export default function CartScreen() {
                 <Text style={styles.browseBtnText}>서비스 둘러보기</Text>
               </Pressable>
             </View>
+            </View>
           </>
         ) : (
           <>
-            {isDesktop && (
-              <View style={styles.deskPageHeader}>
-                <DesktopPageHeader
-                  icon="shopping-bag"
-                  title="장바구니"
-                  subtitle="수선 서비스를 담고 한번에 예약하세요"
-                  noMargin
-                />
-              </View>
-            )}
           <View style={isDesktop ? styles.deskRow : { flex: 1 }}>
             {/* LEFT / MAIN column */}
             <View style={isDesktop ? styles.deskMainCol : { flex: 1 }}>
@@ -876,27 +866,46 @@ const styles = StyleSheet.create({
   bookingBtnDisabled: { backgroundColor: "#C8C9CC" },
   bookingBtnText: { color: "#fff", fontSize: ms(16), fontWeight: "700" },
 
-  /* Desktop page header */
-  deskPageHeader: {
-    paddingHorizontal: 48,
-    paddingTop: 32,
-    paddingBottom: 8,
-  },
-
   /* Desktop layout */
+  deskBg: { backgroundColor: "#F0F2F5" },
+  deskWrapper: {
+    paddingHorizontal: 48,
+    paddingTop: 40,
+    paddingBottom: 60,
+  },
+  deskCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    overflow: "hidden" as const,
+    marginTop: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.04)",
+  },
   deskRow: {
     flexDirection: "row",
-    flex: 1,
     alignItems: "flex-start",
-    paddingHorizontal: 48,
-    paddingTop: 24,
-    paddingBottom: 60,
-    gap: 32,
-    maxWidth: 1400,
-    alignSelf: "center" as const,
-    width: "100%",
+    paddingTop: 16,
+    paddingBottom: 0,
+    gap: 24,
   },
-  deskMainCol: { flex: 2 },
+  deskMainCol: {
+    flex: 2,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    overflow: "hidden" as const,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.04)",
+  },
   deskSideCol: {
     width: 320,
     alignSelf: "flex-start",

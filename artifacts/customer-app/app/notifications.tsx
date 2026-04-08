@@ -15,7 +15,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { apiFetch } from "@/lib/api";
 import { useNotification } from "@/contexts/NotificationContext";
-import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
+import { useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
 
 const PRIMARY = "#2DB25E";
@@ -221,38 +221,67 @@ export default function NotificationsScreen() {
     }
   }
 
-  return (
-    <View style={[styles.container, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}>
-      <View style={isDesktop ? styles.deskOuter : { flex: 1 }}>
-        {/* Header */}
-        {isDesktop ? (
-          <View style={styles.deskCardHeader}>
-            <DesktopPageHeader
-              icon="bell"
-              title="알림"
-              subtitle={unreadCount > 0 ? `${unreadCount}개 읽지 않은 알림` : "모든 알림을 확인했어요"}
-              noMargin
-              right={
-                <View style={styles.deskHeaderRight}>
-                  {unreadCount > 0 && (
-                    <Pressable style={styles.deskMarkAllBtn} onPress={markAllRead} hitSlop={8}>
-                      <Text style={styles.deskMarkAllTxt}>모두 읽기</Text>
-                    </Pressable>
-                  )}
-                  <Pressable
-                    hitSlop={12}
-                    onPress={() => {
-                      if (router.canGoBack()) router.back();
-                      else router.replace("/(tabs)");
-                    }}
-                  >
-                    <Feather name="x" size={20} color="#666" />
+  if (isDesktop) {
+    return (
+      <View style={[styles.container, { paddingTop: DESKTOP_NAV_HEIGHT }, styles.deskBg]}>
+        <View style={styles.deskContainer}>
+          <DesktopPageHeader
+            icon="bell"
+            title="알림"
+            subtitle={unreadCount > 0 ? `${unreadCount}개 읽지 않은 알림` : "모든 알림을 확인했어요"}
+            right={
+              <View style={styles.deskHeaderRight}>
+                {unreadCount > 0 && (
+                  <Pressable style={styles.deskMarkAllBtn} onPress={markAllRead} hitSlop={8}>
+                    <Text style={styles.deskMarkAllTxt}>모두 읽기</Text>
                   </Pressable>
+                )}
+                <Pressable
+                  hitSlop={12}
+                  onPress={() => {
+                    if (router.canGoBack()) router.back();
+                    else router.replace("/(tabs)");
+                  }}
+                >
+                  <Feather name="x" size={20} color="#666" />
+                </Pressable>
+              </View>
+            }
+          />
+          <View style={styles.deskCard}>
+            {isLoading ? (
+              <View style={styles.center}>
+                <ActivityIndicator color={PRIMARY} />
+              </View>
+            ) : notifications.length === 0 ? (
+              <View style={styles.center}>
+                <View style={styles.emptyIconWrap}>
+                  <Text style={styles.emptyEmoji}>🔔</Text>
                 </View>
-              }
-            />
+                <Text style={styles.emptyText}>아직 알림이 없어요</Text>
+              </View>
+            ) : (
+              <FlatList
+                data={notifications}
+                keyExtractor={(item) => String(item.id)}
+                renderItem={({ item }) => (
+                  <NotificationItem item={item} onPress={handlePress} onDelete={deleteNotification} />
+                )}
+                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                contentContainerStyle={{ paddingBottom: 20 }}
+              />
+            )}
           </View>
-        ) : (
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={{ flex: 1 }}>
+        {/* Mobile Header */}
+        {(
           <View style={styles.header}>
             <Pressable
               style={styles.headerSide}
@@ -291,23 +320,15 @@ export default function NotificationsScreen() {
           <FlatList
             data={notifications}
             keyExtractor={(item) => String(item.id)}
-            renderItem={({ item }) =>
-              isDesktop ? (
-                <NotificationItem
-                  item={item}
-                  onPress={handlePress}
-                  onDelete={deleteNotification}
-                />
-              ) : (
-                <SwipeableItem
-                  item={item}
-                  onPress={handlePress}
-                  onDelete={deleteNotification}
-                />
-              )
-            }
+            renderItem={({ item }) => (
+              <SwipeableItem
+                item={item}
+                onPress={handlePress}
+                onDelete={deleteNotification}
+              />
+            )}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
-            contentContainerStyle={{ paddingBottom: isDesktop ? 20 : insets.bottom + 20 }}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
           />
         )}
       </View>
@@ -317,24 +338,29 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
-  deskBg: { backgroundColor: "#F0F4F0" },
-  deskOuter: {
-    flex: 1,
-    maxWidth: 760,
-    width: "100%",
+  deskBg: { backgroundColor: "#F0F2F5" },
+  deskContainer: {
+    maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: "center" as const,
+    width: "100%",
+    paddingHorizontal: 48,
+    paddingTop: 40,
+    paddingBottom: 60,
+    flex: 1,
+  },
+  deskCard: {
     backgroundColor: "#fff",
     borderRadius: 20,
-    marginHorizontal: 24,
-    marginVertical: 40,
+    overflow: "hidden" as const,
+    marginTop: 16,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 20,
     elevation: 5,
-    overflow: "hidden" as const,
     borderWidth: 1,
     borderColor: "rgba(0,0,0,0.04)",
+    flex: 1,
   },
   header: {
     flexDirection: "row",
@@ -400,13 +426,6 @@ const styles = StyleSheet.create({
   emptyEmoji: { fontSize: ms(36) },
   emptyText: { fontSize: ms(15), color: TEXT_SUB },
 
-  /* Desktop card header */
-  deskCardHeader: {
-    paddingHorizontal: 28,
-    paddingVertical: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-  },
   deskHeaderRight: { flexDirection: "row", alignItems: "center", gap: 16 },
   deskMarkAllBtn: {
     paddingHorizontal: 16, paddingVertical: 8,
