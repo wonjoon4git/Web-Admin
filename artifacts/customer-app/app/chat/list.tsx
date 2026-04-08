@@ -22,6 +22,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Colors from "@/constants/colors";
 import { useResponsive } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { D_TOKENS } from "@/lib/desktopStyles";
 
 const C = Colors.light;
 const PRIMARY = "#2DB25E";

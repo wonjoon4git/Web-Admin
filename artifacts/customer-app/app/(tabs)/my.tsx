@@ -23,6 +23,7 @@ import { LoginGate } from "@/components/LoginGate";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
 import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
+import { D_TOKENS } from "@/lib/desktopStyles";
 import { NotificationsPanel } from "@/components/panels/NotificationsPanel";
 import { AddressesPanel } from "@/components/panels/AddressesPanel";
 import { RecentExpertsPanel } from "@/components/panels/RecentExpertsPanel";

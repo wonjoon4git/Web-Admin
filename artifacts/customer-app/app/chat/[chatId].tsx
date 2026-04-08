@@ -24,6 +24,7 @@ import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
 import { useResponsive } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { D_TOKENS } from "@/lib/desktopStyles";
 
 const PRIMARY = "#2DB25E";
 const POLL_INTERVAL = 1500;

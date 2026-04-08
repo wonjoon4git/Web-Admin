@@ -25,6 +25,7 @@ import { haversineKm, formatDistance } from "@/lib/distance";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
 import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
+import { D_TOKENS } from "@/lib/desktopStyles";
 
 const PRIMARY = "#2DB25E";
 import { getOrigin } from "@/lib/api";

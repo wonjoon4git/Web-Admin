@@ -15,6 +15,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
+import { D_TOKENS } from "@/lib/desktopStyles";
 
 const PRIMARY = "#2DB25E";
 

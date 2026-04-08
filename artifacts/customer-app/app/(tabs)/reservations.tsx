@@ -25,6 +25,7 @@ import { LoginGate } from "@/components/LoginGate";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
 import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
+import { D_TOKENS } from "@/lib/desktopStyles";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -1017,13 +1018,11 @@ const dRes = StyleSheet.create({
   detailEmptyTitle: { fontSize: 18, fontWeight: "600", color: "#9CA3AF" },
   detailEmptySub: { fontSize: 14, color: "#C0C2C6", textAlign: "center", lineHeight: 22 },
 
-  loginWrap: {
-    flex: 1, alignItems: "center", justifyContent: "center", padding: 24,
-  },
+  loginWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   loginBox: {
     alignItems: "center",
     gap: 14,
-    backgroundColor: "#fff",
+    backgroundColor: D_TOKENS.cardBg,
     borderRadius: 20,
     padding: 48,
     maxWidth: 480,
@@ -1032,16 +1031,11 @@ const dRes = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.07,
     shadowRadius: 16,
+    elevation: 4,
   },
   loginTitle: { fontSize: 20, fontWeight: "700", color: "#1A1A1A", textAlign: "center", lineHeight: 30 },
   loginSub: { fontSize: 14, color: "#888", textAlign: "center", lineHeight: 22 },
-  loginBtn: {
-    backgroundColor: PRIMARY,
-    paddingHorizontal: 48,
-    paddingVertical: 13,
-    borderRadius: 10,
-    marginTop: 8,
-  },
+  loginBtn: { backgroundColor: PRIMARY, paddingHorizontal: 48, paddingVertical: 13, borderRadius: 10, marginTop: 8 },
   loginBtnTxt: { color: "#fff", fontWeight: "700", fontSize: 15 },
 });
 

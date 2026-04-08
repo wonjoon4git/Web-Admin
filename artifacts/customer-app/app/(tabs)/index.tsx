@@ -35,6 +35,7 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
 import { ms, hs, vs } from "@/lib/scale";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { D_TOKENS } from "@/lib/desktopStyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { PngIcon } from "@/components/PngIcon";
