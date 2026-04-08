@@ -337,6 +337,10 @@ export default function ChatRoomScreen() {
     );
   }
 
+  const cs = isDesktop
+    ? (mobile: object, desk: object) => [mobile, desk]
+    : (mobile: object, _desk: object) => mobile;
+
   const chatPane = (
     <KeyboardAvoidingView
       style={isDesktop ? { flex: 1, backgroundColor: "#fff" } : [styles.root, { paddingTop: insets.top }]}
@@ -344,23 +348,23 @@ export default function ChatRoomScreen() {
       keyboardVerticalOffset={0}
     >
       {/* CUSTOM CHAT HEADER */}
-      <View style={styles.chatHeader}>
-        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.chatHeaderBack}>
+      <View style={cs(styles.chatHeader, deskChat.chatHeader)}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={cs(styles.chatHeaderBack, deskChat.chatHeaderBack)}>
           <Image source={ICON_BACK} style={[{ width: 10, height: 18 }, { tintColor: "#1A1A1A" }]} resizeMode="contain" />
         </Pressable>
         <Image
           source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
-          style={styles.chatHeaderAvatar}
+          style={cs(styles.chatHeaderAvatar, deskChat.chatHeaderAvatar)}
           resizeMode="cover"
         />
-        <View style={styles.chatHeaderText}>
-          <Text style={styles.chatHeaderName} numberOfLines={1}>{room?.expertName ?? "전문가"}</Text>
+        <View style={cs(styles.chatHeaderText, deskChat.chatHeaderText)}>
+          <Text style={cs(styles.chatHeaderName, deskChat.chatHeaderName)} numberOfLines={1}>{room?.expertName ?? "전문가"}</Text>
           {room?.shopName ? (
             <Pressable onPress={() => room.shopId && router.push(`/shop/${room.shopId}`)}>
-              <Text style={styles.chatHeaderShop} numberOfLines={1}>{room.shopName}</Text>
+              <Text style={cs(styles.chatHeaderShop, deskChat.chatHeaderShop)} numberOfLines={1}>{room.shopName}</Text>
             </Pressable>
           ) : (
-            <Text style={styles.chatHeaderSub}>전문가</Text>
+            <Text style={cs(styles.chatHeaderSub, deskChat.chatHeaderSub)}>전문가</Text>
           )}
         </View>
       </View>
@@ -374,7 +378,7 @@ export default function ChatRoomScreen() {
         <ScrollView
           ref={scrollRef}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.msgContent}
+          contentContainerStyle={cs(styles.msgContent, deskChat.msgContent)}
           keyboardShouldPersistTaps="handled"
         >
           {(() => {
@@ -416,10 +420,10 @@ export default function ChatRoomScreen() {
             return (
               <View key={msg.id}>
                 {showDate && (
-                  <View style={styles.dateSep}>
+                  <View style={cs(styles.dateSep, deskChat.dateSep)}>
                     <View style={styles.dateSepLine} />
-                    <View style={styles.dateSepPill}>
-                      <Text style={styles.dateSepTxt}>{fmtDate(msg.createdAt)}</Text>
+                    <View style={cs(styles.dateSepPill, deskChat.dateSepPill)}>
+                      <Text style={cs(styles.dateSepTxt, deskChat.dateSepTxt)}>{fmtDate(msg.createdAt)}</Text>
                     </View>
                     <View style={styles.dateSepLine} />
                   </View>
@@ -468,43 +472,43 @@ export default function ChatRoomScreen() {
                     onCounter={latestOfferMsg ? () => openCounterModal((latestOfferMsg.metadata as OfferMeta).offerId, (latestOfferMsg.metadata as OfferMeta).expertAmount) : undefined}
                   />
                 ) : isMine ? (
-                  <View style={styles.rowRight}>
-                    <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
+                  <View style={cs(styles.rowRight, deskChat.rowRight)}>
+                    <Text style={cs(styles.msgTime, deskChat.msgTime)}>{fmtTime(msg.createdAt)}</Text>
                     {msg.msgType === "IMAGE" ? (
                       <Image
                         source={{ uri: getPhotoUrl(msg.content) }}
-                        style={styles.chatImage}
+                        style={cs(styles.chatImage, deskChat.chatImage)}
                         resizeMode="cover"
                       />
                     ) : (
-                      <View style={styles.bubbleMine}>
-                        <Text style={styles.bubbleMineTxt}>{msg.content}</Text>
+                      <View style={cs(styles.bubbleMine, deskChat.bubbleMine)}>
+                        <Text style={cs(styles.bubbleMineTxt, deskChat.bubbleMineTxt)}>{msg.content}</Text>
                       </View>
                     )}
                   </View>
                 ) : (
-                  <View style={styles.expertMsgGroup}>
+                  <View style={cs(styles.expertMsgGroup, deskChat.expertMsgGroup)}>
                     {showExpertName && (
-                      <Text style={styles.expertNameLabel}>{room?.expertName ?? "전문가"}</Text>
+                      <Text style={cs(styles.expertNameLabel, deskChat.expertNameLabel)}>{room?.expertName ?? "전문가"}</Text>
                     )}
-                    <View style={styles.rowLeft}>
+                    <View style={cs(styles.rowLeft, deskChat.rowLeft)}>
                       <Image
                         source={room?.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
-                        style={styles.msgAvatarImg}
+                        style={cs(styles.msgAvatarImg, deskChat.msgAvatarImg)}
                         resizeMode="cover"
                       />
                       {msg.msgType === "IMAGE" ? (
                         <Image
                           source={{ uri: getPhotoUrl(msg.content) }}
-                          style={styles.chatImage}
+                          style={cs(styles.chatImage, deskChat.chatImage)}
                           resizeMode="cover"
                         />
                       ) : (
-                        <View style={styles.bubbleTheirs}>
-                          <Text style={styles.bubbleTheirsTxt}>{msg.content}</Text>
+                        <View style={cs(styles.bubbleTheirs, deskChat.bubbleTheirs)}>
+                          <Text style={cs(styles.bubbleTheirsTxt, deskChat.bubbleTheirsTxt)}>{msg.content}</Text>
                         </View>
                       )}
-                      <Text style={styles.msgTime}>{fmtTime(msg.createdAt)}</Text>
+                      <Text style={cs(styles.msgTime, deskChat.msgTime)}>{fmtTime(msg.createdAt)}</Text>
                     </View>
                   </View>
                 )}
@@ -518,12 +522,12 @@ export default function ChatRoomScreen() {
 
       {/* REVIEW PROMPT BAR */}
       {pendingReview && (
-        <View style={styles.reviewBar}>
-          <Text style={styles.reviewBarTxt}>
+        <View style={cs(styles.reviewBar, deskChat.reviewBar)}>
+          <Text style={cs(styles.reviewBarTxt, deskChat.reviewBarTxt)}>
             이용하신 서비스는 어떠셨나요?{"\n"}이용 후기를 남겨주세요
           </Text>
           <Pressable
-            style={styles.reviewBarBtn}
+            style={cs(styles.reviewBarBtn, deskChat.reviewBarBtn)}
             onPress={() =>
               router.push({
                 pathname: "/review",
@@ -553,9 +557,9 @@ export default function ChatRoomScreen() {
           }}
         />
       )}
-      <View style={[styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
+      <View style={[cs(styles.inputBar, deskChat.inputBar), { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
-          style={styles.textInput}
+          style={cs(styles.textInput, deskChat.textInput)}
           placeholder="내용을 입력하세요"
           placeholderTextColor="#AAA"
           value={input}
@@ -564,7 +568,7 @@ export default function ChatRoomScreen() {
           maxLength={500}
           onSubmitEditing={sendMessage}
         />
-        <Pressable style={styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
+        <Pressable style={cs(styles.imageBtn, deskChat.imageBtn)} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
           {uploading ? (
             <ActivityIndicator size="small" color={PRIMARY} />
           ) : (
@@ -1609,4 +1613,43 @@ const styles = StyleSheet.create({
   stepToggleTxt: { fontSize: ms(12), color: "#888", textDecorationLine: "underline" },
   stepHistoryList: { marginHorizontal: hs(24), backgroundColor: "#F7F7F7", borderRadius: hs(8), paddingHorizontal: hs(12), paddingVertical: vs(8), marginBottom: vs(8), gap: vs(4) },
   stepHistoryItem: { fontSize: ms(12), color: "#666", lineHeight: ms(18) },
+});
+
+/* ── 데스크탑 전용 오버라이드 (고정 픽셀, hs/vs/ms 없음) ── */
+const deskChat = StyleSheet.create({
+  chatHeader: { height: 56, paddingHorizontal: 16, gap: 10 },
+  chatHeaderBack: { width: 36, height: 36, marginRight: 2 },
+  chatHeaderAvatar: { width: 36, height: 36, borderRadius: 18 },
+  chatHeaderText: { gap: 1 },
+  chatHeaderName: { fontSize: 15 },
+  chatHeaderShop: { fontSize: 12 },
+  chatHeaderSub: { fontSize: 12 },
+
+  msgContent: { padding: 16, paddingTop: 12, gap: 2 },
+
+  dateSep: { marginVertical: 16, gap: 10 },
+  dateSepPill: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 },
+  dateSepTxt: { fontSize: 11 },
+
+  expertMsgGroup: { marginVertical: 3 },
+  expertNameLabel: { fontSize: 11, marginLeft: 46, marginBottom: 3 },
+
+  rowRight: { gap: 6, marginVertical: 3 },
+  rowLeft: { gap: 8, marginVertical: 2 },
+
+  bubbleMine: { borderRadius: 18, borderBottomRightRadius: 4, paddingHorizontal: 14, paddingVertical: 10 },
+  bubbleMineTxt: { fontSize: 14, lineHeight: 21 },
+  bubbleTheirs: { borderRadius: 18, borderBottomLeftRadius: 4, paddingHorizontal: 14, paddingVertical: 10 },
+  bubbleTheirsTxt: { fontSize: 14, lineHeight: 21 },
+  msgTime: { fontSize: 10, marginBottom: 4 },
+  msgAvatarImg: { width: 34, height: 34, borderRadius: 17 },
+  chatImage: { width: 200, height: 200, borderRadius: 14 },
+
+  reviewBar: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  reviewBarTxt: { fontSize: 13, lineHeight: 18 },
+  reviewBarBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
+
+  inputBar: { paddingHorizontal: 12, paddingTop: 10, gap: 8 },
+  textInput: { minHeight: 40, maxHeight: 100, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14 },
+  imageBtn: { width: 36, height: 36 },
 });
