@@ -5,6 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 import { ObjectStorageService } from "../../lib/objectStorage";
+import { geocodeAddress } from "../../lib/geocode";
 
 import {
   expertsTable, shopsTable, reservationsTable, inquiriesTable,
@@ -559,17 +560,6 @@ router.patch("/business-hours", async (req, res) => {
   }
 });
 
-/* 주소 → 위도/경도 (OpenStreetMap Nominatim) */
-async function geocodeAddress(address: string): Promise<{ lat: number; lng: number } | null> {
-  try {
-    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1&countrycodes=kr`;
-    const resp = await fetch(url, { headers: { "User-Agent": "SuSeonJip-App/1.0", "Accept-Language": "ko" } });
-    if (!resp.ok) return null;
-    const data = await resp.json() as Array<{ lat: string; lon: string }>;
-    if (data[0]) return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-  } catch { /* ignore */ }
-  return null;
-}
 
 router.patch("/shop", async (req, res) => {
   try {

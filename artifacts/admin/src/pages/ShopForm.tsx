@@ -84,13 +84,12 @@ export default function ShopForm() {
     setGeocoding(true);
     setGeocodeError("");
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(addr)}&format=json&limit=1`,
-        { headers: { "Accept-Language": "ko" } }
-      );
-      const data = await res.json();
-      if (data && data.length > 0) {
-        setForm(f => ({ ...f, lat: data[0].lat, lng: data[0].lon }));
+      const res = await fetch(`/api/geocode?address=${encodeURIComponent(addr)}`, {
+        credentials: "include",
+      });
+      if (res.ok) {
+        const data = await res.json() as { lat: number; lng: number };
+        setForm(f => ({ ...f, lat: String(data.lat), lng: String(data.lng) }));
       } else {
         setGeocodeError("좌표를 자동으로 가져오지 못했습니다. 직접 입력해주세요.");
       }
