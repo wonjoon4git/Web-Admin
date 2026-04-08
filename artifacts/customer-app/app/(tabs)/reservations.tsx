@@ -161,7 +161,7 @@ function RepairProgressBar({ repairStep }: { repairStep: RepairStep | null }) {
 export default function ReservationsScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
-  const params = useLocalSearchParams<{ subtab?: string }>();
+  const params = useLocalSearchParams<{ subtab?: string; tab?: string; chatRoomId?: string }>();
   const { isDesktop } = useResponsive();
   const { openLoginModal } = useLoginModal();
 
@@ -212,6 +212,16 @@ export default function ReservationsScreen() {
       setSubTab("예약취소");
     }
   }, [params.subtab]);
+
+  useEffect(() => {
+    if (params.tab === "문의") {
+      setTopTab("문의");
+      setSelectedReservationId(null);
+      if (params.chatRoomId) {
+        setSelectedChatRoomId(Number(params.chatRoomId));
+      }
+    }
+  }, [params.tab, params.chatRoomId]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

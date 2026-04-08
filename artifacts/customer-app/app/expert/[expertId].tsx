@@ -491,7 +491,11 @@ export default function ExpertDetailScreen() {
         "/chat/rooms",
         { method: "POST", body: JSON.stringify({ expertId: expert.id }) }
       );
-      router.push(`/chat/${room.id}`);
+      if (isDesktop) {
+        router.push({ pathname: "/(tabs)/reservations", params: { tab: "문의", chatRoomId: String(room.id) } } as never);
+      } else {
+        router.push(`/chat/${room.id}`);
+      }
     } catch {}
     finally { setChatLoading(false); }
   };
