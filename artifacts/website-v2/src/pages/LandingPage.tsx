@@ -1822,7 +1822,8 @@ function Footer({ visitorType }: { visitorType: VisitorType }) {
           <p className="lp-footer-info" style={{ fontSize: 13, lineHeight: 2, color: "rgba(255,255,255,0.35)", margin: 0 }}>
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>상호명</strong> 수선집&nbsp;&nbsp;
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>대표</strong> 김성진&nbsp;&nbsp;
-            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업자등록번호</strong> 770-04-03725<br />
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업자등록번호</strong> 770-04-03725&nbsp;&nbsp;
+            <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>통신판매업 신고번호</strong> 2026-고양덕양구-0923<br />
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>사업장 주소</strong> 경기도 고양시 덕양구 청초로 66, 덕은리버워크 A동 1519호&nbsp;&nbsp;
             <strong style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>이메일</strong> contact@suseonzip.com<br />
             수선집은 통신판매중개자로서 거래 당사자가 아니며, 전문가가 제공하는 서비스 및 재화에 관한 의무와 책임은 해당 전문가에게 있습니다.
