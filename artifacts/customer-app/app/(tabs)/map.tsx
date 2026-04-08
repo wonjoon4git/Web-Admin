@@ -30,9 +30,7 @@ import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { useResponsive } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
-import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
-import { useNotification } from "@/contexts/NotificationContext";
-import { useCart } from "@/contexts/CartContext";
+import { TabHeader } from "@/components/TabHeader";
 
 const PRIMARY = "#2DB25E";
 const { height: SCREEN_H } = Dimensions.get("window");
@@ -105,9 +103,6 @@ export default function MapScreen() {
   const mapRef = useRef<LeafletMapHandle>(null);
   const { token } = useAuth();
   const { isDesktop } = useResponsive();
-  const { unreadCount } = useNotification();
-  const { itemCount } = useCart();
-
   const [shops, setShops] = useState<Shop[]>([]);
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
@@ -304,19 +299,6 @@ export default function MapScreen() {
 
         {/* RIGHT: 사이드바 */}
         <View style={dMap.sidebar}>
-          {/* 페이지 헤더 */}
-          <DesktopPageHeader
-            icon="map-pin"
-            title="지도 검색"
-            subtitle="주변 수선집과 전문가를 찾아보세요"
-            right={
-              shops.length > 0 ? (
-                <View style={dMap.totalBadge}>
-                  <Text style={dMap.totalBadgeTxt}>총 {shops.length}건</Text>
-                </View>
-              ) : undefined
-            }
-          />
           {/* 고정 상단: 검색 + 카테고리 */}
           <View style={dMap.sidebarTop}>
             <View style={dMap.searchBox}>
@@ -412,51 +394,30 @@ export default function MapScreen() {
     );
   }
 
-  const HEADER_H = vs(52);
-
   return (
     <View style={styles.root}>
-      {/* MAP */}
-      <View style={styles.mapLayer}>
-        <LeafletMap
-          ref={mapRef}
-          shops={mapShops}
-          selectedShopId={selectedShop?.id ?? null}
-          onShopSelect={handleShopPin}
-        />
+      {/* HEADER (찜과 동일한 TabHeader) */}
+      <View style={{ paddingTop: insets.top, backgroundColor: "#fff" }}>
+        <TabHeader title="지도" />
       </View>
 
-      {/* HEADER BAR */}
-      <View style={[styles.mapHeaderBar, { paddingTop: insets.top, height: insets.top + HEADER_H }]} pointerEvents="box-none">
-        <Text style={styles.mapHeaderTitle} pointerEvents="none">지도</Text>
-        <View style={styles.mapHeaderRight} pointerEvents="auto">
-          <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={styles.mapHeaderIcon}>
-            <Feather name="bell" size={ms(22)} color="#1A1A1A" />
-            {unreadCount > 0 && (
-              <View style={styles.mapHeaderBadge}>
-                <Text style={styles.mapHeaderBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
-              </View>
-            )}
-          </Pressable>
-          <Pressable hitSlop={8} onPress={() => router.push("/search")} style={styles.mapHeaderIcon}>
-            <Feather name="search" size={ms(22)} color="#1A1A1A" />
-          </Pressable>
-          <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.mapHeaderIcon}>
-            <Feather name="shopping-bag" size={ms(22)} color="#1A1A1A" />
-            {itemCount > 0 && (
-              <View style={styles.mapHeaderBadge}>
-                <Text style={styles.mapHeaderBadgeTxt}>{itemCount > 9 ? "9+" : itemCount}</Text>
-              </View>
-            )}
-          </Pressable>
+      {/* MAP 컨테이너 */}
+      <View style={styles.mapContainer}>
+        {/* MAP */}
+        <View style={styles.mapLayer}>
+          <LeafletMap
+            ref={mapRef}
+            shops={mapShops}
+            selectedShopId={selectedShop?.id ?? null}
+            onShopSelect={handleShopPin}
+          />
         </View>
-      </View>
 
-      {/* TOP OVERLAY */}
-      <View
-        style={[styles.topOverlay, { top: insets.top + HEADER_H + vs(8) }]}
-        pointerEvents="box-none"
-      >
+        {/* TOP OVERLAY */}
+        <View
+          style={[styles.topOverlay, { top: vs(8) }]}
+          pointerEvents="box-none"
+        >
         <View style={styles.searchBar} pointerEvents="auto">
           <PngIcon name="search-gray" size={16} color="#AAA" />
           <TextInput
@@ -507,34 +468,34 @@ export default function MapScreen() {
             );
           })}
         </ScrollView>
-      </View>
+        </View>
 
-      {/* MAP ACTION BUTTONS */}
-      <View
-        style={[styles.mapActions, { bottom: SHEET_PEEK + TABS_H + 14 }]}
-        pointerEvents="box-none"
-      >
-        <Pressable
-          style={styles.reSearchBtn}
-          onPress={handleReSearch}
-          pointerEvents="auto"
+        {/* MAP ACTION BUTTONS */}
+        <View
+          style={[styles.mapActions, { bottom: SHEET_PEEK + TABS_H + 14 }]}
+          pointerEvents="box-none"
         >
-          <PngIcon name="map-refresh" size={14} color="#555" />
-          <Text style={styles.reSearchText}>이 지역 재검색</Text>
-        </Pressable>
-        <Pressable
-          style={styles.gpsBtn}
-          onPress={() => mapRef.current?.flyToCurrentLocation()}
-          pointerEvents="auto"
-        >
-          <PngIcon name="crosshair" size={20} color="#555" />
-        </Pressable>
-      </View>
+          <Pressable
+            style={styles.reSearchBtn}
+            onPress={handleReSearch}
+            pointerEvents="auto"
+          >
+            <PngIcon name="map-refresh" size={14} color="#555" />
+            <Text style={styles.reSearchText}>이 지역 재검색</Text>
+          </Pressable>
+          <Pressable
+            style={styles.gpsBtn}
+            onPress={() => mapRef.current?.flyToCurrentLocation()}
+            pointerEvents="auto"
+          >
+            <PngIcon name="crosshair" size={20} color="#555" />
+          </Pressable>
+        </View>
 
-      {/* BOTTOM SHEET */}
-      <Animated.View
-        style={[styles.sheet, { height: sheetAnim, bottom: TABS_H }]}
-      >
+        {/* BOTTOM SHEET */}
+        <Animated.View
+          style={[styles.sheet, { height: sheetAnim, bottom: TABS_H }]}
+        >
         {/* Drag handle */}
         <View style={styles.dragHandle} {...panResponder.panHandlers}>
           <View style={styles.handleBar} />
@@ -589,7 +550,8 @@ export default function MapScreen() {
             ))}
           </ScrollView>
         )}
-      </Animated.View>
+        </Animated.View>
+      </View>
     </View>
   );
 }
@@ -664,25 +626,16 @@ const dMap = StyleSheet.create({
     backgroundColor: "#fff",
     borderLeftWidth: 1,
     borderLeftColor: "#E8EAED",
-    flexDirection: "column",
+    position: "relative",
     overflow: "hidden",
   },
   sidebarTop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
     zIndex: 2,
     backgroundColor: "#fff",
-  },
-  totalBadge: {
-    backgroundColor: "#ECFDF5",
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#BBF7D0",
-  },
-  totalBadgeTxt: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: PRIMARY,
   },
   searchBox: {
     flexDirection: "row",
@@ -711,9 +664,11 @@ const dMap = StyleSheet.create({
     flexShrink: 0,
   },
   listSection: {
-    flex: 1,
-    flexDirection: "column",
-    overflow: "hidden",
+    position: "absolute",
+    top: 130,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   catChip: {
     flexDirection: "row",
@@ -808,6 +763,7 @@ const dMap = StyleSheet.create({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#E8EAED" },
+  mapContainer: { flex: 1 },
   mapLayer: { ...StyleSheet.absoluteFillObject },
   mapFallback: {
     flex: 1,
@@ -844,58 +800,6 @@ const styles = StyleSheet.create({
     color: "#1A1A1A",
     outlineStyle: "none" as any,
   },
-
-  mapHeaderBar: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "#fff",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E8E8E8",
-    zIndex: 25,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    paddingHorizontal: hs(16),
-    paddingBottom: vs(10),
-  },
-  mapHeaderTitle: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    textAlign: "center",
-    fontSize: ms(16),
-    fontWeight: "600",
-    color: "#1A1A1A",
-    bottom: vs(10),
-    pointerEvents: "none",
-  },
-  mapHeaderRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginLeft: "auto",
-    gap: hs(2),
-  },
-  mapHeaderIcon: {
-    position: "relative",
-    width: hs(36),
-    height: hs(36),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  mapHeaderBadge: {
-    position: "absolute",
-    top: 2,
-    right: 2,
-    minWidth: hs(16),
-    height: vs(16),
-    borderRadius: hs(8),
-    backgroundColor: "#FF3B30",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: hs(2),
-  },
-  mapHeaderBadgeTxt: { fontSize: ms(9), fontWeight: "700", color: "#fff" },
 
   catRow: { paddingHorizontal: hs(4), gap: 0, paddingVertical: vs(2) },
   catChip: {
