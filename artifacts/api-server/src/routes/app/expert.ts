@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
+import { ObjectStorageService } from "../../lib/objectStorage";
 
 import {
   expertsTable, shopsTable, reservationsTable, inquiriesTable,
@@ -1305,18 +1306,31 @@ router.patch("/chat/rooms/:roomId/offer/:offerId/reject", async (req, res) => {
 });
 
 const UPLOADS_DIR = path.join(__dirname, "../../../uploads");
+const objectStorageService = new ObjectStorageService();
+
+function getRequestOrigin(req: import("express").Request): string {
+  const proto = (req.headers["x-forwarded-proto"] as string) || "https";
+  const host = (req.headers["x-forwarded-host"] as string) || (req.headers.host as string) || "localhost";
+  return `${proto}://${host}`;
+}
 
 router.post("/upload", async (req, res) => {
   try {
     const { data, mimeType } = req.body as { data: string; mimeType: string };
     if (!data || !mimeType) return void res.status(400).json({ error: "data, mimeType 필수" });
-    const ext = mimeType.split("/")[1]?.replace("jpeg", "jpg") ?? "bin";
-    const filename = `${randomUUID()}.${ext}`;
     const buffer = Buffer.from(data, "base64");
-    if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
-    const domain = process.env["REPLIT_DEV_DOMAIN"] ?? "localhost";
-    return void res.json({ url: `https://${domain}/api/uploads/${filename}` });
+    try {
+      const objectPath = await objectStorageService.saveBufferToObjectStorage(buffer, mimeType, "uploads");
+      const origin = getRequestOrigin(req);
+      return void res.json({ url: `${origin}/api/storage${objectPath}` });
+    } catch {
+      const ext = mimeType.split("/")[1]?.replace("jpeg", "jpg") ?? "bin";
+      const filename = `${randomUUID()}.${ext}`;
+      if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
+      const domain = process.env["REPLIT_DEV_DOMAIN"] ?? "localhost";
+      return void res.json({ url: `https://${domain}/api/uploads/${filename}` });
+    }
   } catch (err) {
     console.error(err);
     return void res.status(500).json({ error: "업로드 실패" });
@@ -1376,13 +1390,19 @@ router.post("/career-verification/upload", async (req, res) => {
   try {
     const { data, mimeType } = req.body as { data: string; mimeType: string };
     if (!data || !mimeType) return void res.status(400).json({ error: "data, mimeType 필수" });
-    const ext = mimeType.split("/")[1]?.replace("jpeg", "jpg") ?? "bin";
-    const filename = `career-${randomUUID()}.${ext}`;
     const buffer = Buffer.from(data, "base64");
-    if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
-    const domain = process.env["REPLIT_DEV_DOMAIN"] ?? "localhost";
-    return void res.json({ url: `https://${domain}/api/uploads/${filename}` });
+    try {
+      const objectPath = await objectStorageService.saveBufferToObjectStorage(buffer, mimeType, "career-verifications");
+      const origin = getRequestOrigin(req);
+      return void res.json({ url: `${origin}/api/storage${objectPath}` });
+    } catch {
+      const ext = mimeType.split("/")[1]?.replace("jpeg", "jpg") ?? "bin";
+      const filename = `career-${randomUUID()}.${ext}`;
+      if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
+      const domain = process.env["REPLIT_DEV_DOMAIN"] ?? "localhost";
+      return void res.json({ url: `https://${domain}/api/uploads/${filename}` });
+    }
   } catch (err) {
     console.error(err);
     return void res.status(500).json({ error: "업로드 실패" });
