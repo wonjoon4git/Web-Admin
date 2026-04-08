@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
+import { Feather, AntDesign } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { PngIcon } from "@/components/PngIcon";
@@ -225,9 +225,14 @@ export default function LoginScreen() {
                   onPress={handleKakaoLogin}
                   disabled={kakaoLoading}
                 >
-                  {kakaoLoading
-                    ? <ActivityIndicator size="small" color="#3A1D1D" />
-                    : <Image source={IMG.btnKakao} style={dLogin.btnContent} resizeMode="contain" />}
+                  {kakaoLoading ? (
+                    <ActivityIndicator size="small" color="#3A1D1D" />
+                  ) : (
+                    <>
+                      <Feather name="message-circle" size={18} color="#3A1D1D" />
+                      <Text style={[dLogin.socialBtnText, { color: "#3A1D1D" }]}>카카오로 로그인</Text>
+                    </>
+                  )}
                 </Pressable>
 
                 <Pressable
@@ -235,23 +240,30 @@ export default function LoginScreen() {
                   onPress={handleNaverLogin}
                   disabled={naverLoading}
                 >
-                  {naverLoading
-                    ? <ActivityIndicator size="small" color="#fff" />
-                    : <Image source={IMG.btnNaver} style={dLogin.btnContent} resizeMode="contain" />}
+                  {naverLoading ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <>
+                      <Text style={dLogin.naverN}>N</Text>
+                      <Text style={[dLogin.socialBtnText, { color: "#fff" }]}>네이버로 로그인</Text>
+                    </>
+                  )}
                 </Pressable>
 
                 <Pressable
                   style={[dLogin.socialBtn, dLogin.borderedBtn]}
                   onPress={() => handleSocialNotReady("Apple")}
                 >
-                  <Image source={IMG.btnApple} style={dLogin.btnContent} resizeMode="contain" />
+                  <AntDesign name="apple1" size={18} color="#1A1A1A" />
+                  <Text style={dLogin.socialBtnText}>Apple로 계속하기</Text>
                 </Pressable>
 
                 <Pressable
                   style={[dLogin.socialBtn, dLogin.borderedBtn]}
                   onPress={() => handleSocialNotReady("휴대폰")}
                 >
-                  <Image source={IMG.btnPhone} style={dLogin.btnContent} resizeMode="contain" />
+                  <Feather name="phone" size={18} color="#1A1A1A" />
+                  <Text style={dLogin.socialBtnText}>휴대폰번호로 로그인</Text>
                 </Pressable>
               </View>
 
@@ -790,7 +802,7 @@ const dLogin = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 48,
-    paddingHorizontal: 32,
+    paddingHorizontal: 24,
     width: "100%",
   },
   formCard: {
@@ -798,9 +810,9 @@ const dLogin = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "#E4E7EC",
-    padding: 44,
+    padding: 48,
     width: "100%",
-    maxWidth: 440,
+    maxWidth: 480,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
@@ -840,10 +852,23 @@ const dLogin = StyleSheet.create({
 
   btnGroup: { gap: 10, marginBottom: 20 },
   socialBtn: {
-    height: 50,
-    borderRadius: 10,
+    height: 52,
+    borderRadius: 12,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 10,
+  },
+  socialBtnText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#1A1A1A",
+  },
+  naverN: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#fff",
+    lineHeight: 18,
   },
   borderedBtn: {
     backgroundColor: "#fff",
