@@ -147,6 +147,18 @@ export default function MapScreen() {
     } catch {}
   }, [token]);
 
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserLat(pos.coords.latitude);
+        setUserLng(pos.coords.longitude);
+      },
+      () => {},
+      { timeout: 8000, maximumAge: 120000 },
+    );
+  }, []);
+
   useFocusEffect(useCallback(() => {
     fetchUserFavorites();
     fetchUserLocation();
