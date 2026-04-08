@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { View, ActivityIndicator, Text, StyleSheet, Platform } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { View, ActivityIndicator, Text, StyleSheet, Platform, Pressable } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import * as Linking from "expo-linking";
@@ -18,13 +18,14 @@ export default function NaverCallbackScreen() {
   const { code, error, state } = useLocalSearchParams<{ code?: string; error?: string; state?: string }>();
   const { loginWithNaverCode } = useAuth();
   const handled = useRef(false);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (handled.current) return;
     handled.current = true;
 
     if (error || !code) {
-      router.replace("/login");
+      setErrMsg(error ? `네이버 로그인이 취소되었거나 오류가 발생했습니다. (${error})` : "인증 코드가 없습니다. 다시 시도해주세요.");
       return;
     }
 
@@ -32,7 +33,7 @@ export default function NaverCallbackScreen() {
       const storedState = window.sessionStorage.getItem("naver_oauth_state");
       window.sessionStorage.removeItem("naver_oauth_state");
       if (!storedState || storedState !== state) {
-        router.replace("/login");
+        setErrMsg("보안 검증에 실패했습니다. 다시 로그인해주세요.");
         return;
       }
     }
@@ -47,10 +48,24 @@ export default function NaverCallbackScreen() {
           router.replace("/(tabs)");
         }
       })
-      .catch(() => {
-        router.replace("/login");
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : "서버 오류가 발생했습니다.";
+        setErrMsg(msg);
       });
   }, []);
+
+  if (errMsg) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.errorIcon}>⚠️</Text>
+        <Text style={styles.errorTitle}>로그인 실패</Text>
+        <Text style={styles.errorMsg}>{errMsg}</Text>
+        <Pressable style={styles.retryBtn} onPress={() => router.replace("/login")}>
+          <Text style={styles.retryTxt}>로그인 페이지로</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -61,6 +76,11 @@ export default function NaverCallbackScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.background, gap: 16 },
+  container: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.background, gap: 16, padding: 24 },
   text: { fontSize: 15, color: C.textSecondary },
+  errorIcon: { fontSize: 40 },
+  errorTitle: { fontSize: 18, fontWeight: "700", color: "#1A1A1A" },
+  errorMsg: { fontSize: 14, color: "#666", textAlign: "center", lineHeight: 22 },
+  retryBtn: { marginTop: 8, paddingHorizontal: 24, paddingVertical: 12, backgroundColor: "#5AC467", borderRadius: 10 },
+  retryTxt: { fontSize: 14, fontWeight: "700", color: "#fff" },
 });
