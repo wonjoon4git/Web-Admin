@@ -377,6 +377,7 @@ export default function ChatRoomScreen() {
       ) : (
         <ScrollView
           ref={scrollRef}
+          style={{ flex: 1 }}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={cs(styles.msgContent, deskChat.msgContent)}
           keyboardShouldPersistTaps="handled"
@@ -558,16 +559,18 @@ export default function ChatRoomScreen() {
         />
       )}
       <View style={[isDesktop ? deskChat.inputBar : styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
-        <TextInput
-          style={isDesktop ? deskChat.textInput : styles.textInput}
-          placeholder="내용을 입력하세요"
-          placeholderTextColor="#AAA"
-          value={input}
-          onChangeText={setInput}
-          multiline
-          maxLength={500}
-          onSubmitEditing={sendMessage}
-        />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <TextInput
+            style={isDesktop ? deskChat.textInput : styles.textInput}
+            placeholder="내용을 입력하세요"
+            placeholderTextColor="#AAA"
+            value={input}
+            onChangeText={setInput}
+            multiline
+            maxLength={500}
+            onSubmitEditing={sendMessage}
+          />
+        </View>
         <Pressable style={isDesktop ? deskChat.imageBtn : styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
           {uploading ? (
             <ActivityIndicator size="small" color={PRIMARY} />
@@ -1545,8 +1548,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   textInput: {
-    flex: 1,
-    minWidth: 0,
+    width: "100%" as any,
     minHeight: 40,
     maxHeight: 100,
     borderRadius: 20,
@@ -1651,6 +1653,6 @@ const deskChat = StyleSheet.create({
   reviewBarBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
 
   inputBar: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12, paddingTop: 10, gap: 8, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
-  textInput: { flex: 1, minWidth: 0, minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
+  textInput: { width: "100%" as any, minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
   imageBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center", flexShrink: 0, outlineStyle: "none" as any },
 });
