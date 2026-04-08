@@ -68,16 +68,48 @@ router.get("/", async (req, res) => {
 
     const whereClause = and(...conditions);
 
-    const orderClause = (lat !== undefined && lng !== undefined)
-      ? sql`(COALESCE(${shopsTable.lat}, 0) - ${lat})^2 + (COALESCE(${shopsTable.lng}, 0) - ${lng})^2 ASC`
-      : asc(shopsTable.name);
+    const sortBy = req.query.sortBy as string | undefined;
+    const sortDir = req.query.sortDir === "desc" ? "desc" : "asc";
+
+    let orderClause: ReturnType<typeof asc> | ReturnType<typeof sql>;
+    if (lat !== undefined && lng !== undefined) {
+      orderClause = sql`(COALESCE(${shopsTable.lat}, 0) - ${lat})^2 + (COALESCE(${shopsTable.lng}, 0) - ${lng})^2 ASC`;
+    } else if (sortBy === "avgRating") {
+      orderClause = sortDir === "desc"
+        ? sql`COALESCE(avg_r.avg_rating, 0) DESC`
+        : sql`COALESCE(avg_r.avg_rating, 0) ASC`;
+    } else if (sortBy === "createdAt") {
+      orderClause = sortDir === "desc" ? desc(shopsTable.createdAt) : asc(shopsTable.createdAt);
+    } else if (sortBy === "name") {
+      orderClause = sortDir === "desc" ? desc(shopsTable.name) : asc(shopsTable.name);
+    } else {
+      orderClause = asc(shopsTable.name);
+    }
+
+    const avgRatingSubq = db
+      .select({ shopId: reviewsTable.shopId, avgRating: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`.as("avg_rating") })
+      .from(reviewsTable)
+      .groupBy(reviewsTable.shopId)
+      .as("avg_r");
 
     const [shops, countResult] = await Promise.all([
-      db.select().from(shopsTable).where(whereClause).orderBy(orderClause).limit(limit).offset(offset),
+      sortBy === "avgRating"
+        ? db.select({ shop: shopsTable, avgRating: sql<number>`COALESCE(avg_r.avg_rating, 0)` })
+            .from(shopsTable)
+            .leftJoin(avgRatingSubq, eq(shopsTable.id, avgRatingSubq.shopId))
+            .where(whereClause)
+            .orderBy(orderClause)
+            .limit(limit)
+            .offset(offset)
+        : db.select().from(shopsTable).where(whereClause).orderBy(orderClause).limit(limit).offset(offset),
       db.select({ count: sql`count(*)` }).from(shopsTable).where(whereClause),
     ]);
 
-    const shopIds = shops.map(s => s.id);
+    const rawShops = sortBy === "avgRating"
+      ? (shops as { shop: typeof shopsTable.$inferSelect; avgRating: number }[]).map(r => r.shop)
+      : (shops as (typeof shopsTable.$inferSelect)[]);
+
+    const shopIds = rawShops.map(s => s.id);
     let reviewStats: Record<number, { avg: number; count: number }> = {};
     let serviceTagMap: Record<number, string[]> = {};
     let favCountMap: Record<number, number> = {};
@@ -144,7 +176,7 @@ router.get("/", async (req, res) => {
 
     const total = Number(countResult[0]?.count || 0);
     res.json({
-      shops: shops.map(s => ({
+      shops: rawShops.map(s => ({
         ...fmt(s),
         averageRating: reviewStats[s.id]?.avg ?? 0,
         reviewCount: reviewStats[s.id]?.count ?? 0,

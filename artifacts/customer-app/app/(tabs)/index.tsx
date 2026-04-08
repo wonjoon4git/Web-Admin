@@ -735,6 +735,12 @@ function DesktopHome({
           </View>
 
           {/* CATEGORIES */}
+          <View style={dStyles.sectionHeader}>
+            <Text style={dStyles.sectionHeading}>카테고리</Text>
+            <Pressable onPress={() => router.push("/search")}>
+              <Text style={dStyles.sectionLink}>전체 보기</Text>
+            </Pressable>
+          </View>
           {serviceTab === "laundry" ? (
             <View style={dStyles.laundryEmpty}>
               <Text style={dStyles.laundryTxt}>준비 중입니다</Text>
@@ -1075,6 +1081,25 @@ const dStyles = StyleSheet.create({
   serviceTabLaundryTxt: { color: TEXT_DARK, fontWeight: "700" },
   laundryEmpty: { alignItems: "center", paddingVertical: 60 },
   laundryTxt: { fontSize: 15, color: "#AAA" },
+
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+    marginTop: 4,
+  },
+  sectionHeading: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: TEXT_DARK,
+    letterSpacing: -0.4,
+  },
+  sectionLink: {
+    fontSize: 14,
+    color: PRIMARY,
+    fontWeight: "600",
+  },
 
   catGrid: {
     flexDirection: "row",

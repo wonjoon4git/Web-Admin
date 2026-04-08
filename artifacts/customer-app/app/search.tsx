@@ -34,13 +34,13 @@ function getImageUrl(path: string | null | undefined): string | null {
 }
 
 const ALL_CATEGORIES = [
-  { id: "bags", label: "가방" },
-  { id: "watches", label: "시계" },
-  { id: "shoes", label: "신발" },
-  { id: "clothing", label: "의류" },
-  { id: "glasses", label: "안경" },
-  { id: "jewelry", label: "주얼리" },
-  { id: "reform", label: "리폼" },
+  { id: "bags", label: "가방", icon: require("../assets/images/icon-cat-bag.png") },
+  { id: "watches", label: "시계", icon: require("../assets/images/icon-cat-watch.png") },
+  { id: "shoes", label: "신발", icon: require("../assets/images/icon-cat-shoes.png") },
+  { id: "clothing", label: "의류", icon: require("../assets/images/icon-cat-clothing.png") },
+  { id: "glasses", label: "안경", icon: require("../assets/images/icon-cat-glasses.png") },
+  { id: "jewelry", label: "주얼리", icon: require("../assets/images/icon-cat-jewelry.png") },
+  { id: "reform", label: "리폼", icon: require("../assets/images/icon-cat-reform.png") },
 ];
 
 interface SearchResult {
@@ -56,6 +56,24 @@ interface SearchResult {
   averageRating?: number;
 }
 
+const SORT_OPTIONS = [
+  { value: "name_asc",    label: "이름순",     sortBy: "name",      sortDir: "asc"  },
+  { value: "name_desc",   label: "이름 역순",  sortBy: "name",      sortDir: "desc" },
+  { value: "rating_desc", label: "평점 높은순", sortBy: "avgRating", sortDir: "desc" },
+  { value: "newest",      label: "최신순",     sortBy: "createdAt", sortDir: "desc" },
+] as const;
+
+const DISTANCE_OPTIONS = [
+  { value: null,   label: "전체" },
+  { value: "500",  label: "500m 이내" },
+  { value: "1000", label: "1km 이내" },
+  { value: "3000", label: "3km 이내" },
+  { value: "5000", label: "5km 이내" },
+] as const;
+
+type SortValue = typeof SORT_OPTIONS[number]["value"];
+type DistanceValue = typeof DISTANCE_OPTIONS[number]["value"];
+
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const { isDesktop } = useResponsive();
@@ -65,16 +83,35 @@ export default function SearchScreen() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
+  const [sortValue, setSortValue] = useState<SortValue>("name_asc");
+  const [distanceValue, setDistanceValue] = useState<DistanceValue>(null);
 
-  const handleSearch = useCallback(async (q?: string, cat?: string | null) => {
+  const currentSort = SORT_OPTIONS.find((o) => o.value === sortValue) ?? SORT_OPTIONS[0];
+
+  const handleSearch = useCallback(async (
+    q?: string,
+    cat?: string | null,
+    sort?: SortValue,
+    dist?: DistanceValue,
+  ) => {
     const searchQ = (q ?? query).trim();
-    if (!searchQ && !cat) { setResults([]); setSearched(false); return; }
+    const catToUse = cat !== undefined ? cat : selectedCat;
+    const sortToUse = sort ?? sortValue;
+    if (!searchQ && !catToUse) { setResults([]); setSearched(false); return; }
     setLoading(true);
     setSearched(true);
     try {
       const qs = new URLSearchParams();
       if (searchQ) qs.set("search", searchQ);
-      if (cat) qs.set("category", cat === "bags" ? "가방" : cat === "watches" ? "시계" : cat === "shoes" ? "신발" : cat === "clothing" ? "의류" : cat === "glasses" ? "안경" : cat === "jewelry" ? "주얼리" : "리폼");
+      if (catToUse) {
+        const catLabel = catToUse === "bags" ? "가방" : catToUse === "watches" ? "시계" : catToUse === "shoes" ? "신발" : catToUse === "clothing" ? "의류" : catToUse === "glasses" ? "안경" : catToUse === "jewelry" ? "주얼리" : "리폼";
+        qs.set("category", catLabel);
+      }
+      const sortOpt = SORT_OPTIONS.find((o) => o.value === sortToUse) ?? SORT_OPTIONS[0];
+      qs.set("sortBy", sortOpt.sortBy);
+      qs.set("sortDir", sortOpt.sortDir);
+      const distToUse = dist !== undefined ? dist : distanceValue;
+      if (distToUse) qs.set("radius", distToUse);
       qs.set("limit", "30");
       const data = await apiFetch<{ shops: SearchResult[] }>(`/shops?${qs}`);
       setResults(data.shops || []);
@@ -83,7 +120,7 @@ export default function SearchScreen() {
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, [query, selectedCat, sortValue, distanceValue]);
 
   useEffect(() => {
     if (params.q) {
@@ -94,7 +131,17 @@ export default function SearchScreen() {
 
   const handleCatSelect = (catId: string | null) => {
     setSelectedCat(catId);
-    handleSearch(query, catId);
+    handleSearch(query, catId, sortValue, distanceValue);
+  };
+
+  const handleSortChange = (sv: SortValue) => {
+    setSortValue(sv);
+    handleSearch(query, selectedCat, sv, distanceValue);
+  };
+
+  const handleDistanceChange = (dv: DistanceValue) => {
+    setDistanceValue(dv);
+    handleSearch(query, selectedCat, sortValue, dv);
   };
 
   /* ─── DESKTOP LAYOUT ─── */
@@ -102,18 +149,22 @@ export default function SearchScreen() {
     return (
       <DesktopShell backgroundColor="#F5F6F8" noPad>
         <View style={dSearch.wrapper}>
-          {/* LEFT SIDEBAR: category filter */}
+          {/* LEFT SIDEBAR: category + sort + distance filters */}
           <View
             style={[
               dSearch.sidebar,
               stickyTop(24) as object,
             ]}
           >
+            {/* Category */}
             <Text style={dSearch.sidebarTitle}>카테고리</Text>
             <Pressable
               style={[dSearch.catItem, selectedCat === null && dSearch.catItemActive]}
               onPress={() => handleCatSelect(null)}
             >
+              <View style={dSearch.catIconWrap}>
+                <Feather name="grid" size={15} color={selectedCat === null ? PRIMARY : "#999"} />
+              </View>
               <Text style={[dSearch.catItemText, selectedCat === null && dSearch.catItemTextActive]}>전체</Text>
             </Pressable>
             {ALL_CATEGORIES.map((cat) => (
@@ -122,8 +173,51 @@ export default function SearchScreen() {
                 style={[dSearch.catItem, selectedCat === cat.id && dSearch.catItemActive]}
                 onPress={() => handleCatSelect(cat.id)}
               >
+                <View style={dSearch.catIconWrap}>
+                  <Image source={cat.icon} style={[dSearch.catIconImg, selectedCat !== cat.id && { opacity: 0.45 }]} resizeMode="contain" />
+                </View>
                 <Text style={[dSearch.catItemText, selectedCat === cat.id && dSearch.catItemTextActive]}>
                   {cat.label}
+                </Text>
+              </Pressable>
+            ))}
+
+            {/* Divider */}
+            <View style={dSearch.divider} />
+
+            {/* Sort */}
+            <Text style={dSearch.sidebarTitle}>정렬</Text>
+            {SORT_OPTIONS.map((opt) => (
+              <Pressable
+                key={opt.value}
+                style={dSearch.filterRow}
+                onPress={() => handleSortChange(opt.value)}
+              >
+                <View style={[dSearch.radio, sortValue === opt.value && dSearch.radioActive]}>
+                  {sortValue === opt.value && <View style={dSearch.radioDot} />}
+                </View>
+                <Text style={[dSearch.filterLabel, sortValue === opt.value && dSearch.filterLabelActive]}>
+                  {opt.label}
+                </Text>
+              </Pressable>
+            ))}
+
+            {/* Divider */}
+            <View style={dSearch.divider} />
+
+            {/* Distance */}
+            <Text style={dSearch.sidebarTitle}>거리</Text>
+            {DISTANCE_OPTIONS.map((opt) => (
+              <Pressable
+                key={String(opt.value)}
+                style={dSearch.filterRow}
+                onPress={() => handleDistanceChange(opt.value)}
+              >
+                <View style={[dSearch.radio, distanceValue === opt.value && dSearch.radioActive]}>
+                  {distanceValue === opt.value && <View style={dSearch.radioDot} />}
+                </View>
+                <Text style={[dSearch.filterLabel, distanceValue === opt.value && dSearch.filterLabelActive]}>
+                  {opt.label}
                 </Text>
               </Pressable>
             ))}
@@ -170,7 +264,7 @@ export default function SearchScreen() {
                   {results.map((shop) => (
                     <Pressable
                       key={shop.id}
-                      style={[dSearch.card, calcWidth("calc(50% - 8px)") as object]}
+                      style={[dSearch.card, calcWidth("calc(33.333% - 11px)") as object]}
                       onPress={() => router.push(`/shop/${shop.id}`)}
                     >
                       <View style={dSearch.cardImg}>
@@ -298,7 +392,7 @@ const dSearch = StyleSheet.create({
     gap: 24,
   },
   sidebar: {
-    width: 200,
+    width: 220,
     backgroundColor: "#fff",
     borderRadius: 16,
     padding: 20,
@@ -320,9 +414,12 @@ const dSearch = StyleSheet.create({
     marginBottom: 12,
   },
   catItem: {
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 10,
+    gap: 8,
   },
   catItemActive: {
     backgroundColor: "#EAF6EE",
@@ -331,10 +428,21 @@ const dSearch = StyleSheet.create({
     fontSize: 14,
     color: "#555",
     fontWeight: "500",
+    flex: 1,
   },
   catItemTextActive: {
     color: PRIMARY,
     fontWeight: "700",
+  },
+  catIconWrap: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  catIconImg: {
+    width: 20,
+    height: 20,
   },
   main: {
     flex: 1,
@@ -470,6 +578,46 @@ const dSearch = StyleSheet.create({
     fontSize: 14,
     color: "#AAA",
     textAlign: "center",
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#F0F0F0",
+    marginVertical: 16,
+  },
+  filterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+  },
+  radio: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: "#CCC",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioActive: {
+    borderColor: PRIMARY,
+  },
+  radioDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: PRIMARY,
+  },
+  filterLabel: {
+    fontSize: 13,
+    color: "#666",
+    fontWeight: "500",
+    flex: 1,
+  },
+  filterLabelActive: {
+    color: PRIMARY,
+    fontWeight: "700",
   },
 });
 

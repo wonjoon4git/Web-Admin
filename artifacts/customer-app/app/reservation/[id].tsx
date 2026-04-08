@@ -18,6 +18,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const EXPERT_PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
@@ -229,6 +230,13 @@ export default function ReservationDetailScreen() {
     : "";
 
   if (loading) {
+    if (isDesktop) {
+      return (
+        <DesktopShell backgroundColor="#F5F6F8" noPad scrollable={false}>
+          <ActivityIndicator color={PRIMARY} style={{ marginTop: 120 }} />
+        </DesktopShell>
+      );
+    }
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <AppHeader
@@ -257,13 +265,265 @@ export default function ReservationDetailScreen() {
     ? styles.badgeCompletedTxt
     : styles.badgeActiveTxt;
 
-  const centeredStyle = isDesktop
-    ? { flex: 1, alignSelf: "center" as const, width: "100%", maxWidth: 800, backgroundColor: "#fff" }
-    : { flex: 1 };
+  if (isDesktop) {
+    return (
+      <DesktopShell backgroundColor="#F5F6F8" noPad scrollable={false}>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={deskDetail.outer}>
+            {/* Page header */}
+            <View style={deskDetail.pageHeader}>
+              <Pressable onPress={() => router.back()} style={deskDetail.backBtn}>
+                <PngIcon name="chevron-left" size={18} color="#555" />
+              </Pressable>
+              <Text style={deskDetail.pageTitle}>예약 상세</Text>
+            </View>
+
+            {/* 2-column layout */}
+            <View style={deskDetail.twoCol}>
+              {/* LEFT: main detail cards */}
+              <View style={deskDetail.mainCol}>
+                {/* Status + Title */}
+                <View style={deskDetail.card}>
+                  <View style={[styles.statusBadge, statusBadgeStyle]}>
+                    <Text style={[styles.statusBadgeTxt, statusBadgeTxtStyle]}>
+                      {STATUS_LABEL[reservation.status] ?? reservation.status}
+                    </Text>
+                  </View>
+                  <Text style={deskDetail.heroTitle}>예약 내역을 확인해주세요</Text>
+                  <Text style={deskDetail.heroSub}>예약번호 #{String(reservation.id).padStart(6, "0")}</Text>
+                </View>
+
+                {/* Shop + Schedule */}
+                <View style={deskDetail.card}>
+                  <View style={styles.cardIconRow}>
+                    <View style={styles.cardIcon}>
+                      <Feather name="home" size={16} color={PRIMARY} />
+                    </View>
+                    <View style={styles.shopInfo}>
+                      <Text style={styles.shopName}>{reservation.shopName ?? "—"}</Text>
+                      <Text style={styles.shopDatetime}>{fmtDateTime(reservation.scheduledAt)}</Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Expert + Services */}
+                <View style={deskDetail.card}>
+                  <View style={styles.expertRow}>
+                    <Image
+                      source={reservation.expertProfileImageUrl ? { uri: reservation.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+                      style={styles.expertAvatarImg}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.expertInfo}>
+                      <Text style={styles.expertNameLabel}>담당 전문가</Text>
+                      <Text style={styles.expertName}>{reservation.expertName ?? "—"}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.divider} />
+                  <Text style={styles.cardSectionTitle}>서비스</Text>
+                  {hasServiceItems ? (
+                    <View style={styles.serviceItemsBlock}>
+                      {serviceItems!.map((item, i) => (
+                        <View key={i} style={styles.serviceItemRow}>
+                          <Text style={styles.serviceItemName}>{item.name}</Text>
+                          <Text style={styles.serviceItemPrice}>{item.price.toLocaleString()}원</Text>
+                        </View>
+                      ))}
+                      {(reservation.totalPrice != null) && (
+                        <View style={[styles.serviceItemRow, styles.serviceTotalRow]}>
+                          <Text style={styles.serviceTotalLabel}>합계</Text>
+                          <Text style={styles.serviceTotalValue}>{reservation.totalPrice.toLocaleString()}원</Text>
+                        </View>
+                      )}
+                    </View>
+                  ) : (
+                    <View>
+                      <View style={styles.serviceChipsWrap}>
+                        {reservation.serviceTitle.split(", ").map((t, i) => (
+                          <View key={i} style={styles.serviceChip}>
+                            <Text style={styles.serviceChipTxt}>{t.trim()}</Text>
+                          </View>
+                        ))}
+                      </View>
+                      {(reservation.totalPrice != null) && (
+                        <View style={styles.servicePriceRow}>
+                          <Text style={styles.servicePriceLabel}>예상 금액</Text>
+                          <Text style={styles.servicePriceValue}>{reservation.totalPrice.toLocaleString()}원</Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                  {reservation.adminMemo ? (
+                    <>
+                      <View style={styles.divider} />
+                      <View style={styles.memoRow}>
+                        <Feather name="message-square" size={13} color="#999" />
+                        <Text style={styles.memoText}>{reservation.adminMemo}</Text>
+                      </View>
+                    </>
+                  ) : null}
+                </View>
+
+                {/* Repair Progress */}
+                {(reservation.status === "CONFIRMED" || reservation.status === "COMPLETED") && (
+                  <View style={deskDetail.card}>
+                    <RepairProgressBar step={reservation.repairStep ?? "방문전"} />
+                    {reservation.completionDate && (
+                      <View style={[styles.infoRow, { marginTop: 12 }]}>
+                        <Text style={styles.infoLabel}>
+                          {reservation.status === "COMPLETED" ? "완료일" : "완료 예정일"}
+                        </Text>
+                        <Text style={[styles.infoValue, { color: PRIMARY, fontWeight: "600" }]}>
+                          {fmtDate(reservation.completionDate)}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+
+                {/* Repair Result */}
+                {(reservation.repairStep === "수거대기" || reservation.repairStep === "수선완료") &&
+                  (reservation.repairContent || (Array.isArray(reservation.repairImageUrls) && reservation.repairImageUrls.length > 0)) && (
+                  <View style={deskDetail.card}>
+                    <Text style={styles.cardSectionTitle}>수선 결과</Text>
+                    {reservation.repairContent ? (
+                      <Text style={styles.repairContentText}>{reservation.repairContent}</Text>
+                    ) : null}
+                    {Array.isArray(reservation.repairImageUrls) && reservation.repairImageUrls.length > 0 && (
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={{ marginTop: reservation.repairContent ? 12 : 0 }}
+                        contentContainerStyle={styles.repairImageRow}
+                      >
+                        {reservation.repairImageUrls.map((url, i) => (
+                          <Image
+                            key={i}
+                            source={{ uri: url }}
+                            style={styles.repairImage}
+                            resizeMode="cover"
+                          />
+                        ))}
+                      </ScrollView>
+                    )}
+                  </View>
+                )}
+              </View>
+
+              {/* RIGHT: sidebar — payment + info + cancel */}
+              <View style={deskDetail.sidebar}>
+                {/* Payment card */}
+                {reservation.paymentRequest && (
+                  <View style={deskDetail.sideCard}>
+                    <Text style={deskDetail.sideCardTitle}>결제 내역</Text>
+                    <View style={styles.payRow}>
+                      <Text style={styles.payLabel}>기본 금액</Text>
+                      <Text style={styles.payValue}>{reservation.paymentRequest.basePrice.toLocaleString()}원</Text>
+                    </View>
+                    {reservation.paymentRequest.extraAmount != null && reservation.paymentRequest.extraAmount > 0 && (
+                      <View style={styles.payRow}>
+                        <Text style={styles.payLabel}>
+                          추가 금액{reservation.paymentRequest.extraReason ? ` (${reservation.paymentRequest.extraReason})` : ""}
+                        </Text>
+                        <Text style={styles.payValue}>+{reservation.paymentRequest.extraAmount.toLocaleString()}원</Text>
+                      </View>
+                    )}
+                    <View style={[styles.payRow, styles.payTotalRow]}>
+                      <Text style={styles.payTotalLabel}>합계</Text>
+                      <Text style={styles.payTotalValue}>{reservation.paymentRequest.totalAmount.toLocaleString()}원</Text>
+                    </View>
+                    {reservation.paymentRequest.status === "PENDING" && (
+                      payConfirming ? (
+                        <View style={styles.confirmBox}>
+                          <Text style={styles.confirmTitle}>결제를 진행할까요?</Text>
+                          <Text style={styles.confirmDesc}>{totalAmountStr}이 결제됩니다.{"\n"}결제 후에는 취소가 어려울 수 있습니다.</Text>
+                          <View style={styles.confirmBtnRow}>
+                            <Pressable style={styles.confirmCancelBtn} onPress={() => setPayConfirming(false)} disabled={paying}>
+                              <Text style={styles.confirmCancelTxt}>취소</Text>
+                            </Pressable>
+                            <Pressable style={[styles.confirmOkBtn, paying && { opacity: 0.6 }]} onPress={doPay} disabled={paying}>
+                              {paying ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.confirmOkTxt}>결제하기</Text>}
+                            </Pressable>
+                          </View>
+                        </View>
+                      ) : (
+                        <Pressable style={styles.payBtn} onPress={() => setPayConfirming(true)}>
+                          <Text style={styles.payBtnTxt}>결제하기</Text>
+                        </Pressable>
+                      )
+                    )}
+                    {reservation.paymentRequest.status === "PAID" && (
+                      <View style={styles.payHeldChip}>
+                        <Feather name="check-circle" size={14} color={PRIMARY} />
+                        <Text style={styles.payHeldChipTxt}>결제 완료 · 에스크로 보관중</Text>
+                      </View>
+                    )}
+                    {reservation.paymentRequest.status === "RELEASED" && (
+                      <View style={styles.payReleasedChip}>
+                        <Feather name="check" size={13} color="#888" />
+                        <Text style={styles.payReleasedChipTxt}>정산 완료</Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+
+                {/* Info card */}
+                <View style={deskDetail.sideCard}>
+                  <Text style={deskDetail.sideCardTitle}>예약자 정보</Text>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>예약자</Text>
+                    <Text style={styles.infoValue}>{reservation.customerName}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>연락처</Text>
+                    <Text style={styles.infoValue}>{reservation.customerPhone ?? "—"}</Text>
+                  </View>
+                </View>
+
+                {/* Location card */}
+                <View style={deskDetail.sideCard}>
+                  <Text style={deskDetail.sideCardTitle}>위치</Text>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>주소</Text>
+                    <Text style={styles.infoValue} numberOfLines={2}>{reservation.shopAddress ?? "—"}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>전화번호</Text>
+                    <Text style={styles.infoValue}>{reservation.shopPhone ?? "—"}</Text>
+                  </View>
+                </View>
+
+                {/* Cancel button */}
+                {canCancel && (
+                  cancelConfirming ? (
+                    <View style={[styles.confirmBox, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#E8E9EB" }]}>
+                      <Text style={styles.confirmTitle}>예약을 취소할까요?</Text>
+                      <Text style={styles.confirmDesc}>취소 후에는 되돌릴 수 없습니다.</Text>
+                      <View style={styles.confirmBtnRow}>
+                        <Pressable style={styles.confirmCancelBtn} onPress={() => setCancelConfirming(false)} disabled={cancelling}>
+                          <Text style={styles.confirmCancelTxt}>아니오</Text>
+                        </Pressable>
+                        <Pressable style={[styles.cancelConfirmOkBtn, cancelling && { opacity: 0.6 }]} onPress={doCancel} disabled={cancelling}>
+                          {cancelling ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.cancelConfirmOkTxt}>예약 취소</Text>}
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : (
+                    <Pressable style={[styles.cancelBtn, { backgroundColor: "#fff" }]} onPress={handleCancel} disabled={cancelling}>
+                      <Text style={styles.cancelBtnTxt}>예약 취소하기</Text>
+                    </Pressable>
+                  )
+                )}
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </DesktopShell>
+    );
+  }
 
   return (
-    <View style={[styles.root, { paddingTop: isDesktop ? 0 : insets.top }, isDesktop && { backgroundColor: "#F0F2F5" }]}>
-      <View style={centeredStyle}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppHeader
         title="예약 상세"
         right={
@@ -538,10 +798,97 @@ export default function ReservationDetailScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
-      </View>
     </View>
   );
 }
+
+const deskDetail = StyleSheet.create({
+  outer: {
+    maxWidth: 1200,
+    alignSelf: "center",
+    width: "100%",
+    paddingHorizontal: 32,
+    paddingTop: 32,
+    paddingBottom: 80,
+  },
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 28,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pageTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#1A1A1A",
+  },
+  twoCol: {
+    flexDirection: "row",
+    gap: 24,
+    alignItems: "flex-start",
+  },
+  mainCol: {
+    flex: 1,
+    gap: 16,
+  },
+  sidebar: {
+    width: 320,
+    gap: 16,
+  },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sideCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sideCardTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#888",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 14,
+  },
+  heroTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  heroSub: {
+    fontSize: 13,
+    color: "#999",
+  },
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F6F7F9" },

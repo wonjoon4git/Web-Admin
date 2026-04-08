@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { shopsTable, expertsTable } from "@workspace/db/schema";
+import { shopsTable, expertsTable, reviewsTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, asc, desc } from "drizzle-orm";
 
 const router = Router();
@@ -41,6 +41,31 @@ router.get("/", async (req, res) => {
     const sortBy  = req.query.sortBy  as string | undefined;
     const sortDir = req.query.sortDir === "desc" ? "desc" : "asc";
 
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const avgRatingSubq = db
+      .select({ shopId: reviewsTable.shopId, avg: sql<number>`avg(${reviewsTable.rating})`.as("avg_rating") })
+      .from(reviewsTable)
+      .groupBy(reviewsTable.shopId)
+      .as("r");
+
+    if (sortBy === "avgRating") {
+      const orderByExpr = sortDir === "desc" ? desc(sql`coalesce(r.avg_rating, 0)`) : asc(sql`coalesce(r.avg_rating, 0)`);
+      const [shops, countResult] = await Promise.all([
+        db.select({ shop: shopsTable, avgRating: sql<number>`coalesce(r.avg_rating, 0)` })
+          .from(shopsTable)
+          .leftJoin(avgRatingSubq, eq(shopsTable.id, avgRatingSubq.shopId))
+          .where(whereClause)
+          .orderBy(orderByExpr)
+          .limit(limit)
+          .offset(offset),
+        db.select({ count: sql`count(*)` }).from(shopsTable).where(whereClause),
+      ]);
+      const total = Number(countResult[0]?.count || 0);
+      res.json({ shops: shops.map((r) => ({ ...fmt(r.shop), averageRating: r.avgRating })), total, page, limit, totalPages: Math.ceil(total / limit) });
+      return;
+    }
+
     const sortableColumns: Record<string, ReturnType<typeof sql>> = {
       name:      sql`shops.name`,
       region:    sql`shops.region`,
@@ -49,8 +74,6 @@ router.get("/", async (req, res) => {
     };
     const sortCol      = sortBy && sortableColumns[sortBy] ? sortableColumns[sortBy] : sql`shops.name`;
     const orderByExpr  = sortDir === "desc" ? desc(sortCol) : asc(sortCol);
-
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const [shops, countResult] = await Promise.all([
       db.select().from(shopsTable).where(whereClause).orderBy(orderByExpr).limit(limit).offset(offset),
