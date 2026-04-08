@@ -26,7 +26,7 @@ import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import LeafletMap, { LeafletMapHandle, MapShop } from "@/components/LeafletMap";
+import LeafletMap, { LeafletMapHandle, MapShop, MapBounds } from "@/components/LeafletMap";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { useResponsive } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
@@ -101,6 +101,7 @@ type FavState = { isFavorite: boolean; favoriteId: number | null; loading: boole
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const mapRef = useRef<LeafletMapHandle>(null);
+  const searchBoundsRef = useRef<MapBounds | null>(null);
   const { token } = useAuth();
   const { isDesktop } = useResponsive();
   const [shops, setShops] = useState<Shop[]>([]);
@@ -183,7 +184,22 @@ export default function MapScreen() {
         );
         const fetched = data.shops || [];
         setShops(fetched);
-        setListShops(fetched);
+        const b = searchBoundsRef.current;
+        if (b) {
+          setListShops(
+            fetched.filter(
+              (s) =>
+                s.lat != null &&
+                s.lng != null &&
+                s.lat >= b.sw.lat &&
+                s.lat <= b.ne.lat &&
+                s.lng >= b.sw.lng &&
+                s.lng <= b.ne.lng,
+            ),
+          );
+        } else {
+          setListShops(fetched);
+        }
       } catch {
         setShops([]);
         setListShops([]);
@@ -283,6 +299,7 @@ export default function MapScreen() {
     }
     const bounds = mapRef.current?.getBounds();
     if (bounds) {
+      searchBoundsRef.current = bounds;
       const filtered = shops.filter(
         (s) =>
           s.lat != null &&
@@ -294,6 +311,7 @@ export default function MapScreen() {
       );
       setListShops(filtered);
     } else {
+      searchBoundsRef.current = null;
       fetchShops(selectedCat, search);
     }
   };
