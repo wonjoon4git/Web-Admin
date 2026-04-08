@@ -252,6 +252,8 @@ router.post("/kakao", async (req, res) => {
     });
     const tokenData = await tokenRes.json() as { access_token?: string; error?: string; error_description?: string };
     if (!tokenData.access_token) {
+      console.error("[/auth/kakao] token exchange failed:", JSON.stringify(tokenData));
+      console.error("[/auth/kakao] client_id prefix:", KAKAO_REST_API_KEY.slice(0, 8), "| redirect_uri:", redirectUri);
       const desc = tokenData.error_description ?? tokenData.error ?? "토큰 발급 실패";
       return void res.status(400).json({ error: desc });
     }
