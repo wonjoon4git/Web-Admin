@@ -279,30 +279,8 @@ export default function HomeScreen() {
           <Text style={[styles.addressText, !primaryAddress && styles.addressTextPlaceholder]} numberOfLines={1}>
             {primaryAddress ? primaryAddress.address : "주소를 설정해주세요"}
           </Text>
-          <Image
-            source={require("../../assets/images/icon-chevron-down.png")}
-            style={[{ width: 16, height: 16 }, { tintColor: TEXT_DARK }]}
-            resizeMode="contain"
-          />
+          <Feather name="chevron-down" size={16} color={TEXT_DARK} />
         </Pressable>
-        <View style={styles.headerRight}>
-          <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={{ position: "relative" }}>
-            <Feather name="bell" size={22} color={TEXT_DARK} />
-            {unreadCount > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
-              </View>
-            )}
-          </Pressable>
-          <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
-            <Feather name="shopping-bag" size={22} color={TEXT_DARK} />
-            {itemCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{itemCount}</Text>
-              </View>
-            )}
-          </Pressable>
-        </View>
       </View>
 
       <ScrollView
@@ -850,14 +828,14 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
     paddingHorizontal: hs(20),
     height: vs(52),
     backgroundColor: HERO_BG,
   },
-  addressRow: { flexDirection: "row", alignItems: "center", gap: hs(4), maxWidth: hs(220) },
+  addressRow: { flexDirection: "row", alignItems: "center", gap: hs(4), maxWidth: hs(260) },
   addressText: { fontSize: ms(16), fontWeight: "500", color: TEXT_DARK, flex: 1 },
-  addressTextPlaceholder: { color: "#AAA", fontWeight: "400" },
+  addressTextPlaceholder: { color: "#4A9A62", fontWeight: "400" },
   headerRight: { flexDirection: "row", gap: hs(18), alignItems: "center" },
   iconBtn: { position: "relative" },
   bellBadge: {

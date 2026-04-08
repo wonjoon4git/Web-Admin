@@ -424,6 +424,9 @@ export default function MapScreen() {
               </View>
             )}
           </Pressable>
+          <Pressable hitSlop={8} onPress={() => router.push("/search")} style={styles.mapHeaderIcon}>
+            <Feather name="search" size={ms(22)} color="#1A1A1A" />
+          </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.mapHeaderIcon}>
             <Feather name="shopping-bag" size={ms(22)} color="#1A1A1A" />
             {itemCount > 0 && (
