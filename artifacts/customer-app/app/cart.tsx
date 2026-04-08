@@ -10,6 +10,22 @@ import {
   Alert,
   Platform,
 } from "react-native";
+
+if (Platform.OS === "web" && typeof document !== "undefined") {
+  const id = "__cart-hover-styles";
+  if (!document.getElementById(id)) {
+    const el = document.createElement("style");
+    el.id = id;
+    el.textContent = `
+      .__cart-booking-btn:not([disabled]) { transition: opacity 0.14s ease, transform 0.12s ease; cursor: pointer; }
+      .__cart-booking-btn:not([disabled]):hover { opacity: 0.9; transform: translateY(-1px); }
+      .__cart-booking-btn:not([disabled]):focus-visible { outline: 2px solid #2DB25E; outline-offset: 2px; }
+      .__cart-schedule-btn { cursor: pointer; transition: background 0.14s ease; }
+      .__cart-schedule-btn:hover { background: rgba(45,178,94,0.04) !important; }
+    `;
+    document.head.appendChild(el);
+  }
+}
 import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -439,6 +455,7 @@ export default function CartScreen() {
                   <Text style={styles.summaryPanelTitle}>결제 정보</Text>
 
                   <Pressable
+                    className="__cart-schedule-btn"
                     style={styles.summaryScheduleRow}
                     onPress={() => setScheduleSheetVisible(true)}
                   >
@@ -461,6 +478,7 @@ export default function CartScreen() {
                   </View>
 
                   <Pressable
+                    className="__cart-booking-btn"
                     style={[styles.bookingBtn, isCheckoutDisabled && styles.bookingBtnDisabled]}
                     onPress={handleBooking}
                     disabled={isCheckoutDisabled}
@@ -849,14 +867,15 @@ const styles = StyleSheet.create({
 
   /* Desktop page header */
   deskPageHeader: {
-    paddingHorizontal: 40,
-    paddingTop: 12,
+    paddingHorizontal: 48,
+    paddingTop: 32,
     paddingBottom: 8,
   },
   deskPageTitle: {
-    fontSize: 24,
-    fontWeight: "700",
+    fontSize: 28,
+    fontWeight: "800",
     color: "#1A1A1A",
+    letterSpacing: -0.5,
   },
 
   /* Desktop layout */
@@ -864,31 +883,37 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flex: 1,
     alignItems: "flex-start",
-    paddingHorizontal: 40,
+    paddingHorizontal: 48,
     paddingTop: 24,
-    paddingBottom: 48,
+    paddingBottom: 60,
     gap: 32,
+    maxWidth: 1400,
+    alignSelf: "center" as const,
+    width: "100%",
   },
   deskMainCol: { flex: 2 },
   deskSideCol: {
-    width: 300,
+    width: 320,
     alignSelf: "flex-start",
   },
   summaryPanel: {
     backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 24,
+    borderRadius: 20,
+    padding: 28,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 16,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.04)",
   },
   summaryPanelTitle: {
     fontSize: ms(18),
-    fontWeight: "700",
+    fontWeight: "800",
     color: "#1A1A1A",
-    marginBottom: 20,
+    marginBottom: 22,
+    letterSpacing: -0.3,
   },
   summaryScheduleRow: {
     flexDirection: "row",

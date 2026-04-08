@@ -10,6 +10,25 @@ import {
   Image,
   Platform,
 } from "react-native";
+
+if (Platform.OS === "web" && typeof document !== "undefined") {
+  const id = "__shop-hover-styles";
+  if (!document.getElementById(id)) {
+    const el = document.createElement("style");
+    el.id = id;
+    el.textContent = `
+      .__shop-back-btn { cursor: pointer; transition: background 0.14s ease; }
+      .__shop-back-btn:hover { background: rgba(255,255,255,0.35) !important; }
+      .__shop-expert-card { cursor: pointer; transition: background 0.14s ease; }
+      .__shop-expert-card:hover { background: rgba(45,178,94,0.04) !important; }
+      .__shop-expert-card:focus-visible { outline: 2px solid #2DB25E; outline-offset: 2px; }
+      .__shop-fav-btn { cursor: pointer; transition: opacity 0.14s ease; }
+      .__shop-fav-btn:hover { opacity: 0.85; }
+      .__shop-fav-btn:focus-visible { outline: 2px solid #FF3B5C; outline-offset: 2px; border-radius: 12px; }
+    `;
+    document.head.appendChild(el);
+  }
+}
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -185,7 +204,7 @@ export default function ShopDetailScreen() {
             )}
             <View style={dShop.heroOverlay} />
             <View style={dShop.heroContent}>
-              <Pressable onPress={() => router.back()} style={dShop.backBtn}>
+              <Pressable className="__shop-back-btn" onPress={() => router.back()} style={dShop.backBtn}>
                 <PngIcon name="chevron-left" size={20} color="#fff" />
               </Pressable>
               <View style={dShop.heroBadgeRow}>
@@ -315,6 +334,7 @@ export default function ShopDetailScreen() {
                   <Text style={dShop.ratingBigSub}> ({shop.reviewCount}개)</Text>
                 </View>
                 <Pressable
+                  className="__shop-fav-btn"
                   style={[dShop.favBtn, isFavorite && dShop.favBtnActive]}
                   onPress={toggleFavorite}
                 >
@@ -338,6 +358,7 @@ export default function ShopDetailScreen() {
                   shop.experts.map((expert) => (
                     <Pressable
                       key={expert.id}
+                      className="__shop-expert-card"
                       style={dShop.expertCard}
                       onPress={() => router.push(`/expert/${expert.id}`)}
                     >
@@ -515,7 +536,7 @@ export default function ShopDetailScreen() {
 /* ─── DESKTOP STYLES ─── */
 const dShop = StyleSheet.create({
   hero: {
-    height: 280,
+    height: 320,
     position: "relative",
     overflow: "hidden",
   },
@@ -613,31 +634,34 @@ const dShop = StyleSheet.create({
     alignSelf: "center",
     width: "100%",
     paddingHorizontal: 32,
-    paddingTop: 24,
+    paddingTop: 28,
   },
   mainCol: {
     flex: 1,
-    gap: 16,
+    gap: 20,
   },
   sidebarCol: {
-    width: 300,
+    width: 320,
     flexShrink: 0,
   },
   card: {
     backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 24,
+    borderRadius: 20,
+    padding: 28,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.04)",
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 19,
+    fontWeight: "800",
     color: "#1A1A1A",
-    marginBottom: 16,
+    marginBottom: 18,
+    letterSpacing: -0.3,
   },
   description: {
     fontSize: 15,
@@ -701,11 +725,12 @@ const dShop = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 12,
-    borderRadius: 12,
+    paddingVertical: 14,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderColor: "#FF3B5C",
     backgroundColor: "#fff",
+    marginTop: 4,
   },
   favBtnActive: {
     backgroundColor: "#FF3B5C",
@@ -755,8 +780,8 @@ const dShop = StyleSheet.create({
   },
   reviewCard: {
     backgroundColor: "#F9FAFB",
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 16,
+    padding: 20,
     borderWidth: 1,
     borderColor: "#EBEBEB",
   },

@@ -13,6 +13,25 @@ import {
   Animated,
   Linking,
 } from "react-native";
+
+if (Platform.OS === "web" && typeof document !== "undefined") {
+  const id = "__home-hover-styles";
+  if (!document.getElementById(id)) {
+    const el = document.createElement("style");
+    el.id = id;
+    el.textContent = `
+      .__cat-item { transition: transform 0.18s ease; cursor: pointer; }
+      .__cat-item:hover { transform: translateY(-4px); }
+      .__cat-item:hover .__cat-img-box { box-shadow: 0 8px 24px rgba(45,178,94,0.18); }
+      .__review-card { transition: transform 0.18s ease, box-shadow 0.18s ease; cursor: pointer; }
+      .__review-card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,0.10) !important; }
+      .__chip-btn { transition: background 0.14s ease; cursor: pointer; }
+      .__hero-cta { transition: opacity 0.14s ease; cursor: pointer; }
+      .__hero-cta:hover { opacity: 0.88; }
+    `;
+    document.head.appendChild(el);
+  }
+}
 import { ms, hs, vs } from "@/lib/scale";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
@@ -570,6 +589,7 @@ function DesktopHome({
 
               {/* CTA button */}
               <Pressable
+                className="__hero-cta"
                 style={[dStyles.heroCta, { backgroundColor: sl.ctaBg }]}
                 onPress={() => {
                   if ((sl as any).ctaExternal) {
@@ -723,10 +743,11 @@ function DesktopHome({
               {REPAIR_CATEGORIES.map((cat) => (
                 <Pressable
                   key={cat.id}
+                  className="__cat-item"
                   style={dStyles.catItem}
                   onPress={() => router.push(`/category/${cat.id}`)}
                 >
-                  <View style={dStyles.catImgBox}>
+                  <View className="__cat-img-box" style={dStyles.catImgBox}>
                     <Image source={cat.image} style={dStyles.catImg} resizeMode="contain" />
                   </View>
                   <Text style={dStyles.catLabel}>{cat.label}</Text>
@@ -747,6 +768,7 @@ function DesktopHome({
             {REVIEW_CATEGORIES.map((cat) => (
               <Pressable
                 key={cat}
+                className="__chip-btn"
                 style={[dStyles.chip, reviewCat === cat && dStyles.chipActive]}
                 onPress={() => setReviewCat(cat)}
               >
@@ -764,6 +786,7 @@ function DesktopHome({
               {reviews.map((r) => (
                 <Pressable
                   key={r.id}
+                  className="__review-card"
                   style={[dStyles.reviewCard, { width: reviewColWidth }]}
                   onPress={() => r.expertId && router.push(`/expert/${r.expertId}?tab=reviews` as any)}
                 >
@@ -938,10 +961,10 @@ const dStyles = StyleSheet.create({
   heroInner: {
     alignSelf: "center", width: "100%",
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 48, paddingTop: 40, paddingBottom: 36,
+    paddingHorizontal: 48, paddingTop: 48, paddingBottom: 44,
     maxWidth: 1200,
     gap: 32,
-    height: 400,
+    minHeight: 440,
   },
 
   /* Badge pill */
@@ -955,23 +978,23 @@ const dStyles = StyleSheet.create({
   heroBadgeDot: { width: 6, height: 6, borderRadius: 3 },
   heroBadgeText: { fontSize: 12, fontWeight: "700", letterSpacing: 0.4 },
 
-  heroLeft: { width: 400, flexShrink: 0 },
-  heroTitle: { fontSize: 36, fontWeight: "900", lineHeight: 50, marginBottom: 12, letterSpacing: -1 },
-  heroDesc: { fontSize: 15, lineHeight: 25, marginBottom: 24 },
+  heroLeft: { width: 420, flexShrink: 0 },
+  heroTitle: { fontSize: 44, fontWeight: "900", lineHeight: 60, marginBottom: 14, letterSpacing: -1.5 },
+  heroDesc: { fontSize: 15.5, lineHeight: 26, marginBottom: 26, opacity: 0.9 },
   heroCta: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    borderRadius: 12, paddingHorizontal: 22, paddingVertical: 13,
+    borderRadius: 14, paddingHorizontal: 26, paddingVertical: 14,
     alignSelf: "flex-start",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.13, shadowRadius: 10, elevation: 5,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16, shadowRadius: 12, elevation: 6,
   },
-  heroCtaTxt: { fontSize: 15, fontWeight: "700" },
+  heroCtaTxt: { fontSize: 15, fontWeight: "700", letterSpacing: 0.2 },
 
   /* Stats row */
-  heroStatsRow: { flexDirection: "row", gap: 24, marginTop: 22 },
+  heroStatsRow: { flexDirection: "row", gap: 28, marginTop: 26 },
   heroStatItem: { alignItems: "flex-start" },
-  heroStatNum: { fontSize: 20, fontWeight: "800", letterSpacing: -0.4 },
-  heroStatLabel: { fontSize: 11, marginTop: 2, fontWeight: "500" },
+  heroStatNum: { fontSize: 21, fontWeight: "800", letterSpacing: -0.5 },
+  heroStatLabel: { fontSize: 11.5, marginTop: 3, fontWeight: "500" },
 
   heroRight: {
     flex: 1, alignItems: "center", justifyContent: "center",
@@ -1069,9 +1092,9 @@ const dStyles = StyleSheet.create({
   catImg: { width: 70, height: 70 },
   catLabel: { fontSize: 15, fontWeight: "700", color: TEXT_DARK, textAlign: "center" },
 
-  reviewHeader: { marginBottom: 16 },
-  reviewTitle: { fontSize: 26, fontWeight: "800", color: TEXT_DARK },
-  chipRow: { gap: 8, paddingBottom: 20, flexDirection: "row" },
+  reviewHeader: { marginBottom: 18 },
+  reviewTitle: { fontSize: 28, fontWeight: "800", color: TEXT_DARK, letterSpacing: -0.5 },
+  chipRow: { gap: 8, paddingBottom: 22, flexDirection: "row" },
   chip: {
     paddingHorizontal: 16, paddingVertical: 8,
     borderRadius: 20, borderWidth: 1,

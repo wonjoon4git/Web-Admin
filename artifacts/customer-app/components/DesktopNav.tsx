@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import {
   Animated,
   Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +17,34 @@ import { useLoginModal } from "@/contexts/LoginModalContext";
 import { DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 import { webStyle, marginLeftAuto, WebStyleMap } from "@/lib/webStyles";
 import { Feather } from "@expo/vector-icons";
+
+if (Platform.OS === "web" && typeof document !== "undefined") {
+  const styleId = "__desktop-nav-hover-styles";
+  if (!document.getElementById(styleId)) {
+    const el = document.createElement("style");
+    el.id = styleId;
+    el.textContent = `
+      .__nav-link-btn { cursor: pointer; }
+      .__nav-link-btn:hover { background: rgba(45,178,94,0.06) !important; border-radius: 8px; }
+      .__nav-link-btn:hover .__nav-link-text { color: #1A1A1A !important; }
+      .__nav-link-btn:focus-visible { outline: 2px solid #2DB25E; outline-offset: 2px; border-radius: 8px; }
+      .__icon-btn { cursor: pointer; }
+      .__icon-btn:hover { background: rgba(0,0,0,0.05) !important; }
+      .__icon-btn:focus-visible { outline: 2px solid #2DB25E; outline-offset: 2px; border-radius: 10px; }
+      .__login-btn { cursor: pointer; }
+      .__login-btn:hover { background: #24964F !important; }
+      .__login-btn:focus-visible { outline: 2px solid #2DB25E; outline-offset: 3px; border-radius: 10px; }
+      .__avatar-btn { cursor: pointer; }
+      .__avatar-btn:hover { opacity: 0.82; }
+      .__avatar-btn:focus-visible { outline: 2px solid #2DB25E; outline-offset: 2px; border-radius: 50%; }
+      .__search-clear { cursor: pointer; }
+      .__search-clear:hover { opacity: 0.7; }
+      .__logo-wrap { cursor: pointer; }
+      .__logo-wrap:hover { opacity: 0.82; }
+    `;
+    document.head.appendChild(el);
+  }
+}
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_DARK = "#24964F";
@@ -74,7 +103,7 @@ export function DesktopNav() {
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
           {/* Logo */}
-          <Pressable style={styles.logoWrap} onPress={() => router.navigate("/(tabs)" as never)}>
+          <Pressable className="__logo-wrap" style={styles.logoWrap} onPress={() => router.navigate("/(tabs)" as never)}>
             <Text style={styles.logoText}>수선집</Text>
           </Pressable>
 
@@ -93,7 +122,7 @@ export function DesktopNav() {
               returnKeyType="search"
             />
             {searchQuery.length > 0 && (
-              <Pressable onPress={() => setSearchQuery("")} hitSlop={8} style={styles.searchClearBtn}>
+              <Pressable className="__search-clear" onPress={() => setSearchQuery("")} hitSlop={8} style={styles.searchClearBtn}>
                 <Feather name="x-circle" size={15} color={TEXT_MUTED} />
               </Pressable>
             )}
@@ -108,10 +137,11 @@ export function DesktopNav() {
               return (
                 <Pressable
                   key={link.tab}
+                  className="__nav-link-btn"
                   style={styles.linkBtn}
                   onPress={() => router.navigate(link.href as never)}
                 >
-                  <Text style={[styles.linkText, isActive && styles.linkTextActive]}>
+                  <Text className="__nav-link-text" style={[styles.linkText, isActive && styles.linkTextActive]}>
                     {link.label}
                   </Text>
                   {isActive && <View style={styles.linkUnderline} />}
@@ -124,6 +154,7 @@ export function DesktopNav() {
           <View style={[styles.actions, marginLeftAuto() as object]}>
             {/* Bell */}
             <Pressable
+              className="__icon-btn"
               style={styles.iconBtn}
               onPress={() => router.push("/notifications" as never)}
             >
@@ -137,6 +168,7 @@ export function DesktopNav() {
 
             {/* Cart */}
             <Pressable
+              className="__icon-btn"
               style={styles.iconBtn}
               onPress={() => router.push("/cart" as never)}
             >
@@ -151,6 +183,7 @@ export function DesktopNav() {
             {/* Auth */}
             {token ? (
               <Pressable
+                className="__avatar-btn"
                 style={styles.avatarBtn}
                 onPress={() => router.navigate("/(tabs)/my" as never)}
               >
@@ -162,6 +195,7 @@ export function DesktopNav() {
               </Pressable>
             ) : (
               <Pressable
+                className="__login-btn"
                 style={styles.loginBtn}
                 onPress={openLoginModal}
               >

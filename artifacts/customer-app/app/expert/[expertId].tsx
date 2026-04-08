@@ -13,6 +13,24 @@ import {
   Platform,
   type DimensionValue,
 } from "react-native";
+
+if (Platform.OS === "web" && typeof document !== "undefined") {
+  const id = "__expert-hover-styles";
+  if (!document.getElementById(id)) {
+    const el = document.createElement("style");
+    el.id = id;
+    el.textContent = `
+      .__expert-shop-link { cursor: pointer; transition: opacity 0.12s ease; }
+      .__expert-shop-link:hover { opacity: 0.75; }
+      .__expert-chat-btn { cursor: pointer; transition: opacity 0.14s ease, transform 0.12s ease; }
+      .__expert-chat-btn:not([disabled]):hover { opacity: 0.88; transform: translateY(-1px); }
+      .__expert-chat-btn:focus-visible { outline: 2px solid #2DB25E; outline-offset: 2px; border-radius: 12px; }
+      .__expert-svc-card { cursor: pointer; transition: background 0.14s ease; }
+      .__expert-svc-card:hover { background: rgba(45,178,94,0.03) !important; }
+    `;
+    document.head.appendChild(el);
+  }
+}
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -373,7 +391,7 @@ function ServiceCard({ svc, onPress }: { svc: Service; onPress: () => void }) {
     : `${svc.priceMin.toLocaleString()}원~${svc.priceMax.toLocaleString()}원`;
 
   return (
-    <Pressable style={svcStyles.card} onPress={onPress}>
+    <Pressable className="__expert-svc-card" style={svcStyles.card} onPress={onPress}>
       <View style={svcStyles.left}>
         <View style={svcStyles.titleRow}>
           <Text style={svcStyles.title} numberOfLines={2}>{svc.title}</Text>
@@ -556,6 +574,7 @@ export default function ExpertDetailScreen() {
               <Text style={expertDeskStyles.name}>{expert.name} 전문가</Text>
               {expert.shop && (
                 <Pressable
+                  className="__expert-shop-link"
                   style={expertDeskStyles.shopRow}
                   onPress={() => expert.shop?.id && router.push(`/shop/${expert.shop.id}`)}
                 >
@@ -588,6 +607,7 @@ export default function ExpertDetailScreen() {
 
               {/* Chat button */}
               <Pressable
+                className="__expert-chat-btn"
                 style={[expertDeskStyles.chatBtn, chatLoading && { opacity: 0.6 }]}
                 onPress={handleStartChat}
                 disabled={chatLoading}
@@ -1283,29 +1303,33 @@ const expertDeskStyles = StyleSheet.create({
   outer: {
     flex: 1, flexDirection: "row",
     alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH,
-    paddingHorizontal: 40, paddingTop: 28, paddingBottom: 32, gap: 20,
+    paddingHorizontal: 40, paddingTop: 32, paddingBottom: 40, gap: 24,
   },
   left: {
-    width: 300,
+    width: 320,
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 24,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.09,
-    shadowRadius: 16,
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
     elevation: 4,
     overflow: "hidden" as const,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.04)",
   },
   right: {
     flex: 1,
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 24,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.09,
-    shadowRadius: 16,
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
     elevation: 4,
     overflow: "hidden" as const,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.04)",
   },
 
   /* Hero banner */
@@ -1338,7 +1362,7 @@ const expertDeskStyles = StyleSheet.create({
 
   /* Profile body (padded) */
   profileBody: { paddingHorizontal: 20, paddingBottom: 8 },
-  name: { fontSize: 20, fontWeight: "800" as const, color: "#1A1A1A", textAlign: "center", marginBottom: 4 },
+  name: { fontSize: 22, fontWeight: "800" as const, color: "#1A1A1A", textAlign: "center", marginBottom: 4, letterSpacing: -0.4 },
   shopRow: { flexDirection: "row", alignItems: "center", gap: 5, justifyContent: "center", marginBottom: 16 },
   shopName: { fontSize: 13, color: PRIMARY, fontWeight: "600" as const },
 
@@ -1354,11 +1378,11 @@ const expertDeskStyles = StyleSheet.create({
 
   chatBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, backgroundColor: PRIMARY, borderRadius: 12, height: 46, marginBottom: 20,
-    shadowColor: PRIMARY, shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.35, shadowRadius: 8, elevation: 3,
+    gap: 8, backgroundColor: PRIMARY, borderRadius: 14, height: 50, marginBottom: 20,
+    shadowColor: PRIMARY, shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.32, shadowRadius: 10, elevation: 3,
   },
-  chatBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" as const },
+  chatBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" as const, letterSpacing: -0.2 },
 
   section: { marginTop: 18, marginBottom: 6 },
   sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
@@ -1378,7 +1402,7 @@ const expertDeskStyles = StyleSheet.create({
     gap: 10, marginBottom: 18,
   },
   rightSectionAccent: { width: 4, height: 20, backgroundColor: PRIMARY, borderRadius: 2 },
-  rightSectionTitle: { fontSize: 17, fontWeight: "800" as const, color: "#1A1A1A", flex: 1 },
+  rightSectionTitle: { fontSize: 18, fontWeight: "800" as const, color: "#1A1A1A", flex: 1, letterSpacing: -0.3 },
   rightSectionBadge: {
     paddingHorizontal: 9, paddingVertical: 3,
     borderRadius: 20, backgroundColor: "#EAF6EE",
