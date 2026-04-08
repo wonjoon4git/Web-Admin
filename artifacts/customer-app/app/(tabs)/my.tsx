@@ -268,7 +268,15 @@ export default function MyScreen() {
             contentContainerStyle={{ paddingBottom: 80 }}
           >
             <View style={dMy.scrollContainer}>
-              <Text style={dMy.pageTitle}>MY</Text>
+              <View style={dMy.pageHeader}>
+                <View style={dMy.pageHeaderIcon}>
+                  <Feather name="user" size={22} color={PRIMARY} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={dMy.pageTitle}>MY</Text>
+                  <Text style={dMy.pageSubtitle}>프로필, 리뷰, 알림 등을 관리하세요</Text>
+                </View>
+              </View>
               <View style={dMy.defaultLayout}>
                 {/* LEFT: Profile + Logout */}
                 <View style={dMy.leftColDefault}>
@@ -507,13 +515,15 @@ const dMy = StyleSheet.create({
   profileCard: {
     backgroundColor: "#fff",
     borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
     padding: 16,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 8,
   },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#E8E9EC", flexShrink: 0 },
@@ -529,10 +539,12 @@ const dMy = StyleSheet.create({
   sideMenuCard: {
     backgroundColor: "#fff",
     borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 8,
   },
   sideMenuItem: {
@@ -597,21 +609,39 @@ const dMy = StyleSheet.create({
     alignSelf: "center",
     width: "100%",
     paddingHorizontal: 48,
-    paddingTop: 36,
+    paddingTop: 40,
   },
-  pageTitle: { fontSize: 26, fontWeight: "800", color: "#1A1A1A", marginBottom: 24 },
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 28,
+  },
+  pageHeaderIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: "#ECFDF5",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  pageTitle: { fontSize: 24, fontWeight: "800", color: "#111827", letterSpacing: -0.4 },
+  pageSubtitle: { fontSize: 14, color: "#6B7280", marginTop: 2 },
   defaultLayout: { flexDirection: "row", gap: 24, alignItems: "flex-start" },
 
   leftColDefault: { width: 240, gap: 14, flexShrink: 0 },
   profileCardLarge: {
     backgroundColor: "#fff",
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
     padding: 28,
     alignItems: "center",
     gap: 10,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 8,
   },
   avatarLarge: { width: 76, height: 76, borderRadius: 38, backgroundColor: "#E8E9EC" },
@@ -631,10 +661,12 @@ const dMy = StyleSheet.create({
   menuCard: {
     backgroundColor: "#fff",
     borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 8,
   },
   menuItem: {

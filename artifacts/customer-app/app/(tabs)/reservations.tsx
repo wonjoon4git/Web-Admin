@@ -242,99 +242,124 @@ export default function ReservationsScreen() {
     }
 
     return (
-      <DesktopShell isFocused={isFocused} backgroundColor="#F5F6F8" noPad scrollable={false}>
+      <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
-          contentContainerStyle={{ paddingBottom: 60 }}
+          contentContainerStyle={{ paddingBottom: 80 }}
         >
           <View style={dRes.container}>
-            <Text style={dRes.pageTitle}>마이수선</Text>
+            {/* Page Header */}
+            <View style={dRes.pageHeader}>
+              <View style={dRes.pageHeaderIcon}>
+                <Feather name="scissors" size={22} color={PRIMARY} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={dRes.pageTitle}>마이수선</Text>
+                <Text style={dRes.pageSubtitle}>예약 현황과 전문가 채팅을 확인하세요</Text>
+              </View>
+            </View>
 
             <View style={dRes.twoCol}>
-                {/* LEFT: 예약 목록 — 2-column card grid */}
-                <View style={dRes.leftCol}>
-                  <View style={dRes.colHeader}>
+              {/* LEFT: 예약 목록 — 2-column card grid */}
+              <View style={dRes.leftCol}>
+                <View style={dRes.colHeader}>
+                  <View style={dRes.colTitleRow}>
                     <Text style={dRes.colTitle}>나의 예약</Text>
+                    {filtered.length > 0 && (
+                      <View style={dRes.countBadge}>
+                        <Text style={dRes.countBadgeTxt}>{filtered.length}</Text>
+                      </View>
+                    )}
+                  </View>
+                  <View style={dRes.filterBar}>
                     <View style={dRes.subTabRow}>
-                      {(["예약신청", "예약확정", "예약취소"] as SubTab[]).map((s) => (
-                        <Pressable
-                          key={s}
-                          style={[dRes.subTab, subTab === s && dRes.subTabActive]}
-                          onPress={() => setSubTab(s)}
-                        >
-                          <Text style={[dRes.subTabTxt, subTab === s && dRes.subTabTxtActive]}>{s}</Text>
-                        </Pressable>
+                      {(["예약신청", "예약확정", "예약취소"] as SubTab[]).map((s, i) => (
+                        <React.Fragment key={s}>
+                          {i > 0 && <View style={dRes.tabDivider} />}
+                          <Pressable
+                            style={[dRes.subTab, subTab === s && dRes.subTabActive]}
+                            onPress={() => setSubTab(s)}
+                          >
+                            <Text style={[dRes.subTabTxt, subTab === s && dRes.subTabTxtActive]}>{s}</Text>
+                          </Pressable>
+                        </React.Fragment>
                       ))}
                     </View>
                   </View>
-                  {loading ? (
-                    <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
-                  ) : filtered.length === 0 ? (
-                    <View style={dRes.emptyBox}>
-                      <Image source={ILLUST_EMPTY} style={{ width: 120, height: 120 }} resizeMode="contain" />
-                      <Text style={dRes.emptyTitle}>예약 내역이 없습니다</Text>
-                    </View>
-                  ) : (
-                    <View style={dRes.cardGrid}>
-                      {filtered.map((r) => (
-                        <View key={r.id} style={dRes.cardGridItem}>
-                          <ReservationCard r={r} />
-                        </View>
-                      ))}
-                    </View>
-                  )}
                 </View>
-
-                {/* RIGHT: 문의/채팅 */}
-                <View style={dRes.rightCol}>
-                  <View style={dRes.colHeader}>
-                    <View style={dRes.colTitleRow}>
-                      <Text style={dRes.colTitle}>문의</Text>
-                      {chatUnreadCount > 0 && <View style={dRes.unreadDot} />}
-                    </View>
+                {loading ? (
+                  <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
+                ) : filtered.length === 0 ? (
+                  <View style={dRes.emptyBox}>
+                    <Image source={ILLUST_EMPTY} style={{ width: 100, height: 100 }} resizeMode="contain" />
+                    <Text style={dRes.emptyTitle}>예약 내역이 없습니다</Text>
+                    <Text style={dRes.emptySub}>수선 전문가에게 예약을 신청해보세요</Text>
                   </View>
-                  {chatLoading ? (
-                    <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
-                  ) : chatRooms.length === 0 ? (
-                    <View style={dRes.emptyBox}>
-                      <Feather name="message-circle" size={44} color="#DDD" />
-                      <Text style={dRes.emptyTitle}>채팅 내역이 없습니다</Text>
-                      <Text style={dRes.emptySub}>전문가에게 문의하면 여기 표시됩니다</Text>
-                    </View>
-                  ) : (
-                    <View>
-                      {chatRooms.map((room) => (
-                        <Pressable
-                          key={room.id}
-                          style={dRes.chatRow}
-                          onPress={() => router.push(`/chat/${room.id}`)}
-                        >
-                          <Image
-                            source={room.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
-                            style={dRes.chatAvatar}
-                            resizeMode="cover"
-                          />
-                          <View style={{ flex: 1 }}>
-                            <View style={dRes.chatTop}>
-                              <Text style={dRes.chatName} numberOfLines={1}>{room.expertName ?? "전문가"}</Text>
-                              <Text style={dRes.chatTime}>{fmtChatTime(room.lastMessageAt)}</Text>
-                            </View>
-                            <View style={dRes.chatBottom}>
-                              <Text style={dRes.chatPreview} numberOfLines={1}>{room.lastMessage ?? "대화를 시작해보세요"}</Text>
-                              {room.userUnreadCount > 0 && (
-                                <View style={dRes.unreadBadge}>
-                                  <Text style={dRes.unreadTxt}>{room.userUnreadCount > 9 ? "9+" : room.userUnreadCount}</Text>
-                                </View>
-                              )}
-                            </View>
-                          </View>
-                        </Pressable>
-                      ))}
-                    </View>
-                  )}
-                </View>
+                ) : (
+                  <View style={dRes.cardGrid}>
+                    {filtered.map((r) => (
+                      <View key={r.id} style={dRes.cardGridItem}>
+                        <ReservationCard r={r} />
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
+
+              {/* RIGHT: 문의/채팅 */}
+              <View style={dRes.rightCol}>
+                <View style={dRes.colHeader}>
+                  <View style={dRes.colTitleRow}>
+                    <Text style={dRes.colTitle}>채팅 문의</Text>
+                    {chatUnreadCount > 0 && (
+                      <View style={dRes.unreadDot}>
+                        <Text style={dRes.unreadDotTxt}>{chatUnreadCount > 9 ? "9+" : chatUnreadCount}</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+                {chatLoading ? (
+                  <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />
+                ) : chatRooms.length === 0 ? (
+                  <View style={dRes.emptyBox}>
+                    <Feather name="message-circle" size={44} color="#DDD" />
+                    <Text style={dRes.emptyTitle}>채팅 내역이 없습니다</Text>
+                    <Text style={dRes.emptySub}>전문가에게 문의하면 여기 표시됩니다</Text>
+                  </View>
+                ) : (
+                  <View>
+                    {chatRooms.map((room) => (
+                      <Pressable
+                        key={room.id}
+                        style={dRes.chatRow}
+                        onPress={() => router.push(`/chat/${room.id}`)}
+                      >
+                        <Image
+                          source={room.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
+                          style={dRes.chatAvatar}
+                          resizeMode="cover"
+                        />
+                        <View style={{ flex: 1 }}>
+                          <View style={dRes.chatTop}>
+                            <Text style={dRes.chatName} numberOfLines={1}>{room.expertName ?? "전문가"}</Text>
+                            <Text style={dRes.chatTime}>{fmtChatTime(room.lastMessageAt)}</Text>
+                          </View>
+                          <View style={dRes.chatBottom}>
+                            <Text style={dRes.chatPreview} numberOfLines={1}>{room.lastMessage ?? "대화를 시작해보세요"}</Text>
+                            {room.userUnreadCount > 0 && (
+                              <View style={dRes.unreadBadge}>
+                                <Text style={dRes.unreadTxt}>{room.userUnreadCount > 9 ? "9+" : room.userUnreadCount}</Text>
+                              </View>
+                            )}
+                          </View>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </View>
+            </View>
           </View>
         </ScrollView>
       </DesktopShell>
@@ -612,11 +637,31 @@ const dRes = StyleSheet.create({
     paddingHorizontal: 48,
     paddingTop: 40,
   },
-  pageTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#1A1A1A",
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
     marginBottom: 28,
+  },
+  pageHeaderIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: "#ECFDF5",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  pageTitle: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#111827",
+    letterSpacing: -0.4,
+  },
+  pageSubtitle: {
+    fontSize: 14,
+    color: "#6B7280",
+    marginTop: 2,
   },
   twoCol: {
     flexDirection: "row",
@@ -627,10 +672,12 @@ const dRes = StyleSheet.create({
     flex: 3,
     backgroundColor: "#fff",
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
     padding: 24,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 8,
     elevation: 2,
   },
@@ -638,28 +685,66 @@ const dRes = StyleSheet.create({
     flex: 2,
     backgroundColor: "#fff",
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
     padding: 24,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 8,
     elevation: 2,
   },
   colHeader: {
-    marginBottom: 16,
+    marginBottom: 20,
   },
   colTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "700",
-    color: "#1A1A1A",
-    marginBottom: 12,
+    color: "#111827",
+    letterSpacing: -0.2,
   },
   colTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginBottom: 12,
+    gap: 8,
+    marginBottom: 14,
   },
+  countBadge: {
+    backgroundColor: "#F0F2F5",
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    minWidth: 24,
+    alignItems: "center",
+  },
+  countBadgeTxt: { fontSize: 12, fontWeight: "700", color: "#6B7280" },
+  filterBar: {
+    backgroundColor: "#F9FAFB",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    padding: 4,
+    alignSelf: "flex-start",
+  },
+  subTabRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  tabDivider: {
+    width: 1,
+    height: 14,
+    backgroundColor: "#E4E7EC",
+    marginHorizontal: 2,
+  },
+  subTab: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 7,
+  },
+  subTabActive: { backgroundColor: "#fff", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 4 },
+  subTabTxt: { fontSize: 13, fontWeight: "500", color: "#6B7280" },
+  subTabTxtActive: { color: "#111827", fontWeight: "700" },
   cardGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -668,19 +753,6 @@ const dRes = StyleSheet.create({
   cardGridItem: {
     width: "calc(50% - 7px)" as any,
   },
-  subTabRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  subTab: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: "#F0F1F3",
-  },
-  subTabActive: { backgroundColor: PRIMARY },
-  subTabTxt: { fontSize: 13, fontWeight: "500", color: "#666" },
-  subTabTxtActive: { color: "#fff", fontWeight: "700" },
   chatRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -690,9 +762,9 @@ const dRes = StyleSheet.create({
     gap: 14,
   },
   chatAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: "#E4E6EA",
     overflow: "hidden",
     flexShrink: 0,
@@ -703,14 +775,14 @@ const dRes = StyleSheet.create({
     alignItems: "center",
     marginBottom: 4,
   },
-  chatName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
-  chatTime: { fontSize: 12, color: "#AAA", marginLeft: 8 },
+  chatName: { fontSize: 15, fontWeight: "700", color: "#111827", flex: 1 },
+  chatTime: { fontSize: 12, color: "#9CA3AF", marginLeft: 8 },
   chatBottom: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  chatPreview: { fontSize: 14, color: "#777", flex: 1 },
+  chatPreview: { fontSize: 14, color: "#6B7280", flex: 1 },
   unreadBadge: {
     backgroundColor: PRIMARY,
     borderRadius: 12,
@@ -723,21 +795,22 @@ const dRes = StyleSheet.create({
   },
   unreadTxt: { fontSize: 12, fontWeight: "700", color: "#fff" },
   unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
     backgroundColor: "#FF3B30",
-    marginLeft: 6,
-    marginTop: 2,
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    minWidth: 22,
+    alignItems: "center",
   },
+  unreadDotTxt: { fontSize: 11, fontWeight: "700", color: "#fff" },
   emptyBox: {
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 60,
-    gap: 12,
+    gap: 10,
   },
-  emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
-  emptySub: { fontSize: 14, color: "#BBB", textAlign: "center" },
+  emptyTitle: { fontSize: 15, fontWeight: "600", color: "#9CA3AF" },
+  emptySub: { fontSize: 13, color: "#C0C2C6", textAlign: "center" },
   loginWrap: {
     flex: 1, alignItems: "center", justifyContent: "center", padding: 24,
   },
@@ -769,15 +842,15 @@ const dRes = StyleSheet.create({
 const prog = StyleSheet.create({
   wrap: {
     backgroundColor: "#F0FAF4",
-    borderRadius: hs(12),
-    padding: hs(14),
-    marginTop: vs(14),
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 14,
   },
   title: {
-    fontSize: ms(13),
+    fontSize: 13,
     fontWeight: "600",
     color: "#1A1A1A",
-    marginBottom: vs(14),
+    marginBottom: 14,
   },
   track: {
     flexDirection: "row",
@@ -791,38 +864,38 @@ const prog = StyleSheet.create({
   },
   lineHalfLeft: {
     position: "absolute",
-    top: vs(12),
+    top: 12,
     left: 0,
     right: "50%",
     height: 2,
-    marginRight: hs(14),
+    marginRight: 14,
   },
   lineHalfRight: {
     position: "absolute",
-    top: vs(12),
+    top: 12,
     left: "50%",
     right: 0,
     height: 2,
-    marginLeft: hs(14),
+    marginLeft: 14,
   },
   circle: {
-    width: hs(26),
-    height: hs(26),
-    borderRadius: hs(13),
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,
   },
   circleNum: {
-    fontSize: ms(11),
+    fontSize: 11,
     fontWeight: "700",
     color: "#fff",
   },
   stepLabel: {
-    fontSize: ms(10),
+    fontSize: 10,
     fontWeight: "500",
     color: "#999",
-    marginTop: vs(5),
+    marginTop: 5,
     textAlign: "center",
   },
 });
