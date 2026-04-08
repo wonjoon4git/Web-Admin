@@ -42,7 +42,7 @@ function loadKakaoMaps(): Promise<void> {
     }
     const script = document.createElement("script");
     script.id = "kakao-maps-script";
-    // use https:// explicitly to avoid protocol-relative URL issues
+    console.log("[KakaoMap] key prefix:", KAKAO_KEY ? KAKAO_KEY.slice(0, 6) + "…" : "(empty/missing)");
     script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false`;
     script.onload = () => {
       try {
