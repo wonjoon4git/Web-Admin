@@ -3,6 +3,7 @@ import { useFocusEffect } from "expo-router";
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -24,7 +25,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
-import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
 import { D_TOKENS } from "@/lib/desktopStyles";
 
 const PRIMARY = "#2DB25E";
@@ -156,17 +156,16 @@ export default function FavoritesScreen() {
     if (!token) {
       return (
         <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
-          <DesktopLoginGate
-            iconName="heart"
-            title={"찜한 수선집과\n전문가를 모아보세요"}
-            subtitle={"마음에 드는 수선집과 전문가를\n로그인 후 저장할 수 있어요"}
-            onLogin={openLoginModal}
-            features={[
-              { icon: "heart", title: "찜 목록 관리", desc: "수선집과 전문가를 찜하고 한눈에 확인하세요" },
-              { icon: "bell", title: "업데이트 알림", desc: "찜한 업장의 새 소식을 빠르게 받아보세요" },
-              { icon: "filter", title: "카테고리 필터", desc: "의류·가방·신발 등 원하는 카테고리로 정렬" },
-            ]}
-          />
+          <View style={dFavLogin.wrap}>
+            <View style={dFavLogin.box}>
+              <View style={dFavLogin.iconWrap}><Feather name="heart" size={28} color={PRIMARY} /></View>
+              <Text style={dFavLogin.title}>{"찜한 수선집과\n전문가를 모아보세요"}</Text>
+              <Text style={dFavLogin.sub}>{"마음에 드는 수선집과 전문가를\n로그인 후 저장할 수 있어요"}</Text>
+              <Pressable style={dFavLogin.btn} onPress={openLoginModal}>
+                <Text style={dFavLogin.btnTxt}>로그인하기</Text>
+              </Pressable>
+            </View>
+          </View>
         </DesktopShell>
       );
     }
@@ -740,7 +739,7 @@ const dFav = StyleSheet.create({
 
   /* ── 카드 ── */
   card: {
-    width: "calc(33.333% - 11px)" as any,
+    width: Platform.OS === "web" ? ("calc(33.333% - 11px)" as string) : "33%",
     minWidth: 260,
     backgroundColor: D_TOKENS.cardBg,
     borderRadius: D_TOKENS.cardRadius,
@@ -883,7 +882,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: ms(14),
     color: "#1A1A1A",
-    outlineStyle: "none" as any,
+    ...(Platform.OS === "web" ? { outlineStyle: "none" } : {}),
   },
 
   /* Tabs */
@@ -1025,4 +1024,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   filterEmptyTxt: { fontSize: ms(13), color: "#BBB" },
+});
+
+const dFavLogin = StyleSheet.create({
+  wrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  box: { alignItems: "center", gap: 14, backgroundColor: "#fff", borderRadius: 20, padding: 48, maxWidth: 480, width: "100%", shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 16 },
+  iconWrap: { width: 64, height: 64, borderRadius: 20, backgroundColor: "#ECFDF5", alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 20, fontWeight: "700", color: "#1A1A1A", textAlign: "center", lineHeight: 30 },
+  sub: { fontSize: 14, color: "#888", textAlign: "center", lineHeight: 22 },
+  btn: { backgroundColor: "#2DB25E", paddingHorizontal: 48, paddingVertical: 13, borderRadius: 10, marginTop: 8 },
+  btnTxt: { color: "#fff", fontWeight: "700", fontSize: 15 },
 });

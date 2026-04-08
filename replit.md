@@ -59,7 +59,8 @@ The project is structured as a pnpm workspace monorepo, enforcing a modular and 
     - `booking.tsx`: 2-column form (left: date/time/note, right: sticky order summary + submit)
     - Other pages (favorites, reservations, my, category, expert, cart, map) retain existing desktop layouts
     - Mobile layouts (<768px) are unchanged throughout
-    - Reusable components: `components/desktop/DesktopShell.tsx`, `components/desktop/DesktopSidebar.tsx`
+    - Reusable components: `components/desktop/DesktopShell.tsx` (wraps page content with DesktopNav), `lib/desktopStyles.ts` (shared D_TOKENS, dCard, dLoginBox tokens)
+    - Deleted: `DesktopSidebar.tsx`, `DesktopLoginGate.tsx`, 5 panel files (all logic now inlined per-page)
 - **Shared Components**: Utilizes shared components like `Header` for consistency across applications.
 - **Notifications**: Integrated notification screens with icons and swipe-to-delete functionality.
 - **Payment Flow**: Dedicated sections for payment requests and detailed payment information in both expert and customer apps.

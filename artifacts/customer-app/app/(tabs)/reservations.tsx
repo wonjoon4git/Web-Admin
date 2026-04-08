@@ -24,7 +24,6 @@ import { useNotification } from "@/contexts/NotificationContext";
 import { LoginGate } from "@/components/LoginGate";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
-import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
 import { D_TOKENS } from "@/lib/desktopStyles";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
@@ -228,17 +227,16 @@ export default function ReservationsScreen() {
     if (!token) {
       return (
         <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
-          <DesktopLoginGate
-            iconName="scissors"
-            title={"예약 내역을\n한곳에서 확인하세요"}
-            subtitle={"예약 현황, 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}
-            onLogin={openLoginModal}
-            features={[
-              { icon: "calendar", title: "예약 현황 조회", desc: "예약신청·확정·취소 내역을 한눈에 확인" },
-              { icon: "activity", title: "수선 진행 상태", desc: "수거부터 수선완료까지 단계별 실시간 추적" },
-              { icon: "message-circle", title: "전문가 채팅", desc: "전문가와 직접 1:1 채팅으로 빠른 문의" },
-            ]}
-          />
+          <View style={dResLogin.wrap}>
+            <View style={dResLogin.box}>
+              <View style={dResLogin.iconWrap}><Feather name="scissors" size={28} color={PRIMARY} /></View>
+              <Text style={dResLogin.title}>{"예약 내역을\n한곳에서 확인하세요"}</Text>
+              <Text style={dResLogin.sub}>{"예약 현황, 진행 상태, 전문가와의\n채팅을 한 곳에서 관리할 수 있어요"}</Text>
+              <Pressable style={dResLogin.btn} onPress={openLoginModal}>
+                <Text style={dResLogin.btnTxt}>로그인하기</Text>
+              </Pressable>
+            </View>
+          </View>
         </DesktopShell>
       );
     }
@@ -1327,4 +1325,14 @@ const styles = StyleSheet.create({
     marginTop: vs(8),
   },
   loginBtnTxt: { color: "#fff", fontWeight: "600", fontSize: ms(15) },
+});
+
+const dResLogin = StyleSheet.create({
+  wrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  box: { alignItems: "center", gap: 14, backgroundColor: "#fff", borderRadius: 20, padding: 48, maxWidth: 480, width: "100%", shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 16 },
+  iconWrap: { width: 64, height: 64, borderRadius: 20, backgroundColor: "#ECFDF5", alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 20, fontWeight: "700", color: "#1A1A1A", textAlign: "center", lineHeight: 30 },
+  sub: { fontSize: 14, color: "#888", textAlign: "center", lineHeight: 22 },
+  btn: { backgroundColor: "#2DB25E", paddingHorizontal: 48, paddingVertical: 13, borderRadius: 10, marginTop: 8 },
+  btnTxt: { color: "#fff", fontWeight: "700", fontSize: 15 },
 });

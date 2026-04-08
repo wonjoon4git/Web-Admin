@@ -3,16 +3,19 @@ import {
   ActivityIndicator,
   Animated,
   Image,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+type FeatherIconName = React.ComponentProps<typeof Feather>["name"];
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,15 +23,11 @@ import { apiFetch } from "@/lib/api";
 import { TabHeader } from "@/components/TabHeader";
 import { getOrigin } from "@/lib/api";
 import { LoginGate } from "@/components/LoginGate";
+import { useNotification } from "@/contexts/NotificationContext";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
-import { DesktopLoginGate } from "@/components/desktop/DesktopLoginGate";
 import { D_TOKENS } from "@/lib/desktopStyles";
-import { NotificationsPanel } from "@/components/panels/NotificationsPanel";
-import { AddressesPanel } from "@/components/panels/AddressesPanel";
-import { RecentExpertsPanel } from "@/components/panels/RecentExpertsPanel";
-import { InquiryPanel } from "@/components/panels/InquiryPanel";
-import { NoticeListPanel } from "@/components/panels/NoticeListPanel";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const PLACEHOLDER = require("../../assets/images/icon-profile-placeholder.png");
 
@@ -69,7 +68,7 @@ function photoUrl(path: string): string {
 
 type PanelKey = "notifications" | "addresses" | "recent-experts" | "inquiry" | "notices";
 
-const PANEL_META: Record<PanelKey, { label: string; icon: string; desc: string }> = {
+const PANEL_META: Record<PanelKey, { label: string; icon: FeatherIconName; desc: string }> = {
   notifications:    { label: "알림",              icon: "bell",           desc: "새로운 알림을 확인하세요" },
   addresses:        { label: "주소 관리",           icon: "map-pin",        desc: "배송 및 방문 수선 주소" },
   "recent-experts": { label: "최근 본 전문가",      icon: "clock",          desc: "최근 방문한 전문가" },
@@ -77,7 +76,6 @@ const PANEL_META: Record<PanelKey, { label: string; icon: string; desc: string }
   notices:          { label: "공지사항 및 이용약관", icon: "volume-2",       desc: "서비스 공지 및 약관" },
 };
 
-// ─── Panel items (찜 제거) ───────────────────────────────────────────────────
 const MENU_ITEMS: { key: PanelKey; label: string }[] = [
   { key: "notifications",    label: "알림" },
   { key: "addresses",        label: "주소관리" },
@@ -86,13 +84,318 @@ const MENU_ITEMS: { key: PanelKey; label: string }[] = [
   { key: "notices",          label: "공지사항 및 이용약관" },
 ];
 
+// ─── Domain types ─────────────────────────────────────────────────────────────
+type NotifType =
+  | "RESERVATION_CONFIRMED"
+  | "RESERVATION_CANCELED"
+  | "REPAIR_STEP_CHANGED"
+  | "REPAIR_COMPLETED"
+  | "PAYMENT_REQUESTED";
+
+interface UserNotification {
+  id: number;
+  type: NotifType | string;
+  title: string;
+  body: string;
+  isRead: boolean;
+  relatedId: number | null;
+  createdAt: string;
+}
+
+interface UserAddress {
+  id: number;
+  label: string | null;
+  address: string;
+  detailAddress: string | null;
+  isPrimary: boolean;
+}
+
+interface RecentExpert {
+  id: number;
+  name: string;
+  shopName: string | null;
+  profileImageUrl: string | null;
+  serviceTags: string[];
+  viewedAt: string;
+}
+
+interface Notice {
+  id: number;
+  title: string;
+  content: string;
+  createdAt: string;
+}
+
+// ─── Inline panel: Notifications ───────────────────────────────────────────
+const NOTIF_META: Record<string, { emoji: string; color: string }> = {
+  RESERVATION_CONFIRMED: { emoji: "✅", color: "#2DB25E" },
+  RESERVATION_CANCELED:  { emoji: "❌", color: "#EF4444" },
+  REPAIR_STEP_CHANGED:   { emoji: "🔧", color: "#F59E0B" },
+  REPAIR_COMPLETED:      { emoji: "🎉", color: "#2DB25E" },
+  PAYMENT_REQUESTED:     { emoji: "💳", color: "#8B5CF6" },
+};
+function timeAgoFmt(dateStr: string): string {
+  const ms2 = Date.now() - new Date(dateStr).getTime();
+  const h = Math.floor(ms2 / 3600000);
+  if (h < 1) return "방금 전";
+  if (h < 24) return `${h}시간 전`;
+  return `${Math.floor(h / 24)}일 전`;
+}
+function NotificationsPanel() {
+  const { refresh: refreshNotif } = useNotification();
+  const [items, setItems] = useState<UserNotification[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    apiFetch<{ notifications: UserNotification[] }>("/notifications/list")
+      .then((d) => setItems(d.notifications ?? []))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
+  }, []);
+  const markRead = async (id: number) => {
+    await apiFetch(`/notifications/${id}/read`, { method: "PATCH" }).catch(() => {});
+    setItems((prev) => prev.map((n) => n.id === id ? { ...n, isRead: true } : n));
+    refreshNotif();
+  };
+  const RESERVATION_NOTIF_TYPES: string[] = [
+    "RESERVATION_CONFIRMED",
+    "RESERVATION_CANCELED",
+    "REPAIR_STEP_CHANGED",
+    "REPAIR_COMPLETED",
+    "PAYMENT_REQUESTED",
+  ];
+  const handlePress = (item: UserNotification) => {
+    markRead(item.id);
+    if (item.relatedId && RESERVATION_NOTIF_TYPES.includes(item.type)) {
+      router.push(`/reservation/${item.relatedId}` as Parameters<typeof router.push>[0]);
+    }
+  };
+  if (loading) return <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />;
+  if (items.length === 0) return (
+    <View style={panel.empty}><Feather name="bell" size={32} color="#DDD" /><Text style={panel.emptyTxt}>알림이 없습니다</Text></View>
+  );
+  return (
+    <ScrollView showsVerticalScrollIndicator={false}>
+      {items.map((item) => {
+        const meta = NOTIF_META[item.type] ?? { emoji: "🔔", color: PRIMARY };
+        return (
+          <Pressable key={item.id} style={[panel.notifItem, !item.isRead && panel.notifUnread]} onPress={() => handlePress(item)}>
+            <View style={[panel.notifIcon, { backgroundColor: meta.color + "18" }]}>
+              <Text style={{ fontSize: 16 }}>{meta.emoji}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                <Text style={panel.notifTitle} numberOfLines={1}>{item.title}</Text>
+                <Text style={panel.notifTime}>{timeAgoFmt(item.createdAt)}</Text>
+              </View>
+              <Text style={panel.notifBody} numberOfLines={2}>{item.body}</Text>
+            </View>
+            {!item.isRead && <View style={panel.unreadDot} />}
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+// ─── Inline panel: Addresses ─────────────────────────────────────────────────
+function AddressesPanel() {
+  const { token } = useAuth();
+  const [addresses, setAddresses] = useState<UserAddress[]>([]);
+  const [loading, setLoading] = useState(true);
+  const fetchAddresses = useCallback(async () => {
+    if (!token) { setLoading(false); return; }
+    const data = await apiFetch<{ addresses: UserAddress[] }>("/my/addresses").catch(() => ({ addresses: [] as UserAddress[] }));
+    setAddresses(data.addresses || []);
+    setLoading(false);
+  }, [token]);
+  useEffect(() => { fetchAddresses(); }, [fetchAddresses]);
+  const handleSetPrimary = async (addr: UserAddress) => {
+    if (addr.isPrimary) return;
+    await apiFetch(`/my/addresses/${addr.id}/primary`, { method: "PATCH" }).catch(() => {});
+    setAddresses((prev) => prev.map((a) => ({ ...a, isPrimary: a.id === addr.id })));
+  };
+  const handleDelete = async (id: number) => {
+    setAddresses((prev) => prev.filter((a) => a.id !== id));
+    await apiFetch(`/my/addresses/${id}`, { method: "DELETE" }).catch(() => { fetchAddresses(); });
+  };
+  if (loading) return <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />;
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, gap: 10 }}>
+      {addresses.map((addr) => (
+        <View key={addr.id} style={panel.addrCard}>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
+              <Text style={panel.addrLabel}>{addr.label || "주소"}</Text>
+              {addr.isPrimary && <View style={panel.primaryBadge}><Text style={panel.primaryBadgeTxt}>기본</Text></View>}
+            </View>
+            <Text style={panel.addrText}>{addr.address}</Text>
+            {addr.detailAddress ? <Text style={panel.addrDetail}>{addr.detailAddress}</Text> : null}
+          </View>
+          <View style={{ gap: 6 }}>
+            {!addr.isPrimary && (
+              <Pressable style={panel.addrBtn} onPress={() => handleSetPrimary(addr)}>
+                <Text style={panel.addrBtnTxt}>기본 설정</Text>
+              </Pressable>
+            )}
+            <Pressable style={[panel.addrBtn, panel.addrBtnDanger]} onPress={() => handleDelete(addr.id)}>
+              <Text style={[panel.addrBtnTxt, { color: "#EF4444" }]}>삭제</Text>
+            </Pressable>
+          </View>
+        </View>
+      ))}
+      <Pressable style={panel.addAddrBtn} onPress={() => router.push("/my/addresses" as Parameters<typeof router.push>[0])}>
+        <Feather name="plus" size={16} color={PRIMARY} />
+        <Text style={panel.addAddrTxt}>주소 추가</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+// ─── Inline panel: Recent Experts ────────────────────────────────────────────
+const RECENT_EXPERTS_KEY = "recently_viewed_experts";
+const EXPERT_PLACEHOLDER_IMG = require("../../assets/images/icon-profile-placeholder.png");
+function RecentExpertsPanel() {
+  const [experts, setExperts] = useState<RecentExpert[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem(RECENT_EXPERTS_KEY).then((stored) => {
+      if (stored) {
+        const parsed: RecentExpert[] = JSON.parse(stored) as RecentExpert[];
+        parsed.sort((a, b) => new Date(b.viewedAt).getTime() - new Date(a.viewedAt).getTime());
+        setExperts(parsed.slice(0, 20));
+      }
+    }).catch(() => {}).finally(() => setLoading(false));
+  }, []);
+  if (loading) return <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />;
+  if (experts.length === 0) return (
+    <View style={panel.empty}><Feather name="clock" size={32} color="#DDD" /><Text style={panel.emptyTxt}>최근 본 전문가가 없습니다</Text></View>
+  );
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8 }}>
+      {experts.map((e) => (
+        <Pressable key={e.id} style={panel.expertRow} onPress={() => router.push(`/expert/${e.id}` as Parameters<typeof router.push>[0])}>
+          <Image source={e.profileImageUrl ? { uri: e.profileImageUrl } : EXPERT_PLACEHOLDER_IMG} style={panel.expertAvatar} resizeMode="cover" />
+          <View style={{ flex: 1 }}>
+            <Text style={panel.expertName}>{e.name}</Text>
+            {e.shopName ? <Text style={panel.expertShop}>{e.shopName}</Text> : null}
+            <View style={{ flexDirection: "row", gap: 4, marginTop: 2 }}>
+              {(e.serviceTags ?? []).slice(0, 3).map((t: string, i: number) => (
+                <View key={i} style={panel.expertTag}><Text style={panel.expertTagTxt}>{t}</Text></View>
+              ))}
+            </View>
+          </View>
+          <Feather name="chevron-right" size={15} color="#CCC" />
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+// ─── Inline panel: Inquiry (chatbot) ─────────────────────────────────────────
+type InquiryMsg = { id: string; type: "bot" | "user" | "chips"; content?: string; chips?: string[]; time: string };
+function nowFmt() {
+  const d = new Date();
+  const h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${m}`;
+}
+const INIT_INQUIRY: InquiryMsg[] = [
+  { id: "w", type: "bot", content: "모든 수선의 시작, 수선집입니다.\n\n고객님, 이용 중 궁금한 점이 있으신가요?\n\n상담 운영시간: 평일 10:00-22:00 / 주말 10:00-19:00", time: nowFmt() },
+  { id: "o", type: "chips", chips: ["유저 이용 문의", "매장 관리자 문의"], time: nowFmt() },
+];
+const INQUIRY_ANSWERS: Record<string, string> = {
+  "유저 이용 문의": "수선집 이용과 관련된 문의를 남겨주세요. 운영팀이 빠르게 답변드리겠습니다.",
+  "매장 관리자 문의": "매장 관리 및 입점 관련 문의를 남겨주세요. 전담팀이 연락드리겠습니다.",
+};
+function InquiryPanel() {
+  const [messages, setMessages] = useState<InquiryMsg[]>(INIT_INQUIRY);
+  const [input, setInput] = useState("");
+  const scrollRef = useRef<ScrollView>(null);
+  const send = (text: string) => {
+    if (!text.trim()) return;
+    const userMsg: InquiryMsg = { id: `${Date.now()}u`, type: "user", content: text.trim(), time: nowFmt() };
+    const botMsg: InquiryMsg = { id: `${Date.now()}b`, type: "bot", content: INQUIRY_ANSWERS[text.trim()] ?? "문의 내용을 접수했습니다. 운영시간 내 답변드리겠습니다.", time: nowFmt() };
+    setMessages((prev) => [...prev, userMsg, botMsg]);
+    setInput("");
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+  };
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={panel.inquiryContent}>
+        {messages.map((msg) => {
+          if (msg.type === "chips") return (
+            <View key={msg.id} style={panel.inquiryChips}>
+              {(msg.chips ?? []).map((c) => (
+                <Pressable key={c} style={panel.inquiryChip} onPress={() => send(c)}>
+                  <Text style={panel.inquiryChipTxt}>{c}</Text>
+                </Pressable>
+              ))}
+            </View>
+          );
+          const isUser = msg.type === "user";
+          return (
+            <View key={msg.id} style={isUser ? panel.inquiryRowRight : panel.inquiryRowLeft}>
+              <View style={isUser ? panel.inquiryBubbleUser : panel.inquiryBubbleBot}>
+                <Text style={isUser ? panel.inquiryTxtUser : panel.inquiryTxtBot}>{msg.content}</Text>
+              </View>
+              <Text style={panel.inquiryTime}>{msg.time}</Text>
+            </View>
+          );
+        })}
+      </ScrollView>
+      <View style={panel.inquiryInput}>
+        <TextInput
+          style={panel.inquiryTextField}
+          placeholder="문의 내용을 입력하세요"
+          placeholderTextColor="#AAA"
+          value={input}
+          onChangeText={setInput}
+          onSubmitEditing={() => send(input)}
+          returnKeyType="send"
+        />
+        <Pressable style={[panel.inquirySendBtn, !input.trim() && { opacity: 0.4 }]} onPress={() => send(input)} disabled={!input.trim()}>
+          <Feather name="send" size={16} color="#fff" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+// ─── Inline panel: Notices ────────────────────────────────────────────────────
+function NoticesPanel() {
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  useEffect(() => {
+    apiFetch<{ notices: Notice[] }>("/notices").then((d) => setNotices(d.notices || [])).catch(() => setNotices([])).finally(() => setLoading(false));
+  }, []);
+  if (loading) return <ActivityIndicator color={PRIMARY} style={{ marginTop: 40 }} />;
+  if (notices.length === 0) return (
+    <View style={panel.empty}><Feather name="volume-2" size={32} color="#DDD" /><Text style={panel.emptyTxt}>공지사항이 없습니다</Text></View>
+  );
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 2 }}>
+      {notices.map((n) => (
+        <Pressable key={n.id} style={panel.noticeItem} onPress={() => setExpanded(expanded === n.id ? null : n.id)}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={panel.noticeTitle} numberOfLines={expanded === n.id ? undefined : 1}>{n.title}</Text>
+            <Feather name={expanded === n.id ? "chevron-up" : "chevron-down"} size={15} color="#BBB" />
+          </View>
+          {expanded === n.id && <Text style={panel.noticeBody}>{n.content}</Text>}
+          <Text style={panel.noticeDate}>{new Date(n.createdAt).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" })}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 function PanelContent({ panelKey }: { panelKey: PanelKey }) {
   switch (panelKey) {
     case "notifications":    return <NotificationsPanel />;
     case "addresses":        return <AddressesPanel />;
     case "recent-experts":   return <RecentExpertsPanel />;
     case "inquiry":          return <InquiryPanel />;
-    case "notices":          return <NoticeListPanel />;
+    case "notices":          return <NoticesPanel />;
   }
 }
 
@@ -155,17 +458,18 @@ export default function MyScreen() {
       <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
         {/* ── LOGGED OUT ─────────────────────────────────────────────────── */}
         {!token ? (
-          <DesktopLoginGate
-            iconName="user"
-            title={"로그인하고 더 많은\n기능을 이용해보세요"}
-            subtitle={"예약, 찜, 리뷰 등 다양한 서비스를\n로그인 후 이용할 수 있어요"}
-            onLogin={() => router.push("/login")}
-            features={[
-              { icon: "scissors", title: "수선 예약 & 관리", desc: "예약 현황과 수선 진행 상태를 실시간 확인" },
-              { icon: "heart", title: "찜 목록", desc: "마음에 드는 수선집·전문가를 저장하고 비교" },
-              { icon: "star", title: "리뷰 관리", desc: "수선 완료 후 솔직한 리뷰를 남겨보세요" },
-            ]}
-          />
+          <View style={dMy.loginWrap}>
+            <View style={dMy.loginBox}>
+              <View style={dMy.loginIconWrap}>
+                <Feather name="user" size={28} color={PRIMARY} />
+              </View>
+              <Text style={dMy.loginTitle}>{"로그인하고 더 많은\n기능을 이용해보세요"}</Text>
+              <Text style={dMy.loginSub}>{"예약, 찜, 리뷰 등 다양한 서비스를\n로그인 후 이용할 수 있어요"}</Text>
+              <Pressable style={dMy.loginBtn} onPress={() => router.push("/login")}>
+                <Text style={dMy.loginBtnTxt}>로그인하기</Text>
+              </Pressable>
+            </View>
+          </View>
         ) : isPanelMounted ? (
           /* ── PANEL OPEN: flex layout (no outer scroll, panels scroll inside) ── */
           <View style={dMy.panelLayout}>
@@ -208,7 +512,7 @@ export default function MyScreen() {
                         >
                           {isActive && <View style={dMy.sideActiveBar} />}
                           <Feather
-                            name={PANEL_META[item.key].icon as any}
+                            name={PANEL_META[item.key].icon}
                             size={14}
                             color={isActive ? PRIMARY : "#AAA"}
                             style={{ marginRight: 8 }}
@@ -243,7 +547,7 @@ export default function MyScreen() {
                   {/* Panel header */}
                   <View style={dMy.panelHeader}>
                     <View style={dMy.panelHeaderIconWrap}>
-                      <Feather name={PANEL_META[panelKey].icon as any} size={18} color={PRIMARY} />
+                      <Feather name={PANEL_META[panelKey].icon} size={18} color={PRIMARY} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={dMy.panelTitle}>{PANEL_META[panelKey].label}</Text>
@@ -307,10 +611,11 @@ export default function MyScreen() {
                         onPress={() => openPanel(item.key)}
                       >
                         <View style={dMy.menuItemIconWrap}>
-                          <Feather name={PANEL_META[item.key].icon as any} size={15} color={PRIMARY} />
+                          <Feather name={PANEL_META[item.key].icon} size={15} color={PRIMARY} />
                         </View>
                         <Text style={dMy.menuLabel}>{item.label}</Text>
-                        <Feather name="chevron-right" size={15} color="#CCC" style={{ marginLeft: "auto" as any }} />
+                        <View style={{ flex: 1 }} />
+                        <Feather name="chevron-right" size={15} color="#CCC" />
                       </Pressable>
                     ))}
                   </View>
@@ -440,7 +745,7 @@ function ReviewCard({ review }: { review: Review }) {
         <View style={mob.reviewShopRow}>
           {review.shopName && (
             <View style={mob.shopBadge}>
-              <Image source={require("../../assets/images/icon-shop.png")} style={[{ width: 12, height: 12 }, { tintColor: "#fff" } as any]} resizeMode="contain" />
+              <Image source={require("../../assets/images/icon-shop.png")} style={{ width: 12, height: 12 }} tintColor="#fff" resizeMode="contain" />
               <Text style={mob.shopBadgeTxt} numberOfLines={1}>{review.shopName}</Text>
             </View>
           )}
@@ -477,6 +782,10 @@ const dMy = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.07,
     shadowRadius: 16,
+  },
+  loginIconWrap: {
+    width: 64, height: 64, borderRadius: 20, backgroundColor: "#ECFDF5",
+    alignItems: "center", justifyContent: "center", marginBottom: 4,
   },
   loginTitle: { fontSize: 20, fontWeight: "700", color: "#1A1A1A", textAlign: "center", lineHeight: 30 },
   loginSub: { fontSize: 14, color: "#888", textAlign: "center", lineHeight: 22 },
@@ -767,4 +1076,57 @@ const mob = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: "#F0F1F3", backgroundColor: "#fff",
   },
   noticesLabel: { fontSize: ms(15), color: "#444" },
+});
+
+// ─── Panel component styles ──────────────────────────────────────────────────
+const panel = StyleSheet.create({
+  empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 40 },
+  emptyTxt: { fontSize: 14, color: "#C0C2C6" },
+
+  notifItem: { flexDirection: "row", alignItems: "flex-start", padding: 16, gap: 12, borderBottomWidth: 1, borderBottomColor: "#F5F6F8" },
+  notifUnread: { backgroundColor: "#F0FBF5" },
+  notifIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  notifTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: "#111", marginRight: 8 },
+  notifTime: { fontSize: 12, color: "#AAA" },
+  notifBody: { fontSize: 13, color: "#666", marginTop: 2, lineHeight: 19 },
+  unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#2DB25E", marginTop: 4, flexShrink: 0 },
+
+  addrCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: "#fff", borderRadius: 12, borderWidth: 1, borderColor: "#E4E7EC", padding: 16 },
+  addrLabel: { fontSize: 13, fontWeight: "600", color: "#1A1A1A" },
+  primaryBadge: { backgroundColor: "#ECFDF5", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
+  primaryBadgeTxt: { fontSize: 11, fontWeight: "600", color: "#2DB25E" },
+  addrText: { fontSize: 14, color: "#333", marginTop: 2 },
+  addrDetail: { fontSize: 12, color: "#888", marginTop: 2 },
+  addrBtn: { borderWidth: 1, borderColor: "#E0E2E6", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5, alignItems: "center" },
+  addrBtnDanger: { borderColor: "#FECACA" },
+  addrBtnTxt: { fontSize: 12, fontWeight: "500", color: "#555" },
+  addAddrBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: "#2DB25E", borderStyle: "dashed" },
+  addAddrTxt: { fontSize: 14, fontWeight: "600", color: "#2DB25E" },
+
+  expertRow: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "#E4E7EC" },
+  expertAvatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#E4E6EA", flexShrink: 0 },
+  expertName: { fontSize: 14, fontWeight: "600", color: "#1A1A1A" },
+  expertShop: { fontSize: 12, color: "#888", marginTop: 1 },
+  expertTag: { backgroundColor: "#F0F2F5", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  expertTagTxt: { fontSize: 11, color: "#555" },
+
+  inquiryContent: { padding: 16, gap: 8, paddingBottom: 24 },
+  inquiryChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", marginVertical: 8 },
+  inquiryChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: "#ECFDF5", borderWidth: 1, borderColor: "#2DB25E" },
+  inquiryChipTxt: { fontSize: 13, fontWeight: "600", color: "#2DB25E" },
+  inquiryRowLeft: { flexDirection: "row", alignItems: "flex-end", gap: 4, alignSelf: "flex-start", maxWidth: "75%" },
+  inquiryRowRight: { flexDirection: "row", alignItems: "flex-end", gap: 4, alignSelf: "flex-end", maxWidth: "75%" },
+  inquiryBubbleBot: { backgroundColor: "#F3F4F6", borderRadius: 14, borderBottomLeftRadius: 4, padding: 12 },
+  inquiryBubbleUser: { backgroundColor: "#2DB25E", borderRadius: 14, borderBottomRightRadius: 4, padding: 12 },
+  inquiryTxtBot: { fontSize: 14, color: "#1A1A1A", lineHeight: 21 },
+  inquiryTxtUser: { fontSize: 14, color: "#fff", lineHeight: 21 },
+  inquiryTime: { fontSize: 10, color: "#BBB", marginBottom: 2 },
+  inquiryInput: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: "#F0F1F3" },
+  inquiryTextField: { flex: 1, fontSize: 14, color: "#1A1A1A", backgroundColor: "#F3F4F6", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, ...(Platform.OS === "web" ? { outlineStyle: "none" } : {}) },
+  inquirySendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#2DB25E", alignItems: "center", justifyContent: "center" },
+
+  noticeItem: { backgroundColor: "#fff", borderRadius: 12, padding: 16, borderWidth: 1, borderColor: "#E4E7EC", gap: 6 },
+  noticeTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: "#1A1A1A" },
+  noticeBody: { fontSize: 13, color: "#555", lineHeight: 20, marginTop: 4 },
+  noticeDate: { fontSize: 12, color: "#AAA" },
 });
