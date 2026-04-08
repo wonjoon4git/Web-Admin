@@ -554,7 +554,8 @@ const styles = StyleSheet.create({
 
   daysGrid: { flexDirection: "row", flexWrap: "wrap" },
   dayCell: {
-    width: `${100 / 7}%`, aspectRatio: 1,
+    width: `${100 / 7}%`,
+    ...Platform.select({ web: { height: 44 }, default: { aspectRatio: 1 } }),
     alignItems: "center", justifyContent: "center", borderRadius: 100,
   },
   dayCellSelected: { backgroundColor: PRIMARY },
