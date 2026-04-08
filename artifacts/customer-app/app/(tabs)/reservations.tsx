@@ -25,6 +25,7 @@ import { LoginGate } from "@/components/LoginGate";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
 import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
+import { DesktopInlineChatPanel } from "@/components/desktop/DesktopInlineChatPanel";
 import { D_TOKENS } from "@/lib/desktopStyles";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
@@ -173,6 +174,7 @@ export default function ReservationsScreen() {
   const [chatLoading, setChatLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedReservationId, setSelectedReservationId] = useState<number | null>(null);
+  const [selectedChatRoomId, setSelectedChatRoomId] = useState<number | null>(null);
 
   const [isFocused, setIsFocused] = useState(true);
   useFocusEffect(
@@ -270,7 +272,7 @@ export default function ReservationsScreen() {
                   {i > 0 && <View style={dRes.topTabDiv} />}
                   <Pressable
                     style={[dRes.topTab, topTab === t && dRes.topTabActive]}
-                    onPress={() => { setTopTab(t); setSelectedReservationId(null); }}
+                    onPress={() => { setTopTab(t); setSelectedReservationId(null); setSelectedChatRoomId(null); }}
                   >
                     <Text style={[dRes.topTabTxt, topTab === t && dRes.topTabTxtActive]}>
                       {t === "예약" ? "나의 예약" : "채팅 문의"}
@@ -373,8 +375,8 @@ export default function ReservationsScreen() {
                 chatRooms.map((room) => (
                   <Pressable
                     key={room.id}
-                    style={dRes.listItem}
-                    onPress={() => router.push(`/chat/${room.id}`)}
+                    style={[dRes.listItem, selectedChatRoomId === room.id && dRes.listItemActive]}
+                    onPress={() => setSelectedChatRoomId(room.id)}
                   >
                     <Image
                       source={room.expertProfileImageUrl ? { uri: room.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
@@ -403,7 +405,9 @@ export default function ReservationsScreen() {
 
         {/* RIGHT DETAIL CARD */}
         <View style={dRes.detailPanel}>
-          {selectedRes != null ? (
+          {topTab === "문의" && selectedChatRoomId != null ? (
+            <DesktopInlineChatPanel chatRoomId={selectedChatRoomId} />
+          ) : selectedRes != null ? (
             <>
               {/* Detail panel header — fixed, outside scroll */}
               <View style={dRes.detailHeader}>
@@ -510,11 +514,23 @@ export default function ReservationsScreen() {
             </>
           ) : (
             <View style={dRes.detailEmpty}>
-              <View style={dRes.detailEmptyIcon}>
-                <Feather name="clipboard" size={32} color="#D1D5DB" />
-              </View>
-              <Text style={dRes.detailEmptyTitle}>예약을 선택하세요</Text>
-              <Text style={dRes.detailEmptySub}>왼쪽 목록에서 예약을 선택하면{"\n"}상세 내역을 확인할 수 있어요</Text>
+              {topTab === "문의" ? (
+                <>
+                  <View style={dRes.detailEmptyIcon}>
+                    <Feather name="message-circle" size={32} color="#D1D5DB" />
+                  </View>
+                  <Text style={dRes.detailEmptyTitle}>채팅을 선택하세요</Text>
+                  <Text style={dRes.detailEmptySub}>왼쪽 목록에서 채팅방을 선택하면{"\n"}대화 내용을 확인할 수 있어요</Text>
+                </>
+              ) : (
+                <>
+                  <View style={dRes.detailEmptyIcon}>
+                    <Feather name="clipboard" size={32} color="#D1D5DB" />
+                  </View>
+                  <Text style={dRes.detailEmptyTitle}>예약을 선택하세요</Text>
+                  <Text style={dRes.detailEmptySub}>왼쪽 목록에서 예약을 선택하면{"\n"}상세 내역을 확인할 수 있어요</Text>
+                </>
+              )}
             </View>
           )}
         </View>
