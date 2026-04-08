@@ -8,6 +8,7 @@ import { signToken } from "../../middleware/jwt";
 
 const KAKAO_REST_API_KEY =
   process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY ?? process.env.KAKAO_REST_API_KEY ?? "";
+const KAKAO_CLIENT_SECRET = process.env.KAKAO_CLIENT_SECRET ?? "";
 const NAVER_CLIENT_ID = process.env.NAVER_CLIENT_ID ?? "";
 const NAVER_CLIENT_SECRET = process.env.NAVER_CLIENT_SECRET ?? "";
 const JWT_SECRET = process.env["JWT_SECRET"] ?? "suseonzip_jwt_dev_secret_2026";
@@ -240,15 +241,18 @@ router.post("/kakao", async (req, res) => {
       return void res.status(500).json({ error: "카카오 로그인 설정이 완료되지 않았습니다." });
     }
 
+    const kakaoTokenParams: Record<string, string> = {
+      grant_type: "authorization_code",
+      client_id: KAKAO_REST_API_KEY,
+      redirect_uri: redirectUri,
+      code,
+    };
+    if (KAKAO_CLIENT_SECRET) kakaoTokenParams.client_secret = KAKAO_CLIENT_SECRET;
+
     const tokenRes = await fetch("https://kauth.kakao.com/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        client_id: KAKAO_REST_API_KEY,
-        redirect_uri: redirectUri,
-        code,
-      }).toString(),
+      body: new URLSearchParams(kakaoTokenParams).toString(),
     });
     const tokenData = await tokenRes.json() as { access_token?: string; error?: string; error_description?: string };
     if (!tokenData.access_token) {
