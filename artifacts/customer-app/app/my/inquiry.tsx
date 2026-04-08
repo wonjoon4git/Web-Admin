@@ -188,33 +188,88 @@ export default function InquiryScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}
+      style={isDesktop ? [deskInq.root, { paddingTop: DESKTOP_NAV_HEIGHT }] : [styles.root, { paddingTop: insets.top }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       {!isDesktop && <AppHeader title="1:1 문의" onBack={() => router.back()} />}
 
       {isDesktop ? (
-        <View style={styles.deskOuter}>
-          {/* Page header */}
-          <View style={styles.deskPageHeader}>
-            <Pressable style={styles.deskBackBtn} onPress={() => router.back()}>
-              <Feather name="arrow-left" size={16} color="#555" />
-              <Text style={styles.deskBackTxt}>마이수선</Text>
+        <>
+          {/* LEFT INFO PANEL — 360px */}
+          <View style={deskInq.leftPanel}>
+            {/* Back nav */}
+            <Pressable style={deskInq.backRow} onPress={() => router.back()}>
+              <Feather name="arrow-left" size={15} color="#6B7280" />
+              <Text style={deskInq.backTxt}>마이수선</Text>
             </Pressable>
-            <Text style={styles.deskPageTitle}>1:1 문의</Text>
+
+            {/* Brand hero */}
+            <View style={deskInq.brandBlock}>
+              <View style={deskInq.brandIcon}>
+                <Feather name="scissors" size={26} color="#fff" />
+              </View>
+              <Text style={deskInq.brandTitle}>수선집 고객센터</Text>
+              <Text style={deskInq.brandSub}>무엇이든 도와드리겠습니다</Text>
+            </View>
+
+            {/* Hours */}
+            <View style={deskInq.infoCard}>
+              <View style={deskInq.infoRow}>
+                <View style={deskInq.infoIconWrap}>
+                  <Feather name="clock" size={15} color={PRIMARY} />
+                </View>
+                <View style={{ gap: 2 }}>
+                  <Text style={deskInq.infoLabel}>운영 시간</Text>
+                  <Text style={deskInq.infoTxt}>평일 10:00 – 22:00</Text>
+                  <Text style={deskInq.infoTxt}>주말·공휴일 10:00 – 19:00</Text>
+                </View>
+              </View>
+              <View style={deskInq.dividerLine} />
+              <View style={deskInq.infoRow}>
+                <View style={deskInq.infoIconWrap}>
+                  <Feather name="info" size={15} color={PRIMARY} />
+                </View>
+                <View style={{ gap: 2 }}>
+                  <Text style={deskInq.infoLabel}>점심 시간</Text>
+                  <Text style={deskInq.infoTxt}>12:00 – 13:00 (응답 지연)</Text>
+                </View>
+              </View>
+              <View style={deskInq.dividerLine} />
+              <View style={deskInq.infoRow}>
+                <View style={deskInq.infoIconWrap}>
+                  <Feather name="alert-circle" size={15} color={PRIMARY} />
+                </View>
+                <View style={{ gap: 2 }}>
+                  <Text style={deskInq.infoLabel}>운영 시간 외</Text>
+                  <Text style={deskInq.infoTxt}>익일 순차 답변 예정</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Quick topics */}
+            <View style={deskInq.topicBlock}>
+              <Text style={deskInq.topicHeading}>자주 묻는 문의</Text>
+              {["예약 날짜/시간 변경", "예약 취소 문의", "결제 문의", "매장 등록 문의", "정산 문의"].map((t) => (
+                <View key={t} style={deskInq.topicRow}>
+                  <Feather name="chevron-right" size={13} color="#9CA3AF" />
+                  <Text style={deskInq.topicTxt}>{t}</Text>
+                </View>
+              ))}
+            </View>
           </View>
 
-          <View style={styles.deskInner}>
+          {/* RIGHT CHAT PANE */}
+          <View style={deskInq.rightPane}>
             {/* Chat header */}
-            <View style={styles.deskChatHeader}>
-              <View style={styles.deskChatAvatarWrap}>
-                <Feather name="scissors" size={20} color="#fff" />
+            <View style={deskInq.chatHeader}>
+              <View style={deskInq.chatAvatarWrap}>
+                <Feather name="scissors" size={18} color="#fff" />
               </View>
-              <View style={styles.deskChatHeaderText}>
-                <Text style={styles.deskChatTitle}>수선집 고객센터</Text>
-                <View style={styles.deskChatStatusRow}>
-                  <View style={styles.deskOnlineDot} />
-                  <Text style={styles.deskChatSub}>평일 10:00–22:00 · 주말 10:00–19:00</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={deskInq.chatTitle}>수선집 고객센터</Text>
+                <View style={deskInq.onlineRow}>
+                  <View style={deskInq.onlineDot} />
+                  <Text style={deskInq.onlineTxt}>평일 10:00–22:00 · 주말 10:00–19:00</Text>
                 </View>
               </View>
             </View>
@@ -223,16 +278,16 @@ export default function InquiryScreen() {
             <ScrollView
               ref={scrollRef}
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.deskChatContent}
+              contentContainerStyle={deskInq.chatContent}
               keyboardShouldPersistTaps="handled"
             >
               {chatMessages}
             </ScrollView>
 
             {/* Input bar */}
-            <View style={styles.deskInputBar}>
+            <View style={deskInq.inputBar}>
               <TextInput
-                style={styles.deskTextInput}
+                style={deskInq.textInput}
                 placeholder="내용을 입력하세요..."
                 placeholderTextColor="#AAA"
                 value={input}
@@ -242,7 +297,7 @@ export default function InquiryScreen() {
                 onSubmitEditing={sendMessage}
               />
               <Pressable
-                style={[styles.deskSendBtn, !input.trim() && styles.sendBtnDisabled]}
+                style={[deskInq.sendBtn, !input.trim() && deskInq.sendBtnOff]}
                 onPress={sendMessage}
                 disabled={!input.trim()}
               >
@@ -250,7 +305,7 @@ export default function InquiryScreen() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </>
       ) : (
         <>
           <ScrollView
@@ -285,6 +340,165 @@ export default function InquiryScreen() {
     </KeyboardAvoidingView>
   );
 }
+
+const deskInq = StyleSheet.create({
+  root: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: "#F0F2F5",
+  },
+
+  /* ── LEFT PANEL ── */
+  leftPanel: {
+    width: 360,
+    flexShrink: 0,
+    backgroundColor: "#fff",
+    borderRightWidth: 1,
+    borderRightColor: "#E4E7EC",
+    paddingHorizontal: 28,
+    paddingTop: 24,
+    paddingBottom: 32,
+    gap: 24,
+  },
+
+  backRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  backTxt: { fontSize: 14, color: "#6B7280", fontWeight: "500" },
+
+  brandBlock: {
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  brandIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: PRIMARY,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  brandTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#111827",
+    letterSpacing: -0.4,
+  },
+  brandSub: { fontSize: 14, color: "#6B7280" },
+
+  infoCard: {
+    backgroundColor: "#F9FAFB",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    gap: 14,
+  },
+  infoRow: {
+    flexDirection: "row",
+    gap: 12,
+    alignItems: "flex-start",
+  },
+  infoIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: "#ECFDF5",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  infoLabel: { fontSize: 12, fontWeight: "700", color: "#374151", marginBottom: 2 },
+  infoTxt: { fontSize: 13, color: "#6B7280", lineHeight: 18 },
+  dividerLine: { height: 1, backgroundColor: "#E4E7EC", marginHorizontal: -20 },
+
+  topicBlock: { gap: 8 },
+  topicHeading: { fontSize: 13, fontWeight: "700", color: "#374151", marginBottom: 4 },
+  topicRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 5,
+  },
+  topicTxt: { fontSize: 13, color: "#6B7280" },
+
+  /* ── RIGHT CHAT PANE ── */
+  rightPane: {
+    flex: 1,
+    backgroundColor: "#F5F6F8",
+  },
+  chatHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F2F5",
+    gap: 14,
+  },
+  chatAvatarWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chatTitle: { fontSize: 16, fontWeight: "700", color: "#111827", letterSpacing: -0.2 },
+  onlineRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
+  onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#22C55E" },
+  onlineTxt: { fontSize: 12, color: "#9CA3AF" },
+
+  chatContent: { padding: 24, gap: 16 },
+
+  inputBar: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 16,
+    backgroundColor: "#fff",
+    borderTopWidth: 1,
+    borderTopColor: "#F0F2F5",
+    gap: 10,
+  },
+  textInput: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
+    borderRadius: 12,
+    backgroundColor: "#F5F6F8",
+    borderWidth: 1,
+    borderColor: "#E8EAED",
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    fontSize: 14,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
+  },
+  sendBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: PRIMARY,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+  },
+  sendBtnOff: { backgroundColor: "#E5E7EB", shadowOpacity: 0 },
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F5F6F8" },
