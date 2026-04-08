@@ -223,7 +223,7 @@ export default function NotificationsScreen() {
 
   if (isDesktop) {
     return (
-      <View style={[styles.container, { paddingTop: DESKTOP_NAV_HEIGHT }, styles.deskBg]}>
+      <View style={[styles.container, { paddingTop: 0 }, styles.deskBg]}>
         <View style={styles.deskContainer}>
           <DesktopPageHeader
             icon="bell"

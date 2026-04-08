@@ -411,7 +411,7 @@ export default function CartScreen() {
   );
 
   return (
-    <View style={[styles.container, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}>
+    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }, isDesktop && styles.deskBg]}>
       <View style={[{ alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, flex: 1 }, isDesktop && styles.deskWrapper]}>
         {!isDesktop && <AppHeader title="장바구니" onBack={() => router.back()} />}
 
