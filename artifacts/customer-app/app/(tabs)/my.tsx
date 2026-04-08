@@ -26,6 +26,7 @@ import { LoginGate } from "@/components/LoginGate";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
 import { D_TOKENS } from "@/lib/desktopStyles";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -573,15 +574,11 @@ export default function MyScreen() {
             contentContainerStyle={{ paddingBottom: 80 }}
           >
             <View style={dMy.scrollContainer}>
-              <View style={dMy.pageHeader}>
-                <View style={dMy.pageHeaderIcon}>
-                  <Feather name="user" size={22} color={PRIMARY} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={dMy.pageTitle}>MY</Text>
-                  <Text style={dMy.pageSubtitle}>프로필, 리뷰, 알림 등을 관리하세요</Text>
-                </View>
-              </View>
+              <DesktopPageHeader
+                icon="user"
+                title="MY"
+                subtitle="프로필, 리뷰, 알림 등을 관리하세요"
+              />
               <View style={dMy.defaultLayout}>
                 {/* LEFT: Profile + Logout */}
                 <View style={dMy.leftColDefault}>

@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
 import { D_TOKENS } from "@/lib/desktopStyles";
 
 const PRIMARY = "#2DB25E";
@@ -179,22 +180,18 @@ export default function FavoritesScreen() {
         >
           <View style={dFav.container}>
             {/* 페이지 헤더 */}
-            <View style={dFav.pageHeader}>
-              <View style={dFav.pageTitleRow}>
-                <View style={dFav.pageTitleIcon}>
-                  <Feather name="heart" size={20} color={PRIMARY} />
-                </View>
-                <View>
-                  <Text style={dFav.pageTitle}>찜 목록</Text>
-                  <Text style={dFav.pageSubtitle}>마음에 드는 수선집과 전문가를 저장하세요</Text>
-                </View>
-              </View>
-              {(filtered.length + expertFavs.length) > 0 && (
-                <View style={dFav.totalBadge}>
-                  <Text style={dFav.totalBadgeTxt}>총 {filtered.length + expertFavs.length}개</Text>
-                </View>
-              )}
-            </View>
+            <DesktopPageHeader
+              icon="heart"
+              title="찜 목록"
+              subtitle="마음에 드는 수선집과 전문가를 저장하세요"
+              right={
+                (filtered.length + expertFavs.length) > 0 ? (
+                  <View style={dFav.totalBadge}>
+                    <Text style={dFav.totalBadgeTxt}>총 {filtered.length + expertFavs.length}개</Text>
+                  </View>
+                ) : undefined
+              }
+            />
 
             {/* 서비스 탭 + 카테고리 필터 */}
             <View style={dFav.filterBar}>

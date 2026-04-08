@@ -24,6 +24,7 @@ import { useNotification } from "@/contexts/NotificationContext";
 import { LoginGate } from "@/components/LoginGate";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
+import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
 import { D_TOKENS } from "@/lib/desktopStyles";
 
 const ILLUST_EMPTY = require("../../assets/images/illust-empty.png");
@@ -244,21 +245,24 @@ export default function ReservationsScreen() {
     const selectedRes = selectedReservationId != null ? reservations.find((r) => r.id === selectedReservationId) ?? null : null;
 
     return (
-      <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false} flexRow>
+      <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
+        <View style={{ flex: 1 }}>
+          {/* 페이지 헤더 */}
+          <View style={dRes.pageHeaderArea}>
+            <DesktopPageHeader
+              noMargin
+              icon="scissors"
+              title="마이수선"
+              subtitle="예약·문의·채팅 내역을 확인하세요"
+            />
+          </View>
+
+          {/* 마스터-디테일 레이아웃 */}
+          <View style={{ flex: 1, flexDirection: "row" }}>
         {/* LEFT SIDEBAR — 예약 목록 마스터 패널 */}
         <View style={dRes.sidebar}>
           {/* Sidebar header */}
           <View style={dRes.sidebarHeader}>
-            <View style={dRes.sidebarTitleRow}>
-              <View style={dRes.sidebarIcon}>
-                <Feather name="scissors" size={18} color={PRIMARY} />
-              </View>
-              <View>
-                <Text style={dRes.sidebarTitle}>마이수선</Text>
-                <Text style={dRes.sidebarSub}>예약 현황과 채팅 문의</Text>
-              </View>
-            </View>
-
             {/* Top tabs: 예약 / 채팅 */}
             <View style={dRes.topTabRow}>
               {(["예약", "문의"] as TopTab[]).map((t, i) => (
@@ -511,6 +515,8 @@ export default function ReservationsScreen() {
               <Text style={dRes.detailEmptySub}>왼쪽 목록에서 예약을 선택하면{"\n"}상세 내역을 확인할 수 있어요</Text>
             </View>
           )}
+        </View>
+          </View>
         </View>
       </DesktopShell>
     );
@@ -780,9 +786,19 @@ function ReservationCard({ r }: { r: Reservation }) {
 }
 
 const dRes = StyleSheet.create({
+  /* ── 페이지 헤더 영역 ── */
+  pageHeaderArea: {
+    paddingHorizontal: 48,
+    paddingTop: 32,
+    paddingBottom: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E4E7EC",
+    backgroundColor: "#F0F2F5",
+  },
+
   /* ── LEFT SIDEBAR ── */
   sidebar: {
-    width: 560,
+    width: 480,
     flexShrink: 0,
     backgroundColor: "#fff",
     borderRightWidth: 1,
@@ -790,28 +806,12 @@ const dRes = StyleSheet.create({
   },
   sidebarHeader: {
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: "#F0F2F5",
-    gap: 14,
-  },
-  sidebarTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: 12,
   },
-  sidebarIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: "#ECFDF5",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  sidebarTitle: { fontSize: 20, fontWeight: "800", color: "#111827", letterSpacing: -0.3 },
-  sidebarSub: { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
 
   topTabRow: {
     flexDirection: "row",
