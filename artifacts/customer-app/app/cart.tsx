@@ -870,7 +870,7 @@ const styles = StyleSheet.create({
   deskBg: { backgroundColor: "#F0F2F5" },
   deskWrapper: {
     paddingHorizontal: 48,
-    paddingTop: 40,
+    paddingTop: 56,
     paddingBottom: 60,
   },
   deskCard: {
@@ -878,6 +878,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: "hidden" as const,
     marginTop: 16,
+    paddingBottom: 40,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,

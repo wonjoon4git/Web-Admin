@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     alignSelf: "center" as const,
     width: "100%",
     paddingHorizontal: 48,
-    paddingTop: 40,
+    paddingTop: 56,
     paddingBottom: 60,
     flex: 1,
   },
