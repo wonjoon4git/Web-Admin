@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
-import { Feather, AntDesign } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { PngIcon } from "@/components/PngIcon";
@@ -23,10 +23,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getOrigin } from "@/lib/api";
 import Colors from "@/constants/colors";
 import { useResponsive } from "@/lib/responsive";
-import { webStyle, WebStyleMap } from "@/lib/webStyles";
 
+/* ── Constants ─────────────────────────────────────────────── */
 const KAKAO_REST_KEY = process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY ?? "";
+const FAKE_CODE = "123456";
+const C = Colors.light;
 
+/* ── Helpers ────────────────────────────────────────────────── */
 function getKakaoRedirectUri(): string {
   if (Platform.OS === "web") {
     return `${window.location.origin}/customer-app/auth/kakao/callback`;
@@ -38,13 +41,12 @@ function generateOAuthState(): string {
   if (typeof crypto !== "undefined" && crypto.getRandomValues) {
     const arr = new Uint8Array(16);
     crypto.getRandomValues(arr);
-    return Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
+    return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
   }
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
-const C = Colors.light;
-
+/* ── Static data ─────────────────────────────────────────────── */
 const IMG = {
   logoIcon: require("@/assets/images/login-logo-icon.png"),
   logoText: require("@/assets/images/login-logo-text.png"),
@@ -54,12 +56,106 @@ const IMG = {
   btnPhone: require("@/assets/images/login-btn-phone.png"),
 };
 
+const D_FEATURES = [
+  { icon: "map-pin" as const, label: "내 주변 전문가 연결", desc: "지역 기반으로 가까운 수선 전문가를 찾아보세요" },
+  { icon: "message-circle" as const, label: "1:1 채팅으로 상담", desc: "전문가와 직접 소통하며 맞춤 견적을 받으세요" },
+  { icon: "package" as const, label: "간편 수선 접수", desc: "간단한 단계로 수선 요청을 시작하세요" },
+];
+
 type LoginView = "social" | "email" | "phone" | "phoneVerify";
 
+/* ─────────────────────────────────────────────────────────────────
+   DeskEmailForm — defined OUTSIDE main component so React
+   never remounts it on state changes → TextInput stays focused
+───────────────────────────────────────────────────────────────── */
+function DeskEmailForm({
+  email, setEmail,
+  password, setPassword,
+  loading, showPw, setShowPw,
+  errorMsg, handleLogin,
+}: {
+  email: string; setEmail: (v: string) => void;
+  password: string; setPassword: (v: string) => void;
+  loading: boolean; showPw: boolean; setShowPw: (v: boolean) => void;
+  errorMsg: string | null; handleLogin: () => void;
+}) {
+  return (
+    <View style={desk.emailSection}>
+      <View style={desk.inputWrap}>
+        <Feather name="mail" size={16} color={C.textTertiary} style={desk.inputIcon} />
+        <TextInput
+          style={desk.input}
+          placeholder="이메일 또는 아이디"
+          placeholderTextColor={C.textTertiary}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          textContentType="emailAddress"
+        />
+      </View>
+
+      <View style={desk.inputWrap}>
+        <Feather name="lock" size={16} color={C.textTertiary} style={desk.inputIcon} />
+        <TextInput
+          style={[desk.input, { paddingRight: 44 }]}
+          placeholder="비밀번호"
+          placeholderTextColor={C.textTertiary}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!showPw}
+          textContentType="password"
+        />
+        <Pressable style={desk.eyeBtn} onPress={() => setShowPw(!showPw)}>
+          <Feather name={showPw ? "eye-off" : "eye"} size={16} color={C.textTertiary} />
+        </Pressable>
+      </View>
+
+      {errorMsg != null && (
+        <View style={desk.errorBanner}>
+          <Feather name="alert-circle" size={15} color="#B91C1C" style={{ marginTop: 1 }} />
+          <Text style={desk.errorTxt}>{errorMsg}</Text>
+        </View>
+      )}
+
+      <Pressable
+        style={[desk.submitBtn, loading && { opacity: 0.7 }]}
+        onPress={handleLogin}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" size="small" />
+        ) : (
+          <Text style={desk.submitTxt}>로그인</Text>
+        )}
+      </Pressable>
+
+      <Pressable style={desk.registerLink} onPress={() => router.push("/register")}>
+        <Text style={desk.registerTxt}>
+          계정이 없으신가요?{" "}
+          <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/* ── Card badge ────────────────────────────────────────────────── */
+const DeskBadge = () => (
+  <View style={desk.cardBadge}>
+    <Feather name="user" size={12} color="#13A664" />
+    <Text style={desk.cardBadgeText}>이용자 전용</Text>
+  </View>
+);
+
+/* ═══════════════════════════════════════════════════════════════
+   Main Screen
+═══════════════════════════════════════════════════════════════ */
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { isDesktop } = useResponsive();
   const { login, loginWithKakaoCode, loginWithNaverCode } = useAuth();
+
   const [view, setView] = useState<LoginView>("social");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,9 +166,8 @@ export default function LoginScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [verifyCode, setVerifyCode] = useState("");
-  const FAKE_CODE = "123456";
-  const [phoneLoading, setPhoneLoading] = useState(false);
 
+  /* ── Handlers ── */
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
       setErrorMsg("이메일과 비밀번호를 입력해주세요.");
@@ -138,14 +233,8 @@ export default function LoginScreen() {
         const code = url.searchParams.get("code");
         const returnedState = url.searchParams.get("state");
         const error = url.searchParams.get("error");
-        if (error || !code) {
-          Alert.alert("카카오 로그인", "로그인이 취소되었습니다.");
-          return;
-        }
-        if (returnedState !== state) {
-          Alert.alert("오류", "보안 검증에 실패했습니다. 다시 시도해주세요.");
-          return;
-        }
+        if (error || !code) { Alert.alert("카카오 로그인", "로그인이 취소되었습니다."); return; }
+        if (returnedState !== state) { Alert.alert("오류", "보안 검증에 실패했습니다. 다시 시도해주세요."); return; }
         const { isNewUser } = await loginWithKakaoCode(code, redirectUri);
         if (isNewUser) {
           router.replace({ pathname: "/auth/terms", params: { source: "kakao" } });
@@ -154,8 +243,7 @@ export default function LoginScreen() {
         }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
-      Alert.alert("카카오 로그인 실패", msg);
+      Alert.alert("카카오 로그인 실패", err instanceof Error ? err.message : "다시 시도해주세요.");
     } finally {
       setKakaoLoading(false);
     }
@@ -191,14 +279,8 @@ export default function LoginScreen() {
         const code = parsed.searchParams.get("code");
         const returnedState = parsed.searchParams.get("state");
         const error = parsed.searchParams.get("error");
-        if (error || !code) {
-          Alert.alert("네이버 로그인", "로그인이 취소되었습니다.");
-          return;
-        }
-        if (returnedState !== state) {
-          Alert.alert("오류", "보안 검증에 실패했습니다. 다시 시도해주세요.");
-          return;
-        }
+        if (error || !code) { Alert.alert("네이버 로그인", "로그인이 취소되었습니다."); return; }
+        if (returnedState !== state) { Alert.alert("오류", "보안 검증에 실패했습니다. 다시 시도해주세요."); return; }
         const { isNewUser } = await loginWithNaverCode(code, returnedState, redirectUri);
         if (isNewUser) {
           router.replace({ pathname: "/auth/terms", params: { source: "naver" } });
@@ -207,308 +289,43 @@ export default function LoginScreen() {
         }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "다시 시도해주세요.";
-      Alert.alert("네이버 로그인 실패", msg);
+      Alert.alert("네이버 로그인 실패", err instanceof Error ? err.message : "다시 시도해주세요.");
     } finally {
       setNaverLoading(false);
     }
   };
 
-  const handleSocialNotReady = (method: string) => {
-    if (method === "휴대폰") {
-      setErrorMsg(null);
-      setPhoneNumber("");
-      setVerifyCode("");
-      setView("phone");
-      return;
-    }
-    Alert.alert(method, "현재 준비 중인 로그인 방식입니다.");
-  };
-
-  /* ────── DESKTOP LAYOUT ────── */
+  /* ══════════════════════════════════════════════════════════
+     DESKTOP LAYOUT — expert-app 구조 그대로, 소셜 버튼 추가
+  ══════════════════════════════════════════════════════════ */
   if (isDesktop) {
-    const D_FEATURES = [
-      { icon: "map-pin" as const, label: "내 주변 전문가 연결", desc: "지역 기반으로 가까운 수선 전문가를 찾아보세요" },
-      { icon: "message-circle" as const, label: "1:1 채팅으로 상담", desc: "전문가와 직접 소통하며 맞춤 견적을 받으세요" },
-      { icon: "package" as const, label: "간편 수선 접수", desc: "간단한 단계로 수선 요청을 시작하세요" },
-    ];
-
-    const loginCardJSX = (
-      <ScrollView
-        style={{ alignSelf: "stretch" }}
-        contentContainerStyle={dLogin.formScroll}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={dLogin.formCard}>
-          {view === "social" ? (
-            <>
-              <View style={dLogin.cardHeader}>
-                <View style={dLogin.cardBadge}>
-                  <Feather name="user" size={12} color="#13A664" />
-                  <Text style={dLogin.cardBadgeText}>이용자 전용</Text>
-                </View>
-                <Text style={dLogin.formTitle}>로그인</Text>
-                <Text style={dLogin.formSub}>수선집 서비스를 이용하려면{"\n"}로그인이 필요해요</Text>
-              </View>
-
-              <View style={dLogin.btnGroup}>
-                <Pressable
-                  style={[dLogin.socialBtn, { backgroundColor: "#FEE500" }, kakaoLoading && { opacity: 0.7 }]}
-                  onPress={handleKakaoLogin}
-                  disabled={kakaoLoading}
-                >
-                  {kakaoLoading ? (
-                    <ActivityIndicator size="small" color="#3A1D1D" />
-                  ) : (
-                    <>
-                      <Feather name="message-circle" size={18} color="#3A1D1D" />
-                      <Text style={[dLogin.socialBtnText, { color: "#3A1D1D" }]}>카카오로 로그인</Text>
-                    </>
-                  )}
-                </Pressable>
-
-                <Pressable
-                  style={[dLogin.socialBtn, { backgroundColor: "#5AC467" }, naverLoading && { opacity: 0.7 }]}
-                  onPress={handleNaverLogin}
-                  disabled={naverLoading}
-                >
-                  {naverLoading ? (
-                    <ActivityIndicator size="small" color="#fff" />
-                  ) : (
-                    <>
-                      <Text style={dLogin.naverN}>N</Text>
-                      <Text style={[dLogin.socialBtnText, { color: "#fff" }]}>네이버로 로그인</Text>
-                    </>
-                  )}
-                </Pressable>
-
-                <Pressable
-                  style={[dLogin.socialBtn, dLogin.borderedBtn]}
-                  onPress={() => handleSocialNotReady("Apple")}
-                >
-                  <AntDesign name="apple1" size={18} color="#1A1A1A" />
-                  <Text style={dLogin.socialBtnText}>Apple로 계속하기</Text>
-                </Pressable>
-
-                <Pressable
-                  style={[dLogin.socialBtn, dLogin.borderedBtn]}
-                  onPress={() => handleSocialNotReady("휴대폰")}
-                >
-                  <Feather name="phone" size={18} color="#1A1A1A" />
-                  <Text style={dLogin.socialBtnText}>휴대폰번호로 로그인</Text>
-                </Pressable>
-              </View>
-
-              <Pressable style={dLogin.emailLink} onPress={() => setView("email")}>
-                <Text style={dLogin.emailLinkText}>이메일 또는 아이디로 로그인</Text>
-                <Feather name="chevron-right" size={14} color="#6F7277" />
-              </Pressable>
-
-              <View style={dLogin.divider} />
-
-              <Pressable style={dLogin.browseBtn} onPress={() => router.navigate("/(tabs)" as any)}>
-                <Text style={dLogin.browseTxt}>로그인 없이 둘러보기</Text>
-                <Feather name="chevron-right" size={13} color="#CCCCCC" />
-              </Pressable>
-            </>
-          ) : view === "phone" ? (
-            <>
-              <View style={dLogin.cardHeader}>
-                <View style={dLogin.cardBadge}>
-                  <Feather name="user" size={12} color="#13A664" />
-                  <Text style={dLogin.cardBadgeText}>이용자 전용</Text>
-                </View>
-                <Text style={dLogin.formTitle}>휴대폰 로그인</Text>
-                <Text style={dLogin.formSub}>본인 명의 휴대폰 번호로 로그인하세요</Text>
-              </View>
-
-              <Pressable style={dLogin.backBtn} onPress={() => { setView("social"); setErrorMsg(null); }}>
-                <Feather name="arrow-left" size={16} color={C.primary} />
-                <Text style={dLogin.backTxt}>다른 로그인 방법</Text>
-              </Pressable>
-
-              <View style={dLogin.inputWrap}>
-                <Feather name="phone" size={16} color={C.textTertiary} style={dLogin.inputIcon} />
-                <TextInput
-                  style={dLogin.input}
-                  placeholder="휴대폰 번호 입력 (- 없이)"
-                  placeholderTextColor={C.textTertiary}
-                  value={phoneNumber}
-                  onChangeText={setPhoneNumber}
-                  onFocus={() => setErrorMsg(null)}
-                  keyboardType="phone-pad"
-                />
-              </View>
-
-              {errorMsg != null && (
-                <View style={dLogin.errorBanner}>
-                  <Feather name="alert-circle" size={14} color="#B91C1C" style={{ marginTop: 1 }} />
-                  <Text style={dLogin.errorTxt}>{errorMsg}</Text>
-                </View>
-              )}
-
-              <Pressable style={dLogin.submitBtn} onPress={handleSendCode}>
-                <Text style={dLogin.submitTxt}>인증번호 발송</Text>
-              </Pressable>
-            </>
-          ) : view === "phoneVerify" ? (
-            <>
-              <View style={dLogin.cardHeader}>
-                <View style={dLogin.cardBadge}>
-                  <Feather name="user" size={12} color="#13A664" />
-                  <Text style={dLogin.cardBadgeText}>이용자 전용</Text>
-                </View>
-                <Text style={dLogin.formTitle}>인증번호 확인</Text>
-                <Text style={dLogin.formSub}>{phoneNumber}으로 발송된 인증번호를 입력하세요</Text>
-              </View>
-
-              <View style={dLogin.fakeCodeBox}>
-                <Feather name="info" size={14} color="#2DB25E" />
-                <Text style={dLogin.fakeCodeTxt}>개발 중 — 인증번호: <Text style={{ fontWeight: "800" }}>{FAKE_CODE}</Text></Text>
-              </View>
-
-              <Pressable style={dLogin.backBtn} onPress={() => { setView("phone"); setErrorMsg(null); setVerifyCode(""); }}>
-                <Feather name="arrow-left" size={16} color={C.primary} />
-                <Text style={dLogin.backTxt}>번호 다시 입력</Text>
-              </Pressable>
-
-              <View style={dLogin.inputWrap}>
-                <Feather name="shield" size={16} color={C.textTertiary} style={dLogin.inputIcon} />
-                <TextInput
-                  style={dLogin.input}
-                  placeholder="인증번호 6자리"
-                  placeholderTextColor={C.textTertiary}
-                  value={verifyCode}
-                  onChangeText={setVerifyCode}
-                  onFocus={() => setErrorMsg(null)}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                />
-              </View>
-
-              {errorMsg != null && (
-                <View style={[dLogin.errorBanner, errorMsg.includes("없습니다") && dLogin.infoBanner]}>
-                  <Feather name={errorMsg.includes("없습니다") ? "info" : "alert-circle"} size={14} color={errorMsg.includes("없습니다") ? "#1D4ED8" : "#B91C1C"} style={{ marginTop: 1 }} />
-                  <Text style={[dLogin.errorTxt, errorMsg.includes("없습니다") && { color: "#1D4ED8" }]}>{errorMsg}</Text>
-                </View>
-              )}
-
-              <Pressable style={dLogin.submitBtn} onPress={handleVerifyPhone}>
-                <Text style={dLogin.submitTxt}>확인</Text>
-              </Pressable>
-
-              <Pressable style={dLogin.registerLink} onPress={() => { setView("social"); router.push("/register"); }}>
-                <Text style={dLogin.registerTxt}>
-                  계정이 없으신가요?{" "}
-                  <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
-                </Text>
-              </Pressable>
-            </>
-          ) : (
-            <>
-              <View style={dLogin.cardHeader}>
-                <View style={dLogin.cardBadge}>
-                  <Feather name="user" size={12} color="#13A664" />
-                  <Text style={dLogin.cardBadgeText}>이용자 전용</Text>
-                </View>
-                <Text style={dLogin.formTitle}>이메일 로그인</Text>
-                <Text style={dLogin.formSub}>이메일로 수선집 계정에 로그인하세요</Text>
-              </View>
-
-              <Pressable style={dLogin.backBtn} onPress={() => { setView("social"); setErrorMsg(null); }}>
-                <Feather name="arrow-left" size={16} color={C.primary} />
-                <Text style={dLogin.backTxt}>다른 로그인 방법</Text>
-              </Pressable>
-
-              <View style={dLogin.inputWrap}>
-                <Feather name="mail" size={16} color={C.textTertiary} style={dLogin.inputIcon} />
-                <TextInput
-                  style={dLogin.input}
-                  placeholder="이메일"
-                  placeholderTextColor={C.textTertiary}
-                  value={email}
-                  onChangeText={setEmail}
-                  onFocus={() => setErrorMsg(null)}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                />
-              </View>
-
-              <View style={dLogin.inputWrap}>
-                <Feather name="lock" size={16} color={C.textTertiary} style={dLogin.inputIcon} />
-                <TextInput
-                  style={[dLogin.input, { paddingRight: 40 }]}
-                  placeholder="비밀번호"
-                  placeholderTextColor={C.textTertiary}
-                  value={password}
-                  onChangeText={setPassword}
-                  onFocus={() => setErrorMsg(null)}
-                  secureTextEntry={!showPw}
-                />
-                <Pressable style={dLogin.eyeBtn} onPress={() => setShowPw(!showPw)}>
-                  <Feather name={showPw ? "eye-off" : "eye"} size={16} color={C.textTertiary} />
-                </Pressable>
-              </View>
-
-              {errorMsg != null && (
-                <View style={dLogin.errorBanner}>
-                  <Feather name="alert-circle" size={14} color="#B91C1C" style={{ marginTop: 1 }} />
-                  <Text style={dLogin.errorTxt}>{errorMsg}</Text>
-                </View>
-              )}
-
-              <Pressable
-                style={[dLogin.submitBtn, loading && { opacity: 0.7 }]}
-                onPress={handleLogin}
-                disabled={loading}
-              >
-                {loading
-                  ? <ActivityIndicator color="#fff" size="small" />
-                  : <Text style={dLogin.submitTxt}>로그인</Text>}
-              </Pressable>
-
-              <Pressable
-                style={dLogin.registerLink}
-                onPress={() => { setView("social"); router.push("/register"); }}
-              >
-                <Text style={dLogin.registerTxt}>
-                  계정이 없으신가요?{" "}
-                  <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
-                </Text>
-              </Pressable>
-            </>
-          )}
-        </View>
-      </ScrollView>
-    );
+    const emailFormProps = { email, setEmail, password, setPassword, loading, showPw, setShowPw, errorMsg, handleLogin };
 
     return (
-      <View style={dLogin.root}>
-        {/* Left: Brand panel */}
-        <View style={dLogin.leftPanel}>
-          <View style={dLogin.blob1} />
-          <View style={dLogin.blob2} />
+      <View style={desk.root}>
+        {/* ── Left brand panel ── */}
+        <View style={desk.brandPanel}>
+          <View style={desk.blob1} />
+          <View style={desk.blob2} />
 
-          <View style={dLogin.brandInner}>
-            <Pressable style={dLogin.logoRow} onPress={() => router.navigate("/(tabs)" as any)}>
-              <Image source={IMG.logoIcon} style={dLogin.dLogoIcon} resizeMode="contain" />
-              <Image source={IMG.logoText} style={[dLogin.dLogoText, { tintColor: "#fff" }]} resizeMode="contain" />
+          <View style={desk.brandInner}>
+            <Pressable style={desk.logoRow} onPress={() => router.navigate("/(tabs)" as any)}>
+              <Image source={IMG.logoIcon} style={desk.dLogoIcon} resizeMode="contain" />
+              <Image source={IMG.logoText} style={[desk.dLogoText, { tintColor: "#fff" }]} resizeMode="contain" />
             </Pressable>
 
-            <Text style={dLogin.brandTag}>고쳐쓰는 생활의 기준</Text>
-            <Text style={dLogin.brandTitle}>수선이 이렇게{"\n"}쉬울 줄 몰랐어요</Text>
-            <Text style={dLogin.brandDesc}>가방, 시계, 의류, 신발까지{"\n"}전문가에게 간편하게 맡기세요</Text>
+            <Text style={desk.tagline}>수선이 이렇게{"\n"}쉬울 줄 몰랐어요</Text>
+            <Text style={desk.taglineSub}>가방, 시계, 의류, 신발까지{"\n"}전문가에게 간편하게 맡기세요</Text>
 
-            <View style={dLogin.featureList}>
+            <View style={desk.featureList}>
               {D_FEATURES.map((f) => (
-                <View key={f.icon} style={dLogin.featureItem}>
-                  <View style={dLogin.featureIconWrap}>
+                <View key={f.label} style={desk.featureItem}>
+                  <View style={desk.featureIconWrap}>
                     <Feather name={f.icon} size={16} color="#13A664" />
                   </View>
-                  <View style={dLogin.featureText}>
-                    <Text style={dLogin.featureLabel}>{f.label}</Text>
-                    <Text style={dLogin.featureDesc}>{f.desc}</Text>
+                  <View style={desk.featureText}>
+                    <Text style={desk.featureLabel}>{f.label}</Text>
+                    <Text style={desk.featureDesc}>{f.desc}</Text>
                   </View>
                 </View>
               ))}
@@ -516,105 +333,283 @@ export default function LoginScreen() {
           </View>
         </View>
 
-        {/* Right: Login form */}
-        <View style={dLogin.rightPanel}>
-          {loginCardJSX}
+        {/* ── Right form panel ── */}
+        <View style={desk.formPanel}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={desk.formScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={desk.formCard}>
+
+              {/* ── Phone input view ── */}
+              {view === "phone" ? (
+                <>
+                  <View style={desk.cardHeader}>
+                    <DeskBadge />
+                    <Text style={desk.formTitle}>휴대폰 로그인</Text>
+                    <Text style={desk.formSubtitle}>본인 명의 휴대폰 번호로 로그인하세요</Text>
+                  </View>
+
+                  <Pressable style={desk.backBtn} onPress={() => { setView("social"); setErrorMsg(null); }}>
+                    <Feather name="arrow-left" size={16} color={C.primary} />
+                    <Text style={desk.backTxt}>다른 로그인 방법</Text>
+                  </Pressable>
+
+                  <View style={desk.inputWrap}>
+                    <Feather name="phone" size={16} color={C.textTertiary} style={desk.inputIcon} />
+                    <TextInput
+                      style={desk.input}
+                      placeholder="휴대폰 번호 입력 (- 없이)"
+                      placeholderTextColor={C.textTertiary}
+                      value={phoneNumber}
+                      onChangeText={setPhoneNumber}
+                      onFocus={() => setErrorMsg(null)}
+                      keyboardType="phone-pad"
+                    />
+                  </View>
+
+                  {errorMsg != null && (
+                    <View style={desk.errorBanner}>
+                      <Feather name="alert-circle" size={14} color="#B91C1C" style={{ marginTop: 1 }} />
+                      <Text style={desk.errorTxt}>{errorMsg}</Text>
+                    </View>
+                  )}
+
+                  <Pressable style={desk.submitBtn} onPress={handleSendCode}>
+                    <Text style={desk.submitTxt}>인증번호 발송</Text>
+                  </Pressable>
+                </>
+
+              /* ── Phone verify view ── */
+              ) : view === "phoneVerify" ? (
+                <>
+                  <View style={desk.cardHeader}>
+                    <DeskBadge />
+                    <Text style={desk.formTitle}>인증번호 확인</Text>
+                    <Text style={desk.formSubtitle}>{phoneNumber}으로 발송된 인증번호를 입력하세요</Text>
+                  </View>
+
+                  <View style={desk.fakeCodeBox}>
+                    <Feather name="info" size={14} color="#2DB25E" />
+                    <Text style={desk.fakeCodeTxt}>
+                      개발 중 — 인증번호: <Text style={{ fontWeight: "800" }}>{FAKE_CODE}</Text>
+                    </Text>
+                  </View>
+
+                  <Pressable style={desk.backBtn} onPress={() => { setView("phone"); setErrorMsg(null); setVerifyCode(""); }}>
+                    <Feather name="arrow-left" size={16} color={C.primary} />
+                    <Text style={desk.backTxt}>번호 다시 입력</Text>
+                  </Pressable>
+
+                  <View style={desk.inputWrap}>
+                    <Feather name="shield" size={16} color={C.textTertiary} style={desk.inputIcon} />
+                    <TextInput
+                      style={desk.input}
+                      placeholder="인증번호 6자리"
+                      placeholderTextColor={C.textTertiary}
+                      value={verifyCode}
+                      onChangeText={setVerifyCode}
+                      onFocus={() => setErrorMsg(null)}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                    />
+                  </View>
+
+                  {errorMsg != null && (
+                    <View style={[desk.errorBanner, errorMsg.includes("없습니다") && desk.infoBanner]}>
+                      <Feather
+                        name={errorMsg.includes("없습니다") ? "info" : "alert-circle"}
+                        size={14}
+                        color={errorMsg.includes("없습니다") ? "#1D4ED8" : "#B91C1C"}
+                        style={{ marginTop: 1 }}
+                      />
+                      <Text style={[desk.errorTxt, errorMsg.includes("없습니다") && { color: "#1D4ED8" }]}>
+                        {errorMsg}
+                      </Text>
+                    </View>
+                  )}
+
+                  <Pressable style={desk.submitBtn} onPress={handleVerifyPhone}>
+                    <Text style={desk.submitTxt}>확인</Text>
+                  </Pressable>
+
+                  <Pressable style={desk.registerLink} onPress={() => { setView("social"); router.push("/register"); }}>
+                    <Text style={desk.registerTxt}>
+                      계정이 없으신가요?{" "}
+                      <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
+                    </Text>
+                  </Pressable>
+                </>
+
+              /* ── Default: social + email ── */
+              ) : (
+                <>
+                  <View style={desk.cardHeader}>
+                    <DeskBadge />
+                    <Text style={desk.formTitle}>로그인</Text>
+                    <Text style={desk.formSubtitle}>수선집 서비스를 이용하려면{"\n"}로그인이 필요해요</Text>
+                  </View>
+
+                  {/* Social buttons */}
+                  <View style={desk.btnGroup}>
+                    <Pressable
+                      style={[desk.socialBtn, { backgroundColor: "#FEE500" }, kakaoLoading && { opacity: 0.7 }]}
+                      onPress={handleKakaoLogin}
+                      disabled={kakaoLoading}
+                    >
+                      {kakaoLoading ? (
+                        <ActivityIndicator size="small" color="#3A1D1D" />
+                      ) : (
+                        <>
+                          <Feather name="message-circle" size={18} color="#3A1D1D" />
+                          <Text style={[desk.socialBtnText, { color: "#3A1D1D" }]}>카카오로 로그인</Text>
+                        </>
+                      )}
+                    </Pressable>
+
+                    <Pressable
+                      style={[desk.socialBtn, { backgroundColor: "#03C75A" }, naverLoading && { opacity: 0.7 }]}
+                      onPress={handleNaverLogin}
+                      disabled={naverLoading}
+                    >
+                      {naverLoading ? (
+                        <ActivityIndicator size="small" color="#fff" />
+                      ) : (
+                        <>
+                          <Text style={desk.naverN}>N</Text>
+                          <Text style={[desk.socialBtnText, { color: "#fff" }]}>네이버로 로그인</Text>
+                        </>
+                      )}
+                    </Pressable>
+
+                    <Pressable
+                      style={[desk.socialBtn, desk.borderedBtn]}
+                      onPress={() => Alert.alert("Apple 로그인", "현재 준비 중인 로그인 방식입니다.")}
+                    >
+                      <Ionicons name="logo-apple" size={18} color="#1A1A1A" />
+                      <Text style={desk.socialBtnText}>Apple로 계속하기</Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={[desk.socialBtn, desk.borderedBtn]}
+                      onPress={() => { setErrorMsg(null); setPhoneNumber(""); setVerifyCode(""); setView("phone"); }}
+                    >
+                      <Feather name="phone" size={18} color="#1A1A1A" />
+                      <Text style={desk.socialBtnText}>휴대폰번호로 로그인</Text>
+                    </Pressable>
+                  </View>
+
+                  {/* Divider */}
+                  <View style={desk.dividerRow}>
+                    <View style={desk.dividerLine} />
+                    <Text style={desk.dividerTxt}>또는 이메일로 로그인</Text>
+                    <View style={desk.dividerLine} />
+                  </View>
+
+                  {/* Email + Password form (stable component outside) */}
+                  <DeskEmailForm {...emailFormProps} />
+                </>
+              )}
+            </View>
+          </ScrollView>
         </View>
       </View>
     );
   }
 
-  /* ────── MOBILE LAYOUT ────── */
+  /* ══════════════════════════════════════════════════════════
+     MOBILE LAYOUT
+  ══════════════════════════════════════════════════════════ */
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
+      style={[mob.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={mob.scroll}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.inner}>
-          {/* Logo Section */}
-          <View style={styles.logoSection}>
-            <Text style={styles.taglineText}>고쳐쓰는 생활의 기준</Text>
-            <View style={styles.logoRow}>
-              <Image source={IMG.logoIcon} style={styles.logoIcon} resizeMode="contain" />
-              <Image source={IMG.logoText} style={styles.logoTextImg} resizeMode="contain" />
+        <View style={mob.inner}>
+          {/* Logo */}
+          <View style={mob.logoSection}>
+            <Text style={mob.taglineText}>고쳐쓰는 생활의 기준</Text>
+            <View style={mob.logoRow}>
+              <Image source={IMG.logoIcon} style={mob.logoIcon} resizeMode="contain" />
+              <Image source={IMG.logoText} style={mob.logoTextImg} resizeMode="contain" />
             </View>
           </View>
 
           {view === "social" ? (
-            /* Social Login Section */
-            <View style={styles.btnSection}>
-              <View style={styles.btnGroup}>
+            /* Social */
+            <View style={mob.btnSection}>
+              <View style={mob.btnGroup}>
                 <Pressable
-                  style={({ pressed }) => [styles.socialBtn, { backgroundColor: "#FEE500" }, pressed && styles.pressed, kakaoLoading && { opacity: 0.7 }]}
+                  style={({ pressed }) => [mob.socialBtn, { backgroundColor: "#FEE500" }, pressed && mob.pressed, kakaoLoading && { opacity: 0.7 }]}
                   onPress={handleKakaoLogin}
                   disabled={kakaoLoading}
                 >
                   {kakaoLoading
                     ? <ActivityIndicator size="small" color="#3A1D1D" />
-                    : <Image source={IMG.btnKakao} style={styles.btnContent} resizeMode="contain" />}
+                    : <Image source={IMG.btnKakao} style={mob.btnContent} resizeMode="contain" />}
                 </Pressable>
 
                 <Pressable
-                  style={({ pressed }) => [styles.socialBtn, { backgroundColor: "#5AC467" }, pressed && styles.pressed, naverLoading && { opacity: 0.7 }]}
+                  style={({ pressed }) => [mob.socialBtn, { backgroundColor: "#03C75A" }, pressed && mob.pressed, naverLoading && { opacity: 0.7 }]}
                   onPress={handleNaverLogin}
                   disabled={naverLoading}
                 >
                   {naverLoading
                     ? <ActivityIndicator size="small" color="#fff" />
-                    : <Image source={IMG.btnNaver} style={styles.btnContent} resizeMode="contain" />}
+                    : <Image source={IMG.btnNaver} style={mob.btnContent} resizeMode="contain" />}
                 </Pressable>
 
                 <Pressable
-                  style={({ pressed }) => [styles.socialBtn, styles.borderedBtn, pressed && styles.pressed]}
-                  onPress={() => handleSocialNotReady("Apple")}
+                  style={({ pressed }) => [mob.socialBtn, mob.borderedBtn, pressed && mob.pressed]}
+                  onPress={() => Alert.alert("Apple 로그인", "현재 준비 중인 로그인 방식입니다.")}
                 >
-                  <Image source={IMG.btnApple} style={styles.btnContent} resizeMode="contain" />
+                  <Image source={IMG.btnApple} style={mob.btnContent} resizeMode="contain" />
                 </Pressable>
 
                 <Pressable
-                  style={({ pressed }) => [styles.socialBtn, styles.borderedBtn, pressed && styles.pressed]}
-                  onPress={() => handleSocialNotReady("휴대폰")}
+                  style={({ pressed }) => [mob.socialBtn, mob.borderedBtn, pressed && mob.pressed]}
+                  onPress={() => { setErrorMsg(null); setPhoneNumber(""); setVerifyCode(""); setView("phone"); }}
                 >
-                  <Image source={IMG.btnPhone} style={styles.btnContent} resizeMode="contain" />
+                  <Image source={IMG.btnPhone} style={mob.btnContent} resizeMode="contain" />
                 </Pressable>
               </View>
 
-              <Pressable style={styles.emailLink} onPress={() => setView("email")}>
-                <Text style={styles.emailLinkText}>이메일 또는 아이디로 로그인</Text>
+              <Pressable style={mob.emailLink} onPress={() => { setErrorMsg(null); setView("email"); }}>
+                <Text style={mob.emailLinkText}>이메일 또는 아이디로 로그인</Text>
                 <PngIcon name="chevron-right" size={14} color="#6F7277" />
               </Pressable>
 
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
+              <View style={mob.dividerRow}>
+                <View style={mob.dividerLine} />
               </View>
 
               <Pressable
-                style={({ pressed }) => [styles.browseBtn, pressed && { opacity: 0.6 }]}
+                style={({ pressed }) => [mob.browseBtn, pressed && { opacity: 0.6 }]}
                 onPress={() => router.navigate("/(tabs)" as any)}
               >
-                <Text style={styles.browseBtnText}>로그인 없이 둘러보기</Text>
+                <Text style={mob.browseBtnText}>로그인 없이 둘러보기</Text>
                 <Feather name="chevron-right" size={13} color="#CCCCCC" />
               </Pressable>
             </View>
+
           ) : view === "phone" ? (
-            /* Phone Login Section */
-            <View style={styles.emailSection}>
-              <Pressable style={styles.backToSocial} onPress={() => { setView("social"); setErrorMsg(null); }}>
+            /* Phone */
+            <View style={mob.emailSection}>
+              <Pressable style={mob.backToSocial} onPress={() => { setView("social"); setErrorMsg(null); }}>
                 <PngIcon name="arrow-left" size={16} color={C.primary} />
-                <Text style={styles.backToSocialText}>다른 로그인 방법</Text>
+                <Text style={mob.backToSocialText}>다른 로그인 방법</Text>
               </Pressable>
-
-              <Text style={styles.emailTitle}>휴대폰 로그인</Text>
-
-              <View style={styles.inputWrapper}>
-                <Feather name="phone" size={16} color={C.textTertiary} style={styles.inputIcon} />
+              <Text style={mob.emailTitle}>휴대폰 로그인</Text>
+              <View style={mob.inputWrapper}>
+                <Feather name="phone" size={16} color={C.textTertiary} style={mob.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={mob.input}
                   placeholder="휴대폰 번호 입력 (- 없이)"
                   placeholderTextColor={C.textTertiary}
                   value={phoneNumber}
@@ -623,37 +618,33 @@ export default function LoginScreen() {
                   keyboardType="phone-pad"
                 />
               </View>
-
               {errorMsg != null && (
-                <View style={styles.errorBanner}>
+                <View style={mob.errorBanner}>
                   <Feather name="alert-circle" size={14} color="#B91C1C" style={{ marginTop: 1 }} />
-                  <Text style={styles.errorBannerText}>{errorMsg}</Text>
+                  <Text style={mob.errorBannerText}>{errorMsg}</Text>
                 </View>
               )}
-
-              <Pressable style={styles.submitBtn} onPress={handleSendCode}>
-                <Text style={styles.submitText}>인증번호 발송</Text>
+              <Pressable style={mob.submitBtn} onPress={handleSendCode}>
+                <Text style={mob.submitText}>인증번호 발송</Text>
               </Pressable>
             </View>
+
           ) : view === "phoneVerify" ? (
-            /* Phone Verify Section */
-            <View style={styles.emailSection}>
-              <Pressable style={styles.backToSocial} onPress={() => { setView("phone"); setErrorMsg(null); setVerifyCode(""); }}>
+            /* Phone verify */
+            <View style={mob.emailSection}>
+              <Pressable style={mob.backToSocial} onPress={() => { setView("phone"); setErrorMsg(null); setVerifyCode(""); }}>
                 <PngIcon name="arrow-left" size={16} color={C.primary} />
-                <Text style={styles.backToSocialText}>번호 다시 입력</Text>
+                <Text style={mob.backToSocialText}>번호 다시 입력</Text>
               </Pressable>
-
-              <Text style={styles.emailTitle}>인증번호 확인</Text>
-
-              <View style={styles.fakeCodeBox}>
+              <Text style={mob.emailTitle}>인증번호 확인</Text>
+              <View style={mob.fakeCodeBox}>
                 <Feather name="info" size={13} color="#2DB25E" />
-                <Text style={styles.fakeCodeTxt}>개발 중 — 인증번호: <Text style={{ fontWeight: "800" }}>{FAKE_CODE}</Text></Text>
+                <Text style={mob.fakeCodeTxt}>개발 중 — 인증번호: <Text style={{ fontWeight: "800" }}>{FAKE_CODE}</Text></Text>
               </View>
-
-              <View style={styles.inputWrapper}>
-                <Feather name="shield" size={16} color={C.textTertiary} style={styles.inputIcon} />
+              <View style={mob.inputWrapper}>
+                <Feather name="shield" size={16} color={C.textTertiary} style={mob.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={mob.input}
                   placeholder="인증번호 6자리"
                   placeholderTextColor={C.textTertiary}
                   value={verifyCode}
@@ -663,38 +654,41 @@ export default function LoginScreen() {
                   maxLength={6}
                 />
               </View>
-
               {errorMsg != null && (
-                <View style={[styles.errorBanner, errorMsg.includes("없습니다") && styles.infoBanner]}>
-                  <Feather name={errorMsg.includes("없습니다") ? "info" : "alert-circle"} size={14} color={errorMsg.includes("없습니다") ? "#1D4ED8" : "#B91C1C"} style={{ marginTop: 1 }} />
-                  <Text style={[styles.errorBannerText, errorMsg.includes("없습니다") && { color: "#1D4ED8" }]}>{errorMsg}</Text>
+                <View style={[mob.errorBanner, errorMsg.includes("없습니다") && mob.infoBanner]}>
+                  <Feather
+                    name={errorMsg.includes("없습니다") ? "info" : "alert-circle"}
+                    size={14}
+                    color={errorMsg.includes("없습니다") ? "#1D4ED8" : "#B91C1C"}
+                    style={{ marginTop: 1 }}
+                  />
+                  <Text style={[mob.errorBannerText, errorMsg.includes("없습니다") && { color: "#1D4ED8" }]}>
+                    {errorMsg}
+                  </Text>
                 </View>
               )}
-
-              <Pressable style={styles.submitBtn} onPress={handleVerifyPhone}>
-                <Text style={styles.submitText}>확인</Text>
+              <Pressable style={mob.submitBtn} onPress={handleVerifyPhone}>
+                <Text style={mob.submitText}>확인</Text>
               </Pressable>
-
-              <Pressable style={styles.registerLink} onPress={() => { setView("social"); router.push("/register"); }}>
-                <Text style={styles.registerLinkText}>
+              <Pressable style={mob.registerLink} onPress={() => { setView("social"); router.push("/register"); }}>
+                <Text style={mob.registerLinkText}>
                   계정이 없으신가요? <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
                 </Text>
               </Pressable>
             </View>
+
           ) : (
-            /* Email Login Section */
-            <View style={styles.emailSection}>
-              <Pressable style={styles.backToSocial} onPress={() => { setView("social"); setErrorMsg(null); }}>
+            /* Email */
+            <View style={mob.emailSection}>
+              <Pressable style={mob.backToSocial} onPress={() => { setView("social"); setErrorMsg(null); }}>
                 <PngIcon name="arrow-left" size={16} color={C.primary} />
-                <Text style={styles.backToSocialText}>다른 로그인 방법</Text>
+                <Text style={mob.backToSocialText}>다른 로그인 방법</Text>
               </Pressable>
-
-              <Text style={styles.emailTitle}>이메일 로그인</Text>
-
-              <View style={styles.inputWrapper}>
-                <Feather name="mail" size={16} color={C.textTertiary} style={styles.inputIcon} />
+              <Text style={mob.emailTitle}>이메일 로그인</Text>
+              <View style={mob.inputWrapper}>
+                <Feather name="mail" size={16} color={C.textTertiary} style={mob.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={mob.input}
                   placeholder="이메일"
                   placeholderTextColor={C.textTertiary}
                   value={email}
@@ -705,11 +699,10 @@ export default function LoginScreen() {
                   textContentType="emailAddress"
                 />
               </View>
-
-              <View style={styles.inputWrapper}>
-                <Feather name="lock" size={16} color={C.textTertiary} style={styles.inputIcon} />
+              <View style={mob.inputWrapper}>
+                <Feather name="lock" size={16} color={C.textTertiary} style={mob.inputIcon} />
                 <TextInput
-                  style={[styles.input, { paddingRight: 44 }]}
+                  style={[mob.input, { paddingRight: 44 }]}
                   placeholder="비밀번호"
                   placeholderTextColor={C.textTertiary}
                   value={password}
@@ -718,35 +711,27 @@ export default function LoginScreen() {
                   secureTextEntry={!showPw}
                   textContentType="password"
                 />
-                <Pressable style={styles.eyeBtn} onPress={() => setShowPw(!showPw)}>
+                <Pressable style={mob.eyeBtn} onPress={() => setShowPw(!showPw)}>
                   <Feather name={showPw ? "eye-off" : "eye"} size={16} color={C.textTertiary} />
                 </Pressable>
               </View>
-
               {errorMsg != null && (
-                <View style={styles.errorBanner}>
+                <View style={mob.errorBanner}>
                   <Feather name="alert-circle" size={14} color="#B91C1C" style={{ marginTop: 1 }} />
-                  <Text style={styles.errorBannerText}>{errorMsg}</Text>
+                  <Text style={mob.errorBannerText}>{errorMsg}</Text>
                 </View>
               )}
-
               <Pressable
-                style={[styles.submitBtn, loading && { opacity: 0.7 }]}
+                style={[mob.submitBtn, loading && { opacity: 0.7 }]}
                 onPress={handleLogin}
                 disabled={loading}
               >
-                {loading ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={styles.submitText}>로그인</Text>
-                )}
+                {loading
+                  ? <ActivityIndicator color="#fff" size="small" />
+                  : <Text style={mob.submitText}>로그인</Text>}
               </Pressable>
-
-              <Pressable
-                style={styles.registerLink}
-                onPress={() => { setView("social"); router.push("/register"); }}
-              >
-                <Text style={styles.registerLinkText}>
+              <Pressable style={mob.registerLink} onPress={() => { setView("social"); router.push("/register"); }}>
+                <Text style={mob.registerLinkText}>
                   계정이 없으신가요? <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
                 </Text>
               </Pressable>
@@ -758,10 +743,301 @@ export default function LoginScreen() {
   );
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   Styles — Desktop
+═══════════════════════════════════════════════════════════════ */
+const desk = StyleSheet.create({
+  root: {
+    flex: 1,
+    flexDirection: "row" as any,
+    backgroundColor: "#F0F2F5",
+    ...(Platform.OS === "web" ? { position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0 } : {}),
+  },
+
+  /* ── Left brand panel ── */
+  brandPanel: {
+    flex: 1,
+    backgroundColor: "#0D8F55",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 56,
+    overflow: "hidden",
+  },
+  blob1: {
+    position: "absolute",
+    width: 380,
+    height: 380,
+    borderRadius: 190,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    top: -80,
+    right: -80,
+  },
+  blob2: {
+    position: "absolute",
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    bottom: -60,
+    left: -40,
+  },
+  brandInner: {
+    maxWidth: 380,
+    width: "100%",
+    zIndex: 1,
+  },
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 40,
+  },
+  dLogoIcon: { width: 40, height: 40 },
+  dLogoText: { width: 100, height: 43 },
+
+  tagline: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#fff",
+    lineHeight: 40,
+    letterSpacing: -0.7,
+    marginBottom: 14,
+  },
+  taglineSub: {
+    fontSize: 14,
+    color: "rgba(255,255,255,0.72)",
+    lineHeight: 22,
+    marginBottom: 44,
+  },
+  featureList: { gap: 18 },
+  featureItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+  },
+  featureIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 2,
+  },
+  featureText: { flex: 1 },
+  featureLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#fff",
+    marginBottom: 2,
+  },
+  featureDesc: {
+    fontSize: 13,
+    color: "rgba(255,255,255,0.68)",
+    lineHeight: 19,
+  },
+
+  /* ── Right form panel ── */
+  formPanel: {
+    flex: 1,
+    backgroundColor: "#F0F2F5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  formScroll: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 48,
+    paddingHorizontal: 32,
+    width: "100%",
+  },
+  formCard: {
+    backgroundColor: "#fff",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    padding: 44,
+    width: "100%",
+    maxWidth: 440,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+  },
+  cardHeader: {
+    marginBottom: 24,
+  },
+  cardBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    alignSelf: "flex-start",
+    backgroundColor: "#ECFDF5",
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginBottom: 16,
+  },
+  cardBadgeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#13A664",
+  },
+  formTitle: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#111827",
+    letterSpacing: -0.5,
+    marginBottom: 6,
+  },
+  formSubtitle: {
+    fontSize: 14,
+    color: "#6B7280",
+    lineHeight: 22,
+  },
+
+  /* Social buttons */
+  btnGroup: { gap: 10, marginBottom: 20 },
+  socialBtn: {
+    height: 52,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  socialBtnText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#1A1A1A",
+  },
+  naverN: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#fff",
+    lineHeight: 18,
+  },
+  borderedBtn: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#E5E5E5",
+  },
+
+  /* Divider with text */
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 20,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: "#E5E7EB",
+  },
+  dividerTxt: {
+    fontSize: 12,
+    color: "#9CA3AF",
+    fontWeight: "500",
+  },
+
+  /* Email form section */
+  emailSection: {
+    gap: 10,
+  },
+  inputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 50,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    borderRadius: 10,
+    backgroundColor: "#F9FAFB",
+    paddingHorizontal: 14,
+  },
+  inputIcon: { marginRight: 10 },
+  input: {
+    flex: 1,
+    fontSize: 14,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
+  },
+  eyeBtn: { position: "absolute", right: 14 },
+
+  submitBtn: {
+    height: 50,
+    backgroundColor: C.primary,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  submitTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+
+  registerLink: { alignItems: "center", paddingVertical: 8 },
+  registerTxt: { fontSize: 13, color: "#888" },
+
+  /* Back button */
+  backBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 20,
+  },
+  backTxt: { fontSize: 13, color: C.primary, fontWeight: "600" },
+
+  /* Error/info banners */
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 4,
+  },
+  errorTxt: {
+    flex: 1,
+    fontSize: 13,
+    color: "#B91C1C",
+    lineHeight: 18,
+  },
+  infoBanner: {
+    backgroundColor: "#EFF6FF",
+    borderColor: "#BFDBFE",
+  },
+
+  /* Dev fake code box */
+  fakeCodeBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#F0FDF4",
+    borderWidth: 1,
+    borderColor: "#BBF7D0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+  },
+  fakeCodeTxt: {
+    fontSize: 12,
+    color: "#166534",
+  },
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   Styles — Mobile
+═══════════════════════════════════════════════════════════════ */
 const BUTTON_W = hs(295);
 const BUTTON_H = vs(56);
 
-const styles = StyleSheet.create({
+const mob = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -824,9 +1100,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E9E9EA",
   },
-  pressed: {
-    opacity: 0.85,
-  },
+  pressed: { opacity: 0.85 },
   btnContent: {
     height: vs(24),
     width: hs(200),
@@ -894,7 +1168,6 @@ const styles = StyleSheet.create({
   submitText: { color: "#fff", fontSize: ms(16), fontWeight: "700" },
   registerLink: { alignItems: "center", paddingVertical: vs(8) },
   registerLinkText: { fontSize: ms(14), color: C.textSecondary },
-
   dividerRow: {
     width: "100%",
     alignItems: "center",
@@ -912,7 +1185,6 @@ const styles = StyleSheet.create({
     paddingVertical: vs(8),
   },
   browseBtnText: { fontSize: ms(14), color: "#AAAAAA", fontWeight: "500" },
-
   errorBanner: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -946,297 +1218,6 @@ const styles = StyleSheet.create({
   },
   fakeCodeTxt: {
     fontSize: ms(12),
-    color: "#166534",
-  },
-});
-
-/* ── Desktop login styles ─────────────────────────────────── */
-const dLogin = StyleSheet.create({
-  root: {
-    flex: 1,
-    flexDirection: "row" as any,
-    backgroundColor: "#F0F2F5",
-    ...(Platform.OS === "web" ? { position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0 } : {}),
-  },
-
-  /* Left brand panel */
-  leftPanel: {
-    flex: 1,
-    backgroundColor: "#0D8F55",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 56,
-    overflow: "hidden",
-  },
-  blob1: {
-    position: "absolute",
-    width: 380,
-    height: 380,
-    borderRadius: 190,
-    backgroundColor: "rgba(255,255,255,0.06)",
-    top: -80,
-    right: -80,
-  },
-  blob2: {
-    position: "absolute",
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: "rgba(255,255,255,0.05)",
-    bottom: -60,
-    left: -40,
-  },
-  brandInner: {
-    maxWidth: 380,
-    width: "100%",
-    zIndex: 1,
-  },
-  logoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 40,
-  },
-  dLogoIcon: { width: 40, height: 40 },
-  dLogoText: { width: 100, height: 43 },
-
-  brandTag: {
-    fontSize: 13,
-    color: "rgba(255,255,255,0.8)",
-    fontWeight: "600",
-    letterSpacing: 0.3,
-    marginBottom: 12,
-  },
-  brandTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#FFFFFF",
-    lineHeight: 40,
-    letterSpacing: -0.7,
-    marginBottom: 14,
-  },
-  brandDesc: {
-    fontSize: 14,
-    color: "rgba(255,255,255,0.72)",
-    lineHeight: 22,
-    marginBottom: 44,
-  },
-  featureList: { gap: 18 },
-  featureItem: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 14,
-  },
-  featureIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.92)",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    marginTop: 2,
-  },
-  featureText: { flex: 1 },
-  featureLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#fff",
-    marginBottom: 2,
-  },
-  featureDesc: {
-    fontSize: 13,
-    color: "rgba(255,255,255,0.68)",
-    lineHeight: 19,
-  },
-
-  /* Right form panel */
-  rightPanel: {
-    flex: 1,
-    backgroundColor: "#F0F2F5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  formScroll: {
-    flexGrow: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 48,
-    paddingHorizontal: 32,
-    width: "100%",
-  },
-  formCard: {
-    backgroundColor: "#fff",
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "#E4E7EC",
-    padding: 44,
-    width: "100%",
-    maxWidth: 440,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 24,
-  },
-  cardHeader: {
-    marginBottom: 24,
-  },
-  cardBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    alignSelf: "flex-start",
-    backgroundColor: "#ECFDF5",
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    marginBottom: 16,
-  },
-  cardBadgeText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#13A664",
-  },
-  formTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#111827",
-    letterSpacing: -0.5,
-    marginBottom: 6,
-  },
-  formSub: {
-    fontSize: 14,
-    color: "#6B7280",
-    lineHeight: 22,
-  },
-
-  btnGroup: { gap: 10, marginBottom: 20 },
-  socialBtn: {
-    height: 52,
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  socialBtnText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#1A1A1A",
-  },
-  naverN: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#fff",
-    lineHeight: 18,
-  },
-  borderedBtn: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#E5E5E5",
-  },
-  btnContent: { height: 22, width: 180 },
-
-  emailLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    alignSelf: "center",
-    marginBottom: 16,
-  },
-  emailLinkText: { fontSize: 13, fontWeight: "600", color: "#6F7277" },
-
-  divider: {
-    height: 1,
-    backgroundColor: "#EEEEEE",
-    marginBottom: 16,
-  },
-  browseBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    alignSelf: "center",
-    paddingVertical: 4,
-  },
-  browseTxt: { fontSize: 13, color: "#AAAAAA", fontWeight: "500" },
-
-  backBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 20,
-  },
-  backTxt: { fontSize: 13, color: C.primary, fontWeight: "600" },
-
-  inputWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 10,
-    backgroundColor: "#F9FAFB",
-    paddingHorizontal: 14,
-    marginBottom: 10,
-  },
-  inputIcon: { marginRight: 10 },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: "#1A1A1A",
-    outlineStyle: "none" as any,
-  },
-  eyeBtn: { position: "absolute", right: 14 },
-
-  submitBtn: {
-    height: 50,
-    backgroundColor: C.primary,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-    marginBottom: 16,
-  },
-  submitTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
-
-  registerLink: { alignItems: "center", paddingVertical: 8 },
-  registerTxt: { fontSize: 13, color: "#888" },
-
-  errorBanner: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    backgroundColor: "#FEF2F2",
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 8,
-  },
-  errorTxt: {
-    flex: 1,
-    fontSize: 13,
-    color: "#B91C1C",
-    lineHeight: 18,
-  },
-  infoBanner: {
-    backgroundColor: "#EFF6FF",
-    borderColor: "#BFDBFE",
-  },
-  fakeCodeBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#F0FDF4",
-    borderWidth: 1,
-    borderColor: "#BBF7D0",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginBottom: 4,
-  },
-  fakeCodeTxt: {
-    fontSize: 12,
     color: "#166534",
   },
 });
