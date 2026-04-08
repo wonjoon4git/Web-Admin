@@ -341,6 +341,23 @@ export default function ChatRoomScreen() {
     ? (mobile: object, desk: object) => [mobile, desk]
     : (mobile: object, _desk: object) => mobile;
 
+  // Inject CSS on web to force textarea to grow within the flex row inputBar.
+  // React Native Web's textarea ignores flex-grow due to intrinsic HTML sizing.
+  // Injecting with !important bypasses RNW's class system entirely.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const id = "chat-input-bar-style";
+    if (document.getElementById(id)) return;
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = "#chatInputBar > textarea { flex-grow: 1 !important; flex-shrink: 1 !important; flex-basis: 0 !important; min-width: 0 !important; width: 0 !important; }";
+    document.head.appendChild(style);
+    return () => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    };
+  }, []);
+
   const chatPane = (
     <KeyboardAvoidingView
       style={isDesktop ? { flex: 1, backgroundColor: "#fff" } : [styles.root, { paddingTop: insets.top }]}
@@ -558,7 +575,7 @@ export default function ChatRoomScreen() {
           }}
         />
       )}
-      <View style={[isDesktop ? deskChat.inputBar : styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
+      <View nativeID="chatInputBar" style={[isDesktop ? deskChat.inputBar : styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
           style={isDesktop ? deskChat.textInput : styles.textInput}
           placeholder="내용을 입력하세요"
@@ -1546,7 +1563,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   textInput: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     minHeight: 40,
     maxHeight: 100,
     borderRadius: 20,
@@ -1651,6 +1669,6 @@ const deskChat = StyleSheet.create({
   reviewBarBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
 
   inputBar: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12, paddingTop: 10, gap: 8, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
-  textInput: { flex: 1, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
+  textInput: { flexGrow: 1, flexShrink: 1, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
   imageBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center", flexShrink: 0, outlineStyle: "none" as any },
 });
