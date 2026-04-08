@@ -210,6 +210,19 @@ export default function MapScreen() {
     [shops],
   );
 
+  const sortedListShops = useMemo(() => {
+    if (userLat == null || userLng == null) return listShops;
+    return [...listShops].sort((a, b) => {
+      const distA = a.lat != null && a.lng != null
+        ? haversineKm(userLat, userLng, a.lat, a.lng)
+        : Infinity;
+      const distB = b.lat != null && b.lng != null
+        ? haversineKm(userLat, userLng, b.lat, b.lng)
+        : Infinity;
+      return distA - distB;
+    });
+  }, [listShops, userLat, userLng]);
+
   const animateSheet = useCallback(
     (toValue: number, mode: "peek" | "list" | "pin") => {
       setSheetMode(mode);
@@ -367,7 +380,7 @@ export default function MapScreen() {
           <View style={dMap.listSection}>
             <View style={dMap.regionRow}>
               <Text style={dMap.regionLabel}>{regionLabel}</Text>
-              <Text style={dMap.regionCount}><Text style={{ color: PRIMARY }}>{listShops.length}</Text>건</Text>
+              <Text style={dMap.regionCount}><Text style={{ color: PRIMARY }}>{sortedListShops.length}</Text>건</Text>
             </View>
 
             {selectedShop && (
@@ -390,7 +403,7 @@ export default function MapScreen() {
               style={{ flex: 1 }}
               contentContainerStyle={{ paddingBottom: 20 }}
             >
-              {listShops.map((shop) => (
+              {sortedListShops.map((shop) => (
                 <Pressable
                   key={shop.id}
                   style={dMap.listItem}
@@ -523,7 +536,7 @@ export default function MapScreen() {
         <View style={styles.regionRow}>
           <Text style={styles.regionLabel}>{regionLabel}</Text>
           <Text style={styles.regionCount}>
-            <Text style={{ color: PRIMARY }}>{listShops.length}</Text>건
+            <Text style={{ color: PRIMARY }}>{sortedListShops.length}</Text>건
           </Text>
         </View>
 
@@ -551,7 +564,7 @@ export default function MapScreen() {
             scrollEnabled={sheetMode === "list"}
             nestedScrollEnabled
           >
-            {listShops.map((shop) => (
+            {sortedListShops.map((shop) => (
               <Pressable
                 key={shop.id}
                 style={styles.listItem}
