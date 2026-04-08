@@ -16,6 +16,7 @@ import { Feather } from "@expo/vector-icons";
 import { apiFetch } from "@/lib/api";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useResponsive, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
+import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -225,36 +226,31 @@ export default function NotificationsScreen() {
       <View style={isDesktop ? styles.deskOuter : { flex: 1 }}>
         {/* Header */}
         {isDesktop ? (
-          <View style={styles.deskHeader}>
-            <View style={styles.deskHeaderLeft}>
-              <View style={styles.deskBellWrap}>
-                <Text style={styles.deskBellEmoji}>🔔</Text>
-              </View>
-              <View>
-                <Text style={styles.deskHeaderTitle}>알림</Text>
-                {unreadCount > 0 ? (
-                  <Text style={styles.deskUnreadHint}>{unreadCount}개 읽지 않은 알림</Text>
-                ) : (
-                  <Text style={styles.deskUnreadHint}>모든 알림을 확인했어요</Text>
-                )}
-              </View>
-            </View>
-            <View style={styles.deskHeaderRight}>
-              {unreadCount > 0 && (
-                <Pressable style={styles.deskMarkAllBtn} onPress={markAllRead} hitSlop={8}>
-                  <Text style={styles.deskMarkAllTxt}>모두 읽기</Text>
-                </Pressable>
-              )}
-              <Pressable
-                hitSlop={12}
-                onPress={() => {
-                  if (router.canGoBack()) router.back();
-                  else router.replace("/(tabs)");
-                }}
-              >
-                <Feather name="x" size={20} color="#666" />
-              </Pressable>
-            </View>
+          <View style={styles.deskCardHeader}>
+            <DesktopPageHeader
+              icon="bell"
+              title="알림"
+              subtitle={unreadCount > 0 ? `${unreadCount}개 읽지 않은 알림` : "모든 알림을 확인했어요"}
+              noMargin
+              right={
+                <View style={styles.deskHeaderRight}>
+                  {unreadCount > 0 && (
+                    <Pressable style={styles.deskMarkAllBtn} onPress={markAllRead} hitSlop={8}>
+                      <Text style={styles.deskMarkAllTxt}>모두 읽기</Text>
+                    </Pressable>
+                  )}
+                  <Pressable
+                    hitSlop={12}
+                    onPress={() => {
+                      if (router.canGoBack()) router.back();
+                      else router.replace("/(tabs)");
+                    }}
+                  >
+                    <Feather name="x" size={20} color="#666" />
+                  </Pressable>
+                </View>
+              }
+            />
           </View>
         ) : (
           <View style={styles.header}>
@@ -405,25 +401,12 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: ms(15), color: TEXT_SUB },
 
   /* Desktop card header */
-  deskHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  deskCardHeader: {
     paddingHorizontal: 28,
     paddingVertical: 24,
     borderBottomWidth: 1,
     borderBottomColor: BORDER,
-    backgroundColor: "#FAFAFA",
   },
-  deskHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 14 },
-  deskBellWrap: {
-    width: 52, height: 52, borderRadius: 16,
-    backgroundColor: "#E8F7EE",
-    alignItems: "center", justifyContent: "center",
-  },
-  deskBellEmoji: { fontSize: 24 },
-  deskHeaderTitle: { fontSize: 20, fontWeight: "800", color: TEXT_MAIN, marginBottom: 3, letterSpacing: -0.3 },
-  deskUnreadHint: { fontSize: 13, color: TEXT_SUB },
   deskHeaderRight: { flexDirection: "row", alignItems: "center", gap: 16 },
   deskMarkAllBtn: {
     paddingHorizontal: 16, paddingVertical: 8,

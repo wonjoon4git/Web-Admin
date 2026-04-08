@@ -38,6 +38,7 @@ import ScheduleSheet from "@/components/ScheduleSheet";
 import BookingConfirmSheet from "@/components/BookingConfirmSheet";
 import { apiFetch } from "@/lib/api";
 import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
+import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
 
 const PRIMARY = "#2DB25E";
 const BG = "#F6F8FA";
@@ -418,7 +419,12 @@ export default function CartScreen() {
           <>
             {isDesktop && (
               <View style={styles.deskPageHeader}>
-                <Text style={styles.deskPageTitle}>장바구니</Text>
+                <DesktopPageHeader
+                  icon="shopping-bag"
+                  title="장바구니"
+                  subtitle="수선 서비스를 담고 한번에 예약하세요"
+                  noMargin
+                />
               </View>
             )}
             {tabRowJSX}
@@ -438,7 +444,12 @@ export default function CartScreen() {
           <>
             {isDesktop && (
               <View style={styles.deskPageHeader}>
-                <Text style={styles.deskPageTitle}>장바구니</Text>
+                <DesktopPageHeader
+                  icon="shopping-bag"
+                  title="장바구니"
+                  subtitle="수선 서비스를 담고 한번에 예약하세요"
+                  noMargin
+                />
               </View>
             )}
           <View style={isDesktop ? styles.deskRow : { flex: 1 }}>
@@ -870,12 +881,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 48,
     paddingTop: 32,
     paddingBottom: 8,
-  },
-  deskPageTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#1A1A1A",
-    letterSpacing: -0.5,
   },
 
   /* Desktop layout */
