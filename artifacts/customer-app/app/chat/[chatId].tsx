@@ -1546,6 +1546,7 @@ const styles = StyleSheet.create({
   },
   textInput: {
     flex: 1,
+    minWidth: 0,
     minHeight: vs(40),
     maxHeight: vs(100),
     borderRadius: hs(20),
