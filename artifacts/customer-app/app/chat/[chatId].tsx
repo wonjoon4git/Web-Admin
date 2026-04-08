@@ -557,9 +557,9 @@ export default function ChatRoomScreen() {
           }}
         />
       )}
-      <View style={[cs(styles.inputBar, deskChat.inputBar), { paddingBottom: insets.bottom + 8 }]}>
+      <View style={[isDesktop ? deskChat.inputBar : styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
-          style={cs(styles.textInput, deskChat.textInput)}
+          style={isDesktop ? deskChat.textInput : styles.textInput}
           placeholder="내용을 입력하세요"
           placeholderTextColor="#AAA"
           value={input}
@@ -568,7 +568,7 @@ export default function ChatRoomScreen() {
           maxLength={500}
           onSubmitEditing={sendMessage}
         />
-        <Pressable style={cs(styles.imageBtn, deskChat.imageBtn)} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
+        <Pressable style={isDesktop ? deskChat.imageBtn : styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
           {uploading ? (
             <ActivityIndicator size="small" color={PRIMARY} />
           ) : (
@@ -1649,7 +1649,7 @@ const deskChat = StyleSheet.create({
   reviewBarTxt: { fontSize: 13, lineHeight: 18 },
   reviewBarBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
 
-  inputBar: { paddingHorizontal: 12, paddingTop: 10, gap: 8 },
-  textInput: { minHeight: 40, maxHeight: 100, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14 },
-  imageBtn: { width: 36, height: 36 },
+  inputBar: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12, paddingTop: 10, gap: 8 },
+  textInput: { flex: 1, minHeight: 40, maxHeight: 100, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14 },
+  imageBtn: { width: 36, height: 36, flexShrink: 0 },
 });
