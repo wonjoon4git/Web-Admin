@@ -235,6 +235,7 @@ export default function LoginScreen() {
 
     const LoginCard = () => (
       <ScrollView
+        style={{ flex: 1, alignSelf: "stretch" }}
         contentContainerStyle={dLogin.formScroll}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -960,7 +961,7 @@ const dLogin = StyleSheet.create({
 
   /* Left brand panel */
   leftPanel: {
-    flex: 1,
+    flex: 0.85,
     backgroundColor: "#0D8F55",
     alignItems: "center",
     justifyContent: "center",
@@ -1051,7 +1052,7 @@ const dLogin = StyleSheet.create({
 
   /* Right form panel */
   rightPanel: {
-    flex: 1,
+    flex: 1.15,
     backgroundColor: "#F0F2F5",
     alignItems: "center",
     justifyContent: "center",
@@ -1061,7 +1062,7 @@ const dLogin = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 48,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     width: "100%",
   },
   formCard: {
@@ -1069,9 +1070,9 @@ const dLogin = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "#E4E7EC",
-    padding: 48,
+    padding: 40,
     width: "100%",
-    maxWidth: 480,
+    maxWidth: 560,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
