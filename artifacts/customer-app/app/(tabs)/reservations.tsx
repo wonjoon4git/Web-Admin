@@ -783,7 +783,7 @@ function ReservationCard({ r }: { r: Reservation }) {
 const dRes = StyleSheet.create({
   /* ── LEFT SIDEBAR ── */
   sidebar: {
-    width: 360,
+    width: 560,
     flexShrink: 0,
     backgroundColor: "#fff",
     borderRightWidth: 1,
@@ -865,7 +865,6 @@ const dRes = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#F5F6F8",
-    cursor: "pointer" as any,
   },
   listItemActive: { backgroundColor: "#F0FAF4" },
   listAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#E4E6EA", flexShrink: 0 },
