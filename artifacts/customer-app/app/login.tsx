@@ -233,9 +233,9 @@ export default function LoginScreen() {
       { icon: "package" as const, label: "간편 수선 접수", desc: "간단한 단계로 수선 요청을 시작하세요" },
     ];
 
-    const LoginCard = () => (
+    const loginCardJSX = (
       <ScrollView
-        style={{ flex: 1, alignSelf: "stretch" }}
+        style={{ alignSelf: "stretch" }}
         contentContainerStyle={dLogin.formScroll}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -518,7 +518,7 @@ export default function LoginScreen() {
 
         {/* Right: Login form */}
         <View style={dLogin.rightPanel}>
-          <LoginCard />
+          {loginCardJSX}
         </View>
       </View>
     );
@@ -961,7 +961,7 @@ const dLogin = StyleSheet.create({
 
   /* Left brand panel */
   leftPanel: {
-    flex: 0.85,
+    flex: 1,
     backgroundColor: "#0D8F55",
     alignItems: "center",
     justifyContent: "center",
@@ -1052,7 +1052,7 @@ const dLogin = StyleSheet.create({
 
   /* Right form panel */
   rightPanel: {
-    flex: 1.15,
+    flex: 1,
     backgroundColor: "#F0F2F5",
     alignItems: "center",
     justifyContent: "center",
@@ -1062,7 +1062,7 @@ const dLogin = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 48,
-    paddingHorizontal: 16,
+    paddingHorizontal: 32,
     width: "100%",
   },
   formCard: {
@@ -1070,9 +1070,9 @@ const dLogin = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "#E4E7EC",
-    padding: 40,
+    padding: 44,
     width: "100%",
-    maxWidth: 560,
+    maxWidth: 440,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
