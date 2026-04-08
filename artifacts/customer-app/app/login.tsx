@@ -526,6 +526,11 @@ export default function LoginScreen() {
                     <View style={desk.dividerLine} />
                   </View>
                   <DeskEmailForm {...emailFormProps} />
+
+                  <Pressable style={desk.browseBtn} onPress={() => router.navigate("/(tabs)" as any)}>
+                    <Text style={desk.browseTxt}>로그인 없이 둘러보기</Text>
+                    <Feather name="chevron-right" size={13} color="#CCCCCC" />
+                  </Pressable>
                 </>
               )}
             </View>
@@ -644,6 +649,8 @@ const desk = StyleSheet.create({
   infoBanner: { backgroundColor: "#EFF6FF", borderColor: "#BFDBFE" },
   fakeCodeBox: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 12 },
   fakeCodeTxt: { fontSize: 12, color: "#166534" },
+  browseBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 10, marginTop: 4 },
+  browseTxt: { fontSize: 13, color: "#AAAAAA", fontWeight: "500" },
 });
 
 /* Mobile styles */
