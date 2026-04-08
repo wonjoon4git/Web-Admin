@@ -110,7 +110,7 @@ export default function MapScreen() {
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
   const [search, setSearch] = useState("");
   const [regionLabel, setRegionLabel] = useState("서울 성수동");
-  const [sheetMode, setSheetMode] = useState<"peek" | "list" | "pin">("peek");
+  const [sheetMode, setSheetMode] = useState<"peek" | "list">("peek");
   const [favMap, setFavMap] = useState<Record<number, FavState>>({});
   const [userLat, setUserLat] = useState<number | null>(null);
   const [userLng, setUserLng] = useState<number | null>(null);
@@ -252,7 +252,7 @@ export default function MapScreen() {
   }, [listShops, userLat, userLng]);
 
   const animateSheet = useCallback(
-    (toValue: number, mode: "peek" | "list" | "pin") => {
+    (toValue: number, mode: "peek" | "list") => {
       setSheetMode(mode);
       Animated.spring(sheetAnim, {
         toValue,
@@ -299,7 +299,7 @@ export default function MapScreen() {
   const handleShopPin = (shop: MapShop) => {
     const full = shops.find((s) => s.id === shop.id) ?? null;
     setSelectedShop(full);
-    animateSheet(SHEET_PIN, "pin");
+    animateSheet(SHEET_LIST, "list");
   };
 
   const handleReSearch = () => {
@@ -413,30 +413,17 @@ export default function MapScreen() {
               <Text style={dMap.regionCount}><Text style={{ color: PRIMARY }}>{sortedListShops.length}</Text>건</Text>
             </View>
 
-            {selectedShop && (
-              <Pressable
-                style={dMap.pinCard}
-                onPress={() => router.push(`/shop/${selectedShop.id}`)}
-              >
-                <ShopMeta
-                  shop={selectedShop}
-                  isFavorite={favMap[selectedShop.id]?.isFavorite ?? false}
-                  onToggle={() => handleToggleFavorite(selectedShop.id)}
-                  userLat={userLat}
-                  userLng={userLng}
-                />
-              </Pressable>
-            )}
-
             <ScrollView
               showsVerticalScrollIndicator={false}
               style={{ flex: 1 }}
               contentContainerStyle={{ paddingBottom: 20 }}
             >
-              {sortedListShops.map((shop) => (
+              {sortedListShops.map((shop) => {
+                const isSelected = selectedShop?.id === shop.id;
+                return (
                 <Pressable
                   key={shop.id}
-                  style={dMap.listItem}
+                  style={[dMap.listItem, isSelected && dMap.listItemSelected]}
                   onPress={() => router.push(`/shop/${shop.id}`)}
                 >
                   <ShopMeta
@@ -447,7 +434,8 @@ export default function MapScreen() {
                     userLng={userLng}
                   />
                 </Pressable>
-              ))}
+                );
+              })}
             </ScrollView>
           </View>
         </View>
@@ -570,34 +558,19 @@ export default function MapScreen() {
           </Text>
         </View>
 
-        {/* PIN MODE: single shop card */}
-        {sheetMode === "pin" && selectedShop && (
-          <Pressable
-            style={styles.pinCard}
-            onPress={() => router.push(`/shop/${selectedShop.id}`)}
-          >
-            <ShopMeta
-              shop={selectedShop}
-              isFavorite={favMap[selectedShop.id]?.isFavorite ?? false}
-              onToggle={() => handleToggleFavorite(selectedShop.id)}
-              userLat={userLat}
-              userLng={userLng}
-            />
-          </Pressable>
-        )}
-
-        {/* LIST / PEEK MODE */}
-        {sheetMode !== "pin" && (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-            scrollEnabled={sheetMode === "list"}
-            nestedScrollEnabled
-          >
-            {sortedListShops.map((shop) => (
+        {/* LIST */}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContent}
+          scrollEnabled={sheetMode === "list"}
+          nestedScrollEnabled
+        >
+          {sortedListShops.map((shop) => {
+            const isSelected = selectedShop?.id === shop.id;
+            return (
               <Pressable
                 key={shop.id}
-                style={styles.listItem}
+                style={[styles.listItem, isSelected && styles.listItemSelected]}
                 onPress={() => router.push(`/shop/${shop.id}`)}
               >
                 <ShopMeta
@@ -608,9 +581,9 @@ export default function MapScreen() {
                   userLng={userLng}
                 />
               </Pressable>
-            ))}
-          </ScrollView>
-        )}
+            );
+          })}
+        </ScrollView>
         </Animated.View>
       </View>
     </View>
@@ -780,6 +753,11 @@ const dMap = StyleSheet.create({
   listItem: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#F0F0F0",
+  },
+  listItemSelected: {
+    backgroundColor: "#F0FAF4",
+    borderLeftWidth: 3,
+    borderLeftColor: "#2DB25E",
   },
   mapBtns: {
     position: "absolute",
@@ -977,6 +955,11 @@ const styles = StyleSheet.create({
   listItem: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#F0F0F0",
+  },
+  listItemSelected: {
+    backgroundColor: "#F0FAF4",
+    borderLeftWidth: 3,
+    borderLeftColor: "#2DB25E",
   },
 
   metaRow: {
