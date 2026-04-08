@@ -1548,7 +1548,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   textInput: {
-    width: "100%" as any,
+    width: "100%",
     minHeight: 40,
     maxHeight: 100,
     borderRadius: 20,
@@ -1653,6 +1653,6 @@ const deskChat = StyleSheet.create({
   reviewBarBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
 
   inputBar: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12, paddingTop: 10, gap: 8, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
-  textInput: { width: "100%" as any, minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
+  textInput: { width: "100%", minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
   imageBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center", flexShrink: 0, outlineStyle: "none" as any },
 });
