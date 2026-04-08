@@ -171,16 +171,33 @@ export default function FavoritesScreen() {
     }
 
     return (
-      <DesktopShell isFocused={isFocused} backgroundColor="#F5F6F8" noPad scrollable={false}>
+      <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
           contentContainerStyle={{ paddingBottom: 60 }}
         >
           <View style={dFav.container}>
-            <Text style={dFav.pageTitle}>찜 목록</Text>
-            {/* 서비스 탭 + 카테고리 */}
-            <View style={dFav.topBar}>
+            {/* 페이지 헤더 */}
+            <View style={dFav.pageHeader}>
+              <View style={dFav.pageTitleRow}>
+                <View style={dFav.pageTitleIcon}>
+                  <Feather name="heart" size={20} color={PRIMARY} />
+                </View>
+                <View>
+                  <Text style={dFav.pageTitle}>찜 목록</Text>
+                  <Text style={dFav.pageSubtitle}>마음에 드는 수선집과 전문가를 저장하세요</Text>
+                </View>
+              </View>
+              {(filtered.length + expertFavs.length) > 0 && (
+                <View style={dFav.totalBadge}>
+                  <Text style={dFav.totalBadgeTxt}>총 {filtered.length + expertFavs.length}개</Text>
+                </View>
+              )}
+            </View>
+
+            {/* 서비스 탭 + 카테고리 필터 */}
+            <View style={dFav.filterBar}>
               <View style={dFav.tabRow}>
                 {SERVICE_TABS.map((tab) => (
                   <Pressable
@@ -192,6 +209,7 @@ export default function FavoritesScreen() {
                   </Pressable>
                 ))}
               </View>
+              <View style={dFav.filterDivider} />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={dFav.chipRow}>
                 {CATEGORIES.map((cat) => {
                   const active = selectedCat === cat;
@@ -212,7 +230,9 @@ export default function FavoritesScreen() {
               <ActivityIndicator color={PRIMARY} style={{ marginTop: 80 }} />
             ) : (filtered.length === 0 && expertFavs.length === 0) ? (
               <View style={dFav.emptyBox}>
-                <PngIcon name="heart-outline" size={44} color="#DDD" />
+                <View style={dFav.emptyIconWrap}>
+                  <Feather name="heart" size={32} color="#D1D5DB" />
+                </View>
                 <Text style={dFav.emptyTitle}>아직 찜한 곳이 없어요</Text>
                 <Text style={dFav.emptySub}>마음에 드는 수선집을 찜해보세요</Text>
               </View>
@@ -223,7 +243,9 @@ export default function FavoritesScreen() {
                   <>
                     <View style={dFav.sectionHeader}>
                       <Text style={dFav.sectionTitle}>찜한 수선집</Text>
-                      <Text style={dFav.sectionCount}>{filtered.length}</Text>
+                      <View style={dFav.sectionCountBadge}>
+                        <Text style={dFav.sectionCount}>{filtered.length}</Text>
+                      </View>
                     </View>
                     <View style={dFav.grid}>
                       {filtered.map((fav) => (
@@ -242,9 +264,11 @@ export default function FavoritesScreen() {
                 {/* 전문가 그리드 */}
                 {expertFavs.length > 0 && (
                   <>
-                    <View style={[dFav.sectionHeader, { marginTop: 24 }]}>
+                    <View style={[dFav.sectionHeader, filtered.length > 0 && { marginTop: 36 }]}>
                       <Text style={dFav.sectionTitle}>찜한 전문가</Text>
-                      <Text style={dFav.sectionCount}>{expertFavs.length}</Text>
+                      <View style={dFav.sectionCountBadge}>
+                        <Text style={dFav.sectionCount}>{expertFavs.length}</Text>
+                      </View>
                     </View>
                     <View style={dFav.grid}>
                       {expertFavs.map((fav) => (
@@ -582,72 +606,150 @@ const dFav = StyleSheet.create({
     paddingHorizontal: 48,
     paddingTop: 40,
   },
-  pageTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#1A1A1A",
+
+  /* ── 페이지 헤더 ── */
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 24,
   },
-  topBar: {
+  pageTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  pageTitleIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: "#ECFDF5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pageTitle: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#111827",
+    letterSpacing: -0.5,
+    marginBottom: 2,
+  },
+  pageSubtitle: {
+    fontSize: 14,
+    color: "#6B7280",
+  },
+  totalBadge: {
+    backgroundColor: "#ECFDF5",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#BBF7D0",
+  },
+  totalBadgeTxt: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: PRIMARY,
+  },
+
+  /* ── 필터 바 ── */
+  filterBar: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: "#fff",
     borderRadius: 16,
-    padding: 20,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     marginBottom: 28,
+    gap: 16,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+  },
+  filterDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: "#E4E7EC",
+    flexShrink: 0,
   },
   tabRow: {
     flexDirection: "row",
     gap: 4,
-    marginBottom: 12,
+    flexShrink: 0,
   },
   tabBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: "#F0F1F3",
+    backgroundColor: "#F3F4F6",
   },
   tabBtnActive: { backgroundColor: PRIMARY },
-  tabBtnTxt: { fontSize: 14, fontWeight: "500", color: "#666" },
+  tabBtnTxt: { fontSize: 14, fontWeight: "500", color: "#6B7280" },
   tabBtnTxtActive: { color: "#fff", fontWeight: "700" },
   chipRow: {
     gap: 8,
+    flexDirection: "row",
+    alignItems: "center",
   },
   chip: {
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: "#F0F1F3",
+    backgroundColor: "#F3F4F6",
+    borderWidth: 1,
+    borderColor: "transparent",
   },
-  chipActive: { backgroundColor: PRIMARY },
-  chipTxt: { fontSize: 13, fontWeight: "500", color: "#666" },
-  chipTxtActive: { color: "#fff" },
+  chipActive: {
+    backgroundColor: "#ECFDF5",
+    borderColor: "#86EFAC",
+  },
+  chipTxt: { fontSize: 13, fontWeight: "500", color: "#6B7280" },
+  chipTxtActive: { color: "#16A34A", fontWeight: "600" },
+
+  /* ── 섹션 헤더 ── */
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginBottom: 14,
+    gap: 10,
+    marginBottom: 16,
   },
-  sectionTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
-  sectionCount: { fontSize: 14, color: "#AAA", fontWeight: "500" },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#111827",
+    letterSpacing: -0.3,
+  },
+  sectionCountBadge: {
+    backgroundColor: "#F3F4F6",
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 20,
+  },
+  sectionCount: { fontSize: 13, fontWeight: "600", color: "#6B7280" },
+
+  /* ── 그리드 ── */
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 16,
   },
+
+  /* ── 카드 ── */
   card: {
     width: "calc(33.333% - 11px)" as any,
     minWidth: 260,
     backgroundColor: "#fff",
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
     elevation: 2,
   },
   cardImgWrap: {
@@ -655,51 +757,66 @@ const dFav = StyleSheet.create({
   },
   cardImg: {
     width: "100%",
-    height: 180,
-    backgroundColor: "#EBEBEB",
+    height: 190,
+    backgroundColor: "#F3F4F6",
   },
   heartOverlay: {
     position: "absolute",
-    top: 10,
-    right: 10,
-    backgroundColor: "rgba(255,255,255,0.9)",
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    top: 12,
+    right: 12,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
   },
   cardBody: {
-    padding: 14,
-    gap: 6,
+    padding: 16,
+    gap: 7,
   },
-  cardName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+  cardName: { fontSize: 15, fontWeight: "700", color: "#111827", letterSpacing: -0.2 },
   cardMeta: { flexDirection: "row", alignItems: "center" },
-  cardRating: { fontSize: 13, fontWeight: "600", color: "#333" },
-  cardReview: { fontSize: 13, color: "#AAA" },
+  cardRating: { fontSize: 13, fontWeight: "600", color: "#374151" },
+  cardReview: { fontSize: 13, color: "#9CA3AF" },
   cardLocRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  cardLoc: { fontSize: 12, color: "#AAA", flex: 1 },
-  cardDist: { fontSize: 12, color: "#2DB25E", fontWeight: "600", flexShrink: 0 },
+  cardLoc: { fontSize: 12, color: "#9CA3AF", flex: 1 },
+  cardDist: { fontSize: 12, color: PRIMARY, fontWeight: "600", flexShrink: 0 },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
   tag: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
-    backgroundColor: "#F0F8F4",
+    backgroundColor: "#F0FDF4",
+    borderWidth: 1,
+    borderColor: "#D1FAE5",
   },
-  tagTxt: { fontSize: 11, color: "#2DB25E", fontWeight: "500" },
+  tagTxt: { fontSize: 11, color: "#15803D", fontWeight: "500" },
+
+  /* ── 빈 상태 ── */
   emptyBox: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 80,
-    gap: 12,
+    paddingVertical: 100,
+    gap: 16,
   },
-  emptyTitle: { fontSize: 16, fontWeight: "600", color: "#888" },
-  emptySub: { fontSize: 14, color: "#BBB", textAlign: "center" },
+  emptyIconWrap: {
+    width: 80,
+    height: 80,
+    borderRadius: 24,
+    backgroundColor: "#F9FAFB",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  emptyTitle: { fontSize: 18, fontWeight: "700", color: "#374151" },
+  emptySub: { fontSize: 14, color: "#9CA3AF", textAlign: "center" },
 
   loginWrap: {
     flex: 1, alignItems: "center", justifyContent: "center", padding: 24,
