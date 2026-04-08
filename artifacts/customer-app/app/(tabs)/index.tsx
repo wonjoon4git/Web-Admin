@@ -718,123 +718,127 @@ function DesktopHome({
         {/* MAIN CONTENT */}
         <View style={[dStyles.content, { maxWidth: contentWidth }]}>
 
-          {/* SERVICE TABS */}
-          <View style={dStyles.serviceRow}>
-            <Pressable
-              style={[dStyles.serviceTab, serviceTab === "repair" && dStyles.serviceTabActive]}
-              onPress={() => setServiceTab("repair")}
-            >
-              <Text style={[dStyles.serviceTabTxt, serviceTab === "repair" && dStyles.serviceTabTxtActive]}>수선/수리</Text>
-            </Pressable>
-            <Pressable
-              style={[dStyles.serviceTab, serviceTab === "laundry" && dStyles.serviceTabLaundry]}
-              onPress={() => setServiceTab("laundry")}
-            >
-              <Text style={[dStyles.serviceTabTxt, serviceTab === "laundry" && dStyles.serviceTabLaundryTxt]}>세탁</Text>
-            </Pressable>
+          {/* CATEGORY SECTION CARD */}
+          <View style={dStyles.sectionCard}>
+            <View style={dStyles.sectionHeader}>
+              <Text style={dStyles.sectionHeading}>카테고리</Text>
+              <View style={dStyles.sectionHeaderRight}>
+                <View style={dStyles.serviceRow}>
+                  <Pressable
+                    style={[dStyles.serviceTab, serviceTab === "repair" && dStyles.serviceTabActive]}
+                    onPress={() => setServiceTab("repair")}
+                  >
+                    <Text style={[dStyles.serviceTabTxt, serviceTab === "repair" && dStyles.serviceTabTxtActive]}>수선/수리</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[dStyles.serviceTab, serviceTab === "laundry" && dStyles.serviceTabLaundry]}
+                    onPress={() => setServiceTab("laundry")}
+                  >
+                    <Text style={[dStyles.serviceTabTxt, serviceTab === "laundry" && dStyles.serviceTabLaundryTxt]}>세탁</Text>
+                  </Pressable>
+                </View>
+                <Pressable onPress={() => router.push("/search")}>
+                  <Text style={dStyles.sectionLink}>전체 보기</Text>
+                </Pressable>
+              </View>
+            </View>
+            {serviceTab === "laundry" ? (
+              <View style={dStyles.laundryEmpty}>
+                <Text style={dStyles.laundryTxt}>준비 중입니다</Text>
+              </View>
+            ) : (
+              <View style={dStyles.catGrid}>
+                {REPAIR_CATEGORIES.map((cat) => (
+                  <Pressable
+                    key={cat.id}
+                    className="__cat-item"
+                    style={dStyles.catItem}
+                    onPress={() => router.push(`/category/${cat.id}`)}
+                  >
+                    <View className="__cat-img-box" style={dStyles.catImgBox}>
+                      <Image source={cat.image} style={dStyles.catImg} resizeMode="contain" />
+                    </View>
+                    <Text style={dStyles.catLabel}>{cat.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </View>
 
-          {/* CATEGORIES */}
-          <View style={dStyles.sectionHeader}>
-            <Text style={dStyles.sectionHeading}>카테고리</Text>
-            <Pressable onPress={() => router.push("/search")}>
-              <Text style={dStyles.sectionLink}>전체 보기</Text>
-            </Pressable>
-          </View>
-          {serviceTab === "laundry" ? (
-            <View style={dStyles.laundryEmpty}>
-              <Text style={dStyles.laundryTxt}>준비 중입니다</Text>
+          {/* REVIEW SECTION CARD */}
+          <View style={dStyles.sectionCard}>
+            <View style={dStyles.sectionHeader}>
+              <Text style={dStyles.sectionHeading}>수선집 고객들의 실제 리뷰</Text>
             </View>
-          ) : (
-            <View style={dStyles.catGrid}>
-              {REPAIR_CATEGORIES.map((cat) => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={dStyles.chipRow}
+            >
+              {REVIEW_CATEGORIES.map((cat) => (
                 <Pressable
-                  key={cat.id}
-                  className="__cat-item"
-                  style={dStyles.catItem}
-                  onPress={() => router.push(`/category/${cat.id}`)}
+                  key={cat}
+                  className="__chip-btn"
+                  style={[dStyles.chip, reviewCat === cat && dStyles.chipActive]}
+                  onPress={() => setReviewCat(cat)}
                 >
-                  <View className="__cat-img-box" style={dStyles.catImgBox}>
-                    <Image source={cat.image} style={dStyles.catImg} resizeMode="contain" />
-                  </View>
-                  <Text style={dStyles.catLabel}>{cat.label}</Text>
+                  <Text style={[dStyles.chipTxt, reviewCat === cat && dStyles.chipTxtActive]}>{cat}</Text>
                 </Pressable>
               ))}
-            </View>
-          )}
+            </ScrollView>
 
-          {/* REVIEW SECTION */}
-          <View style={dStyles.reviewHeader}>
-            <Text style={dStyles.reviewTitle}>수선집 고객들의 실제 리뷰</Text>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={dStyles.chipRow}
-          >
-            {REVIEW_CATEGORIES.map((cat) => (
-              <Pressable
-                key={cat}
-                className="__chip-btn"
-                style={[dStyles.chip, reviewCat === cat && dStyles.chipActive]}
-                onPress={() => setReviewCat(cat)}
-              >
-                <Text style={[dStyles.chipTxt, reviewCat === cat && dStyles.chipTxtActive]}>{cat}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-
-          {reviewsLoading ? (
-            <ActivityIndicator color={PRIMARY} style={{ marginVertical: 40 }} />
-          ) : reviews.length === 0 ? (
-            <Text style={dStyles.emptyTxt}>리뷰가 없습니다.</Text>
-          ) : (
-            <View style={dStyles.reviewGrid}>
-              {reviews.map((r) => (
-                <Pressable
-                  key={r.id}
-                  className="__review-card"
-                  style={[dStyles.reviewCard, { width: reviewColWidth }]}
-                  onPress={() => r.expertId && router.push(`/expert/${r.expertId}?tab=reviews` as any)}
-                >
-                  <View style={dStyles.reviewTopRow}>
-                    <Text style={dStyles.reviewUser}>{r.userName}</Text>
-                    <View style={dStyles.ratingRow}>
+            {reviewsLoading ? (
+              <ActivityIndicator color={PRIMARY} style={{ marginVertical: 40 }} />
+            ) : reviews.length === 0 ? (
+              <Text style={dStyles.emptyTxt}>리뷰가 없습니다.</Text>
+            ) : (
+              <View style={dStyles.reviewGrid}>
+                {reviews.map((r) => (
+                  <Pressable
+                    key={r.id}
+                    className="__review-card"
+                    style={[dStyles.reviewCard, { width: reviewColWidth }]}
+                    onPress={() => r.expertId && router.push(`/expert/${r.expertId}?tab=reviews` as any)}
+                  >
+                    <View style={dStyles.reviewTopRow}>
+                      <Text style={dStyles.reviewUser}>{r.userName}</Text>
+                      <View style={dStyles.ratingRow}>
+                        <Image
+                          source={require("../../assets/images/icon-star.png")}
+                          style={{ width: 13, height: 13, tintColor: PRIMARY } as any}
+                          resizeMode="contain"
+                        />
+                        <Text style={dStyles.ratingTxt}>{r.rating.toFixed(1)}</Text>
+                      </View>
+                    </View>
+                    <Text style={dStyles.reviewDate}>{formatDate(r.createdAt)}</Text>
+                    {r.content && (
+                      <Text style={dStyles.reviewContent} numberOfLines={4}>{r.content}</Text>
+                    )}
+                    {r.photos && r.photos.length > 0 && (
                       <Image
-                        source={require("../../assets/images/icon-star.png")}
-                        style={{ width: 13, height: 13, tintColor: PRIMARY } as any}
-                        resizeMode="contain"
+                        source={{ uri: getPhotoUrl(r.photos[0]) }}
+                        style={dStyles.reviewPhoto}
+                        resizeMode="cover"
                       />
-                      <Text style={dStyles.ratingTxt}>{r.rating.toFixed(1)}</Text>
-                    </View>
-                  </View>
-                  <Text style={dStyles.reviewDate}>{formatDate(r.createdAt)}</Text>
-                  {r.content && (
-                    <Text style={dStyles.reviewContent} numberOfLines={4}>{r.content}</Text>
-                  )}
-                  {r.photos && r.photos.length > 0 && (
-                    <Image
-                      source={{ uri: getPhotoUrl(r.photos[0]) }}
-                      style={dStyles.reviewPhoto}
-                      resizeMode="cover"
-                    />
-                  )}
-                  {r.serviceTags && r.serviceTags.length > 0 && (
-                    <View style={dStyles.tagRow}>
-                      {r.serviceTags.slice(0, 3).map((tag, i) => (
-                        <View key={i} style={dStyles.tag}>
-                          <Text style={dStyles.tagTxt}>{tag}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                </Pressable>
-              ))}
-            </View>
-          )}
+                    )}
+                    {r.serviceTags && r.serviceTags.length > 0 && (
+                      <View style={dStyles.tagRow}>
+                        {r.serviceTags.slice(0, 3).map((tag, i) => (
+                          <View key={i} style={dStyles.tag}>
+                            <Text style={dStyles.tagTxt}>{tag}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </View>
         </View>
 
-        <View style={{ height: 80 }} />
+        <View style={{ height: 60 }} />
       </ScrollView>
     </View>
   );
@@ -961,17 +965,17 @@ const styles = StyleSheet.create({
 });
 
 const dStyles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: D_TOKENS.bg },
+  root: { flex: 1, backgroundColor: "#F0F2F5" },
 
   /* ── Banner ── */
   heroOuter: { width: "100%", overflow: "hidden", position: "relative" },
   heroInner: {
     alignSelf: "center", width: "100%",
-    flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 48, paddingTop: 48, paddingBottom: 44,
-    maxWidth: 1200,
-    gap: 32,
-    minHeight: 440,
+    flexDirection: "row", alignItems: "flex-start",
+    paddingHorizontal: 60, paddingTop: 60, paddingBottom: 60,
+    maxWidth: 1400,
+    gap: 48,
+    minHeight: 460,
   },
 
   /* Badge pill */
@@ -985,9 +989,9 @@ const dStyles = StyleSheet.create({
   heroBadgeDot: { width: 6, height: 6, borderRadius: 3 },
   heroBadgeText: { fontSize: 12, fontWeight: "700", letterSpacing: 0.4 },
 
-  heroLeft: { width: 420, flexShrink: 0 },
-  heroTitle: { fontSize: 44, fontWeight: "900", lineHeight: 60, marginBottom: 14, letterSpacing: -1.5 },
-  heroDesc: { fontSize: 15.5, lineHeight: 26, marginBottom: 26, opacity: 0.9 },
+  heroLeft: { width: 440, flexShrink: 0, minHeight: 330 },
+  heroTitle: { fontSize: 44, fontWeight: "900", lineHeight: 58, marginBottom: 16, letterSpacing: -1.5 },
+  heroDesc: { fontSize: 15.5, lineHeight: 27, marginBottom: 28, opacity: 0.9 },
   heroCta: {
     flexDirection: "row", alignItems: "center", gap: 8,
     borderRadius: 14, paddingHorizontal: 26, paddingVertical: 14,
@@ -998,7 +1002,7 @@ const dStyles = StyleSheet.create({
   heroCtaTxt: { fontSize: 15, fontWeight: "700", letterSpacing: 0.2 },
 
   /* Stats row */
-  heroStatsRow: { flexDirection: "row", gap: 28, marginTop: 26 },
+  heroStatsRow: { flexDirection: "row", gap: 28, marginTop: 28, minHeight: 56 },
   heroStatItem: { alignItems: "flex-start" },
   heroStatNum: { fontSize: 21, fontWeight: "800", letterSpacing: -0.5 },
   heroStatLabel: { fontSize: 11.5, marginTop: 3, fontWeight: "500" },
@@ -1065,32 +1069,37 @@ const dStyles = StyleSheet.create({
 
   content: {
     alignSelf: "center", width: "100%",
-    paddingHorizontal: 48, paddingTop: 36, paddingBottom: 80,
+    paddingHorizontal: 48, paddingTop: 28, paddingBottom: 60,
+    gap: 20,
   },
 
-  serviceRow: { flexDirection: "row", gap: 8, marginBottom: 28, justifyContent: "center" },
-  serviceTab: {
-    paddingHorizontal: 24, paddingVertical: 10,
-    borderRadius: 50, borderWidth: 1.5,
-    borderColor: "#E0E0E0", backgroundColor: "#FFFFFF",
+  /* ── Section Cards ── */
+  sectionCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 28,
+    borderWidth: 1,
+    borderColor: "#E8EAED",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
-  serviceTabActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
-  serviceTabLaundry: { backgroundColor: "#FFFFFF", borderColor: "#888", borderWidth: 2 },
-  serviceTabTxt: { fontSize: 15, fontWeight: "600", color: "#777" },
-  serviceTabTxtActive: { color: "#fff" },
-  serviceTabLaundryTxt: { color: TEXT_DARK, fontWeight: "700" },
-  laundryEmpty: { alignItems: "center", paddingVertical: 60 },
-  laundryTxt: { fontSize: 15, color: "#AAA" },
 
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 20,
-    marginTop: 4,
+    marginBottom: 22,
+  },
+  sectionHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
   },
   sectionHeading: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "800",
     color: TEXT_DARK,
     letterSpacing: -0.4,
@@ -1101,43 +1110,54 @@ const dStyles = StyleSheet.create({
     fontWeight: "600",
   },
 
+  serviceRow: { flexDirection: "row", gap: 6 },
+  serviceTab: {
+    paddingHorizontal: 18, paddingVertical: 7,
+    borderRadius: 50, borderWidth: 1.5,
+    borderColor: "#E0E0E0", backgroundColor: "#F8F9FA",
+  },
+  serviceTabActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  serviceTabLaundry: { backgroundColor: "#F8F9FA", borderColor: "#888", borderWidth: 1.5 },
+  serviceTabTxt: { fontSize: 13, fontWeight: "600", color: "#888" },
+  serviceTabTxtActive: { color: "#fff" },
+  serviceTabLaundryTxt: { color: TEXT_DARK, fontWeight: "700" },
+  laundryEmpty: { alignItems: "center", paddingVertical: 48 },
+  laundryTxt: { fontSize: 15, color: "#AAA" },
+
   catGrid: {
     flexDirection: "row",
-    gap: 12,
-    marginBottom: 60,
+    gap: 8,
     justifyContent: "space-between",
   },
   catItem: { alignItems: "center", flex: 1 },
   catImgBox: {
-    width: 104, height: 104, borderRadius: 28,
-    backgroundColor: D_TOKENS.cardBg, alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: D_TOKENS.cardBorder,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
-    marginBottom: 12,
+    width: 100, height: 100, borderRadius: 26,
+    backgroundColor: "#F8FDF9", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#D1FAE5",
+    shadowColor: "#2DB25E", shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.10, shadowRadius: 12, elevation: 3,
+    marginBottom: 10,
   },
-  catImg: { width: 70, height: 70 },
-  catLabel: { fontSize: 15, fontWeight: "700", color: TEXT_DARK, textAlign: "center" },
+  catImg: { width: 66, height: 66 },
+  catLabel: { fontSize: 14, fontWeight: "700", color: TEXT_DARK, textAlign: "center" },
 
-  reviewHeader: { marginBottom: 18 },
-  reviewTitle: { fontSize: 28, fontWeight: "800", color: TEXT_DARK, letterSpacing: -0.5 },
-  chipRow: { gap: 8, paddingBottom: 22, flexDirection: "row" },
+  chipRow: { gap: 8, paddingBottom: 20, flexDirection: "row" },
   chip: {
     paddingHorizontal: 16, paddingVertical: 8,
     borderRadius: 20, borderWidth: 1,
-    borderColor: "#E0E0E0", backgroundColor: "#fff",
+    borderColor: "#E0E0E0", backgroundColor: "#F8F9FA",
   },
   chipActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
   chipTxt: { fontSize: 14, color: "#777" },
   chipTxtActive: { color: "#fff", fontWeight: "600" },
   emptyTxt: { fontSize: 14, color: "#AAA", paddingVertical: 40 },
 
-  reviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 20, marginBottom: 20 },
+  reviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
   reviewCard: {
-    backgroundColor: D_TOKENS.cardBg, borderRadius: D_TOKENS.cardRadius,
-    padding: 22, borderWidth: 1, borderColor: D_TOKENS.cardBorder,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 10, elevation: 2,
+    backgroundColor: "#FAFAFA", borderRadius: 16,
+    padding: 20, borderWidth: 1, borderColor: "#EEEEEE",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04, shadowRadius: 6, elevation: 1,
   },
   reviewTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
   reviewUser: { fontSize: 14, fontWeight: "700", color: TEXT_DARK },
