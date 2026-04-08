@@ -196,28 +196,45 @@ export default function InquiryScreen() {
 
       {isDesktop ? (
         <View style={styles.deskOuter}>
+          {/* Page header */}
+          <View style={styles.deskPageHeader}>
+            <Pressable style={styles.deskBackBtn} onPress={() => router.back()}>
+              <Feather name="arrow-left" size={16} color="#555" />
+              <Text style={styles.deskBackTxt}>마이수선</Text>
+            </Pressable>
+            <Text style={styles.deskPageTitle}>1:1 문의</Text>
+          </View>
+
           <View style={styles.deskInner}>
+            {/* Chat header */}
             <View style={styles.deskChatHeader}>
               <View style={styles.deskChatAvatarWrap}>
                 <Feather name="scissors" size={20} color="#fff" />
               </View>
               <View style={styles.deskChatHeaderText}>
-                <Text style={styles.deskChatTitle}>수선집 1:1 문의</Text>
-                <Text style={styles.deskChatSub}>평일 10:00–22:00 · 주말 10:00–19:00</Text>
+                <Text style={styles.deskChatTitle}>수선집 고객센터</Text>
+                <View style={styles.deskChatStatusRow}>
+                  <View style={styles.deskOnlineDot} />
+                  <Text style={styles.deskChatSub}>평일 10:00–22:00 · 주말 10:00–19:00</Text>
+                </View>
               </View>
             </View>
+
+            {/* Messages */}
             <ScrollView
               ref={scrollRef}
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.chatContent}
+              contentContainerStyle={styles.deskChatContent}
               keyboardShouldPersistTaps="handled"
             >
               {chatMessages}
             </ScrollView>
-            <View style={[styles.inputBar, { paddingBottom: 16 }]}>
+
+            {/* Input bar */}
+            <View style={styles.deskInputBar}>
               <TextInput
-                style={styles.textInput}
-                placeholder="내용을 입력하세요"
+                style={styles.deskTextInput}
+                placeholder="내용을 입력하세요..."
                 placeholderTextColor="#AAA"
                 value={input}
                 onChangeText={setInput}
@@ -226,11 +243,11 @@ export default function InquiryScreen() {
                 onSubmitEditing={sendMessage}
               />
               <Pressable
-                style={[styles.sendBtn, !input.trim() && styles.sendBtnDisabled]}
+                style={[styles.deskSendBtn, !input.trim() && styles.sendBtnDisabled]}
                 onPress={sendMessage}
                 disabled={!input.trim()}
               >
-                <Feather name="send" size={18} color={input.trim() ? "#fff" : "#AAA"} />
+                <Feather name="send" size={17} color={input.trim() ? "#fff" : "#AAA"} />
               </Pressable>
             </View>
           </View>
@@ -273,41 +290,120 @@ export default function InquiryScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#F5F6F8" },
   deskBg: { backgroundColor: "#F0F2F5" },
-  deskOuter: { flex: 1, alignItems: "center", paddingHorizontal: 24, paddingVertical: 32 },
+  deskOuter: {
+    flex: 1,
+    alignItems: "center",
+    paddingHorizontal: 40,
+    paddingTop: 28,
+    paddingBottom: 32,
+  },
+  deskPageHeader: {
+    width: "100%",
+    maxWidth: 760,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 20,
+  },
+  deskBackBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+  },
+  deskBackTxt: { fontSize: 14, color: "#555", fontWeight: "500" },
+  deskPageTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#111",
+    letterSpacing: -0.4,
+  },
   deskInner: {
     flex: 1,
     width: "100%",
-    maxWidth: 720,
-    backgroundColor: "#F5F6F8",
-    borderRadius: 16,
+    maxWidth: 760,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
     overflow: "hidden",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 4,
   },
   deskChatHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#E8EAED",
+    borderBottomColor: "#F0F2F5",
     gap: 14,
   },
   deskChatAvatarWrap: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: PRIMARY,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  deskChatHeaderText: { flex: 1, gap: 4 },
+  deskChatStatusRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  deskOnlineDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#22C55E",
+  },
+  deskChatTitle: { fontSize: 16, fontWeight: "700" as const, color: "#111827", letterSpacing: -0.2 },
+  deskChatSub: { fontSize: 12, color: "#9CA3AF" },
+  deskChatContent: { padding: 24, gap: 16 },
+  deskInputBar: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 16,
+    backgroundColor: "#fff",
+    borderTopWidth: 1,
+    borderTopColor: "#F0F2F5",
+    gap: 10,
+  },
+  deskTextInput: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
+    borderRadius: 12,
+    backgroundColor: "#F5F6F8",
+    borderWidth: 1,
+    borderColor: "#E8EAED",
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    fontSize: 14,
+    color: "#1A1A1A",
+    outlineStyle: "none" as any,
+  },
+  deskSendBtn: {
+    width: 42,
+    height: 42,
     borderRadius: 12,
     backgroundColor: PRIMARY,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: PRIMARY,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
   },
-  deskChatHeaderText: { gap: 2 },
-  deskChatTitle: { fontSize: 16, fontWeight: "700" as const, color: "#1A1A1A" },
-  deskChatSub: { fontSize: 12, color: "#888" },
 
   header: {
     flexDirection: "row",
