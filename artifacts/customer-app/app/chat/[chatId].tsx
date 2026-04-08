@@ -1341,18 +1341,18 @@ const styles = StyleSheet.create({
   /* Desktop sidebar */
   deskSidebar: {
     width: 320,
-    backgroundColor: "#fff",
+    backgroundColor: D_TOKENS.sidebarBg,
     borderRightWidth: 1,
-    borderRightColor: "#E4E7EC",
+    borderRightColor: D_TOKENS.sidebarBorder,
   },
   deskSidebarHeader: {
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F2F5",
+    borderBottomColor: D_TOKENS.divider,
   },
-  deskSidebarTitle: { fontSize: 20, fontWeight: "800", color: "#111827", letterSpacing: -0.3 },
+  deskSidebarTitle: { fontSize: 20, fontWeight: "800", color: D_TOKENS.headline, letterSpacing: -0.3 },
   sidebarRoomItem: {
     flexDirection: "row",
     alignItems: "center",

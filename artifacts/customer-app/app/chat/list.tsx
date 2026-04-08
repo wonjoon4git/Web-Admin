@@ -459,9 +459,9 @@ export default function ChatListScreen() {
 const deskStyles = StyleSheet.create({
   sidebar: {
     width: 320,
-    backgroundColor: "#fff",
+    backgroundColor: D_TOKENS.sidebarBg,
     borderRightWidth: 1,
-    borderRightColor: "#E4E7EC",
+    borderRightColor: D_TOKENS.sidebarBorder,
     flexShrink: 0,
   },
   sidebarHeader: {
@@ -469,16 +469,16 @@ const deskStyles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F2F5",
+    borderBottomColor: D_TOKENS.divider,
   },
-  sidebarTitle: { fontSize: 20, fontWeight: "800", color: "#111827", letterSpacing: -0.3 },
+  sidebarTitle: { fontSize: 20, fontWeight: "800", color: D_TOKENS.headline, letterSpacing: -0.3 },
   sidebarContent: { paddingVertical: 8 },
   sidebarEmpty: { alignItems: "center", paddingVertical: 60, gap: 12 },
-  sidebarEmptyTxt: { fontSize: 14, color: "#9CA3AF" },
+  sidebarEmptyTxt: { fontSize: 14, color: D_TOKENS.tertiary },
 
-  main: { flex: 1, backgroundColor: "#F5F6F8" },
+  main: { flex: 1, backgroundColor: D_TOKENS.bg },
   emptyPanel: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  emptyTitle: { fontSize: 18, fontWeight: "600", color: "#9CA3AF" },
+  emptyTitle: { fontSize: 18, fontWeight: "600", color: D_TOKENS.tertiary },
   emptySubtitle: { fontSize: 14, color: "#C0C2C6", textAlign: "center" },
 
   roomItem: {
@@ -490,7 +490,7 @@ const deskStyles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#F5F6F8",
   },
-  roomItemActive: { backgroundColor: "#F0FAF4" },
+  roomItemActive: { backgroundColor: D_TOKENS.activeRowBg },
   roomAvatar: {
     width: 44,
     height: 44,

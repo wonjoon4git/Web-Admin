@@ -955,7 +955,7 @@ const styles = StyleSheet.create({
 });
 
 const dStyles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#F8F8F8" },
+  root: { flex: 1, backgroundColor: D_TOKENS.bg },
 
   /* ── Banner ── */
   heroOuter: { width: "100%", overflow: "hidden", position: "relative" },
@@ -1085,7 +1085,8 @@ const dStyles = StyleSheet.create({
   catItem: { alignItems: "center", flex: 1 },
   catImgBox: {
     width: 104, height: 104, borderRadius: 28,
-    backgroundColor: "#fff", alignItems: "center", justifyContent: "center",
+    backgroundColor: D_TOKENS.cardBg, alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: D_TOKENS.cardBorder,
     shadowColor: "#000", shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
     marginBottom: 12,
@@ -1108,8 +1109,8 @@ const dStyles = StyleSheet.create({
 
   reviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 20, marginBottom: 20 },
   reviewCard: {
-    backgroundColor: "#fff", borderRadius: 18,
-    padding: 22, borderWidth: 1, borderColor: "#F0F0F0",
+    backgroundColor: D_TOKENS.cardBg, borderRadius: D_TOKENS.cardRadius,
+    padding: 22, borderWidth: 1, borderColor: D_TOKENS.cardBorder,
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05, shadowRadius: 10, elevation: 2,
   },
