@@ -1540,16 +1540,16 @@ const styles = StyleSheet.create({
 
   inputBar: {
     flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 8,
-    paddingHorizontal: 12,
+    alignItems: "center",
     paddingTop: 10,
     backgroundColor: "#fff",
     borderTopWidth: 1,
     borderTopColor: "#EBEBEB",
   },
   textInput: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     minHeight: 40,
     maxHeight: 100,
     borderRadius: 20,
@@ -1557,6 +1557,8 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 16,
     paddingVertical: 10,
+    marginLeft: 12,
+    marginRight: 8,
     fontSize: 14,
     color: "#1A1A1A",
     outlineStyle: "none" as any,
@@ -1564,8 +1566,10 @@ const styles = StyleSheet.create({
   inputBtns: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 0,
+    flexGrow: 0,
     gap: 8,
-    paddingBottom: 2,
+    marginRight: 12,
   },
   imageBtn: {
     width: 36,
@@ -1659,6 +1663,6 @@ const deskChat = StyleSheet.create({
   reviewBarTxt: { fontSize: 13, lineHeight: 18 },
   reviewBarBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
 
-  inputBar: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 10, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
-  textInput: { flex: 1, minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingLeft: 16, paddingRight: 16, paddingVertical: 10, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
+  inputBar: { flexDirection: "row", alignItems: "center", paddingTop: 10, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#EBEBEB" },
+  textInput: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 40, maxHeight: 100, borderRadius: 20, backgroundColor: "#F5F6F8", paddingLeft: 16, paddingRight: 16, paddingVertical: 10, marginLeft: 12, marginRight: 8, fontSize: 14, color: "#1A1A1A", outlineStyle: "none" as any },
 });
