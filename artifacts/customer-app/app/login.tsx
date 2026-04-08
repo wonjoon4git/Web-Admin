@@ -195,123 +195,144 @@ export default function LoginScreen() {
 
   /* ────── DESKTOP LAYOUT ────── */
   if (isDesktop) {
-    const LoginForm = () => (
+    const D_FEATURES = [
+      { icon: "map-pin" as const, label: "내 주변 전문가 연결", desc: "지역 기반으로 가까운 수선 전문가를 찾아보세요" },
+      { icon: "message-circle" as const, label: "1:1 채팅으로 상담", desc: "전문가와 직접 소통하며 맞춤 견적을 받으세요" },
+      { icon: "package" as const, label: "간편 수선 접수", desc: "간단한 단계로 수선 요청을 시작하세요" },
+    ];
+
+    const LoginCard = () => (
       <ScrollView
         contentContainerStyle={dLogin.formScroll}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {view === "social" ? (
-          <View style={dLogin.formInner}>
-            <Text style={dLogin.formTitle}>로그인</Text>
-            <Text style={dLogin.formSub}>수선집 서비스를 이용하려면{"\n"}로그인이 필요해요</Text>
+        <View style={dLogin.formCard}>
+          {view === "social" ? (
+            <>
+              <View style={dLogin.cardHeader}>
+                <View style={dLogin.cardBadge}>
+                  <Feather name="user" size={12} color="#13A664" />
+                  <Text style={dLogin.cardBadgeText}>이용자 전용</Text>
+                </View>
+                <Text style={dLogin.formTitle}>로그인</Text>
+                <Text style={dLogin.formSub}>수선집 서비스를 이용하려면{"\n"}로그인이 필요해요</Text>
+              </View>
 
-            <View style={dLogin.btnGroup}>
+              <View style={dLogin.btnGroup}>
+                <Pressable
+                  style={[dLogin.socialBtn, { backgroundColor: "#FEE500" }, kakaoLoading && { opacity: 0.7 }]}
+                  onPress={handleKakaoLogin}
+                  disabled={kakaoLoading}
+                >
+                  {kakaoLoading
+                    ? <ActivityIndicator size="small" color="#3A1D1D" />
+                    : <Image source={IMG.btnKakao} style={dLogin.btnContent} resizeMode="contain" />}
+                </Pressable>
+
+                <Pressable
+                  style={[dLogin.socialBtn, { backgroundColor: "#5AC467" }, naverLoading && { opacity: 0.7 }]}
+                  onPress={handleNaverLogin}
+                  disabled={naverLoading}
+                >
+                  {naverLoading
+                    ? <ActivityIndicator size="small" color="#fff" />
+                    : <Image source={IMG.btnNaver} style={dLogin.btnContent} resizeMode="contain" />}
+                </Pressable>
+
+                <Pressable
+                  style={[dLogin.socialBtn, dLogin.borderedBtn]}
+                  onPress={() => handleSocialNotReady("Apple")}
+                >
+                  <Image source={IMG.btnApple} style={dLogin.btnContent} resizeMode="contain" />
+                </Pressable>
+
+                <Pressable
+                  style={[dLogin.socialBtn, dLogin.borderedBtn]}
+                  onPress={() => handleSocialNotReady("휴대폰")}
+                >
+                  <Image source={IMG.btnPhone} style={dLogin.btnContent} resizeMode="contain" />
+                </Pressable>
+              </View>
+
+              <Pressable style={dLogin.emailLink} onPress={() => setView("email")}>
+                <Text style={dLogin.emailLinkText}>이메일 또는 아이디로 로그인</Text>
+                <Feather name="chevron-right" size={14} color="#6F7277" />
+              </Pressable>
+
+              <View style={dLogin.divider} />
+
+              <Pressable style={dLogin.browseBtn} onPress={() => router.navigate("/(tabs)" as any)}>
+                <Text style={dLogin.browseTxt}>로그인 없이 둘러보기</Text>
+                <Feather name="chevron-right" size={13} color="#CCCCCC" />
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <View style={dLogin.cardHeader}>
+                <View style={dLogin.cardBadge}>
+                  <Feather name="user" size={12} color="#13A664" />
+                  <Text style={dLogin.cardBadgeText}>이용자 전용</Text>
+                </View>
+                <Text style={dLogin.formTitle}>이메일 로그인</Text>
+                <Text style={dLogin.formSub}>이메일로 수선집 계정에 로그인하세요</Text>
+              </View>
+
+              <Pressable style={dLogin.backBtn} onPress={() => setView("social")}>
+                <Feather name="arrow-left" size={16} color={C.primary} />
+                <Text style={dLogin.backTxt}>다른 로그인 방법</Text>
+              </Pressable>
+
+              <View style={dLogin.inputWrap}>
+                <Feather name="mail" size={16} color={C.textTertiary} style={dLogin.inputIcon} />
+                <TextInput
+                  style={dLogin.input}
+                  placeholder="이메일"
+                  placeholderTextColor={C.textTertiary}
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                />
+              </View>
+
+              <View style={dLogin.inputWrap}>
+                <Feather name="lock" size={16} color={C.textTertiary} style={dLogin.inputIcon} />
+                <TextInput
+                  style={[dLogin.input, { paddingRight: 40 }]}
+                  placeholder="비밀번호"
+                  placeholderTextColor={C.textTertiary}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPw}
+                />
+                <Pressable style={dLogin.eyeBtn} onPress={() => setShowPw(!showPw)}>
+                  <Feather name={showPw ? "eye-off" : "eye"} size={16} color={C.textTertiary} />
+                </Pressable>
+              </View>
+
               <Pressable
-                style={[dLogin.socialBtn, { backgroundColor: "#FEE500" }, kakaoLoading && { opacity: 0.7 }]}
-                onPress={handleKakaoLogin}
-                disabled={kakaoLoading}
+                style={[dLogin.submitBtn, loading && { opacity: 0.7 }]}
+                onPress={handleLogin}
+                disabled={loading}
               >
-                {kakaoLoading
-                  ? <ActivityIndicator size="small" color="#3A1D1D" />
-                  : <Image source={IMG.btnKakao} style={dLogin.btnContent} resizeMode="contain" />}
+                {loading
+                  ? <ActivityIndicator color="#fff" size="small" />
+                  : <Text style={dLogin.submitTxt}>로그인</Text>}
               </Pressable>
 
               <Pressable
-                style={[dLogin.socialBtn, { backgroundColor: "#5AC467" }, naverLoading && { opacity: 0.7 }]}
-                onPress={handleNaverLogin}
-                disabled={naverLoading}
+                style={dLogin.registerLink}
+                onPress={() => { setView("social"); router.push("/register"); }}
               >
-                {naverLoading
-                  ? <ActivityIndicator size="small" color="#fff" />
-                  : <Image source={IMG.btnNaver} style={dLogin.btnContent} resizeMode="contain" />}
+                <Text style={dLogin.registerTxt}>
+                  계정이 없으신가요?{" "}
+                  <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
+                </Text>
               </Pressable>
-
-              <Pressable
-                style={[dLogin.socialBtn, dLogin.borderedBtn]}
-                onPress={() => handleSocialNotReady("Apple")}
-              >
-                <Image source={IMG.btnApple} style={dLogin.btnContent} resizeMode="contain" />
-              </Pressable>
-
-              <Pressable
-                style={[dLogin.socialBtn, dLogin.borderedBtn]}
-                onPress={() => handleSocialNotReady("휴대폰")}
-              >
-                <Image source={IMG.btnPhone} style={dLogin.btnContent} resizeMode="contain" />
-              </Pressable>
-            </View>
-
-            <Pressable style={dLogin.emailLink} onPress={() => setView("email")}>
-              <Text style={dLogin.emailLinkText}>이메일 또는 아이디로 로그인</Text>
-              <Feather name="chevron-right" size={14} color="#6F7277" />
-            </Pressable>
-
-            <View style={dLogin.divider} />
-
-            <Pressable style={dLogin.browseBtn} onPress={() => router.navigate("/(tabs)" as any)}>
-              <Text style={dLogin.browseTxt}>로그인 없이 둘러보기</Text>
-              <Feather name="chevron-right" size={13} color="#CCCCCC" />
-            </Pressable>
-          </View>
-        ) : (
-          <View style={dLogin.formInner}>
-            <Pressable style={dLogin.backBtn} onPress={() => setView("social")}>
-              <Feather name="arrow-left" size={16} color={C.primary} />
-              <Text style={dLogin.backTxt}>다른 로그인 방법</Text>
-            </Pressable>
-
-            <Text style={dLogin.formTitle}>이메일 로그인</Text>
-
-            <View style={dLogin.inputWrap}>
-              <Feather name="mail" size={16} color={C.textTertiary} style={dLogin.inputIcon} />
-              <TextInput
-                style={dLogin.input}
-                placeholder="이메일"
-                placeholderTextColor={C.textTertiary}
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-            </View>
-
-            <View style={dLogin.inputWrap}>
-              <Feather name="lock" size={16} color={C.textTertiary} style={dLogin.inputIcon} />
-              <TextInput
-                style={[dLogin.input, { paddingRight: 40 }]}
-                placeholder="비밀번호"
-                placeholderTextColor={C.textTertiary}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPw}
-              />
-              <Pressable style={dLogin.eyeBtn} onPress={() => setShowPw(!showPw)}>
-                <Feather name={showPw ? "eye-off" : "eye"} size={16} color={C.textTertiary} />
-              </Pressable>
-            </View>
-
-            <Pressable
-              style={[dLogin.submitBtn, loading && { opacity: 0.7 }]}
-              onPress={handleLogin}
-              disabled={loading}
-            >
-              {loading
-                ? <ActivityIndicator color="#fff" size="small" />
-                : <Text style={dLogin.submitTxt}>로그인</Text>}
-            </Pressable>
-
-            <Pressable
-              style={dLogin.registerLink}
-              onPress={() => { setView("social"); router.push("/register"); }}
-            >
-              <Text style={dLogin.registerTxt}>
-                계정이 없으신가요?{" "}
-                <Text style={{ color: C.primary, fontWeight: "700" }}>회원가입</Text>
-              </Text>
-            </Pressable>
-          </View>
-        )}
+            </>
+          )}
+        </View>
       </ScrollView>
     );
 
@@ -319,27 +340,29 @@ export default function LoginScreen() {
       <View style={dLogin.root}>
         {/* Left: Brand panel */}
         <View style={dLogin.leftPanel}>
-          <Pressable style={dLogin.logoArea} onPress={() => router.navigate("/(tabs)" as any)}>
-            <Image source={IMG.logoIcon} style={dLogin.dLogoIcon} resizeMode="contain" />
-            <Image source={IMG.logoText} style={[dLogin.dLogoText, { tintColor: "#fff" }]} resizeMode="contain" />
-          </Pressable>
+          <View style={dLogin.blob1} />
+          <View style={dLogin.blob2} />
 
-          <View style={dLogin.brandContent}>
+          <View style={dLogin.brandInner}>
+            <Pressable style={dLogin.logoRow} onPress={() => router.navigate("/(tabs)" as any)}>
+              <Image source={IMG.logoIcon} style={dLogin.dLogoIcon} resizeMode="contain" />
+              <Image source={IMG.logoText} style={[dLogin.dLogoText, { tintColor: "#fff" }]} resizeMode="contain" />
+            </Pressable>
+
             <Text style={dLogin.brandTag}>고쳐쓰는 생활의 기준</Text>
             <Text style={dLogin.brandTitle}>수선이 이렇게{"\n"}쉬울 줄 몰랐어요</Text>
             <Text style={dLogin.brandDesc}>가방, 시계, 의류, 신발까지{"\n"}전문가에게 간편하게 맡기세요</Text>
 
             <View style={dLogin.featureList}>
-              {[
-                { icon: "map-pin", label: "내 주변 전문가 연결" },
-                { icon: "message-circle", label: "1:1 채팅으로 상담" },
-                { icon: "package", label: "간편 수선 접수" },
-              ].map((f) => (
-                <View key={f.icon} style={dLogin.featureRow}>
+              {D_FEATURES.map((f) => (
+                <View key={f.icon} style={dLogin.featureItem}>
                   <View style={dLogin.featureIconWrap}>
-                    <Feather name={f.icon as any} size={14} color="#2DB25E" />
+                    <Feather name={f.icon} size={16} color="#13A664" />
                   </View>
-                  <Text style={dLogin.featureLabel}>{f.label}</Text>
+                  <View style={dLogin.featureText}>
+                    <Text style={dLogin.featureLabel}>{f.label}</Text>
+                    <Text style={dLogin.featureDesc}>{f.desc}</Text>
+                  </View>
                 </View>
               ))}
             </View>
@@ -348,7 +371,7 @@ export default function LoginScreen() {
 
         {/* Right: Login form */}
         <View style={dLogin.rightPanel}>
-          <LoginForm />
+          <LoginCard />
         </View>
       </View>
     );
@@ -659,74 +682,106 @@ const styles = StyleSheet.create({
 const dLogin = StyleSheet.create({
   root: {
     flex: 1,
-    flexDirection: "row",
-    backgroundColor: "#F5F6F8",
-    minHeight: "100%" as any,
+    flexDirection: "row" as any,
+    backgroundColor: "#F0F2F5",
+    ...(Platform.OS === "web" ? { position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0 } : {}),
   },
 
   /* Left brand panel */
   leftPanel: {
-    width: 420,
-    flexShrink: 0,
-    backgroundColor: "#0D3E24",
-    paddingHorizontal: 48,
-    paddingTop: 40,
-    paddingBottom: 48,
-    justifyContent: "space-between",
+    flex: 1,
+    backgroundColor: "#0D8F55",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 56,
+    overflow: "hidden",
   },
-  logoArea: {
+  blob1: {
+    position: "absolute",
+    width: 380,
+    height: 380,
+    borderRadius: 190,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    top: -80,
+    right: -80,
+  },
+  blob2: {
+    position: "absolute",
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    bottom: -60,
+    left: -40,
+  },
+  brandInner: {
+    maxWidth: 380,
+    width: "100%",
+    zIndex: 1,
+  },
+  logoRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-  dLogoIcon: { width: 36, height: 36 },
-  dLogoText: { width: 90, height: 39 },
-
-  brandContent: {
-    flex: 1,
-    justifyContent: "center",
-    paddingTop: 40,
-  },
-  brandTag: {
-    fontSize: 13,
-    color: "#7EDCA8",
-    fontWeight: "600",
-    letterSpacing: 0.3,
-    marginBottom: 16,
-  },
-  brandTitle: {
-    fontSize: 32,
-    fontWeight: "900",
-    color: "#FFFFFF",
-    lineHeight: 46,
-    letterSpacing: -0.8,
-    marginBottom: 16,
-  },
-  brandDesc: {
-    fontSize: 15,
-    color: "#A8D9BC",
-    lineHeight: 24,
     marginBottom: 40,
   },
-  featureList: { gap: 14 },
-  featureRow: {
+  dLogoIcon: { width: 40, height: 40 },
+  dLogoText: { width: 100, height: 43 },
+
+  brandTag: {
+    fontSize: 13,
+    color: "rgba(255,255,255,0.8)",
+    fontWeight: "600",
+    letterSpacing: 0.3,
+    marginBottom: 12,
+  },
+  brandTitle: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    lineHeight: 40,
+    letterSpacing: -0.7,
+    marginBottom: 14,
+  },
+  brandDesc: {
+    fontSize: 14,
+    color: "rgba(255,255,255,0.72)",
+    lineHeight: 22,
+    marginBottom: 44,
+  },
+  featureList: { gap: 18 },
+  featureItem: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+    alignItems: "flex-start",
+    gap: 14,
   },
   featureIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: "rgba(45,178,94,0.2)",
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.92)",
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 2,
   },
-  featureLabel: { fontSize: 14, color: "#C8EBD7", fontWeight: "500" },
+  featureText: { flex: 1 },
+  featureLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#fff",
+    marginBottom: 2,
+  },
+  featureDesc: {
+    fontSize: 13,
+    color: "rgba(255,255,255,0.68)",
+    lineHeight: 19,
+  },
 
   /* Right form panel */
   rightPanel: {
     flex: 1,
+    backgroundColor: "#F0F2F5",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -734,34 +789,53 @@ const dLogin = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 60,
-    paddingHorizontal: 24,
+    paddingVertical: 48,
+    paddingHorizontal: 32,
     width: "100%",
   },
-  formInner: {
-    width: 400,
+  formCard: {
     backgroundColor: "#fff",
-    borderRadius: 20,
-    paddingHorizontal: 40,
-    paddingTop: 44,
-    paddingBottom: 40,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    padding: 44,
+    width: "100%",
+    maxWidth: 440,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
+    shadowOpacity: 0.06,
     shadowRadius: 24,
   },
+  cardHeader: {
+    marginBottom: 24,
+  },
+  cardBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    alignSelf: "flex-start",
+    backgroundColor: "#ECFDF5",
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginBottom: 16,
+  },
+  cardBadgeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#13A664",
+  },
   formTitle: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: "800",
-    color: "#1A1A1A",
-    marginBottom: 8,
-    letterSpacing: -0.4,
+    color: "#111827",
+    letterSpacing: -0.5,
+    marginBottom: 6,
   },
   formSub: {
     fontSize: 14,
-    color: "#888",
+    color: "#6B7280",
     lineHeight: 22,
-    marginBottom: 28,
   },
 
   btnGroup: { gap: 10, marginBottom: 20 },
@@ -790,7 +864,6 @@ const dLogin = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: "#EEEEEE",
-    marginHorizontal: 40,
     marginBottom: 16,
   },
   browseBtn: {
@@ -806,7 +879,7 @@ const dLogin = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginBottom: 16,
+    marginBottom: 20,
   },
   backTxt: { fontSize: 13, color: C.primary, fontWeight: "600" },
 
