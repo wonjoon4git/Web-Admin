@@ -258,8 +258,8 @@ export default function ReservationsScreen() {
           </View>
 
           {/* 마스터-디테일 레이아웃 */}
-          <View style={{ flex: 1, flexDirection: "row" }}>
-        {/* LEFT SIDEBAR — 예약 목록 마스터 패널 */}
+          <View style={dRes.contentRow}>
+        {/* LEFT CARD — 예약 목록 마스터 패널 */}
         <View style={dRes.sidebar}>
           {/* Sidebar header */}
           <View style={dRes.sidebarHeader}>
@@ -401,11 +401,11 @@ export default function ReservationsScreen() {
           </ScrollView>
         </View>
 
-        {/* RIGHT DETAIL PANEL */}
+        {/* RIGHT DETAIL CARD */}
         <View style={dRes.detailPanel}>
           {selectedRes != null ? (
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={dRes.detailContent}>
-              {/* Detail header */}
+            <>
+              {/* Detail panel header — fixed, outside scroll */}
               <View style={dRes.detailHeader}>
                 <Image
                   source={selectedRes.expertProfileImageUrl ? { uri: selectedRes.expertProfileImageUrl } : EXPERT_PLACEHOLDER}
@@ -422,6 +422,7 @@ export default function ReservationsScreen() {
                 </Pressable>
               </View>
 
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={dRes.detailContent}>
               {/* Service info */}
               <View style={dRes.detailCard}>
                 <View style={dRes.detailRow}>
@@ -505,7 +506,8 @@ export default function ReservationsScreen() {
                   )}
                 </View>
               )}
-            </ScrollView>
+              </ScrollView>
+            </>
           ) : (
             <View style={dRes.detailEmpty}>
               <View style={dRes.detailEmptyIcon}>
@@ -789,20 +791,34 @@ const dRes = StyleSheet.create({
   /* ── 페이지 헤더 영역 ── */
   pageHeaderArea: {
     paddingHorizontal: 48,
-    paddingTop: 32,
-    paddingBottom: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E4E7EC",
+    paddingTop: 40,
+    paddingBottom: 28,
     backgroundColor: "#F0F2F5",
   },
 
-  /* ── LEFT SIDEBAR ── */
+  /* ── 컨텐츠 행 ── */
+  contentRow: {
+    flex: 1,
+    flexDirection: "row",
+    paddingHorizontal: 48,
+    paddingBottom: 32,
+    gap: 20,
+  },
+
+  /* ── LEFT CARD ── */
   sidebar: {
-    width: 480,
+    width: 380,
     flexShrink: 0,
     backgroundColor: "#fff",
-    borderRightWidth: 1,
-    borderRightColor: "#E4E7EC",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   sidebarHeader: {
     paddingHorizontal: 20,
@@ -892,25 +908,34 @@ const dRes = StyleSheet.create({
   sidebarEmptyTitle: { fontSize: 15, fontWeight: "600", color: "#9CA3AF" },
   sidebarEmptySub: { fontSize: 13, color: "#C0C2C6", textAlign: "center" },
 
-  /* ── RIGHT DETAIL PANEL ── */
+  /* ── RIGHT DETAIL CARD ── */
   detailPanel: {
     flex: 1,
-    backgroundColor: "#F5F6F8",
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   detailContent: {
-    padding: 32,
+    padding: 28,
     gap: 20,
-    paddingBottom: 60,
+    paddingBottom: 40,
   },
   detailHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F2F5",
     backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "#E4E7EC",
   },
   detailAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: "#E4E6EA", flexShrink: 0 },
   detailShopName: { fontSize: 18, fontWeight: "800", color: "#111827", letterSpacing: -0.3 },
