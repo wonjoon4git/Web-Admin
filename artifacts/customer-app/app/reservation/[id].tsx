@@ -241,11 +241,7 @@ export default function ReservationDetailScreen() {
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <AppHeader
           title="예약 상세"
-          right={
-            <Pressable onPress={() => router.back()} hitSlop={10}>
-              <PngIcon name="x" size={20} color="#1A1A1A" />
-            </Pressable>
-          }
+          onBack={() => router.back()}
         />
         <ActivityIndicator color={PRIMARY} style={{ marginTop: 80 }} />
       </View>
@@ -526,11 +522,7 @@ export default function ReservationDetailScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppHeader
         title="예약 상세"
-        right={
-          <Pressable onPress={() => router.back()} hitSlop={10}>
-            <PngIcon name="x" size={20} color="#1A1A1A" />
-          </Pressable>
-        }
+        onBack={() => router.back()}
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>

@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
-import { ms, hs, vs } from "@/lib/scale";
-import { DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
+import { ms, hs } from "@/lib/scale";
+import { DESKTOP_NAV_HEIGHT, useResponsive } from "@/lib/responsive";
 import { Feather } from "@expo/vector-icons";
 
 interface AppHeaderProps {
@@ -16,11 +16,25 @@ const APP_HEADER_HEIGHT = 52;
 export const DESKTOP_APP_HEADER_HEIGHT = Platform.OS === "web" ? APP_HEADER_HEIGHT : 0;
 
 export function AppHeader({ title, onBack, right, titleLeft }: AppHeaderProps) {
+  const { isDesktop } = useResponsive();
+  const topOffset = Platform.OS === "web" ? (isDesktop ? DESKTOP_NAV_HEIGHT : 0) : 0;
+
   return (
     <>
-      <View style={styles.header as any}>
+      <View
+        style={[
+          styles.header,
+          Platform.OS === "web" && {
+            position: "fixed" as any,
+            top: topOffset,
+            left: 0,
+            right: 0,
+            zIndex: 999,
+          },
+        ]}
+      >
         <View style={styles.side}>
-          {onBack && Platform.OS !== "web" ? (
+          {onBack ? (
             <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn}>
               <Feather name="chevron-left" size={26} color="#1A1A1A" />
             </Pressable>
@@ -49,15 +63,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E8E8E8",
-    ...(Platform.OS === "web"
-      ? ({
-          position: "fixed",
-          top: DESKTOP_NAV_HEIGHT,
-          left: 0,
-          right: 0,
-          zIndex: 999,
-        } as object)
-      : {}),
   },
   spacer: {
     height: APP_HEADER_HEIGHT,
