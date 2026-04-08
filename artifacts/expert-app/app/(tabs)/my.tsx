@@ -253,6 +253,9 @@ export default function MyScreen() {
         }}
       >
         <View style={dStyles.outer}>
+          {/* 페이지 타이틀 */}
+          <Text style={dStyles.pageTitle}>MY</Text>
+
           {loading ? (
             <View style={dStyles.loadingBox}>
               <ActivityIndicator color={PRIMARY} size="large" />
@@ -527,6 +530,7 @@ const dStyles = StyleSheet.create({
     paddingHorizontal: 40,
     paddingTop: 36,
   },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415", marginBottom: 28 },
   loadingBox: { alignItems: "center", paddingVertical: 80 },
 
   /* Compact profile strip */

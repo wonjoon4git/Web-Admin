@@ -150,77 +150,105 @@ export default function ChatListScreen() {
           left: 0, right: 0, bottom: 0,
           zIndex: 5,
           display: isFocused ? "flex" : ("none" as any),
-          flexDirection: "row",
+          flexDirection: "column",
+          backgroundColor: "#F5F6F8",
         }}
       >
-        {/* LEFT SIDEBAR — room list */}
-        <View style={dStyles.sidebar}>
-          <View style={dStyles.sidebarHeader}>
-            <Text style={dStyles.sidebarTitle}>채팅</Text>
-            {unreadCount > 0 && (
-              <View style={dStyles.unreadPill}>
-                <Text style={dStyles.unreadPillTxt}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
-              </View>
-            )}
+        {/* ── 페이지 헤더 ── */}
+        <View style={dStyles.pageHeaderArea}>
+          <View style={dStyles.outer}>
+            <View style={dStyles.pageTitleRow}>
+              <Text style={dStyles.pageTitle}>채팅</Text>
+              {unreadCount > 0 && (
+                <View style={dStyles.unreadPill}>
+                  <Text style={dStyles.unreadPillTxt}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+                </View>
+              )}
+            </View>
           </View>
-          <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-            {loading ? (
-              <View style={dStyles.center}>
-                <ActivityIndicator color={PRIMARY} />
-              </View>
-            ) : rooms.length === 0 ? (
-              <View style={dStyles.emptyWrap}>
-                <Image
-                  source={require("../../assets/images/expert-tab-chat.png")}
-                  style={dStyles.emptyIcon}
-                  resizeMode="contain"
-                />
-                <Text style={dStyles.emptyText}>채팅이 없습니다</Text>
-              </View>
-            ) : rooms.map((r) => (
-              <Pressable
-                key={r.id}
-                style={dStyles.sidebarRow}
-                onPress={() => router.push(`/chat/${r.id}` as never)}
-              >
-                <View style={dStyles.sidebarAvatar}>
-                  <Image
-                    source={require("../../assets/images/icon-profile-placeholder.png")}
-                    style={{ width: 32, height: 32, borderRadius: 16 }}
-                    resizeMode="cover"
-                  />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                    <Text style={dStyles.sidebarName} numberOfLines={1}>
-                      {r.userName ? `${r.userName} 님` : "이용자"}
-                    </Text>
-                    <Text style={dStyles.sidebarTime}>{fmtTime(r.lastMessageAt)}</Text>
-                  </View>
-                  <Text style={dStyles.sidebarMsg} numberOfLines={1}>
-                    {r.lastMessage ?? "대화를 시작해보세요"}
-                  </Text>
-                </View>
-                {r.expertUnreadCount > 0 && (
-                  <View style={dStyles.sidebarBadge}>
-                    <Text style={dStyles.sidebarBadgeTxt}>
-                      {r.expertUnreadCount > 9 ? "9+" : r.expertUnreadCount}
-                    </Text>
-                  </View>
-                )}
-              </Pressable>
-            ))}
-          </ScrollView>
         </View>
 
-        {/* RIGHT — empty state */}
-        <View style={dStyles.emptyPane}>
-          <Image
-            source={require("../../assets/images/expert-tab-chat.png")}
-            style={{ width: 56, height: 56, opacity: 0.2, marginBottom: 16 }}
-            resizeMode="contain"
-          />
-          <Text style={dStyles.emptyPaneText}>채팅방을 선택해주세요</Text>
+        {/* ── 두 컬럼 콘텐츠 ── */}
+        <View style={{ flex: 1, overflow: "hidden" as any }}>
+          <View style={[dStyles.outer, dStyles.contentRow]}>
+
+            {/* LEFT CARD — 채팅방 목록 */}
+            <View style={dStyles.listCard}>
+              {/* 카드 헤더 */}
+              <View style={dStyles.cardHeader}>
+                <Text style={dStyles.cardHeaderTitle}>채팅 목록</Text>
+                {unreadCount > 0 && (
+                  <View style={dStyles.headerBadge}>
+                    <Text style={dStyles.headerBadgeTxt}>{unreadCount > 99 ? "99+" : unreadCount}개 미읽음</Text>
+                  </View>
+                )}
+              </View>
+
+              <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+                {loading ? (
+                  <View style={{ alignItems: "center", paddingVertical: 60 }}>
+                    <ActivityIndicator color={PRIMARY} />
+                  </View>
+                ) : rooms.length === 0 ? (
+                  <View style={dStyles.emptyWrap}>
+                    <Image
+                      source={require("../../assets/images/expert-tab-chat.png")}
+                      style={dStyles.emptyIcon}
+                      resizeMode="contain"
+                    />
+                    <Text style={dStyles.emptyText}>채팅 내역이 없습니다</Text>
+                    <Text style={dStyles.emptySubText}>이용자가 문의하면 여기에 표시됩니다</Text>
+                  </View>
+                ) : (
+                  rooms.map((r, idx) => (
+                    <Pressable
+                      key={r.id}
+                      style={[dStyles.roomRow, idx < rooms.length - 1 && dStyles.roomRowBorder]}
+                      onPress={() => router.push(`/chat/${r.id}` as never)}
+                    >
+                      <View style={dStyles.roomAvatar}>
+                        <Image
+                          source={require("../../assets/images/icon-profile-placeholder.png")}
+                          style={dStyles.roomAvatarImg}
+                          resizeMode="cover"
+                        />
+                      </View>
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                          <Text style={dStyles.roomName} numberOfLines={1}>
+                            {r.userName ? `${r.userName} 님` : "이용자"}
+                          </Text>
+                          <Text style={dStyles.roomTime}>{fmtTime(r.lastMessageAt)}</Text>
+                        </View>
+                        <Text style={dStyles.roomMsg} numberOfLines={1}>
+                          {r.lastMessage ?? "대화를 시작해보세요"}
+                        </Text>
+                      </View>
+                      {r.expertUnreadCount > 0 && (
+                        <View style={dStyles.unreadBadge}>
+                          <Text style={dStyles.unreadBadgeTxt}>
+                            {r.expertUnreadCount > 9 ? "9+" : r.expertUnreadCount}
+                          </Text>
+                        </View>
+                      )}
+                    </Pressable>
+                  ))
+                )}
+              </ScrollView>
+            </View>
+
+            {/* RIGHT CARD — 빈 상태 */}
+            <View style={dStyles.rightCard}>
+              <Image
+                source={require("../../assets/images/expert-tab-chat.png")}
+                style={{ width: 52, height: 52, opacity: 0.15, marginBottom: 16 }}
+                resizeMode="contain"
+              />
+              <Text style={dStyles.rightCardTitle}>채팅방을 선택해주세요</Text>
+              <Text style={dStyles.rightCardSub}>왼쪽 목록에서 이용자를 선택하면{"\n"}대화 내용을 볼 수 있어요</Text>
+            </View>
+
+          </View>
         </View>
       </View>
     );
@@ -346,24 +374,94 @@ const styles = StyleSheet.create({
 
 /* ── Desktop styles ── */
 const dStyles = StyleSheet.create({
-  sidebar: {
-    width: 280,
-    backgroundColor: "#fff",
-    borderRightWidth: 1,
-    borderRightColor: "#EBEBEB",
-    flexDirection: "column",
+  /* ── 레이아웃 ── */
+  pageHeaderArea: {
+    backgroundColor: "#F5F6F8",
+    paddingTop: 36,
+    paddingBottom: 0,
   },
-  sidebarHeader: {
+  outer: {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH,
+    paddingHorizontal: 40,
+  },
+  pageTitleRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 20 },
+  pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415" },
+  unreadPill: {
+    backgroundColor: PRIMARY,
+    borderRadius: 12,
+    minWidth: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 7,
+  },
+  unreadPillTxt: { fontSize: 12, fontWeight: "700", color: "#fff" },
+  contentRow: {
+    flex: 1,
+    flexDirection: "row",
+    gap: 20,
+    paddingBottom: 24,
+    alignItems: "stretch",
+  },
+
+  /* ── 왼쪽 카드 ── */
+  listCard: {
+    width: 320,
+    flexShrink: 0,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E5E8EE",
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+  },
+  cardHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: "#F0F2F5",
   },
-  sidebarTitle: { fontSize: 18, fontWeight: "800", color: "#111" },
-  unreadPill: {
+  cardHeaderTitle: { fontSize: 16, fontWeight: "700", color: "#131415" },
+  headerBadge: {
+    backgroundColor: "#E8F7EE",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  headerBadgeTxt: { fontSize: 12, fontWeight: "700", color: PRIMARY },
+
+  /* 채팅방 로우 */
+  roomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  roomRowBorder: { borderBottomWidth: 1, borderBottomColor: "#F5F6F8" },
+  roomAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#F0F0F0",
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  roomAvatarImg: { width: 44, height: 44 },
+  roomName: { fontSize: 14, fontWeight: "700", color: "#131415", flex: 1 },
+  roomTime: { fontSize: 11, color: "#C0C2C6", flexShrink: 0 },
+  roomMsg: { fontSize: 13, color: "#888", lineHeight: 18 },
+  unreadBadge: {
     backgroundColor: PRIMARY,
     borderRadius: 10,
     minWidth: 20,
@@ -371,52 +469,34 @@ const dStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 5,
-  },
-  unreadPillTxt: { fontSize: 11, fontWeight: "700", color: "#fff" },
-  sidebarRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F5F5F5",
-  },
-  sidebarAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#EEE",
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
     flexShrink: 0,
   },
-  sidebarName: { fontSize: 14, fontWeight: "700", color: "#111", flex: 1 },
-  sidebarTime: { fontSize: 11, color: "#BBB", flexShrink: 0 },
-  sidebarMsg: { fontSize: 12, color: "#888" },
-  sidebarBadge: {
-    backgroundColor: PRIMARY,
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-    flexShrink: 0,
-  },
-  sidebarBadgeTxt: { fontSize: 10, fontWeight: "700", color: "#fff" },
-  center: { alignItems: "center", justifyContent: "center", paddingVertical: 60 },
-  emptyWrap: { alignItems: "center", paddingVertical: 60, gap: 10 },
-  emptyIcon: { width: 48, height: 48, opacity: 0.2, marginBottom: 4 },
-  emptyText: { fontSize: 13, color: "#BBB" },
-  emptyPane: {
+  unreadBadgeTxt: { fontSize: 11, fontWeight: "700", color: "#fff" },
+
+  /* 빈 상태 */
+  emptyWrap: { alignItems: "center", paddingVertical: 60, gap: 8 },
+  emptyIcon: { width: 44, height: 44, opacity: 0.2, marginBottom: 4 },
+  emptyText: { fontSize: 14, fontWeight: "600", color: "#C0C2C6" },
+  emptySubText: { fontSize: 12, color: "#D0D3D8", textAlign: "center" },
+
+  /* ── 오른쪽 카드 ── */
+  rightCard: {
     flex: 1,
-    backgroundColor: "#F5F6F8",
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E5E8EE",
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    gap: 8,
   },
-  emptyPaneText: { fontSize: 15, color: "#BBB", fontWeight: "500" },
+  rightCardTitle: { fontSize: 16, fontWeight: "600", color: "#C0C2C6" },
+  rightCardSub: { fontSize: 13, color: "#D0D3D8", textAlign: "center", lineHeight: 20 },
+
   /* Mobile rows (still used in mobile layout via RoomRow) */
   row: {
     flexDirection: "row",
