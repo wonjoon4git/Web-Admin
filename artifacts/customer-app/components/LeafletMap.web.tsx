@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle } from "react";
-import type { MapShop, LeafletMapHandle } from "./LeafletMap";
+import type { MapShop, LeafletMapHandle, MapBounds } from "./LeafletMap";
 import { PIN_B64 } from "../assets/pin-b64";
 import { PIN_ICON_B64 } from "../assets/pin-icon-b64";
 
@@ -120,6 +120,17 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
       return { lat: c.getLat(), lng: c.getLng() };
     },
     getZoom: () => mapRef.current?.getLevel() ?? null,
+    getBounds: (): MapBounds | null => {
+      if (!mapRef.current) return null;
+      const bounds = mapRef.current.getBounds();
+      if (!bounds) return null;
+      const sw = bounds.getSouthWest();
+      const ne = bounds.getNorthEast();
+      return {
+        sw: { lat: sw.getLat(), lng: sw.getLng() },
+        ne: { lat: ne.getLat(), lng: ne.getLng() },
+      };
+    },
   }));
 
   useEffect(() => {

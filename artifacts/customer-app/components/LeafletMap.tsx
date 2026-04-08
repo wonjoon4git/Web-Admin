@@ -18,10 +18,16 @@ export interface MapShop {
   categories: string[];
 }
 
+export interface MapBounds {
+  sw: { lat: number; lng: number };
+  ne: { lat: number; lng: number };
+}
+
 export interface LeafletMapHandle {
   flyToCurrentLocation: () => void;
   getBoundsCenter: () => { lat: number; lng: number } | null;
   getZoom: () => number | null;
+  getBounds: () => MapBounds | null;
 }
 
 interface Props {
@@ -150,16 +156,18 @@ window.addEventListener('message',function(e){handleNativeMsg(e.data);});
     center:new kakao.maps.LatLng(37.5445,127.0558),
     level:3
   });
-  kakao.maps.event.addListener(map,'dragend',function(){
-    var c=map.getCenter();
-    post({type:'centerChange',lat:c.getLat(),lng:c.getLng(),zoom:map.getLevel()});
-  });
-  kakao.maps.event.addListener(map,'zoom_changed',function(){
-    var c=map.getCenter();
-    post({type:'centerChange',lat:c.getLat(),lng:c.getLng(),zoom:map.getLevel()});
-  });
-  var initC=map.getCenter();
-  post({type:'mapReady',lat:initC.getLat(),lng:initC.getLng(),zoom:map.getLevel()});
+  function postBounds(){
+    var c=map.getCenter();var b=map.getBounds();
+    var sw=b.getSouthWest();var ne=b.getNorthEast();
+    post({type:'centerChange',lat:c.getLat(),lng:c.getLng(),zoom:map.getLevel(),
+      sw:{lat:sw.getLat(),lng:sw.getLng()},ne:{lat:ne.getLat(),lng:ne.getLng()}});
+  }
+  kakao.maps.event.addListener(map,'dragend',postBounds);
+  kakao.maps.event.addListener(map,'zoom_changed',postBounds);
+  var initC=map.getCenter();var initB=map.getBounds();
+  var initSw=initB.getSouthWest();var initNe=initB.getNorthEast();
+  post({type:'mapReady',lat:initC.getLat(),lng:initC.getLng(),zoom:map.getLevel(),
+    sw:{lat:initSw.getLat(),lng:initSw.getLng()},ne:{lat:initNe.getLat(),lng:initNe.getLng()}});
 })"></script>
 </body>
 </html>`;
@@ -172,6 +180,7 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
   const [mapReady, setMapReady] = useState(false);
   const centerRef = useRef<{ lat: number; lng: number } | null>(null);
   const zoomRef = useRef<number | null>(null);
+  const boundsRef = useRef<MapBounds | null>(null);
   const onShopSelectRef = useRef(onShopSelect);
   const onMapMoveRef = useRef(onMapMove);
   const shopsRef = useRef(shops);
@@ -186,6 +195,7 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
     },
     getBoundsCenter: () => centerRef.current,
     getZoom: () => zoomRef.current,
+    getBounds: () => boundsRef.current,
   }));
 
   useEffect(() => {
@@ -202,12 +212,12 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
         if (msg.lat != null && msg.lng != null) {
           centerRef.current = { lat: msg.lat, lng: msg.lng };
         }
-        if (msg.zoom != null) {
-          zoomRef.current = msg.zoom;
-        }
+        if (msg.zoom != null) zoomRef.current = msg.zoom;
+        if (msg.sw && msg.ne) boundsRef.current = { sw: msg.sw, ne: msg.ne };
       } else if (msg.type === "centerChange") {
         centerRef.current = { lat: msg.lat, lng: msg.lng };
         zoomRef.current = msg.zoom;
+        if (msg.sw && msg.ne) boundsRef.current = { sw: msg.sw, ne: msg.ne };
         onMapMoveRef.current?.(msg.lat, msg.lng, msg.zoom);
       } else if (msg.type === "sdkError") {
         console.warn("[KakaoMap] SDK 로드 실패:", msg.msg);

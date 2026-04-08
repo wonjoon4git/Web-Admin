@@ -104,6 +104,7 @@ export default function MapScreen() {
   const { token } = useAuth();
   const { isDesktop } = useResponsive();
   const [shops, setShops] = useState<Shop[]>([]);
+  const [listShops, setListShops] = useState<Shop[]>([]);
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
   const [search, setSearch] = useState("");
@@ -180,9 +181,12 @@ export default function MapScreen() {
         const data = await apiFetch<{ shops: Shop[]; total: number }>(
           `/shops?${params}`,
         );
-        setShops(data.shops || []);
+        const fetched = data.shops || [];
+        setShops(fetched);
+        setListShops(fetched);
       } catch {
         setShops([]);
+        setListShops([]);
       }
     },
     [],
@@ -264,7 +268,21 @@ export default function MapScreen() {
         `위도 ${center.lat.toFixed(3)}, 경도 ${center.lng.toFixed(3)}`,
       );
     }
-    fetchShops(selectedCat, search);
+    const bounds = mapRef.current?.getBounds();
+    if (bounds) {
+      const filtered = shops.filter(
+        (s) =>
+          s.lat != null &&
+          s.lng != null &&
+          s.lat >= bounds.sw.lat &&
+          s.lat <= bounds.ne.lat &&
+          s.lng >= bounds.sw.lng &&
+          s.lng <= bounds.ne.lng,
+      );
+      setListShops(filtered);
+    } else {
+      fetchShops(selectedCat, search);
+    }
   };
 
   if (isDesktop) {
@@ -349,7 +367,7 @@ export default function MapScreen() {
           <View style={dMap.listSection}>
             <View style={dMap.regionRow}>
               <Text style={dMap.regionLabel}>{regionLabel}</Text>
-              <Text style={dMap.regionCount}><Text style={{ color: PRIMARY }}>{shops.length}</Text>건</Text>
+              <Text style={dMap.regionCount}><Text style={{ color: PRIMARY }}>{listShops.length}</Text>건</Text>
             </View>
 
             {selectedShop && (
@@ -372,7 +390,7 @@ export default function MapScreen() {
               style={{ flex: 1 }}
               contentContainerStyle={{ paddingBottom: 20 }}
             >
-              {shops.map((shop) => (
+              {listShops.map((shop) => (
                 <Pressable
                   key={shop.id}
                   style={dMap.listItem}
@@ -505,7 +523,7 @@ export default function MapScreen() {
         <View style={styles.regionRow}>
           <Text style={styles.regionLabel}>{regionLabel}</Text>
           <Text style={styles.regionCount}>
-            <Text style={{ color: PRIMARY }}>{shops.length}</Text>건
+            <Text style={{ color: PRIMARY }}>{listShops.length}</Text>건
           </Text>
         </View>
 
@@ -533,7 +551,7 @@ export default function MapScreen() {
             scrollEnabled={sheetMode === "list"}
             nestedScrollEnabled
           >
-            {shops.map((shop) => (
+            {listShops.map((shop) => (
               <Pressable
                 key={shop.id}
                 style={styles.listItem}
