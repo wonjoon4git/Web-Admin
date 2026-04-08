@@ -268,7 +268,7 @@ export default function ShopExpertsSheet({
 
         <Text style={styles.headline}>수선을 맡길 전문가를 선택해주세요</Text>
 
-        {listContent}
+        <View style={{ flex: 1 }}>{listContent}</View>
       </Animated.View>
     </Modal>
   );

@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
-import { PngIcon } from "@/components/PngIcon";
+import { Feather } from "@expo/vector-icons";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
 import { ms, hs, vs } from "@/lib/scale";
@@ -19,7 +19,7 @@ export function TabHeader({ title }: TabHeaderProps) {
       <Text style={styles.title}>{title}</Text>
       <View style={styles.rightSide}>
         <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={styles.iconWrap}>
-          <PngIcon name="bell" size={ms(20)} color="#1A1A1A" />
+          <Feather name="bell" size={ms(22)} color="#1A1A1A" />
           {unreadCount > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
@@ -27,10 +27,10 @@ export function TabHeader({ title }: TabHeaderProps) {
           )}
         </Pressable>
         <Pressable hitSlop={8} onPress={() => router.push("/search")} style={styles.iconWrap}>
-          <PngIcon name="search-gray" size={ms(20)} color="#1A1A1A" />
+          <Feather name="search" size={ms(22)} color="#1A1A1A" />
         </Pressable>
         <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconWrap}>
-          <PngIcon name="cart" size={ms(20)} color="#1A1A1A" />
+          <Feather name="shopping-bag" size={ms(22)} color="#1A1A1A" />
           {itemCount > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeTxt}>{itemCount > 9 ? "9+" : itemCount}</Text>
@@ -67,6 +67,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-end",
     marginLeft: "auto",
+    gap: hs(4),
   },
   iconWrap: {
     position: "relative",

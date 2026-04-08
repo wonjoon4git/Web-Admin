@@ -417,7 +417,7 @@ export default function MapScreen() {
         <Text style={styles.mapHeaderTitle} pointerEvents="none">지도</Text>
         <View style={styles.mapHeaderRight} pointerEvents="auto">
           <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={styles.mapHeaderIcon}>
-            <PngIcon name="bell" size={ms(20)} color="#1A1A1A" />
+            <Feather name="bell" size={ms(22)} color="#1A1A1A" />
             {unreadCount > 0 && (
               <View style={styles.mapHeaderBadge}>
                 <Text style={styles.mapHeaderBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
@@ -425,7 +425,7 @@ export default function MapScreen() {
             )}
           </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.mapHeaderIcon}>
-            <PngIcon name="cart" size={ms(20)} color="#1A1A1A" />
+            <Feather name="shopping-bag" size={ms(22)} color="#1A1A1A" />
             {itemCount > 0 && (
               <View style={styles.mapHeaderBadge}>
                 <Text style={styles.mapHeaderBadgeTxt}>{itemCount > 9 ? "9+" : itemCount}</Text>

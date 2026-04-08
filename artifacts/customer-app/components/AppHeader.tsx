@@ -1,9 +1,8 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet, Image, Platform } from "react-native";
+import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
-
-const ICON_BACK = require("../assets/images/icon-chevron-left.png");
+import { Feather } from "@expo/vector-icons";
 
 interface AppHeaderProps {
   title: string;
@@ -23,7 +22,7 @@ export function AppHeader({ title, onBack, right, titleLeft }: AppHeaderProps) {
         <View style={styles.side}>
           {onBack && Platform.OS !== "web" ? (
             <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn}>
-              <Image source={ICON_BACK} style={[styles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
+              <Feather name="chevron-left" size={26} color="#1A1A1A" />
             </Pressable>
           ) : null}
         </View>
@@ -35,7 +34,6 @@ export function AppHeader({ title, onBack, right, titleLeft }: AppHeaderProps) {
         </Text>
         <View style={[styles.side, styles.rightSide]}>{right ?? null}</View>
       </View>
-      {/* Spacer to push content below the fixed header on web */}
       {Platform.OS === "web" && <View style={styles.spacer} />}
     </>
   );
@@ -46,7 +44,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: hs(16),
+    paddingHorizontal: hs(12),
     height: APP_HEADER_HEIGHT,
     backgroundColor: "#fff",
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -65,7 +63,7 @@ const styles = StyleSheet.create({
     height: APP_HEADER_HEIGHT,
   },
   side: {
-    minWidth: hs(40),
+    minWidth: hs(44),
     alignItems: "flex-start",
     justifyContent: "center",
   },
@@ -73,11 +71,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   backBtn: {
-    padding: hs(2),
-  },
-  backIcon: {
-    width: hs(10),
-    height: vs(18),
+    padding: hs(4),
+    marginLeft: -hs(4),
   },
   title: {
     flex: 1,

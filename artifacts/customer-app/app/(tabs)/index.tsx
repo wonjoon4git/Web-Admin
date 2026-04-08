@@ -287,7 +287,7 @@ export default function HomeScreen() {
         </Pressable>
         <View style={styles.headerRight}>
           <Pressable hitSlop={8} onPress={() => router.push("/notifications")} style={{ position: "relative" }}>
-            <PngIcon name="bell" size={20} color={TEXT_DARK} />
+            <Feather name="bell" size={22} color={TEXT_DARK} />
             {unreadCount > 0 && (
               <View style={styles.bellBadge}>
                 <Text style={styles.bellBadgeTxt}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
@@ -295,7 +295,7 @@ export default function HomeScreen() {
             )}
           </Pressable>
           <Pressable hitSlop={8} onPress={() => router.push("/cart")} style={styles.iconBtn}>
-            <PngIcon name="cart" size={20} color={TEXT_DARK} />
+            <Feather name="shopping-bag" size={22} color={TEXT_DARK} />
             {itemCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{itemCount}</Text>
