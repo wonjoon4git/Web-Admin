@@ -16,11 +16,11 @@ import { ms, hs, vs } from "@/lib/scale";
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
 const SHEET_HEIGHT = Dimensions.get("window").height * 0.55;
 const EXPERT_PLACEHOLDER = require("../assets/images/icon-profile-placeholder.png");
-const IS_WEB = Platform.OS === "web";
 
 interface Expert {
   id: number;
@@ -102,6 +102,7 @@ export default function ShopExpertsSheet({
   onSelectExpert,
 }: ShopExpertsSheetProps) {
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useResponsive();
   const slideAnim = useRef(new Animated.Value(SHEET_HEIGHT)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const [experts, setExperts] = useState<Expert[]>([]);
@@ -164,7 +165,7 @@ export default function ShopExpertsSheet({
 
       if (isAlreadyOpen && shopChanged && !isAnimating.current) {
         isAnimating.current = true;
-        if (IS_WEB) {
+        if (isDesktop) {
           prevShopId.current = shopId;
           fetchExperts(shopId);
           isAnimating.current = false;
@@ -179,14 +180,14 @@ export default function ShopExpertsSheet({
         setModalVisible(true);
         prevShopId.current = shopId;
         fetchExperts(shopId);
-        if (IS_WEB) {
+        if (isDesktop) {
           fadeIn();
         } else {
           slideIn();
         }
       }
     } else if (!visible) {
-      if (IS_WEB) {
+      if (isDesktop) {
         fadeOut(() => {
           setModalVisible(false);
           prevShopId.current = null;
@@ -225,7 +226,7 @@ export default function ShopExpertsSheet({
     />
   );
 
-  if (IS_WEB) {
+  if (isDesktop) {
     return (
       <Modal visible={modalVisible} transparent animationType="none" onRequestClose={onClose}>
         <Pressable style={deskStyles.overlay} onPress={onClose} />
