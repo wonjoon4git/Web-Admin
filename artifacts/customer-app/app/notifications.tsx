@@ -4,6 +4,7 @@ import {
   Animated,
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -15,8 +16,9 @@ import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { apiFetch } from "@/lib/api";
 import { useNotification } from "@/contexts/NotificationContext";
-import { useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -156,6 +158,8 @@ export default function NotificationsScreen() {
   const { isDesktop } = useResponsive();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setIsFocused(true); return () => setIsFocused(false); }, []));
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -223,57 +227,45 @@ export default function NotificationsScreen() {
 
   if (isDesktop) {
     return (
-      <View style={[styles.container, { paddingTop: 0 }, styles.deskBg]}>
-        <View style={styles.deskContainer}>
-          <DesktopPageHeader
-            icon="bell"
-            title="알림"
-            subtitle={unreadCount > 0 ? `${unreadCount}개 읽지 않은 알림` : "모든 알림을 확인했어요"}
-            right={
-              <View style={styles.deskHeaderRight}>
-                {unreadCount > 0 && (
+      <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
+          <View style={styles.deskContainer}>
+            <DesktopPageHeader
+              icon="bell"
+              title="알림"
+              subtitle={unreadCount > 0 ? `${unreadCount}개 읽지 않은 알림` : "모든 알림을 확인했어요"}
+              right={
+                unreadCount > 0 ? (
                   <Pressable style={styles.deskMarkAllBtn} onPress={markAllRead} hitSlop={8}>
                     <Text style={styles.deskMarkAllTxt}>모두 읽기</Text>
                   </Pressable>
-                )}
-                <Pressable
-                  hitSlop={12}
-                  onPress={() => {
-                    if (router.canGoBack()) router.back();
-                    else router.replace("/(tabs)");
-                  }}
-                >
-                  <Feather name="x" size={20} color="#666" />
-                </Pressable>
-              </View>
-            }
-          />
-          <View style={styles.deskCard}>
-            {isLoading ? (
-              <View style={styles.center}>
-                <ActivityIndicator color={PRIMARY} />
-              </View>
-            ) : notifications.length === 0 ? (
-              <View style={styles.center}>
-                <View style={styles.emptyIconWrap}>
-                  <Text style={styles.emptyEmoji}>🔔</Text>
+                ) : undefined
+              }
+            />
+            <View style={styles.deskCard}>
+              {isLoading ? (
+                <View style={styles.center}>
+                  <ActivityIndicator color={PRIMARY} />
                 </View>
-                <Text style={styles.emptyText}>아직 알림이 없어요</Text>
-              </View>
-            ) : (
-              <FlatList
-                data={notifications}
-                keyExtractor={(item) => String(item.id)}
-                renderItem={({ item }) => (
-                  <NotificationItem item={item} onPress={handlePress} onDelete={deleteNotification} />
-                )}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
-                contentContainerStyle={{ paddingBottom: 20 }}
-              />
-            )}
+              ) : notifications.length === 0 ? (
+                <View style={styles.center}>
+                  <View style={styles.emptyIconWrap}>
+                    <Text style={styles.emptyEmoji}>🔔</Text>
+                  </View>
+                  <Text style={styles.emptyText}>아직 알림이 없어요</Text>
+                </View>
+              ) : (
+                notifications.map((item, idx) => (
+                  <React.Fragment key={item.id}>
+                    <NotificationItem item={item} onPress={handlePress} onDelete={deleteNotification} />
+                    {idx < notifications.length - 1 && <View style={styles.separator} />}
+                  </React.Fragment>
+                ))
+              )}
+            </View>
           </View>
-        </View>
-      </View>
+        </ScrollView>
+      </DesktopShell>
     );
   }
 

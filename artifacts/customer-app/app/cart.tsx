@@ -27,7 +27,7 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
   }
 }
 import { ms, hs, vs } from "@/lib/scale";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { PngIcon } from "@/components/PngIcon";
 import { AppHeader } from "@/components/AppHeader";
@@ -39,6 +39,7 @@ import BookingConfirmSheet from "@/components/BookingConfirmSheet";
 import { apiFetch } from "@/lib/api";
 import { useResponsive, CONTENT_MAX_WIDTH, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 import { DesktopPageHeader } from "@/components/desktop/DesktopPageHeader";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const BG = "#F6F8FA";
@@ -72,6 +73,8 @@ export default function CartScreen() {
   const { isDesktop } = useResponsive();
   const { items, removeItem, updateItemQuote } = useCart();
   const { token } = useAuth();
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setIsFocused(true); return () => setIsFocused(false); }, []));
 
   const [activeTab, setActiveTab] = useState<Tab>("방문예약");
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
@@ -410,47 +413,47 @@ export default function CartScreen() {
     </ScrollView>
   );
 
-  return (
-    <View style={[styles.container, { paddingTop: isDesktop ? 0 : insets.top }, isDesktop && styles.deskBg]}>
-      <View style={[{ alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, flex: 1 }, isDesktop && styles.deskWrapper]}>
-        {!isDesktop && <AppHeader title="장바구니" onBack={() => router.back()} />}
-
-        {isDesktop && (
+  if (isDesktop) {
+    return (
+      <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
+        <View style={styles.deskWrapper}>
           <DesktopPageHeader
             icon="shopping-bag"
             title="장바구니"
             subtitle="수선 서비스를 담고 한번에 예약하세요"
+            right={
+              items.length > 0 ? (
+                <View style={styles.deskItemCount}>
+                  <Text style={styles.deskItemCountTxt}>총 {items.length}개</Text>
+                </View>
+              ) : undefined
+            }
           />
-        )}
 
-        {items.length === 0 ? (
-          <>
-            <View style={isDesktop ? styles.deskCard : { flex: 1 }}>
-            {tabRowJSX}
-            <View style={styles.emptyContainer}>
-              <View style={styles.emptyIconWrap}>
-                <PngIcon name="cart" size={36} color="#BBB" />
-              </View>
-              <Text style={styles.emptyTitle}>장바구니가 비어있습니다</Text>
-              <Text style={styles.emptySub}>마음에 드는 수선 서비스를 담아보세요</Text>
-              <Pressable style={styles.browseBtn} onPress={() => router.push("/")}>
-                <Feather name="search" size={14} color="#fff" />
-                <Text style={styles.browseBtnText}>서비스 둘러보기</Text>
-              </Pressable>
-            </View>
-            </View>
-          </>
-        ) : (
-          <>
-          <View style={isDesktop ? styles.deskRow : { flex: 1 }}>
-            {/* LEFT / MAIN column */}
-            <View style={isDesktop ? styles.deskMainCol : { flex: 1 }}>
+          {items.length === 0 ? (
+            <View style={styles.deskCard}>
               {tabRowJSX}
-              {itemsScrollJSX}
+              <View style={styles.emptyContainer}>
+                <View style={styles.emptyIconWrap}>
+                  <PngIcon name="cart" size={36} color="#BBB" />
+                </View>
+                <Text style={styles.emptyTitle}>장바구니가 비어있습니다</Text>
+                <Text style={styles.emptySub}>마음에 드는 수선 서비스를 담아보세요</Text>
+                <Pressable style={styles.browseBtn} onPress={() => router.push("/")}>
+                  <Feather name="search" size={14} color="#fff" />
+                  <Text style={styles.browseBtnText}>서비스 둘러보기</Text>
+                </Pressable>
+              </View>
             </View>
+          ) : (
+            <View style={styles.deskRow}>
+              {/* LEFT / MAIN column */}
+              <View style={styles.deskMainCol}>
+                {tabRowJSX}
+                {itemsScrollJSX}
+              </View>
 
-            {/* RIGHT: desktop sticky summary panel */}
-            {isDesktop && (
+              {/* RIGHT: sticky summary panel */}
               <View style={[styles.deskSideCol, CART_STICKY]}>
                 <View style={styles.summaryPanel}>
                   <Text style={styles.summaryPanelTitle}>결제 정보</Text>
@@ -508,14 +511,60 @@ export default function CartScreen() {
                   )}
                 </View>
               </View>
-            )}
+            </View>
+          )}
+        </View>
+
+        <ScheduleSheet
+          visible={scheduleSheetVisible}
+          onClose={() => setScheduleSheetVisible(false)}
+          onConfirm={(label, isoDate) => {
+            setScheduledAt(label);
+            setScheduledAtISO(isoDate);
+          }}
+          expertId={expertGroups[0]?.expertId}
+        />
+        <BookingConfirmSheet
+          visible={bookingSheetVisible}
+          scheduledAt={scheduledAt}
+          scheduledAtISO={scheduledAtISO}
+          onClose={() => setBookingSheetVisible(false)}
+          onEdit={() => setBookingSheetVisible(false)}
+        />
+      </DesktopShell>
+    );
+  }
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={{ alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, flex: 1 }}>
+        <AppHeader title="장바구니" onBack={() => router.back()} />
+
+        {items.length === 0 ? (
+          <View style={{ flex: 1 }}>
+            {tabRowJSX}
+            <View style={styles.emptyContainer}>
+              <View style={styles.emptyIconWrap}>
+                <PngIcon name="cart" size={36} color="#BBB" />
+              </View>
+              <Text style={styles.emptyTitle}>장바구니가 비어있습니다</Text>
+              <Text style={styles.emptySub}>마음에 드는 수선 서비스를 담아보세요</Text>
+              <Pressable style={styles.browseBtn} onPress={() => router.push("/")}>
+                <Feather name="search" size={14} color="#fff" />
+                <Text style={styles.browseBtnText}>서비스 둘러보기</Text>
+              </Pressable>
+            </View>
           </View>
-          </>
+        ) : (
+          <View style={{ flex: 1 }}>
+            {tabRowJSX}
+            {itemsScrollJSX}
+          </View>
         )}
       </View>
 
       {/* MOBILE BOTTOM BAR */}
-      {!isDesktop && items.length > 0 && (
+      {items.length > 0 && (
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 14 }]}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>최종 결제 예상금액</Text>
@@ -869,10 +918,23 @@ const styles = StyleSheet.create({
   /* Desktop layout */
   deskBg: { backgroundColor: "#F0F2F5" },
   deskWrapper: {
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: "center" as const,
+    width: "100%",
+    flex: 1,
     paddingHorizontal: 48,
-    paddingTop: 56,
+    paddingTop: 40,
     paddingBottom: 60,
   },
+  deskItemCount: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: "#EAF6EE",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#C6EDD8",
+  },
+  deskItemCountTxt: { fontSize: 13, color: PRIMARY, fontWeight: "600" as const },
   deskCard: {
     backgroundColor: "#fff",
     borderRadius: 20,
