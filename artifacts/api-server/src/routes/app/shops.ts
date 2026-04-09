@@ -216,6 +216,25 @@ router.get("/:shopId", async (req, res) => {
     const reviewCount = Number(reviewStat[0]?.count ?? 0);
     const favoriteCount = Number(favStat[0]?.cnt ?? 0);
 
+    /* 전문가별 리뷰 통계 */
+    const expertIds = experts.map(e => e.id);
+    let expertReviewMap: Record<number, { avg: number; count: number }> = {};
+    if (expertIds.length > 0) {
+      const idList = sql.join(expertIds.map(id => sql`${id}`), sql`, `);
+      const expertStats = await db.select({
+        expertId: reviewsTable.expertId,
+        avg: sql<number>`ROUND(AVG(${reviewsTable.rating})::numeric, 1)`,
+        count: sql<number>`COUNT(*)::int`,
+      }).from(reviewsTable)
+        .where(sql`${reviewsTable.expertId} IN (${idList}) AND ${reviewsTable.id} NOT IN (SELECT review_id FROM review_disputes WHERE status = 'HIDDEN')`)
+        .groupBy(reviewsTable.expertId);
+      for (const s of expertStats) {
+        if (s.expertId != null) expertReviewMap[s.expertId] = { avg: Number(s.avg), count: Number(s.count) };
+      }
+    }
+
+    const currentYear = new Date().getFullYear();
+
     res.json({
       shop: {
         id: shop.id,
@@ -239,6 +258,10 @@ router.get("/:shopId", async (req, res) => {
           profileImageUrl: e.profileImageUrl,
           specialties: e.specialties,
           serviceCategories: e.serviceCategories,
+          bio: e.bio ?? null,
+          careerYears: e.careerStartYear ? currentYear - e.careerStartYear : null,
+          rating: expertReviewMap[e.id]?.avg ?? 0,
+          reviewCount: expertReviewMap[e.id]?.count ?? 0,
         })),
       },
     });

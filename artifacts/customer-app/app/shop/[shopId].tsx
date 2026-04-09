@@ -62,6 +62,8 @@ interface Expert {
   reviewCount: number;
   profileImageUrl?: string | null;
   specialties?: string[];
+  bio?: string | null;
+  careerYears?: number | null;
 }
 
 interface Review {
@@ -466,15 +468,35 @@ export default function ShopDetailScreen() {
                         style={dShop.expertAvatar}
                         resizeMode="cover"
                       />
-                      <View style={{ flex: 1 }}>
-                        <Text style={dShop.expertName}>{expert.name}</Text>
-                        <Text style={dShop.expertSpec} numberOfLines={1}>
-                          {(expert.specialties as string[] | undefined)?.join(", ") || "수선 전문가"}
-                        </Text>
+                      <View style={{ flex: 1, gap: 4 }}>
+                        {/* 이름 + 경력 */}
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                          <Text style={dShop.expertName}>{expert.name}</Text>
+                          {expert.careerYears != null && expert.careerYears > 0 && (
+                            <View style={dShop.careerBadge}>
+                              <Text style={dShop.careerBadgeText}>경력 {expert.careerYears}년</Text>
+                            </View>
+                          )}
+                        </View>
+                        {/* 전문 분야 태그 */}
+                        {(expert.specialties as string[] | undefined)?.length ? (
+                          <View style={dShop.specialtyRow}>
+                            {(expert.specialties as string[]).slice(0, 3).map((s, i) => (
+                              <View key={i} style={dShop.specialtyTag}>
+                                <Text style={dShop.specialtyTagText}>{s}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        ) : null}
+                        {/* 소개 */}
+                        {expert.bio ? (
+                          <Text style={dShop.expertBio} numberOfLines={2}>{expert.bio}</Text>
+                        ) : null}
+                        {/* 평점 */}
                         {expert.reviewCount > 0 && (
                           <View style={dShop.expertRating}>
                             <PngIcon name="star" size={10} color={PRIMARY} />
-                            <Text style={dShop.expertRatingText}>{expert.rating.toFixed(1)} ({expert.reviewCount})</Text>
+                            <Text style={dShop.expertRatingText}>{expert.rating.toFixed(1)} ({expert.reviewCount}개 리뷰)</Text>
                           </View>
                         )}
                       </View>
@@ -624,9 +646,37 @@ export default function ShopDetailScreen() {
                   style={styles.expertAvatar}
                   resizeMode="cover"
                 />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.expertName}>{expert.name}</Text>
-                  <Text style={styles.expertSpecialty}>{(expert.specialties as string[] | undefined)?.join(", ") || "수선 전문가"}</Text>
+                <View style={{ flex: 1, gap: hs(5) }}>
+                  {/* 이름 + 경력 */}
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: hs(6) }}>
+                    <Text style={styles.expertName}>{expert.name}</Text>
+                    {expert.careerYears != null && expert.careerYears > 0 && (
+                      <View style={styles.careerBadge}>
+                        <Text style={styles.careerBadgeText}>경력 {expert.careerYears}년</Text>
+                      </View>
+                    )}
+                  </View>
+                  {/* 전문 분야 태그 */}
+                  {(expert.specialties as string[] | undefined)?.length ? (
+                    <View style={styles.specialtyRow}>
+                      {(expert.specialties as string[]).slice(0, 4).map((s, i) => (
+                        <View key={i} style={styles.specialtyTag}>
+                          <Text style={styles.specialtyTagText}>{s}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                  {/* 소개 */}
+                  {expert.bio ? (
+                    <Text style={styles.expertBio} numberOfLines={2}>{expert.bio}</Text>
+                  ) : null}
+                  {/* 평점 */}
+                  {expert.reviewCount > 0 && (
+                    <View style={styles.expertRating}>
+                      <PngIcon name="star" size={ms(12)} color={PRIMARY} />
+                      <Text style={styles.expertRatingText}>{expert.rating.toFixed(1)} ({expert.reviewCount}개 리뷰)</Text>
+                    </View>
+                  )}
                 </View>
                 <PngIcon name="chevron-right" size={18} color={C.textTertiary} />
               </Pressable>
@@ -943,22 +993,53 @@ const dShop = StyleSheet.create({
   /* Experts */
   expertCard: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#F0F0F0",
   },
   expertAvatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: "#E8E9EC",
   },
   expertName: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#111",
+  },
+  careerBadge: {
+    backgroundColor: "#E8F7EE",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 20,
+  },
+  careerBadgeText: {
+    fontSize: 11,
+    color: PRIMARY,
+    fontWeight: "600",
+  },
+  specialtyRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+  },
+  specialtyTag: {
+    backgroundColor: "#F5F5F5",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  specialtyTagText: {
+    fontSize: 11,
+    color: "#555",
+  },
+  expertBio: {
+    fontSize: 12,
+    color: "#777",
+    lineHeight: 17,
   },
   expertSpec: {
     fontSize: 12,
@@ -969,11 +1050,11 @@ const dShop = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    marginTop: 4,
   },
   expertRatingText: {
     fontSize: 11,
-    color: "#888",
+    color: PRIMARY,
+    fontWeight: "500",
   },
 
   /* Reviews */
@@ -1153,25 +1234,64 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: ms(18), fontWeight: "700", color: C.text, marginBottom: vs(12) },
   expertCard: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     backgroundColor: C.surface,
     borderRadius: hs(12),
     padding: hs(14),
     marginBottom: vs(10),
     borderWidth: 1,
     borderColor: C.border,
-    gap: hs(12),
+    gap: hs(14),
   },
   expertAvatar: {
-    width: hs(44),
-    height: hs(44),
-    borderRadius: hs(22),
+    width: hs(58),
+    height: hs(58),
+    borderRadius: hs(29),
     backgroundColor: C.primaryBg,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  expertName: { fontSize: ms(15), fontWeight: "600", color: C.text },
+  expertName: { fontSize: ms(15), fontWeight: "700", color: C.text },
   expertSpecialty: { fontSize: ms(13), color: C.textSecondary, marginTop: vs(2) },
+  careerBadge: {
+    backgroundColor: "#E8F7EE",
+    paddingHorizontal: hs(8),
+    paddingVertical: vs(2),
+    borderRadius: hs(20),
+  },
+  careerBadgeText: {
+    fontSize: ms(11),
+    color: PRIMARY,
+    fontWeight: "600",
+  },
+  specialtyRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: hs(4),
+  },
+  specialtyTag: {
+    backgroundColor: "#F5F5F5",
+    paddingHorizontal: hs(8),
+    paddingVertical: vs(2),
+    borderRadius: hs(4),
+  },
+  specialtyTagText: {
+    fontSize: ms(11),
+    color: "#555",
+  },
+  expertBio: {
+    fontSize: ms(12),
+    color: C.textSecondary,
+    lineHeight: ms(18),
+  },
+  expertRating: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: hs(4),
+  },
+  expertRatingText: {
+    fontSize: ms(12),
+    color: PRIMARY,
+    fontWeight: "500",
+  },
   reviewCard: {
     backgroundColor: C.surface,
     borderRadius: hs(12),
