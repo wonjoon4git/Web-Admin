@@ -225,7 +225,7 @@ router.post("/:reservationId/payment/prepare", requireUserAuth, async (req, res)
     // 이미 tossOrderId가 있으면 재사용
     let tossOrderId = payment.tossOrderId;
     if (!tossOrderId) {
-      tossOrderId = `order-${reservationId}-${Date.now()}`;
+      tossOrderId = crypto.randomUUID();
       await db.update(paymentRequestsTable)
         .set({ tossOrderId })
         .where(eq(paymentRequestsTable.id, payment.id));
