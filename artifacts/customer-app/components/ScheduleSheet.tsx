@@ -7,7 +7,7 @@ import {
   ScrollView,
   Modal,
   ActivityIndicator,
-  Dimensions,
+  useWindowDimensions,
   Platform,
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
@@ -16,13 +16,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
 
 const IS_WEB = Platform.OS === "web";
-
 const PRIMARY = "#2DB25E";
-const SCREEN_H = Dimensions.get("window").height;
-
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
-/* ─── Types ─── */
 type DayHours = { open?: string | null; close?: string | null; closed?: boolean };
 
 interface ExpertConfig {
@@ -37,7 +33,6 @@ interface DayScheduleInfo {
   schedulingInterval: number | null;
 }
 
-/* ─── Helpers ─── */
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
@@ -62,14 +57,19 @@ function getFirstDayOfMonth(year: number, month: number) {
   return new Date(year, month, 1).getDay();
 }
 
-function buildCalendarGrid(year: number, month: number) {
+/* Build calendar as rows of 7 cells each to avoid floating-point width issues */
+function buildCalendarRows(year: number, month: number): (number | null)[][] {
   const totalDays = getDaysInMonth(year, month);
   const firstDow = getFirstDayOfMonth(year, month);
-  const grid: (number | null)[] = [];
-  for (let i = 0; i < firstDow; i++) grid.push(null);
-  for (let d = 1; d <= totalDays; d++) grid.push(d);
-  while (grid.length % 7 !== 0) grid.push(null);
-  return grid;
+  const flat: (number | null)[] = [];
+  for (let i = 0; i < firstDow; i++) flat.push(null);
+  for (let d = 1; d <= totalDays; d++) flat.push(d);
+  while (flat.length % 7 !== 0) flat.push(null);
+  const rows: (number | null)[][] = [];
+  for (let i = 0; i < flat.length; i += 7) {
+    rows.push(flat.slice(i, i + 7));
+  }
+  return rows;
 }
 
 function getDayHours(bh: Record<string, unknown>, weekday: number): DayHours | null {
@@ -125,7 +125,6 @@ function slotToLabel(slot: string): string {
   return `${ampm} ${h12}:${pad2(m)}`;
 }
 
-/* ─── Props ─── */
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -135,7 +134,8 @@ interface Props {
 
 export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }: Props) {
   const insets = useSafeAreaInsets();
-  const today = new Date();
+  const { height: screenHeight } = useWindowDimensions();
+  const today = useMemo(() => new Date(), []);
 
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
@@ -148,13 +148,11 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
   const [dayInfo, setDayInfo] = useState<DayScheduleInfo | null>(null);
   const [dayLoading, setDayLoading] = useState(false);
 
-  /* Fetch expert config (businessHoursJson, schedulingInterval) when sheet opens */
   useEffect(() => {
     if (!visible || !expertId) return;
     setExpertConfig(null);
     void (async () => {
       try {
-        /* Fetch today's date to bootstrap config */
         const todayKey = toDateKey(today);
         const data = await apiFetch<DayScheduleInfo>(`/experts/${expertId}/schedule/${todayKey}`);
         setExpertConfig({
@@ -167,7 +165,6 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
     })();
   }, [visible, expertId]);
 
-  /* Reset on close */
   useEffect(() => {
     if (!visible) {
       setSelectedDate(null);
@@ -178,7 +175,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
     }
   }, [visible]);
 
-  const grid = useMemo(() => buildCalendarGrid(viewYear, viewMonth), [viewYear, viewMonth]);
+  const calendarRows = useMemo(() => buildCalendarRows(viewYear, viewMonth), [viewYear, viewMonth]);
 
   const prevMonth = () => {
     if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); }
@@ -189,19 +186,18 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
     else setViewMonth((m) => m + 1);
   };
 
-  /* Check if a weekday (0=Sun…6=Sat) is permanently closed per businessHoursJson */
   const isPermanentlyClosed = useCallback((weekday: number): boolean => {
     if (!expertConfig?.businessHoursJson) return false;
     return isWeekdayClosed(expertConfig.businessHoursJson, weekday);
   }, [expertConfig]);
 
-  const isPast = (day: number) => {
+  const isPast = useCallback((day: number) => {
     const d = new Date(viewYear, viewMonth, day);
     d.setHours(0, 0, 0, 0);
     const t = new Date();
     t.setHours(0, 0, 0, 0);
     return d < t;
-  };
+  }, [viewYear, viewMonth]);
 
   const pickDate = async (day: number) => {
     const d = new Date(viewYear, viewMonth, day);
@@ -230,7 +226,6 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
     }
   };
 
-  /* Compute slots to display */
   const availableSlots = useMemo<string[]>(() => {
     if (!selectedDate) return [];
     const bh = dayInfo?.businessHoursJson ?? expertConfig?.businessHoursJson;
@@ -265,188 +260,259 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
   const dateLabelText = selectedDate ? formatDateLabel(selectedDate) : "일정 선택";
   const timeLabelText = selectedSlot ? slotToLabel(selectedSlot) : "시간 선택";
   const canConfirm = !!selectedDate && !!selectedSlot;
-
   const isHoliday = dayInfo?.isHoliday === true;
 
-  const sheetContent = (
-    <>
-      <View style={IS_WEB ? deskStyles.header : styles.sheetHeader}>
-        {!IS_WEB && <View style={{ width: 32 }} />}
-        <Text style={IS_WEB ? deskStyles.title : styles.sheetTitle}>일정선택</Text>
-        <Pressable onPress={onClose} style={IS_WEB ? deskStyles.closeBtn : styles.closeBtn} hitSlop={8}>
-          <PngIcon name="x" size={20} color="#1A1A1A" />
+  /* ── Calendar grid (row-based, flex:1 per cell) ── */
+  const calendarJSX = (
+    <View style={styles.calendarContainer}>
+      <View style={styles.calendarNav}>
+        <Pressable onPress={prevMonth} style={styles.navBtn} hitSlop={8}>
+          <PngIcon name="chevron-left" size={18} color="#555" />
+        </Pressable>
+        <Text style={styles.calendarTitle}>{viewYear}년 {viewMonth + 1}월</Text>
+        <Pressable onPress={nextMonth} style={styles.navBtn} hitSlop={8}>
+          <PngIcon name="chevron-right" size={18} color="#555" />
         </Pressable>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} style={IS_WEB ? { flex: 1 } : undefined} contentContainerStyle={{ paddingBottom: 8 }}>
-        <Text style={styles.sectionHeading}>예약할 일정을 선택해주세요</Text>
-
-        {/* Date Section */}
-        <Pressable style={styles.sectionRow} onPress={() => setDateExpanded((v) => !v)}>
-          <View style={[styles.dot, { backgroundColor: PRIMARY }]} />
-          <Text style={styles.sectionLabel}>예약 날짜</Text>
-          <Text style={[styles.sectionValue, !selectedDate && styles.sectionValuePlaceholder]}>
-            {dateLabelText}
+      {/* Day-of-week header */}
+      <View style={styles.dayHeader}>
+        {DAY_NAMES.map((d, i) => (
+          <Text
+            key={d}
+            style={[styles.dayHeaderText, i === 0 && styles.sunday, i === 6 && styles.saturday]}
+          >
+            {d}
           </Text>
-          <PngIcon name={dateExpanded ? "chevron-up" : "chevron-down"} size={16} color="#888" />
-        </Pressable>
+        ))}
+      </View>
 
-        {dateExpanded && (
-          <View style={styles.calendarContainer}>
-            <View style={styles.calendarNav}>
-              <Pressable onPress={prevMonth} style={styles.navBtn} hitSlop={8}>
-                <PngIcon name="chevron-left" size={18} color="#555" />
-              </Pressable>
-              <Text style={styles.calendarTitle}>{viewYear}년 {viewMonth + 1}월</Text>
-              <Pressable onPress={nextMonth} style={styles.navBtn} hitSlop={8}>
-                <PngIcon name="chevron-right" size={18} color="#555" />
-              </Pressable>
-            </View>
-
-            <View style={styles.dayHeader}>
-              {DAY_NAMES.map((d, i) => (
-                <Text key={d} style={[styles.dayHeaderText, i === 0 && styles.sunday, i === 6 && styles.saturday]}>
-                  {d}
-                </Text>
-              ))}
-            </View>
-
-            <View style={styles.daysGrid}>
-              {grid.map((day, idx) => {
-                if (!day) return <View key={`e-${idx}`} style={styles.dayCell} />;
-                const past = isPast(day);
-                const weekday = idx % 7;
-                const closed = isPermanentlyClosed(weekday);
-                const disabled = past || closed;
-                const sel = selectedDate?.getFullYear() === viewYear &&
-                  selectedDate?.getMonth() === viewMonth &&
-                  selectedDate?.getDate() === day;
-                return (
-                  <Pressable
-                    key={`d-${day}`}
-                    style={[styles.dayCell, sel && styles.dayCellSelected]}
-                    onPress={() => !disabled && void pickDate(day)}
-                    disabled={disabled}
-                  >
-                    <Text style={[
+      {/* Calendar rows — flex:1 per cell prevents floating-point width drift */}
+      <View>
+        {calendarRows.map((row, rowIdx) => (
+          <View key={rowIdx} style={styles.calendarRow}>
+            {row.map((day, colIdx) => {
+              const weekday = colIdx; // 0=Sun … 6=Sat
+              if (!day) {
+                return <View key={`e-${colIdx}`} style={styles.dayCell} />;
+              }
+              const past = isPast(day);
+              const closed = isPermanentlyClosed(weekday);
+              const disabled = past || closed;
+              const sel =
+                selectedDate?.getFullYear() === viewYear &&
+                selectedDate?.getMonth() === viewMonth &&
+                selectedDate?.getDate() === day;
+              return (
+                <Pressable
+                  key={`d-${day}`}
+                  style={[styles.dayCell, sel && styles.dayCellSelected]}
+                  onPress={() => !disabled && void pickDate(day)}
+                  disabled={disabled}
+                >
+                  <Text
+                    style={[
                       styles.dayText,
                       weekday === 0 && styles.sunday,
                       weekday === 6 && styles.saturday,
-                      (past || closed) && styles.pastDay,
+                      disabled && styles.pastDay,
                       sel && styles.dayTextSelected,
-                    ]}>
-                      {day}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                    ]}
+                  >
+                    {day}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-        )}
-
-        {/* Time Section */}
-        <Pressable
-          style={[styles.sectionRow, !selectedDate && styles.sectionRowDisabled]}
-          onPress={() => selectedDate && setTimeExpanded((v) => !v)}
-        >
-          <View style={[styles.dot, { backgroundColor: selectedDate ? PRIMARY : "#CCC" }]} />
-          <Text style={[styles.sectionLabel, !selectedDate && styles.sectionLabelDisabled]}>예약 시간</Text>
-          <Text style={[styles.sectionValue, (!selectedDate || !selectedSlot) && styles.sectionValuePlaceholder]}>
-            {timeLabelText}
-          </Text>
-          <PngIcon name={timeExpanded ? "chevron-up" : "chevron-down"} size={16} color={selectedDate ? "#888" : "#CCC"} />
-        </Pressable>
-
-        {timeExpanded && selectedDate && (
-          <View style={styles.timeContainer}>
-            {dayLoading ? (
-              <ActivityIndicator color={PRIMARY} style={{ marginVertical: 20 }} />
-            ) : isHoliday ? (
-              <View style={styles.holidayBox}>
-                <Text style={styles.holidayEmoji}>🚪</Text>
-                <Text style={styles.holidayText}>이날은 전문가가 휴무일로 지정했습니다</Text>
-                <Text style={styles.holidaySub}>다른 날짜를 선택해주세요</Text>
-              </View>
-            ) : availableSlots.length === 0 ? (
-              <View style={styles.holidayBox}>
-                <Text style={styles.holidayText}>이날은 예약 가능한 시간이 없습니다</Text>
-                <Text style={styles.holidaySub}>다른 날짜를 선택해주세요</Text>
-              </View>
-            ) : (
-              <>
-                {morningSlots.length > 0 && (
-                  <>
-                    <Text style={styles.timePeriodLabel}>오전</Text>
-                    <View style={styles.timeGrid}>
-                      {morningSlots.map((slot) => (
-                        <Pressable
-                          key={slot}
-                          style={[styles.timeSlot, selectedSlot === slot && styles.timeSlotSelected]}
-                          onPress={() => setSelectedSlot(slot)}
-                        >
-                          <Text style={[styles.timeSlotText, selectedSlot === slot && styles.timeSlotTextSelected]}>
-                            {slotToLabel(slot).replace("오전 ", "")}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  </>
-                )}
-                {afternoonSlots.length > 0 && (
-                  <>
-                    <Text style={[styles.timePeriodLabel, morningSlots.length > 0 && { marginTop: 16 }]}>오후</Text>
-                    <View style={styles.timeGrid}>
-                      {afternoonSlots.map((slot) => (
-                        <Pressable
-                          key={slot}
-                          style={[styles.timeSlot, selectedSlot === slot && styles.timeSlotSelected]}
-                          onPress={() => setSelectedSlot(slot)}
-                        >
-                          <Text style={[styles.timeSlotText, selectedSlot === slot && styles.timeSlotTextSelected]}>
-                            {slotToLabel(slot).replace("오후 ", "")}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  </>
-                )}
-              </>
-            )}
-          </View>
-        )}
-      </ScrollView>
-
-      <View style={[styles.confirmRow, IS_WEB && deskStyles.confirmRowDesk]}>
-        <Pressable
-          style={[styles.confirmBtn, !canConfirm && styles.confirmBtnDisabled]}
-          onPress={handleConfirm}
-          disabled={!canConfirm}
-        >
-          <Text style={styles.confirmBtnText}>설정하기</Text>
-        </Pressable>
+        ))}
       </View>
+    </View>
+  );
+
+  /* ── Scrollable body (shared between mobile + desktop) ── */
+  const scrollBody = (
+    <>
+      <Text style={styles.sectionHeading}>예약할 일정을 선택해주세요</Text>
+
+      {/* Date section */}
+      <Pressable style={styles.sectionRow} onPress={() => setDateExpanded((v) => !v)}>
+        <View style={[styles.dot, { backgroundColor: PRIMARY }]} />
+        <Text style={styles.sectionLabel}>예약 날짜</Text>
+        <Text style={[styles.sectionValue, !selectedDate && styles.sectionValuePlaceholder]}>
+          {dateLabelText}
+        </Text>
+        <PngIcon name={dateExpanded ? "chevron-up" : "chevron-down"} size={16} color="#888" />
+      </Pressable>
+
+      {dateExpanded && calendarJSX}
+
+      {/* Time section */}
+      <Pressable
+        style={[styles.sectionRow, !selectedDate && styles.sectionRowDisabled]}
+        onPress={() => selectedDate && setTimeExpanded((v) => !v)}
+      >
+        <View style={[styles.dot, { backgroundColor: selectedDate ? PRIMARY : "#CCC" }]} />
+        <Text style={[styles.sectionLabel, !selectedDate && styles.sectionLabelDisabled]}>예약 시간</Text>
+        <Text style={[styles.sectionValue, (!selectedDate || !selectedSlot) && styles.sectionValuePlaceholder]}>
+          {timeLabelText}
+        </Text>
+        <PngIcon
+          name={timeExpanded ? "chevron-up" : "chevron-down"}
+          size={16}
+          color={selectedDate ? "#888" : "#CCC"}
+        />
+      </Pressable>
+
+      {timeExpanded && selectedDate && (
+        <View style={styles.timeContainer}>
+          {dayLoading ? (
+            <ActivityIndicator color={PRIMARY} style={{ marginVertical: 20 }} />
+          ) : isHoliday ? (
+            <View style={styles.holidayBox}>
+              <Text style={styles.holidayEmoji}>🚪</Text>
+              <Text style={styles.holidayText}>이날은 전문가가 휴무일로 지정했습니다</Text>
+              <Text style={styles.holidaySub}>다른 날짜를 선택해주세요</Text>
+            </View>
+          ) : availableSlots.length === 0 ? (
+            <View style={styles.holidayBox}>
+              <Text style={styles.holidayText}>이날은 예약 가능한 시간이 없습니다</Text>
+              <Text style={styles.holidaySub}>다른 날짜를 선택해주세요</Text>
+            </View>
+          ) : (
+            <>
+              {morningSlots.length > 0 && (
+                <>
+                  <Text style={styles.timePeriodLabel}>오전</Text>
+                  <View style={styles.timeGrid}>
+                    {morningSlots.map((slot) => (
+                      <Pressable
+                        key={slot}
+                        style={[styles.timeSlot, selectedSlot === slot && styles.timeSlotSelected]}
+                        onPress={() => setSelectedSlot(slot)}
+                      >
+                        <Text style={[styles.timeSlotText, selectedSlot === slot && styles.timeSlotTextSelected]}>
+                          {slotToLabel(slot).replace("오전 ", "")}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              )}
+              {afternoonSlots.length > 0 && (
+                <>
+                  <Text style={[styles.timePeriodLabel, morningSlots.length > 0 && { marginTop: 16 }]}>오후</Text>
+                  <View style={styles.timeGrid}>
+                    {afternoonSlots.map((slot) => (
+                      <Pressable
+                        key={slot}
+                        style={[styles.timeSlot, selectedSlot === slot && styles.timeSlotSelected]}
+                        onPress={() => setSelectedSlot(slot)}
+                      >
+                        <Text style={[styles.timeSlotText, selectedSlot === slot && styles.timeSlotTextSelected]}>
+                          {slotToLabel(slot).replace("오후 ", "")}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              )}
+            </>
+          )}
+        </View>
+      )}
     </>
   );
 
+  /* ── Confirm button ── */
+  const confirmBtn = (
+    <Pressable
+      style={[styles.confirmBtn, !canConfirm && styles.confirmBtnDisabled]}
+      onPress={handleConfirm}
+      disabled={!canConfirm}
+    >
+      <Text style={styles.confirmBtnText}>설정하기</Text>
+    </Pressable>
+  );
+
+  /* ══════════════════════════════════════════════
+     DESKTOP: centered dialog modal
+  ══════════════════════════════════════════════ */
   if (IS_WEB) {
     return (
       <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
-        {/* backdrop + centering wrapper: tap outside to close */}
         <Pressable style={deskStyles.backdropContainer} onPress={onClose}>
-          {/* dialog: tap inside does NOT close (stops propagation) */}
           <Pressable style={deskStyles.dialog} onPress={() => {}}>
-            {sheetContent}
+            {/* Header */}
+            <View style={deskStyles.header}>
+              <Text style={deskStyles.title}>일정선택</Text>
+              <Pressable onPress={onClose} style={deskStyles.closeBtn} hitSlop={8}>
+                <PngIcon name="x" size={20} color="#1A1A1A" />
+              </Pressable>
+            </View>
+
+            {/* Scrollable content — flex:1 fills space between header and footer */}
+            <ScrollView
+              style={{ flex: 1 }}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 8 }}
+            >
+              {scrollBody}
+            </ScrollView>
+
+            {/* Confirm button pinned at bottom */}
+            <View style={deskStyles.footer}>
+              {confirmBtn}
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
     );
   }
 
+  /* ══════════════════════════════════════════════
+     MOBILE: bottom-sheet modal
+     Using top + bottom anchoring (not maxHeight) so
+     that the container has a definite height and
+     flex:1 on ScrollView works correctly in Yoga.
+  ══════════════════════════════════════════════ */
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      {/* Backdrop — tapping it closes the sheet */}
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16, maxHeight: SCREEN_H * 0.9 }]}>
-        {sheetContent}
+
+      {/* Sheet — top + bottom anchoring gives a definite height so flex:1 works in Yoga */}
+      <View
+        style={[
+          styles.sheet,
+          {
+            top: screenHeight * 0.1,
+            paddingBottom: insets.bottom + 16,
+          },
+        ]}
+      >
+        {/* Header */}
+        <View style={styles.sheetHeader}>
+          <View style={{ width: 32 }} />
+          <Text style={styles.sheetTitle}>일정선택</Text>
+          <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
+            <PngIcon name="x" size={20} color="#1A1A1A" />
+          </Pressable>
+        </View>
+
+        {/* Scrollable content — flex:1 takes remaining height */}
+        <ScrollView
+          style={{ flex: 1 }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 8 }}
+        >
+          {scrollBody}
+        </ScrollView>
+
+        {/* Confirm button pinned at bottom */}
+        <View style={styles.confirmRow}>
+          {confirmBtn}
+        </View>
       </View>
     </Modal>
   );
@@ -461,8 +527,8 @@ const deskStyles = StyleSheet.create({
     alignItems: "center",
   },
   dialog: {
-    width: 560,
-    maxHeight: "82%" as any,
+    width: 520,
+    maxHeight: "85%" as any,
     backgroundColor: "#fff",
     borderRadius: 20,
     overflow: "hidden",
@@ -488,11 +554,16 @@ const deskStyles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "#F5F5F5",
   },
-  confirmRowDesk: {
+  footer: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
     paddingBottom: 24,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
   },
 });
 
+/* ─── Shared / mobile styles ─── */
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
@@ -506,7 +577,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderTopLeftRadius: hs(20),
     borderTopRightRadius: hs(20),
-    paddingTop: 0,
   },
   sheetHeader: {
     flexDirection: "row",
@@ -542,7 +612,10 @@ const styles = StyleSheet.create({
     paddingVertical: vs(12), gap: hs(20),
   },
   navBtn: { padding: hs(4) },
-  calendarTitle: { fontSize: ms(15), fontWeight: "700", color: "#1A1A1A", minWidth: hs(90), textAlign: "center" },
+  calendarTitle: {
+    fontSize: ms(15), fontWeight: "700", color: "#1A1A1A",
+    minWidth: hs(90), textAlign: "center",
+  },
 
   dayHeader: { flexDirection: "row", marginBottom: vs(4) },
   dayHeaderText: {
@@ -552,11 +625,14 @@ const styles = StyleSheet.create({
   sunday: { color: "#FF4444" },
   saturday: { color: "#2D6BC4" },
 
-  daysGrid: { flexDirection: "row", flexWrap: "wrap" },
+  /* Each row is a flex row; each cell has flex:1 for equal width (no float rounding) */
+  calendarRow: { flexDirection: "row" },
   dayCell: {
-    width: `${100 / 7}%`,
+    flex: 1,
     ...Platform.select({ web: { height: 44 }, default: { aspectRatio: 1 } }),
-    alignItems: "center", justifyContent: "center", borderRadius: 100,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 100,
   },
   dayCellSelected: { backgroundColor: PRIMARY },
   dayText: { fontSize: ms(14), color: "#1A1A1A", fontWeight: "400" },
