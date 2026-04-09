@@ -228,7 +228,7 @@ export default function ReservationDetailScreen() {
       });
 
       const tossPayments = (window as any).TossPayments(prepData.clientKey);
-      tossPayments.requestPayment("카드", {
+      await tossPayments.requestPayment("카드", {
         amount: prepData.amount,
         orderId: prepData.tossOrderId,
         orderName: prepData.orderName,
@@ -237,7 +237,12 @@ export default function ReservationDetailScreen() {
         failUrl: `${window.location.origin}/customer-app/payment/fail`,
       });
     } catch (e: any) {
-      Alert.alert("오류", e.message || "결제 준비에 실패했습니다.");
+      const msg: string = e?.message || "결제 준비에 실패했습니다.";
+      if (e?.code === "USER_CANCEL") {
+        setPaying(false);
+        return;
+      }
+      window.alert(msg);
       setPaying(false);
     }
   };
