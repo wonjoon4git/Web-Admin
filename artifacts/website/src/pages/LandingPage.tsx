@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors, ChevronLeft, ChevronRight, Search, Building2, Smartphone, UserCheck } from "lucide-react";
+import { CheckCircle, MapPin, Clock, Star, Send, Mail, ArrowRight, Scissors, ChevronLeft, ChevronRight, Search, Building2, Smartphone, UserCheck, Phone } from "lucide-react";
 import "./LandingPage.css";
 
 declare global {
@@ -1368,6 +1368,12 @@ function Footer() {
                 운영시간 평일 09:00 – 18:00<br />(주말·공휴일 휴무)
               </li>
               <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, marginTop: 4 }}>
+                <Phone size={13} />
+                <a href="tel:0264972200" style={{ color: "rgba(255,255,255,0.6)", textDecoration: "none" }}>
+                  02-6497-2200
+                </a>
+              </li>
+              <li style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
                 <Mail size={13} />
                 <a href="mailto:contact@suseonzip.com" style={{ color: "rgba(255,255,255,0.6)", textDecoration: "none" }}>
                   contact@suseonzip.com
