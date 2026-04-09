@@ -941,6 +941,7 @@ const styles = StyleSheet.create({
     overflow: "hidden" as const,
     marginTop: 16,
     paddingBottom: 40,
+    flex: 1,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,

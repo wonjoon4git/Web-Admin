@@ -4,7 +4,6 @@ import {
   Animated,
   FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -228,43 +227,44 @@ export default function NotificationsScreen() {
   if (isDesktop) {
     return (
       <DesktopShell isFocused={isFocused} backgroundColor="#F0F2F5" noPad scrollable={false}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
-          <View style={styles.deskContainer}>
-            <DesktopPageHeader
-              icon="bell"
-              title="알림"
-              subtitle={unreadCount > 0 ? `${unreadCount}개 읽지 않은 알림` : "모든 알림을 확인했어요"}
-              right={
-                unreadCount > 0 ? (
-                  <Pressable style={styles.deskMarkAllBtn} onPress={markAllRead} hitSlop={8}>
-                    <Text style={styles.deskMarkAllTxt}>모두 읽기</Text>
-                  </Pressable>
-                ) : undefined
-              }
-            />
-            <View style={styles.deskCard}>
-              {isLoading ? (
-                <View style={styles.center}>
-                  <ActivityIndicator color={PRIMARY} />
+        <View style={styles.deskContainer}>
+          <DesktopPageHeader
+            icon="bell"
+            title="알림"
+            subtitle={unreadCount > 0 ? `${unreadCount}개 읽지 않은 알림` : "모든 알림을 확인했어요"}
+            right={
+              unreadCount > 0 ? (
+                <Pressable style={styles.deskMarkAllBtn} onPress={markAllRead} hitSlop={8}>
+                  <Text style={styles.deskMarkAllTxt}>모두 읽기</Text>
+                </Pressable>
+              ) : undefined
+            }
+          />
+          <View style={styles.deskCard}>
+            {isLoading ? (
+              <View style={styles.center}>
+                <ActivityIndicator color={PRIMARY} />
+              </View>
+            ) : notifications.length === 0 ? (
+              <View style={styles.center}>
+                <View style={styles.emptyIconWrap}>
+                  <Text style={styles.emptyEmoji}>🔔</Text>
                 </View>
-              ) : notifications.length === 0 ? (
-                <View style={styles.center}>
-                  <View style={styles.emptyIconWrap}>
-                    <Text style={styles.emptyEmoji}>🔔</Text>
-                  </View>
-                  <Text style={styles.emptyText}>아직 알림이 없어요</Text>
-                </View>
-              ) : (
-                notifications.map((item, idx) => (
-                  <React.Fragment key={item.id}>
-                    <NotificationItem item={item} onPress={handlePress} onDelete={deleteNotification} />
-                    {idx < notifications.length - 1 && <View style={styles.separator} />}
-                  </React.Fragment>
-                ))
-              )}
-            </View>
+                <Text style={styles.emptyText}>아직 알림이 없어요</Text>
+              </View>
+            ) : (
+              <FlatList
+                data={notifications}
+                keyExtractor={(item) => String(item.id)}
+                renderItem={({ item }) => (
+                  <NotificationItem item={item} onPress={handlePress} onDelete={deleteNotification} />
+                )}
+                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                contentContainerStyle={{ paddingBottom: 20 }}
+              />
+            )}
           </View>
-        </ScrollView>
+        </View>
       </DesktopShell>
     );
   }
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     alignSelf: "center" as const,
     width: "100%",
     paddingHorizontal: 48,
-    paddingTop: 56,
+    paddingTop: 40,
     paddingBottom: 60,
     flex: 1,
   },
