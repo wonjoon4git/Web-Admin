@@ -491,9 +491,6 @@ function DesktopHome({
   serviceTab, setServiceTab, refreshing, onRefresh, screenWidth,
 }: DesktopHomeProps) {
   const contentWidth = Math.min(screenWidth, CONTENT_MAX_WIDTH);
-  // 96 = content paddingHorizontal*2, 56 = sectionCard padding*2, 32 = reviewGrid gap*2
-  const innerWidth = contentWidth - 96 - 56;
-  const reviewColWidth = Math.floor((innerWidth - 32) / 3);
 
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -771,47 +768,57 @@ function DesktopHome({
             ) : reviews.length === 0 ? (
               <Text style={dStyles.emptyTxt}>리뷰가 없습니다.</Text>
             ) : (
-              <View style={dStyles.reviewGrid}>
-                {reviews.map((r) => (
-                  <Pressable
-                    key={r.id}
-                    className="__review-card"
-                    style={[dStyles.reviewCard, { width: reviewColWidth }]}
-                    onPress={() => r.expertId && router.push(`/expert/${r.expertId}?tab=reviews` as any)}
-                  >
-                    <View style={dStyles.reviewTopRow}>
-                      <Text style={dStyles.reviewUser}>{r.userName}</Text>
-                      <View style={dStyles.ratingRow}>
-                        <Image
-                          source={require("../../assets/images/icon-star.png")}
-                          style={{ width: 13, height: 13, tintColor: PRIMARY } as any}
-                          resizeMode="contain"
-                        />
-                        <Text style={dStyles.ratingTxt}>{r.rating.toFixed(1)}</Text>
-                      </View>
-                    </View>
-                    <Text style={dStyles.reviewDate}>{formatDate(r.createdAt)}</Text>
-                    {r.content && (
-                      <Text style={dStyles.reviewContent} numberOfLines={4}>{r.content}</Text>
-                    )}
-                    {r.photos && r.photos.length > 0 && (
-                      <Image
-                        source={{ uri: getPhotoUrl(r.photos[0]) }}
-                        style={dStyles.reviewPhoto}
-                        resizeMode="cover"
-                      />
-                    )}
-                    {r.serviceTags && r.serviceTags.length > 0 && (
-                      <View style={dStyles.tagRow}>
-                        {r.serviceTags.slice(0, 3).map((tag, i) => (
-                          <View key={i} style={dStyles.tag}>
-                            <Text style={dStyles.tagTxt}>{tag}</Text>
+              <View style={{ gap: 16 }}>
+                {Array.from({ length: Math.ceil(reviews.length / 3) }).map((_, rowIdx) => {
+                  const row = reviews.slice(rowIdx * 3, rowIdx * 3 + 3);
+                  return (
+                    <View key={rowIdx} style={{ flexDirection: "row", gap: 16, alignItems: "stretch" }}>
+                      {row.map((r) => (
+                        <Pressable
+                          key={r.id}
+                          className="__review-card"
+                          style={[dStyles.reviewCard, { flex: 1, width: undefined }]}
+                          onPress={() => r.expertId && router.push(`/expert/${r.expertId}?tab=reviews` as any)}
+                        >
+                          <View style={dStyles.reviewTopRow}>
+                            <Text style={dStyles.reviewUser}>{r.userName}</Text>
+                            <View style={dStyles.ratingRow}>
+                              <Image
+                                source={require("../../assets/images/icon-star.png")}
+                                style={{ width: 13, height: 13, tintColor: PRIMARY } as any}
+                                resizeMode="contain"
+                              />
+                              <Text style={dStyles.ratingTxt}>{r.rating.toFixed(1)}</Text>
+                            </View>
                           </View>
-                        ))}
-                      </View>
-                    )}
-                  </Pressable>
-                ))}
+                          <Text style={dStyles.reviewDate}>{formatDate(r.createdAt)}</Text>
+                          {r.content && (
+                            <Text style={dStyles.reviewContent} numberOfLines={4}>{r.content}</Text>
+                          )}
+                          {r.photos && r.photos.length > 0 && (
+                            <Image
+                              source={{ uri: getPhotoUrl(r.photos[0]) }}
+                              style={dStyles.reviewPhoto}
+                              resizeMode="cover"
+                            />
+                          )}
+                          {r.serviceTags && r.serviceTags.length > 0 && (
+                            <View style={dStyles.tagRow}>
+                              {r.serviceTags.slice(0, 3).map((tag, i) => (
+                                <View key={i} style={dStyles.tag}>
+                                  <Text style={dStyles.tagTxt}>{tag}</Text>
+                                </View>
+                              ))}
+                            </View>
+                          )}
+                        </Pressable>
+                      ))}
+                      {row.length < 3 && Array.from({ length: 3 - row.length }).map((_, fi) => (
+                        <View key={fi} style={{ flex: 1 }} />
+                      ))}
+                    </View>
+                  );
+                })}
               </View>
             )}
           </View>
