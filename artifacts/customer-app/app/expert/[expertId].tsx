@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useRef } from "react";
+import React, { useCallback, useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -176,6 +176,71 @@ function parseHours(bh: Record<string, unknown> | null | undefined): string[] {
   ];
 }
 
+/* ── 카카오맵 타입 선언 ── */
+declare global {
+  interface Window {
+    kakao?: {
+      maps: {
+        load(cb: () => void): void;
+        LatLng: new (lat: number, lng: number) => object;
+        Map: new (container: HTMLElement, opts: { center: object; level: number }) => object;
+        Marker: new (opts: { position: object; map: object }) => object;
+      };
+    };
+  }
+}
+
+const KAKAO_APP_KEY = process.env.EXPO_PUBLIC_KAKAO_MAP_JS_KEY ?? "";
+
+function loadKakaoSdk(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined") return reject();
+    if (window.kakao?.maps) { resolve(); return; }
+    const existing = document.getElementById("__kakao-maps-sdk") as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener("load", () => window.kakao!.maps.load(resolve));
+      existing.addEventListener("error", reject);
+      return;
+    }
+    const s = document.createElement("script");
+    s.id = "__kakao-maps-sdk";
+    s.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_APP_KEY}&autoload=false`;
+    s.onload = () => window.kakao!.maps.load(resolve);
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+function KakaoMapView({ lat, lng, shopName }: { lat: number; lng: number; shopName: string }) {
+  const divRef = useRef<HTMLDivElement | null>(null);
+  const [err, setErr] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadKakaoSdk()
+      .then(() => {
+        if (cancelled || !divRef.current || !window.kakao?.maps) return;
+        const coords = new window.kakao.maps.LatLng(lat, lng);
+        const map = new window.kakao.maps.Map(divRef.current, { center: coords, level: 4 });
+        new window.kakao.maps.Marker({ position: coords, map });
+      })
+      .catch(() => { if (!cancelled) setErr(true); });
+    return () => { cancelled = true; };
+  }, [lat, lng]);
+
+  if (err) {
+    return (
+      <View style={[mapStyles.container, mapStyles.placeholder]}>
+        <Feather name="map" size={32} color="#CCC" />
+        <Text style={mapStyles.placeholderText}>{shopName}</Text>
+      </View>
+    );
+  }
+
+  /* @ts-ignore – HTML div 직접 사용 (web 전용 코드 경로) */
+  return <div ref={divRef} style={{ width: "100%", height: 180, borderRadius: 10, overflow: "hidden", marginBottom: 12 }} />;
+}
+
 function MapPlaceholder({
   lat,
   lng,
@@ -186,16 +251,7 @@ function MapPlaceholder({
   shopName: string;
 }) {
   if (Platform.OS === "web" && lat && lng) {
-    const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.005}%2C${lat - 0.003}%2C${lng + 0.005}%2C${lat + 0.003}&layer=mapnik&marker=${lat}%2C${lng}`;
-    return (
-      <View style={mapStyles.container}>
-        <iframe
-          src={src}
-          style={{ width: "100%", height: "100%", border: "none", borderRadius: 10 }}
-          title={shopName}
-        />
-      </View>
-    );
+    return <KakaoMapView lat={lat} lng={lng} shopName={shopName} />;
   }
   return (
     <View style={[mapStyles.container, mapStyles.placeholder]}>
@@ -206,7 +262,7 @@ function MapPlaceholder({
 }
 
 const mapStyles = StyleSheet.create({
-  container: { height: 160, borderRadius: 10, overflow: "hidden", marginBottom: 12 },
+  container: { height: 180, borderRadius: 10, overflow: "hidden", marginBottom: 12 },
   placeholder: {
     backgroundColor: "#F2F3F5",
     alignItems: "center",
