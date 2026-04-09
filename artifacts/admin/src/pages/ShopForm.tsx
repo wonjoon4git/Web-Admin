@@ -10,8 +10,21 @@ declare global {
   interface Window {
     daum?: {
       Postcode: new (cfg: {
-        oncomplete: (d: { address: string; jibunAddress: string; zonecode: string; x?: string; y?: string }) => void;
+        oncomplete: (d: { address: string; jibunAddress: string; zonecode: string }) => void;
       }) => { open(): void };
+    };
+    kakao?: {
+      maps: {
+        services: {
+          Geocoder: new () => {
+            addressSearch(
+              addr: string,
+              cb: (result: Array<{ x: string; y: string }>, status: string) => void,
+            ): void;
+          };
+          Status: { OK: string };
+        };
+      };
     };
   }
 }
@@ -73,10 +86,21 @@ export default function ShopForm() {
       oncomplete: (data) => {
         const region = extractRegion(data.address);
         setGeocodeError("");
-        if (data.x && data.y) {
-          setForm(f => ({ ...f, address: data.address, region, lat: data.y, lng: data.x }));
+        setForm(f => ({ ...f, address: data.address, region }));
+
+        /* Kakao Maps JS SDK Geocoder — 백엔드 인증 없이 직접 좌표 조회 */
+        if (window.kakao?.maps?.services) {
+          setGeocoding(true);
+          const geocoder = new window.kakao.maps.services.Geocoder();
+          geocoder.addressSearch(data.address, (result, status) => {
+            setGeocoding(false);
+            if (status === window.kakao!.maps.services.Status.OK && result[0]) {
+              setForm(f => ({ ...f, lat: result[0].y, lng: result[0].x }));
+            } else {
+              handleGeocodeAddress(data.address);
+            }
+          });
         } else {
-          setForm(f => ({ ...f, address: data.address, region }));
           handleGeocodeAddress(data.address);
         }
       },
@@ -88,9 +112,7 @@ export default function ShopForm() {
     setGeocoding(true);
     setGeocodeError("");
     try {
-      const res = await fetch(`/api/geocode?address=${encodeURIComponent(addr)}`, {
-        credentials: "include",
-      });
+      const res = await fetch(`/api/public/geocode?address=${encodeURIComponent(addr)}`);
       if (res.ok) {
         const data = await res.json() as { lat: number; lng: number };
         setForm(f => ({ ...f, lat: String(data.lat), lng: String(data.lng) }));

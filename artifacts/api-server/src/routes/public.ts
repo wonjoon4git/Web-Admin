@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { shopApplicationsTable, notifySignupsTable, shopsTable } from "@workspace/db/schema";
 import { and, eq, ilike, or } from "drizzle-orm";
+import { geocodeAddress } from "../lib/geocode";
 
 const router = Router();
 
@@ -69,6 +70,15 @@ router.post("/notify-signup", async (req, res) => {
     console.error(err);
     return void res.status(500).json({ error: "서버 오류가 발생했습니다." });
   }
+});
+
+/* 주소 → 좌표 변환 (인증 불필요 — 어드민/앱 양쪽에서 사용) */
+router.get("/geocode", async (req, res) => {
+  const address = String(req.query.address ?? "").trim();
+  if (!address) return void res.status(400).json({ error: "address required" });
+  const coords = await geocodeAddress(address);
+  if (!coords) return void res.status(404).json({ error: "좌표를 찾을 수 없습니다." });
+  return void res.json(coords);
 });
 
 export default router;
