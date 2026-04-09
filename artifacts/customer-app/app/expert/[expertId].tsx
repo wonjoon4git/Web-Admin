@@ -664,16 +664,26 @@ export default function ExpertDetailScreen() {
                 </View>
               </View>
 
-              {/* Chat button */}
-              <Pressable
-                className="__expert-chat-btn"
-                style={[expertDeskStyles.chatBtn, chatLoading && { opacity: 0.6 }]}
-                onPress={handleStartChat}
-                disabled={chatLoading}
-              >
-                <PngIcon name="inquiry" size={16} color="#fff" />
-                <Text style={expertDeskStyles.chatBtnText}>{chatLoading ? "연결 중..." : "문의하기"}</Text>
-              </Pressable>
+              {/* Action buttons: 문의 + 찜 */}
+              <View style={expertDeskStyles.actionRow}>
+                <Pressable
+                  className="__expert-chat-btn"
+                  style={[expertDeskStyles.chatBtn, chatLoading && { opacity: 0.6 }]}
+                  onPress={handleStartChat}
+                  disabled={chatLoading}
+                >
+                  <PngIcon name="inquiry" size={16} color="#fff" />
+                  <Text style={expertDeskStyles.chatBtnText}>{chatLoading ? "연결 중..." : "문의하기"}</Text>
+                </Pressable>
+                <Pressable
+                  style={[expertDeskStyles.favBtn, liked && expertDeskStyles.favBtnActive, favoriteLoading && { opacity: 0.5 }]}
+                  onPress={handleToggleFavorite}
+                  disabled={favoriteLoading}
+                >
+                  <PngIcon name={liked ? "heart" : "heart-outline"} size={20} color={liked ? "#FF3B5C" : "#999"} />
+                  <Text style={[expertDeskStyles.favBtnText, liked && { color: "#FF3B5C" }]}>{favoriteCount}</Text>
+                </Pressable>
+              </View>
 
               {/* Bio */}
               {expert.bio ? (
@@ -1435,13 +1445,23 @@ const expertDeskStyles = StyleSheet.create({
   statLabel: { fontSize: 11, color: "#888", fontWeight: "500" as const },
   statDivider: { width: 1, height: 28, backgroundColor: "#D6EEE3" },
 
+  actionRow: {
+    flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 20,
+  },
   chatBtn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, backgroundColor: PRIMARY, borderRadius: 14, height: 50, marginBottom: 20,
+    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, backgroundColor: PRIMARY, borderRadius: 14, height: 50,
     shadowColor: PRIMARY, shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.32, shadowRadius: 10, elevation: 3,
   },
   chatBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" as const, letterSpacing: -0.2 },
+  favBtn: {
+    width: 56, height: 50, borderRadius: 14, borderWidth: 1.5,
+    borderColor: "#E2E2E2", backgroundColor: "#FAFAFA",
+    alignItems: "center", justifyContent: "center", gap: 2,
+  },
+  favBtnActive: { borderColor: "#FFCDD2", backgroundColor: "#FFF5F6" },
+  favBtnText: { fontSize: 11, color: "#999", fontWeight: "600" as const },
 
   section: { marginTop: 18, marginBottom: 6 },
   sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
