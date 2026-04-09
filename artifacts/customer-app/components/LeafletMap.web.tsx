@@ -28,6 +28,43 @@ const BALLOON_W = 140;
 const BALLOON_H = 58;
 const GAP = 4;
 
+/* ── 같은 위치 핀 겹침 방지: 반경 0.00025° (약 25m) 원형 배치 ── */
+const CLUSTER_EPS = 0.0001; // 이 범위 안이면 "같은 위치"로 판단
+const CLUSTER_R_LAT = 0.00025; // 위도 방향 반경 (≈25m)
+
+function getSpiderfiedPositions(shops: MapShop[]): Map<number, { lat: number; lng: number }> {
+  const result = new Map<number, { lat: number; lng: number }>();
+  const key = (s: MapShop) =>
+    `${Math.round((s.lat ?? 0) / CLUSTER_EPS)}:${Math.round((s.lng ?? 0) / CLUSTER_EPS)}`;
+
+  const groups = new Map<string, MapShop[]>();
+  for (const s of shops) {
+    if (!s.lat || !s.lng) continue;
+    const k = key(s);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push(s);
+  }
+
+  groups.forEach((group) => {
+    if (group.length === 1) {
+      result.set(group[0].id, { lat: group[0].lat!, lng: group[0].lng! });
+      return;
+    }
+    const baseLat = group[0].lat!;
+    const baseLng = group[0].lng!;
+    const cosLat = Math.cos((baseLat * Math.PI) / 180);
+    group.forEach((s, i) => {
+      const angle = (2 * Math.PI * i) / group.length - Math.PI / 2;
+      result.set(s.id, {
+        lat: baseLat + CLUSTER_R_LAT * Math.sin(angle),
+        lng: baseLng + (CLUSTER_R_LAT / (cosLat || 1)) * Math.cos(angle),
+      });
+    });
+  });
+
+  return result;
+}
+
 function loadKakaoMaps(): Promise<void> {
   return new Promise((resolve, reject) => {
     const win = window as any;
@@ -185,6 +222,8 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
       }
     });
 
+    const positions = getSpiderfiedPositions(shops);
+
     shops.forEach((shop) => {
       if (!shop.lat || !shop.lng) return;
       const isSelected = shop.id === selectedShopId;
@@ -206,8 +245,9 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
           onShopSelectRef.current(shop);
         });
 
+        const pos = positions.get(shop.id) ?? { lat: shop.lat, lng: shop.lng };
         const overlay = new kakao.maps.CustomOverlay({
-          position: new kakao.maps.LatLng(shop.lat, shop.lng),
+          position: new kakao.maps.LatLng(pos.lat, pos.lng),
           content,
           yAnchor: 1.0,
         });
