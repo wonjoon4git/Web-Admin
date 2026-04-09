@@ -199,6 +199,53 @@ router.get("/:reservationId", requireUserAuth, async (req, res) => {
   }
 });
 
+/* 결제 준비: tossOrderId 발급 후 반환 */
+router.post("/:reservationId/payment/prepare", requireUserAuth, async (req, res) => {
+  try {
+    const userId = req.appUser!.id;
+    const reservationId = Number(req.params.reservationId);
+
+    const [reservation] = await db.select().from(reservationsTable)
+      .where(eq(reservationsTable.id, reservationId));
+    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
+    if (reservation.customerId !== userId) {
+      return void res.status(403).json({ error: "해당 예약에 접근 권한이 없습니다." });
+    }
+
+    const paymentRows = await db.select().from(paymentRequestsTable)
+      .where(eq(paymentRequestsTable.reservationId, reservationId))
+      .orderBy(desc(paymentRequestsTable.id))
+      .limit(1);
+    const payment = paymentRows[0];
+    if (!payment) return void res.status(404).json({ error: "결제 요청이 없습니다." });
+    if (payment.status !== "PENDING") {
+      return void res.status(409).json({ error: "결제 대기 상태의 요청만 결제할 수 있습니다." });
+    }
+
+    // 이미 tossOrderId가 있으면 재사용
+    let tossOrderId = payment.tossOrderId;
+    if (!tossOrderId) {
+      tossOrderId = `order-${reservationId}-${Date.now()}`;
+      await db.update(paymentRequestsTable)
+        .set({ tossOrderId })
+        .where(eq(paymentRequestsTable.id, payment.id));
+    }
+
+    const clientKey = process.env.EXPO_PUBLIC_TOSS_CLIENT_KEY ?? "";
+    const orderName = reservation.serviceTitle ?? "수선 서비스";
+
+    return void res.json({
+      tossOrderId,
+      amount: payment.totalAmount,
+      orderName,
+      clientKey,
+    });
+  } catch (err) {
+    console.error(err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 router.patch("/:reservationId/payment/pay", requireUserAuth, async (req, res) => {
   try {
     const userId = req.appUser!.id;
@@ -342,6 +389,7 @@ function fmtPayment(p: typeof paymentRequestsTable.$inferSelect) {
     extraReason: p.extraReason ?? null,
     totalAmount: p.totalAmount,
     status: p.status,
+    tossOrderId: p.tossOrderId ?? null,
     requestedAt: p.requestedAt instanceof Date ? p.requestedAt.toISOString() : p.requestedAt,
     paidAt: p.paidAt instanceof Date ? p.paidAt.toISOString() : (p.paidAt ?? null),
     releasedAt: p.releasedAt instanceof Date ? p.releasedAt.toISOString() : (p.releasedAt ?? null),

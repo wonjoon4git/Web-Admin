@@ -159,7 +159,6 @@ export default function ReservationDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
   const [paying, setPaying] = useState(false);
-  const [payConfirming, setPayConfirming] = useState(false);
   const [cancelConfirming, setCancelConfirming] = useState(false);
 
   const fetchDetail = useCallback(async () => {
@@ -205,16 +204,40 @@ export default function ReservationDetailScreen() {
     setCancelConfirming(true);
   };
 
-  const doPay = async () => {
+  const handleTossPay = async () => {
+    if (Platform.OS !== "web") {
+      Alert.alert("안내", "웹 브라우저에서 결제를 진행해주세요.");
+      return;
+    }
     setPaying(true);
     try {
-      await apiFetch(`/reservations/${id}/payment/pay`, { method: "PATCH" });
-      setPayConfirming(false);
-      await fetchDetail();
+      const prepData = await apiFetch<{
+        tossOrderId: string;
+        amount: number;
+        orderName: string;
+        clientKey: string;
+      }>(`/reservations/${id}/payment/prepare`, { method: "POST" });
+
+      await new Promise<void>((resolve, reject) => {
+        if ((window as any).TossPayments) { resolve(); return; }
+        const script = document.createElement("script");
+        script.src = "https://js.tosspayments.com/v1";
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Toss SDK 로드 실패"));
+        document.head.appendChild(script);
+      });
+
+      const tossPayments = (window as any).TossPayments(prepData.clientKey);
+      tossPayments.requestPayment("카드", {
+        amount: prepData.amount,
+        orderId: prepData.tossOrderId,
+        orderName: prepData.orderName,
+        customerName: reservation?.customerName ?? "고객",
+        successUrl: `${window.location.origin}/customer-app/payment/success`,
+        failUrl: `${window.location.origin}/customer-app/payment/fail`,
+      });
     } catch (e: any) {
-      setPayConfirming(false);
-      Alert.alert("오류", e.message || "결제에 실패했습니다.");
-    } finally {
+      Alert.alert("오류", e.message || "결제 준비에 실패했습니다.");
       setPaying(false);
     }
   };
@@ -224,10 +247,6 @@ export default function ReservationDetailScreen() {
 
   const serviceItems = reservation?.serviceItems as ServiceItem[] | null;
   const hasServiceItems = Array.isArray(serviceItems) && serviceItems.length > 0;
-
-  const totalAmountStr = reservation?.paymentRequest?.totalAmount != null
-    ? `${reservation.paymentRequest.totalAmount.toLocaleString()}원`
-    : "";
 
   if (loading) {
     if (isDesktop) {
@@ -429,24 +448,12 @@ export default function ReservationDetailScreen() {
                       <Text style={styles.payTotalValue}>{reservation.paymentRequest.totalAmount.toLocaleString()}원</Text>
                     </View>
                     {reservation.paymentRequest.status === "PENDING" && (
-                      payConfirming ? (
-                        <View style={styles.confirmBox}>
-                          <Text style={styles.confirmTitle}>결제를 진행할까요?</Text>
-                          <Text style={styles.confirmDesc}>{totalAmountStr}이 결제됩니다.{"\n"}결제 후에는 취소가 어려울 수 있습니다.</Text>
-                          <View style={styles.confirmBtnRow}>
-                            <Pressable style={styles.confirmCancelBtn} onPress={() => setPayConfirming(false)} disabled={paying}>
-                              <Text style={styles.confirmCancelTxt}>취소</Text>
-                            </Pressable>
-                            <Pressable style={[styles.confirmOkBtn, paying && { opacity: 0.6 }]} onPress={doPay} disabled={paying}>
-                              {paying ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.confirmOkTxt}>결제하기</Text>}
-                            </Pressable>
-                          </View>
-                        </View>
-                      ) : (
-                        <Pressable style={styles.payBtn} onPress={() => setPayConfirming(true)}>
-                          <Text style={styles.payBtnTxt}>결제하기</Text>
-                        </Pressable>
-                      )
+                      <Pressable style={[styles.payBtn, paying && { opacity: 0.6 }]} onPress={handleTossPay} disabled={paying}>
+                        {paying
+                          ? <ActivityIndicator color="#fff" size="small" />
+                          : <Text style={styles.payBtnTxt}>결제하기</Text>
+                        }
+                      </Pressable>
                     )}
                     {reservation.paymentRequest.status === "PAID" && (
                       <View style={styles.payHeldChip}>
@@ -681,38 +688,16 @@ export default function ReservationDetailScreen() {
             </View>
 
             {reservation.paymentRequest.status === "PENDING" && (
-              payConfirming ? (
-                <View style={styles.confirmBox}>
-                  <Text style={styles.confirmTitle}>결제를 진행할까요?</Text>
-                  <Text style={styles.confirmDesc}>{totalAmountStr}이 결제됩니다.{"\n"}결제 후에는 취소가 어려울 수 있습니다.</Text>
-                  <View style={styles.confirmBtnRow}>
-                    <Pressable
-                      style={styles.confirmCancelBtn}
-                      onPress={() => setPayConfirming(false)}
-                      disabled={paying}
-                    >
-                      <Text style={styles.confirmCancelTxt}>취소</Text>
-                    </Pressable>
-                    <Pressable
-                      style={[styles.confirmOkBtn, paying && { opacity: 0.6 }]}
-                      onPress={doPay}
-                      disabled={paying}
-                    >
-                      {paying
-                        ? <ActivityIndicator color="#fff" size="small" />
-                        : <Text style={styles.confirmOkTxt}>결제하기</Text>
-                      }
-                    </Pressable>
-                  </View>
-                </View>
-              ) : (
-                <Pressable
-                  style={styles.payBtn}
-                  onPress={() => setPayConfirming(true)}
-                >
-                  <Text style={styles.payBtnTxt}>결제하기</Text>
-                </Pressable>
-              )
+              <Pressable
+                style={[styles.payBtn, paying && { opacity: 0.6 }]}
+                onPress={handleTossPay}
+                disabled={paying}
+              >
+                {paying
+                  ? <ActivityIndicator color="#fff" size="small" />
+                  : <Text style={styles.payBtnTxt}>결제하기</Text>
+                }
+              </Pressable>
             )}
             {reservation.paymentRequest.status === "PAID" && (
               <View style={styles.payHeldChip}>

@@ -312,6 +312,8 @@ export const paymentRequestsTable = pgTable("payment_requests", {
   extraReason: text("extra_reason"),
   totalAmount: integer("total_amount").notNull(),
   status: text("status").notNull().default("PENDING"),
+  tossOrderId: text("toss_order_id").unique(),
+  tossPaymentKey: text("toss_payment_key"),
   requestedAt: timestamp("requested_at").defaultNow().notNull(),
   paidAt: timestamp("paid_at"),
   settlementRequestedAt: timestamp("settlement_requested_at"),
