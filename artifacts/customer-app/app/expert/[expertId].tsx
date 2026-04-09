@@ -273,8 +273,7 @@ const mapStyles = StyleSheet.create({
 });
 
 function getPhotoUrl(objectPath: string): string {
-  const domain = getOrigin();
-  return `https://${domain}/api/app/storage${objectPath}`;
+  return `${getOrigin()}/api/app/storage${objectPath}`;
 }
 
 function PhotoLightbox({
