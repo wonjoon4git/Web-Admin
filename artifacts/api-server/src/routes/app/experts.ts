@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { expertsTable, expertServicesTable, expertSchedulesTable, reviewsTable, shopsTable, usersTable, favoritesTable, reservationsTable } from "@workspace/db/schema";
 import { eq, and, sql, asc, desc, ilike, or, avg, count } from "drizzle-orm";
 import { optionalAppAuth, requireUserAuth } from "../../middleware/jwt";
+import { maskName } from "../../lib/maskName";
 
 const router = Router();
 
@@ -259,7 +260,7 @@ router.get("/:expertId", optionalAppAuth, async (req, res) => {
       }),
       reviews: reviews.map(r => ({
         ...r,
-        userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
+        userName: maskName(r.userId ? (userNames[r.userId] ?? null) : null),
         createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
       })),
       reviewCount: reviews.length,
