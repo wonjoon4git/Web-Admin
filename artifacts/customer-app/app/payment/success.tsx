@@ -5,6 +5,8 @@ import { Feather } from "@expo/vector-icons";
 import { getOrigin } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
+const PARAM_WAIT_MS = 5000;
+const CONFIRM_TIMEOUT_MS = 20000;
 
 export default function PaymentSuccessScreen() {
   const params = useLocalSearchParams<{
@@ -15,24 +17,38 @@ export default function PaymentSuccessScreen() {
 
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [errorMsg, setErrorMsg] = useState("");
-  const [reservationId, setReservationId] = useState<number | null>(null);
   const confirmed = useRef(false);
+
+  const paymentKey = params.paymentKey;
+  const orderId = params.orderId;
+  const amount = params.amount;
 
   useEffect(() => {
     if (confirmed.current) return;
-    confirmed.current = true;
-
-    const { paymentKey, orderId, amount } = params;
 
     if (!paymentKey || !orderId || !amount) {
-      setErrorMsg("결제 정보가 올바르지 않습니다.");
-      setStatus("error");
-      return;
+      const t = setTimeout(() => {
+        if (!confirmed.current) {
+          confirmed.current = true;
+          setErrorMsg("결제 정보가 올바르지 않습니다. 잠시 후 다시 시도해주세요.");
+          setStatus("error");
+        }
+      }, PARAM_WAIT_MS);
+      return () => clearTimeout(t);
     }
+
+    confirmed.current = true;
+    console.log("[PaymentSuccess] params ok:", { paymentKey: paymentKey.slice(0, 8) + "...", orderId, amount });
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), CONFIRM_TIMEOUT_MS);
 
     (async () => {
       try {
-        const res = await fetch(`${getOrigin()}/api/public/toss/confirm`, {
+        const origin = getOrigin();
+        console.log("[PaymentSuccess] confirm →", origin + "/api/public/toss/confirm");
+
+        const res = await fetch(`${origin}/api/public/toss/confirm`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -40,14 +56,26 @@ export default function PaymentSuccessScreen() {
             orderId,
             amount: Number(amount),
           }),
+          signal: controller.signal,
         });
-        const data = await res.json() as { success?: boolean; reservationId?: number; error?: string };
+
+        clearTimeout(timeout);
+
+        const data = await res.json() as {
+          success?: boolean;
+          reservationId?: number;
+          error?: string;
+          code?: string;
+        };
+
+        console.log("[PaymentSuccess] confirm result:", res.status, data);
+
         if (!res.ok || !data.success) {
           setErrorMsg(data.error ?? "결제 확인에 실패했습니다.");
           setStatus("error");
           return;
         }
-        setReservationId(data.reservationId ?? null);
+
         setStatus("success");
 
         setTimeout(() => {
@@ -57,19 +85,27 @@ export default function PaymentSuccessScreen() {
             router.replace("/(tabs)/reservations" as any);
           }
         }, 2000);
-      } catch {
-        setErrorMsg("네트워크 오류가 발생했습니다.");
+      } catch (e: any) {
+        clearTimeout(timeout);
+        console.error("[PaymentSuccess] fetch error:", e?.name, e?.message);
+        if (e?.name === "AbortError") {
+          setErrorMsg("결제 서버 응답 시간이 초과됐습니다.\n예약 목록에서 결제 상태를 확인해주세요.");
+        } else {
+          setErrorMsg("네트워크 오류가 발생했습니다.\n예약 목록에서 결제 상태를 확인해주세요.");
+        }
         setStatus("error");
       }
     })();
-  }, []);
+  }, [paymentKey, orderId, amount]);
 
   return (
     <View style={s.root}>
       {status === "loading" && (
         <>
           <ActivityIndicator size="large" color={PRIMARY} />
-          <Text style={s.msg}>결제를 확인하는 중입니다...</Text>
+          <Text style={s.msg}>
+            {paymentKey ? "결제를 확인하는 중입니다..." : "결제 정보를 불러오는 중..."}
+          </Text>
         </>
       )}
 
