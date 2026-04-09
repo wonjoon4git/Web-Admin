@@ -193,20 +193,28 @@ export default function ShopDetailScreen() {
     ];
 
     return (
-      <DesktopShell backgroundColor="#F0F2F5" noPad scrollable={false}>
+      <DesktopShell backgroundColor="#F4F5F7" noPad scrollable={false}>
         <ScrollView showsVerticalScrollIndicator={false}>
-          {/* Hero Banner */}
+
+          {/* ── Hero Banner ── */}
           <View style={dShop.hero}>
             {allImgs[0] ? (
-              <Image source={{ uri: allImgs[0] }} style={dShop.heroBg} resizeMode="cover" />
+              <Image source={{ uri: allImgs[0] }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
             ) : (
-              <View style={[dShop.heroBg, { backgroundColor: "#C8F9E0" }]} />
+              <View style={[StyleSheet.absoluteFillObject, { backgroundColor: "#5A9E7C" }]} />
             )}
-            <View style={dShop.heroOverlay} />
-            <View style={dShop.heroContent}>
+            {/* Dark gradient overlay — web-only linear gradient via inline style */}
+            <View style={StyleSheet.absoluteFillObject}
+              {...(Platform.OS === "web" ? { style: [StyleSheet.absoluteFillObject, { backgroundImage: "linear-gradient(to top, rgba(0,0,0,0.70) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0.10) 100%)" } as any] } : { style: [StyleSheet.absoluteFillObject, { backgroundColor: "rgba(0,0,0,0.45)" }] })}
+            />
+            {/* Hero body: flex column, maxWidth centered */}
+            <View style={dShop.heroBody}>
+              {/* Back button top */}
               <Pressable className="__shop-back-btn" onPress={() => router.back()} style={dShop.backBtn}>
                 <PngIcon name="chevron-left" size={20} color="#fff" />
               </Pressable>
+              <View style={{ flex: 1 }} />
+              {/* Shop info bottom */}
               <View style={dShop.heroBadgeRow}>
                 {(shop.categories ?? []).slice(0, 3).map((c) => (
                   <View key={c} style={dShop.heroBadge}>
@@ -217,34 +225,45 @@ export default function ShopDetailScreen() {
               <Text style={dShop.heroName}>{shop.name}</Text>
               <View style={dShop.heroMeta}>
                 <View style={dShop.heroMetaItem}>
-                  <PngIcon name="star" size={14} color="#FFD700" />
+                  <PngIcon name="star" size={15} color="#FFD700" />
                   <Text style={dShop.heroMetaText}>
-                    {shop.rating > 0 ? shop.rating.toFixed(1) : "—"} ({shop.reviewCount}개 리뷰)
+                    {shop.rating > 0 ? shop.rating.toFixed(1) : "—"}
+                    <Text style={dShop.heroMetaSub}> ({shop.reviewCount}개 리뷰)</Text>
                   </Text>
                 </View>
                 {shop.address ? (
                   <View style={dShop.heroMetaItem}>
-                    <PngIcon name="map-pin" size={14} color="#fff" />
+                    <PngIcon name="map-pin" size={13} color="rgba(255,255,255,0.75)" />
                     <Text style={dShop.heroMetaText} numberOfLines={1}>{shop.address}</Text>
+                  </View>
+                ) : null}
+                {shop.operatingHours ? (
+                  <View style={dShop.heroMetaItem}>
+                    <Feather name="clock" size={13} color="rgba(255,255,255,0.75)" />
+                    <Text style={dShop.heroMetaText}>{shop.operatingHours}</Text>
                   </View>
                 ) : null}
               </View>
             </View>
           </View>
 
-          {/* Gallery strip */}
+          {/* ── Gallery strip ── */}
           {allImgs.length > 1 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={dShop.galleryStrip} contentContainerStyle={dShop.galleryStripContent}>
-              {allImgs.map((img, i) => (
-                <Image key={i} source={{ uri: img }} style={dShop.galleryThumb} resizeMode="cover" />
-              ))}
-            </ScrollView>
+            <View style={dShop.galleryWrap}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={dShop.galleryStripContent}>
+                {allImgs.map((img, i) => (
+                  <Image key={i} source={{ uri: img }} style={dShop.galleryThumb} resizeMode="cover" />
+                ))}
+              </ScrollView>
+            </View>
           )}
 
-          {/* 2-column main */}
+          {/* ── 2-column main ── */}
           <View style={dShop.twoCol}>
+
             {/* LEFT: main content */}
             <View style={dShop.mainCol}>
+
               {/* Info card */}
               <View style={dShop.card}>
                 <Text style={dShop.sectionTitle}>수선집 소개</Text>
@@ -253,28 +272,26 @@ export default function ShopDetailScreen() {
                 ) : (
                   <Text style={dShop.descPlaceholder}>등록된 소개가 없습니다.</Text>
                 )}
-
                 <View style={dShop.detailsList}>
                   {shop.address ? (
                     <View style={dShop.detailRow}>
-                      <PngIcon name="map-pin" size={15} color="#888" />
+                      <PngIcon name="map-pin" size={15} color="#A0A0A0" />
                       <Text style={dShop.detailText}>{shop.address}</Text>
                     </View>
                   ) : null}
                   {shop.phone ? (
                     <View style={dShop.detailRow}>
-                      <Feather name="phone" size={15} color="#888" />
+                      <Feather name="phone" size={15} color="#A0A0A0" />
                       <Text style={dShop.detailText}>{shop.phone}</Text>
                     </View>
                   ) : null}
                   {shop.operatingHours ? (
                     <View style={dShop.detailRow}>
-                      <Feather name="clock" size={15} color="#888" />
+                      <Feather name="clock" size={15} color="#A0A0A0" />
                       <Text style={dShop.detailText}>{shop.operatingHours}</Text>
                     </View>
                   ) : null}
                 </View>
-
                 {(shop.serviceTags ?? []).length > 0 && (
                   <View style={dShop.tagRow}>
                     {shop.serviceTags!.map((t) => (
@@ -286,7 +303,14 @@ export default function ShopDetailScreen() {
 
               {/* Reviews */}
               <View style={dShop.card}>
-                <Text style={dShop.sectionTitle}>고객 리뷰</Text>
+                <View style={dShop.reviewTitleRow}>
+                  <Text style={[dShop.sectionTitle, { marginBottom: 0 }]}>고객 리뷰</Text>
+                  {reviews.length > 0 && (
+                    <View style={dShop.reviewCountBadge}>
+                      <Text style={dShop.reviewCountBadgeText}>{reviews.length}건</Text>
+                    </View>
+                  )}
+                </View>
                 {reviewsLoading ? (
                   <ActivityIndicator color={PRIMARY} style={{ marginTop: 20 }} />
                 ) : reviews.length === 0 ? (
@@ -296,22 +320,29 @@ export default function ShopDetailScreen() {
                     {reviews.map((review) => (
                       <View key={review.id} style={dShop.reviewCard}>
                         <View style={dShop.reviewHeader}>
-                          <Text style={dShop.reviewUser}>{review.userName}</Text>
+                          <View style={dShop.reviewUserRow}>
+                            <View style={dShop.reviewAvatar}>
+                              <Text style={dShop.reviewAvatarText}>{review.userName.charAt(0)}</Text>
+                            </View>
+                            <View>
+                              <Text style={dShop.reviewUser}>{review.userName}</Text>
+                              <Text style={dShop.reviewDate}>
+                                {new Date(review.createdAt).toLocaleDateString("ko-KR")}
+                              </Text>
+                            </View>
+                          </View>
                           <StarRow rating={review.rating} />
                         </View>
                         {review.content ? (
                           <Text style={dShop.reviewContent} numberOfLines={4}>{review.content}</Text>
                         ) : null}
                         {review.photos && review.photos.length > 0 && (
-                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 8 }}>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 10 }}>
                             {review.photos.map((photo, i) => (
                               <Image key={i} source={{ uri: getPhotoUrl(photo, baseUrl) }} style={dShop.reviewPhoto} resizeMode="cover" />
                             ))}
                           </ScrollView>
                         )}
-                        <Text style={dShop.reviewDate}>
-                          {new Date(review.createdAt).toLocaleDateString("ko-KR")}
-                        </Text>
                       </View>
                     ))}
                   </View>
@@ -319,20 +350,18 @@ export default function ShopDetailScreen() {
               </View>
             </View>
 
-            {/* RIGHT: sticky sidebar with experts */}
-            <View
-              style={[
-                dShop.sidebarCol,
-                stickyTop(16) as object,
-              ]}
-            >
-              {/* Favorite + actions */}
+            {/* RIGHT: sticky sidebar */}
+            <View style={[dShop.sidebarCol, stickyTop(24) as object]}>
+
+              {/* Rating + Fav */}
               <View style={dShop.card}>
                 <View style={dShop.ratingBig}>
-                  <PngIcon name="star" size={22} color={PRIMARY} />
+                  <PngIcon name="star" size={24} color={PRIMARY} />
                   <Text style={dShop.ratingBigNum}>{shop.rating > 0 ? shop.rating.toFixed(1) : "—"}</Text>
-                  <Text style={dShop.ratingBigSub}> ({shop.reviewCount}개)</Text>
+                  <Text style={dShop.ratingBigSub}>/ 5.0</Text>
                 </View>
+                <Text style={dShop.ratingReviewCount}>리뷰 {shop.reviewCount}개</Text>
+                <View style={dShop.divider} />
                 <Pressable
                   className="__shop-fav-btn"
                   style={[dShop.favBtn, isFavorite && dShop.favBtnActive]}
@@ -379,7 +408,7 @@ export default function ShopDetailScreen() {
                           </View>
                         )}
                       </View>
-                      <PngIcon name="chevron-right" size={15} color="#CCC" />
+                      <PngIcon name="chevron-right" size={14} color="#CCC" />
                     </Pressable>
                   ))
                 )}
@@ -387,7 +416,7 @@ export default function ShopDetailScreen() {
             </View>
           </View>
 
-          <View style={{ height: 60 }} />
+          <View style={{ height: 72 }} />
         </ScrollView>
       </DesktopShell>
     );
@@ -534,76 +563,65 @@ export default function ShopDetailScreen() {
 }
 
 /* ─── DESKTOP STYLES ─── */
+const CONTENT_MAX_W = 1100;
+const CONTENT_PAD = 48;
+
 const dShop = StyleSheet.create({
+  /* Hero */
   hero: {
-    height: 320,
-    position: "relative",
+    height: 420,
     overflow: "hidden",
   },
-  heroBg: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  heroBody: {
+    flex: 1,
+    maxWidth: CONTENT_MAX_W,
     width: "100%",
-    height: "100%",
-  },
-  heroOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.45)",
-  },
-  heroContent: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 32,
-    maxWidth: 1200,
     alignSelf: "center",
-    width: "100%",
+    paddingHorizontal: CONTENT_PAD,
+    paddingTop: 28,
+    paddingBottom: 36,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
   },
   heroBadgeRow: {
     flexDirection: "row",
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   heroBadge: {
-    backgroundColor: "rgba(255,255,255,0.2)",
-    paddingHorizontal: 10,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.4)",
+    borderColor: "rgba(255,255,255,0.35)",
   },
   heroBadgeText: {
     fontSize: 12,
     color: "#fff",
     fontWeight: "600",
+    letterSpacing: 0.3,
   },
   heroName: {
-    fontSize: 34,
+    fontSize: 38,
     fontWeight: "800",
     color: "#fff",
-    marginBottom: 10,
+    marginBottom: 14,
+    letterSpacing: -0.5,
   },
   heroMeta: {
     flexDirection: "row",
-    gap: 20,
+    gap: 18,
     flexWrap: "wrap",
+    alignItems: "center",
   },
   heroMetaItem: {
     flexDirection: "row",
@@ -612,10 +630,18 @@ const dShop = StyleSheet.create({
   },
   heroMetaText: {
     fontSize: 14,
-    color: "rgba(255,255,255,0.9)",
+    color: "rgba(255,255,255,0.95)",
+    fontWeight: "500",
   },
-  galleryStrip: {
-    backgroundColor: "#1A1A1A",
+  heroMetaSub: {
+    fontSize: 13,
+    color: "rgba(255,255,255,0.65)",
+    fontWeight: "400",
+  },
+
+  /* Gallery */
+  galleryWrap: {
+    backgroundColor: "#111",
   },
   galleryStripContent: {
     gap: 4,
@@ -623,76 +649,83 @@ const dShop = StyleSheet.create({
     paddingVertical: 4,
   },
   galleryThumb: {
-    width: 120,
-    height: 80,
+    width: 140,
+    height: 90,
     borderRadius: 6,
   },
+
+  /* Two-column layout */
   twoCol: {
     flexDirection: "row",
-    gap: 20,
-    maxWidth: 1200,
+    gap: 24,
+    maxWidth: CONTENT_MAX_W,
     alignSelf: "center",
     width: "100%",
-    paddingHorizontal: 32,
-    paddingTop: 28,
+    paddingHorizontal: CONTENT_PAD,
+    paddingTop: 32,
   },
   mainCol: {
     flex: 1,
     gap: 20,
+    minWidth: 0,
   },
   sidebarCol: {
-    width: 320,
+    width: 300,
     flexShrink: 0,
+    gap: 16,
   },
+
+  /* Card */
   card: {
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 18,
     padding: 28,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 2,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.04)",
+    borderColor: "rgba(0,0,0,0.05)",
   },
   sectionTitle: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: "800",
-    color: "#1A1A1A",
-    marginBottom: 18,
-    letterSpacing: -0.3,
+    color: "#111",
+    marginBottom: 16,
+    letterSpacing: -0.2,
   },
   description: {
     fontSize: 15,
     color: "#555",
-    lineHeight: 24,
-    marginBottom: 16,
+    lineHeight: 25,
+    marginBottom: 18,
   },
   descPlaceholder: {
     fontSize: 14,
-    color: "#CCC",
+    color: "#C8C8C8",
     marginBottom: 16,
   },
   detailsList: {
-    gap: 10,
-    marginBottom: 14,
+    gap: 12,
+    marginBottom: 16,
   },
   detailRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 10,
   },
   detailText: {
     fontSize: 14,
-    color: "#555",
+    color: "#444",
     flex: 1,
+    lineHeight: 20,
   },
   tagRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginTop: 8,
+    marginTop: 4,
   },
   tag: {
     backgroundColor: "#EAF6EE",
@@ -705,32 +738,45 @@ const dShop = StyleSheet.create({
     color: PRIMARY,
     fontWeight: "600",
   },
+  divider: {
+    height: 1,
+    backgroundColor: "#F0F0F0",
+    marginVertical: 16,
+  },
+
+  /* Rating sidebar */
   ratingBig: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginBottom: 16,
+    gap: 8,
+    marginBottom: 4,
   },
   ratingBigNum: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: "800",
-    color: "#1A1A1A",
+    color: "#111",
+    letterSpacing: -0.5,
   },
   ratingBigSub: {
-    fontSize: 14,
-    color: "#888",
+    fontSize: 16,
+    color: "#AAA",
+    fontWeight: "400",
+  },
+  ratingReviewCount: {
+    fontSize: 13,
+    color: "#999",
+    marginBottom: 2,
   },
   favBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 14,
-    borderRadius: 14,
+    paddingVertical: 13,
+    borderRadius: 12,
     borderWidth: 1.5,
     borderColor: "#FF3B5C",
     backgroundColor: "#fff",
-    marginTop: 4,
   },
   favBtnActive: {
     backgroundColor: "#FF3B5C",
@@ -741,24 +787,26 @@ const dShop = StyleSheet.create({
     fontWeight: "700",
     color: "#FF3B5C",
   },
+
+  /* Experts */
   expertCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F5F6F8",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#F0F0F0",
   },
   expertAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: "#E8E9EC",
   },
   expertName: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#1A1A1A",
+    color: "#111",
   },
   expertSpec: {
     fontSize: 12,
@@ -769,32 +817,69 @@ const dShop = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    marginTop: 3,
+    marginTop: 4,
   },
   expertRatingText: {
     fontSize: 11,
     color: "#888",
   },
+
+  /* Reviews */
+  reviewTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 16,
+  },
+  reviewCountBadge: {
+    backgroundColor: "#F0F2F5",
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 20,
+  },
+  reviewCountBadgeText: {
+    fontSize: 12,
+    color: "#666",
+    fontWeight: "600",
+  },
   reviewGrid: {
-    gap: 16,
+    gap: 14,
   },
   reviewCard: {
-    backgroundColor: "#F9FAFB",
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: "#FAFAFA",
+    borderRadius: 14,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#EBEBEB",
+    borderColor: "#EFEFEF",
   },
   reviewHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 10,
+  },
+  reviewUserRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8,
+    gap: 10,
+  },
+  reviewAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#E3EEF7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reviewAvatarText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#4A7FAA",
   },
   reviewUser: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#1A1A1A",
+    color: "#111",
   },
   reviewContent: {
     fontSize: 14,
@@ -802,15 +887,15 @@ const dShop = StyleSheet.create({
     lineHeight: 22,
   },
   reviewPhoto: {
-    width: 90,
-    height: 90,
-    borderRadius: 8,
+    width: 88,
+    height: 88,
+    borderRadius: 10,
     backgroundColor: "#E5E7EB",
   },
   reviewDate: {
     fontSize: 12,
-    color: "#AAA",
-    marginTop: 8,
+    color: "#BBB",
+    marginTop: 6,
   },
   emptyText: {
     fontSize: 14,
