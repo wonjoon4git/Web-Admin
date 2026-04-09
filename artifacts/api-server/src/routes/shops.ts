@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { shopsTable, expertsTable, reviewsTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, asc, desc } from "drizzle-orm";
+import { geocodeAddress } from "../lib/geocode";
 
 const router = Router();
 
@@ -92,8 +93,14 @@ router.post("/", async (req, res) => {
   try {
     const { name, address, lat, lng, phone, businessHours, categories, tags, isPublic, region, imageUrl } = req.body;
     if (!name || !address) return void res.status(400).json({ error: "name and address are required" });
+    let finalLat = lat ?? null;
+    let finalLng = lng ?? null;
+    if ((!finalLat || !finalLng) && address) {
+      const coords = await geocodeAddress(address);
+      if (coords) { finalLat = coords.lat; finalLng = coords.lng; }
+    }
     const [shop] = await db.insert(shopsTable).values({
-      name, address, lat: lat ?? null, lng: lng ?? null, phone: phone ?? null,
+      name, address, lat: finalLat, lng: finalLng, phone: phone ?? null,
       businessHours: businessHours ?? null, categories: categories ?? [],
       tags: tags ?? [], isPublic: isPublic ?? false, region: region ?? null, imageUrl: imageUrl ?? null,
     }).returning();
@@ -152,9 +159,15 @@ router.put("/:shopId", async (req, res) => {
   try {
     const shopId = Number(req.params.shopId);
     const { name, address, lat, lng, phone, businessHours, categories, tags, isPublic, region, imageUrl } = req.body;
+    let resolvedLat = lat;
+    let resolvedLng = lng;
+    if (address !== undefined && (!lat && !lng)) {
+      const coords = await geocodeAddress(address);
+      if (coords) { resolvedLat = coords.lat; resolvedLng = coords.lng; }
+    }
     const [shop] = await db.update(shopsTable).set({
       ...(name !== undefined && { name }), ...(address !== undefined && { address }),
-      ...(lat !== undefined && { lat }), ...(lng !== undefined && { lng }),
+      ...(resolvedLat !== undefined && { lat: resolvedLat }), ...(resolvedLng !== undefined && { lng: resolvedLng }),
       ...(phone !== undefined && { phone }), ...(businessHours !== undefined && { businessHours }),
       ...(categories !== undefined && { categories }), ...(tags !== undefined && { tags }),
       ...(isPublic !== undefined && { isPublic }), ...(region !== undefined && { region }),
