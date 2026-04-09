@@ -234,8 +234,8 @@ export default function ReservationDetailScreen() {
         orderId: prepData.tossOrderId,
         orderName: prepData.orderName,
         customerName: reservation?.customerName ?? "고객",
-        successUrl: `${window.location.origin}/customer-app/payment/success`,
-        failUrl: `${window.location.origin}/customer-app/payment/fail`,
+        successUrl: `${window.location.origin}/api/public/toss/success`,
+        failUrl: `${window.location.origin}/api/public/toss/fail`,
       });
     } catch (e: any) {
       const msg: string = e?.message || "결제 준비에 실패했습니다.";
