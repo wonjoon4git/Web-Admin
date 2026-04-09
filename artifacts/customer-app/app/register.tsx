@@ -28,10 +28,10 @@ const OTP_SECONDS = 180;
 /* ─────────── 약관 목록 ─────────── */
 const TERMS = [
   { key: "age14",          label: "만 14세 이상입니다.",                   required: true,  url: null },
-  { key: "service",        label: "서비스 이용약관 동의",                  required: true,  url: "https://suseonzip.com/terms/service" },
-  { key: "ecommerce",      label: "전자금융거래 기본약관 동의",            required: true,  url: "https://suseonzip.com/terms/ecommerce" },
-  { key: "privacy",        label: "개인정보 수집 및 이용 동의",            required: true,  url: "https://suseonzip.com/privacy" },
-  { key: "privacy3rd",     label: "개인정보 제3자 제공 동의",             required: true,  url: "https://suseonzip.com/terms/privacy-third" },
+  { key: "service",        label: "서비스 이용약관 동의",                  required: true,  url: "/terms/service" },
+  { key: "ecommerce",      label: "전자금융거래 기본약관 동의",            required: true,  url: "/terms/ecommerce" },
+  { key: "privacy",        label: "개인정보 수집 및 이용 동의",            required: true,  url: "/terms/privacy" },
+  { key: "privacy3rd",     label: "개인정보 제3자 제공 동의",             required: true,  url: "/terms/privacy-third" },
   { key: "smsMarketing",   label: "SMS 이벤트등 마케팅 수신 동의",        required: false, url: null },
   { key: "emailMarketing", label: "이메일 이벤트등 마케팅 수신 동의",     required: false, url: null },
 ] as const;
@@ -100,6 +100,10 @@ export default function RegisterScreen() {
     setChecked(update);
   };
   const openUrl = async (url: string) => {
+    if (url.startsWith("/")) {
+      router.push(url as any);
+      return;
+    }
     if (Platform.OS === "web") { window.open(url, "_blank"); }
     else { await WebBrowser.openBrowserAsync(url); }
   };
