@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { shopsTable, expertsTable, expertServicesTable, reviewsTable, usersTable, favoritesTable } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, asc, desc } from "drizzle-orm";
+import { maskName } from "../../lib/maskName";
 
 const router = Router();
 
@@ -314,7 +315,7 @@ router.get("/:shopId/reviews", async (req, res) => {
         rating: r.rating,
         content: r.content,
         photos: r.photos ?? [],
-        userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
+        userName: maskName(r.userId ? (userNames[r.userId] ?? null) : null),
         createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
       })),
       total,

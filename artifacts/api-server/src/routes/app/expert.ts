@@ -19,6 +19,7 @@ import { eq, and, sql, asc, desc, not } from "drizzle-orm";
 import { requireExpertAuth } from "../../middleware/jwt";
 import { addSseClient, removeSseClient } from "../../wsManager";
 import { createUserNotification } from "../../notificationHelper";
+import { maskName } from "../../lib/maskName";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -618,6 +619,7 @@ router.get("/reviews", async (req, res) => {
     res.json({
       reviews: reviews.map(r => ({
         ...r,
+        userName: maskName(r.userName),
         createdAt: r.createdAt.toISOString(),
         hasDispute: r.id in disputeMap,
         disputeStatus: disputeMap[r.id] ?? null,

@@ -4,6 +4,7 @@ import { reviewsTable, reservationsTable, expertServicesTable, shopsTable, users
 import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireUserAuth } from "../../middleware/jwt";
 import { createNotification } from "../../notificationHelper";
+import { maskName } from "../../lib/maskName";
 
 const router = Router();
 
@@ -64,7 +65,7 @@ router.get("/recent", async (req, res) => {
         content: r.content,
         photos: r.photos ?? [],
         paidAmount: r.paidAmount ?? null,
-        userName: r.userId ? (userNames[r.userId] ?? "익명") : "익명",
+        userName: maskName(r.userId ? (userNames[r.userId] ?? null) : null),
         shopName: r.shopName,
         shopCategories: r.shopCategories,
         createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
