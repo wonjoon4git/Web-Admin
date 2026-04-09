@@ -30,7 +30,7 @@ const GAP = 4;
 
 /* ── 같은 위치 핀 겹침 방지: 반경 0.00025° (약 25m) 원형 배치 ── */
 const CLUSTER_EPS = 0.0001; // 이 범위 안이면 "같은 위치"로 판단
-const CLUSTER_R_LAT = 0.00025; // 위도 방향 반경 (≈25m)
+const CLUSTER_R_LAT = 0.00008; // 위도 방향 반경 (≈8m)
 
 function getSpiderfiedPositions(shops: MapShop[]): Map<number, { lat: number; lng: number }> {
   const result = new Map<number, { lat: number; lng: number }>();
