@@ -8,7 +8,9 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 
 if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -25,6 +27,11 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
       .__shop-fav-btn { cursor: pointer; transition: opacity 0.14s ease; }
       .__shop-fav-btn:hover { opacity: 0.85; }
       .__shop-fav-btn:focus-visible { outline: 2px solid #FF3B5C; outline-offset: 2px; border-radius: 12px; }
+      .__shop-gallery-cell { cursor: pointer; position: relative; }
+      .__shop-gallery-cell .__shop-gallery-ov { opacity: 0; transition: opacity 0.18s ease; }
+      .__shop-gallery-cell:hover .__shop-gallery-ov { opacity: 1 !important; }
+      .__shop-lb-nav { cursor: pointer; transition: background 0.15s; }
+      .__shop-lb-nav:hover { background: rgba(255,255,255,0.15) !important; }
     `;
     document.head.appendChild(el);
   }
@@ -100,6 +107,7 @@ function StarRow({ rating }: { rating: number }) {
 export default function ShopDetailScreen() {
   const insets = useSafeAreaInsets();
   const { isDesktop } = useResponsive();
+  const { width: winW, height: winH } = useWindowDimensions();
   const { shopId } = useLocalSearchParams<{ shopId: string }>();
   const { token } = useAuth();
   const [shop, setShop] = useState<Shop | null>(null);
@@ -108,6 +116,28 @@ export default function ShopDetailScreen() {
   const [favoriteId, setFavoriteId] = useState<number | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
+
+  /* Lightbox */
+  const [lbImages, setLbImages] = useState<string[]>([]);
+  const [lbIdx, setLbIdx] = useState(0);
+  const [lbOpen, setLbOpen] = useState(false);
+
+  const openLightbox = useCallback((images: string[], idx: number) => {
+    setLbImages(images);
+    setLbIdx(idx);
+    setLbOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || !lbOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLbOpen(false);
+      if (e.key === "ArrowLeft") setLbIdx(i => Math.max(0, i - 1));
+      if (e.key === "ArrowRight") setLbIdx(i => Math.min(lbImages.length - 1, i + 1));
+    };
+    (window as Window).addEventListener("keydown", handler);
+    return () => (window as Window).removeEventListener("keydown", handler);
+  }, [lbOpen, lbImages.length]);
 
   const baseUrl = getOrigin();
 
@@ -247,22 +277,50 @@ export default function ShopDetailScreen() {
             </View>
           </View>
 
-          {/* ── Gallery strip ── */}
-          {allImgs.length > 1 && (
-            <View style={dShop.galleryWrap}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={dShop.galleryStripContent}>
-                {allImgs.map((img, i) => (
-                  <Image key={i} source={{ uri: img }} style={dShop.galleryThumb} resizeMode="cover" />
-                ))}
-              </ScrollView>
-            </View>
-          )}
-
           {/* ── 2-column main ── */}
           <View style={dShop.twoCol}>
 
             {/* LEFT: main content */}
             <View style={dShop.mainCol}>
+
+              {/* Gallery card */}
+              {allImgs.length > 0 && (
+                <View style={dShop.card}>
+                  <View style={dShop.sectionTitleRow}>
+                    <Text style={[dShop.sectionTitle, { marginBottom: 0 }]}>업장 사진</Text>
+                    <Text style={dShop.galleryCount}>{allImgs.length}장</Text>
+                  </View>
+                  <View style={dShop.galleryGrid}>
+                    {allImgs.reduce((rows: string[][], img, i) => {
+                      if (i % 3 === 0) rows.push([]);
+                      rows[rows.length - 1].push(img);
+                      return rows;
+                    }, []).map((row, rowIdx) => (
+                      <View key={rowIdx} style={dShop.galleryRow}>
+                        {row.map((img, colIdx) => {
+                          const globalIdx = rowIdx * 3 + colIdx;
+                          return (
+                            <Pressable
+                              key={colIdx}
+                              className="__shop-gallery-cell"
+                              style={dShop.galleryCell}
+                              onPress={() => openLightbox(allImgs, globalIdx)}
+                            >
+                              <Image source={{ uri: img }} style={dShop.galleryImg} resizeMode="cover" />
+                              <View className="__shop-gallery-ov" style={dShop.galleryCellOverlay}>
+                                <Feather name="maximize-2" size={18} color="#fff" />
+                              </View>
+                            </Pressable>
+                          );
+                        })}
+                        {row.length < 3 && Array.from({ length: 3 - row.length }).map((_, fi) => (
+                          <View key={`fill-${fi}`} style={{ flex: 1 }} />
+                        ))}
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
 
               {/* Info card */}
               <View style={dShop.card}>
@@ -303,7 +361,7 @@ export default function ShopDetailScreen() {
 
               {/* Reviews */}
               <View style={dShop.card}>
-                <View style={dShop.reviewTitleRow}>
+                <View style={dShop.sectionTitleRow}>
                   <Text style={[dShop.sectionTitle, { marginBottom: 0 }]}>고객 리뷰</Text>
                   {reviews.length > 0 && (
                     <View style={dShop.reviewCountBadge}>
@@ -317,34 +375,46 @@ export default function ShopDetailScreen() {
                   <Text style={dShop.emptyText}>아직 리뷰가 없습니다.</Text>
                 ) : (
                   <View style={dShop.reviewGrid}>
-                    {reviews.map((review) => (
-                      <View key={review.id} style={dShop.reviewCard}>
-                        <View style={dShop.reviewHeader}>
-                          <View style={dShop.reviewUserRow}>
-                            <View style={dShop.reviewAvatar}>
-                              <Text style={dShop.reviewAvatarText}>{review.userName.charAt(0)}</Text>
+                    {reviews.map((review) => {
+                      const reviewPhotoUrls = (review.photos ?? []).map(p => getPhotoUrl(p, baseUrl));
+                      return (
+                        <View key={review.id} style={dShop.reviewCard}>
+                          <View style={dShop.reviewHeader}>
+                            <View style={dShop.reviewUserRow}>
+                              <View style={dShop.reviewAvatar}>
+                                <Text style={dShop.reviewAvatarText}>{review.userName.charAt(0)}</Text>
+                              </View>
+                              <View>
+                                <Text style={dShop.reviewUser}>{review.userName}</Text>
+                                <Text style={dShop.reviewDate}>
+                                  {new Date(review.createdAt).toLocaleDateString("ko-KR")}
+                                </Text>
+                              </View>
                             </View>
-                            <View>
-                              <Text style={dShop.reviewUser}>{review.userName}</Text>
-                              <Text style={dShop.reviewDate}>
-                                {new Date(review.createdAt).toLocaleDateString("ko-KR")}
-                              </Text>
-                            </View>
+                            <StarRow rating={review.rating} />
                           </View>
-                          <StarRow rating={review.rating} />
+                          {review.content ? (
+                            <Text style={dShop.reviewContent} numberOfLines={4}>{review.content}</Text>
+                          ) : null}
+                          {reviewPhotoUrls.length > 0 && (
+                            <View style={dShop.reviewPhotoRow}>
+                              {reviewPhotoUrls.map((url, i) => (
+                                <Pressable
+                                  key={i}
+                                  className="__shop-gallery-cell"
+                                  onPress={() => openLightbox(reviewPhotoUrls, i)}
+                                >
+                                  <Image source={{ uri: url }} style={dShop.reviewPhoto} resizeMode="cover" />
+                                  <View className="__shop-gallery-ov" style={dShop.galleryCellOverlay}>
+                                    <Feather name="maximize-2" size={14} color="#fff" />
+                                  </View>
+                                </Pressable>
+                              ))}
+                            </View>
+                          )}
                         </View>
-                        {review.content ? (
-                          <Text style={dShop.reviewContent} numberOfLines={4}>{review.content}</Text>
-                        ) : null}
-                        {review.photos && review.photos.length > 0 && (
-                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 10 }}>
-                            {review.photos.map((photo, i) => (
-                              <Image key={i} source={{ uri: getPhotoUrl(photo, baseUrl) }} style={dShop.reviewPhoto} resizeMode="cover" />
-                            ))}
-                          </ScrollView>
-                        )}
-                      </View>
-                    ))}
+                      );
+                    })}
                   </View>
                 )}
               </View>
@@ -418,6 +488,59 @@ export default function ShopDetailScreen() {
 
           <View style={{ height: 72 }} />
         </ScrollView>
+
+        {/* ── Lightbox Modal ── */}
+        <Modal
+          visible={lbOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setLbOpen(false)}
+        >
+          <Pressable style={lb.backdrop} onPress={() => setLbOpen(false)}>
+            {/* Close button */}
+            <Pressable style={lb.closeBtn} onPress={() => setLbOpen(false)}>
+              <Feather name="x" size={22} color="#fff" />
+            </Pressable>
+
+            {/* Counter */}
+            {lbImages.length > 1 && (
+              <View style={lb.counterWrap}>
+                <Text style={lb.counter}>{lbIdx + 1} / {lbImages.length}</Text>
+              </View>
+            )}
+
+            {/* Image */}
+            <Pressable onPress={(e) => e.stopPropagation()}>
+              <Image
+                source={{ uri: lbImages[lbIdx] }}
+                style={[lb.image, { width: Math.min(winW * 0.85, 960), height: Math.min(winH * 0.75, 640) }]}
+                resizeMode="contain"
+              />
+            </Pressable>
+
+            {/* Prev */}
+            {lbIdx > 0 && (
+              <Pressable
+                className="__shop-lb-nav"
+                style={[lb.navBtn, lb.navLeft]}
+                onPress={(e) => { e.stopPropagation(); setLbIdx(i => i - 1); }}
+              >
+                <PngIcon name="chevron-left" size={24} color="#fff" />
+              </Pressable>
+            )}
+
+            {/* Next */}
+            {lbIdx < lbImages.length - 1 && (
+              <Pressable
+                className="__shop-lb-nav"
+                style={[lb.navBtn, lb.navRight]}
+                onPress={(e) => { e.stopPropagation(); setLbIdx(i => i + 1); }}
+              >
+                <PngIcon name="chevron-right" size={24} color="#fff" />
+              </Pressable>
+            )}
+          </Pressable>
+        </Modal>
       </DesktopShell>
     );
   }
@@ -639,19 +762,48 @@ const dShop = StyleSheet.create({
     fontWeight: "400",
   },
 
-  /* Gallery */
-  galleryWrap: {
-    backgroundColor: "#111",
+  /* Section title row (gallery + reviews) */
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 16,
   },
-  galleryStripContent: {
-    gap: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 4,
+  galleryCount: {
+    fontSize: 13,
+    color: "#999",
+    fontWeight: "500",
   },
-  galleryThumb: {
-    width: 140,
-    height: 90,
-    borderRadius: 6,
+
+  /* Gallery grid */
+  galleryGrid: {
+    gap: 8,
+  },
+  galleryRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  galleryCell: {
+    flex: 1,
+    borderRadius: 10,
+    overflow: "hidden",
+    position: "relative",
+  },
+  galleryImg: {
+    width: "100%",
+    height: 170,
+    borderRadius: 10,
+  },
+  galleryCellOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.38)",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
   },
 
   /* Two-column layout */
@@ -825,12 +977,6 @@ const dShop = StyleSheet.create({
   },
 
   /* Reviews */
-  reviewTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 16,
-  },
   reviewCountBadge: {
     backgroundColor: "#F0F2F5",
     paddingHorizontal: 10,
@@ -886,11 +1032,18 @@ const dShop = StyleSheet.create({
     color: "#555",
     lineHeight: 22,
   },
+  reviewPhotoRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 10,
+  },
   reviewPhoto: {
-    width: 88,
-    height: 88,
+    width: 86,
+    height: 86,
     borderRadius: 10,
     backgroundColor: "#E5E7EB",
+    overflow: "hidden",
   },
   reviewDate: {
     fontSize: 12,
@@ -903,6 +1056,62 @@ const dShop = StyleSheet.create({
     textAlign: "center",
     paddingVertical: 20,
   },
+});
+
+/* ─── LIGHTBOX STYLES ─── */
+const lb = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  image: {
+    borderRadius: 8,
+  },
+  closeBtn: {
+    position: "absolute",
+    top: 24,
+    right: 28,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.25)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  counterWrap: {
+    position: "absolute",
+    top: 32,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 5,
+  },
+  counter: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  navBtn: {
+    position: "absolute",
+    top: "50%",
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -24,
+    zIndex: 10,
+  },
+  navLeft: { left: 28 },
+  navRight: { right: 28 },
 });
 
 /* ─── MOBILE STYLES ─── */
