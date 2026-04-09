@@ -9,8 +9,7 @@ import {
   Alert,
   ActivityIndicator,
   Image,
-  Dimensions,
-  Platform,
+  useWindowDimensions,
 } from "react-native";
 
 import { ms, hs, vs } from "@/lib/scale";
@@ -21,10 +20,9 @@ import { router } from "expo-router";
 import { useCart, CartItem } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/api";
+import { useResponsive } from "@/lib/responsive";
 
 const PRIMARY = "#2DB25E";
-const SCREEN_H = Dimensions.get("window").height;
-const IS_WEB = Platform.OS === "web";
 
 function itemEffectivePrice(item: CartItem): number {
   if (item.priceType === "QUOTE") {
@@ -57,6 +55,8 @@ export default function BookingConfirmSheet({
   onEdit,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
+  const { isDesktop } = useResponsive();
   const { items, clearCart } = useCart();
   const { user, token } = useAuth();
 
@@ -135,142 +135,188 @@ export default function BookingConfirmSheet({
     }
   };
 
-  const sheetContent = (
-    <>
-      <View style={IS_WEB ? deskStyles.header : styles.header}>
-        {!IS_WEB && <View style={{ width: 32 }} />}
-        <Text style={IS_WEB ? deskStyles.headerTitle : styles.headerTitle}>예약하기</Text>
-        <Pressable onPress={onClose} style={IS_WEB ? deskStyles.closeBtn : styles.closeBtn} hitSlop={8}>
-          <PngIcon name="x" size={20} color="#1A1A1A" />
-        </Pressable>
+  /* ── Scrollable body ── */
+  const scrollBody = (
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      style={{ flex: 1 }}
+      contentContainerStyle={styles.scrollContent}
+    >
+      <Text style={styles.heading}>아래 내용이 맞는지 확인해주세요</Text>
+
+      <View style={styles.scheduleCard}>
+        <View style={styles.scheduleAvatar}>
+          <Feather name="user" size={20} color="#AAA" />
+        </View>
+        <View style={styles.scheduleInfo}>
+          <Text style={styles.scheduleName}>{user?.name ?? "상호명"}</Text>
+          <Text style={styles.scheduleTime}>{scheduledAt ?? "일정 미선택"}</Text>
+        </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.heading}>아래 내용이 맞는지 확인해주세요</Text>
-
-        <View style={styles.scheduleCard}>
-          <View style={styles.scheduleAvatar}>
-            <Feather name="user" size={20} color="#AAA" />
+      <View style={styles.expertCard}>
+        <Pressable style={styles.expertCollapsedRow} onPress={() => setExpanded((v) => !v)}>
+          <View style={styles.expertAvatarSmall}>
+            {firstGroup?.expertProfileImageUrl ? (
+              <Image source={{ uri: firstGroup.expertProfileImageUrl }} style={styles.expertAvatarImg} />
+            ) : (
+              <Feather name="user" size={14} color="#AAA" />
+            )}
           </View>
-          <View style={styles.scheduleInfo}>
-            <Text style={styles.scheduleName}>{user?.name ?? "상호명"}</Text>
-            <Text style={styles.scheduleTime}>{scheduledAt ?? "일정 미선택"}</Text>
+          <Text style={styles.expertSummaryText}>{summaryLabel}</Text>
+          <PngIcon name={expanded ? "chevron-up" : "chevron-down"} size={16} color="#888" />
+        </Pressable>
+
+        {!expanded && (
+          <View style={styles.collapsedPrice}>
+            <Text style={styles.collapsedPriceLabel}>가격</Text>
+            <Text style={styles.collapsedPriceValue}>{total.toLocaleString()}원</Text>
           </View>
-        </View>
+        )}
 
-        <View style={styles.expertCard}>
-          <Pressable style={styles.expertCollapsedRow} onPress={() => setExpanded((v) => !v)}>
-            <View style={styles.expertAvatarSmall}>
-              {firstGroup?.expertProfileImageUrl ? (
-                <Image source={{ uri: firstGroup.expertProfileImageUrl }} style={styles.expertAvatarImg} />
-              ) : (
-                <Feather name="user" size={14} color="#AAA" />
-              )}
-            </View>
-            <Text style={styles.expertSummaryText}>{summaryLabel}</Text>
-            <PngIcon name={expanded ? "chevron-up" : "chevron-down"} size={16} color="#888" />
-          </Pressable>
-
-          {!expanded && (
-            <View style={styles.collapsedPrice}>
-              <Text style={styles.collapsedPriceLabel}>가격</Text>
-              <Text style={styles.collapsedPriceValue}>{total.toLocaleString()}원</Text>
-            </View>
-          )}
-
-          {expanded && (
-            <View style={styles.expandedBody}>
-              {expertGroups.map((group, gi) => (
-                <View key={group.expertId} style={[gi > 0 && styles.expertGroupDivider]}>
-                  <View style={styles.expertGroupHeader}>
-                    <View style={styles.expertAvatarMed}>
-                      {group.expertProfileImageUrl ? (
-                        <Image source={{ uri: group.expertProfileImageUrl }} style={styles.expertAvatarImg} />
+        {expanded && (
+          <View style={styles.expandedBody}>
+            {expertGroups.map((group, gi) => (
+              <View key={group.expertId} style={[gi > 0 && styles.expertGroupDivider]}>
+                <View style={styles.expertGroupHeader}>
+                  <View style={styles.expertAvatarMed}>
+                    {group.expertProfileImageUrl ? (
+                      <Image source={{ uri: group.expertProfileImageUrl }} style={styles.expertAvatarImg} />
+                    ) : (
+                      <Feather name="user" size={14} color="#AAA" />
+                    )}
+                  </View>
+                  <Text style={styles.expertGroupName}>{group.expertName} 전문가</Text>
+                </View>
+                {group.items.map((item, ii) => (
+                  <View key={item.serviceId} style={[styles.itemBlock, ii > 0 && styles.itemBlockGap]}>
+                    <View style={styles.itemRow}>
+                      <Text style={styles.itemName}>{item.serviceTitle}</Text>
+                      {item.priceType === "QUOTE" ? (
+                        <Text style={styles.itemQuoteBadge}>견적확정</Text>
                       ) : (
-                        <Feather name="user" size={14} color="#AAA" />
+                        <Text style={styles.itemBasePrice}>{item.basePrice.toLocaleString()}원</Text>
                       )}
                     </View>
-                    <Text style={styles.expertGroupName}>{group.expertName} 전문가</Text>
-                  </View>
-                  {group.items.map((item, ii) => (
-                    <View key={item.serviceId} style={[styles.itemBlock, ii > 0 && styles.itemBlockGap]}>
-                      <View style={styles.itemRow}>
-                        <Text style={styles.itemName}>{item.serviceTitle}</Text>
-                        {item.priceType === "QUOTE" ? (
-                          <Text style={styles.itemQuoteBadge}>견적확정</Text>
-                        ) : (
-                          <Text style={styles.itemBasePrice}>{item.basePrice.toLocaleString()}원</Text>
-                        )}
+                    {item.options.map((opt, oi) => (
+                      <View key={oi} style={styles.itemRow}>
+                        <Text style={styles.optionName}>{opt.title}</Text>
+                        <Text style={styles.optionPrice}>+{opt.price.toLocaleString()}원</Text>
                       </View>
-                      {item.options.map((opt, oi) => (
-                        <View key={oi} style={styles.itemRow}>
-                          <Text style={styles.optionName}>{opt.title}</Text>
-                          <Text style={styles.optionPrice}>+{opt.price.toLocaleString()}원</Text>
-                        </View>
-                      ))}
-                      <View style={styles.itemPriceRow}>
-                        <Text style={styles.itemPriceLabel}>가격</Text>
-                        <Text style={styles.itemPriceValue}>{itemEffectivePrice(item).toLocaleString()}원</Text>
-                      </View>
+                    ))}
+                    <View style={styles.itemPriceRow}>
+                      <Text style={styles.itemPriceLabel}>가격</Text>
+                      <Text style={styles.itemPriceValue}>{itemEffectivePrice(item).toLocaleString()}원</Text>
                     </View>
-                  ))}
-                </View>
-              ))}
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>가격</Text>
-                <Text style={styles.totalValue}>{total.toLocaleString()}원</Text>
+                  </View>
+                ))}
               </View>
+            ))}
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>가격</Text>
+              <Text style={styles.totalValue}>{total.toLocaleString()}원</Text>
             </View>
-          )}
-        </View>
-
-        <View style={styles.bookerCard}>
-          <View style={styles.bookerHeader}>
-            <Text style={styles.bookerTitle}>예약자 정보</Text>
-            <Pressable style={styles.editSmallBtn} onPress={() => { onClose(); router.push("/my/profile"); }}>
-              <Text style={styles.editSmallText}>수정하기</Text>
-            </Pressable>
           </View>
-          <View style={styles.bookerRow}>
-            <Text style={styles.bookerLabel}>예약자</Text>
-            <Text style={styles.bookerValue}>{user?.name ?? "—"}</Text>
-          </View>
-          <View style={styles.bookerRow}>
-            <Text style={styles.bookerLabel}>연락처</Text>
-            <Text style={styles.bookerValue}>{user?.email ?? "010-0000-0000"}</Text>
-          </View>
-        </View>
-      </ScrollView>
-
-      <View style={styles.bottomButtons}>
-        <Pressable style={styles.editBtn} onPress={onEdit}>
-          <Text style={styles.editBtnText}>수정하기</Text>
-        </Pressable>
-        <Pressable style={[styles.confirmBtn, loading && { opacity: 0.7 }]} onPress={handleConfirm} disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color="#fff" size="small" />
-          ) : (
-            <Text style={styles.confirmBtnText}>예약 신청하기</Text>
-          )}
-        </Pressable>
+        )}
       </View>
-    </>
+
+      <View style={styles.bookerCard}>
+        <View style={styles.bookerHeader}>
+          <Text style={styles.bookerTitle}>예약자 정보</Text>
+          <Pressable style={styles.editSmallBtn} onPress={() => { onClose(); router.push("/my/profile"); }}>
+            <Text style={styles.editSmallText}>수정하기</Text>
+          </Pressable>
+        </View>
+        <View style={styles.bookerRow}>
+          <Text style={styles.bookerLabel}>예약자</Text>
+          <Text style={styles.bookerValue}>{user?.name ?? "—"}</Text>
+        </View>
+        <View style={styles.bookerRow}>
+          <Text style={styles.bookerLabel}>연락처</Text>
+          <Text style={styles.bookerValue}>{user?.email ?? "010-0000-0000"}</Text>
+        </View>
+      </View>
+    </ScrollView>
   );
 
-  if (IS_WEB) {
+  /* ── Bottom action buttons ── */
+  const actionButtons = (
+    <View style={[styles.bottomButtons, isDesktop && deskStyles.bottomButtons]}>
+      <Pressable style={styles.editBtn} onPress={onEdit}>
+        <Text style={styles.editBtnText}>수정하기</Text>
+      </Pressable>
+      <Pressable
+        style={[styles.confirmBtn, loading && { opacity: 0.7 }]}
+        onPress={handleConfirm}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" size="small" />
+        ) : (
+          <Text style={styles.confirmBtnText}>예약 신청하기</Text>
+        )}
+      </Pressable>
+    </View>
+  );
+
+  /* ══════════════════════════════════════════════
+     DESKTOP: centered dialog (only on wide viewports)
+  ══════════════════════════════════════════════ */
+  if (isDesktop) {
     return (
       <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={deskStyles.dialog}>{sheetContent}</View>
+        <Pressable style={styles.backdrop} onPress={onClose}>
+          <Pressable style={deskStyles.dialog} onPress={() => {}}>
+            {/* Header */}
+            <View style={deskStyles.header}>
+              <Text style={deskStyles.headerTitle}>예약하기</Text>
+              <Pressable onPress={onClose} style={deskStyles.closeBtn} hitSlop={8}>
+                <PngIcon name="x" size={20} color="#1A1A1A" />
+              </Pressable>
+            </View>
+
+            {/* Scrollable content */}
+            {scrollBody}
+
+            {/* Action buttons pinned at bottom */}
+            {actionButtons}
+          </Pressable>
+        </Pressable>
       </Modal>
     );
   }
 
+  /* ══════════════════════════════════════════════
+     MOBILE: bottom sheet
+     top + bottom anchoring gives definite height
+     so flex:1 on ScrollView works in Yoga layout.
+  ══════════════════════════════════════════════ */
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      {/* Backdrop */}
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16, maxHeight: SCREEN_H * 0.92 }]}>
-        {sheetContent}
+
+      {/* Sheet — anchored top(8%) → bottom for definite height */}
+      <View
+        style={[
+          styles.sheet,
+          { top: screenHeight * 0.08, paddingBottom: insets.bottom + 16 },
+        ]}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={{ width: 32 }} />
+          <Text style={styles.headerTitle}>예약하기</Text>
+          <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
+            <PngIcon name="x" size={20} color="#1A1A1A" />
+          </Pressable>
+        </View>
+
+        {/* Scrollable content — flex:1 fills space between header and buttons */}
+        {scrollBody}
+
+        {/* Action buttons pinned at bottom */}
+        {actionButtons}
       </View>
     </Modal>
   );
@@ -279,15 +325,12 @@ export default function BookingConfirmSheet({
 /* ─── Desktop dialog styles ─── */
 const deskStyles = StyleSheet.create({
   dialog: {
-    position: "absolute",
-    top: "50%" as any,
-    left: "50%" as any,
-    transform: [{ translateX: "-50%" as any }, { translateY: "-50%" as any }],
-    width: 560,
+    width: 520,
     maxHeight: "88%" as any,
     backgroundColor: "#fff",
     borderRadius: 20,
     overflow: "hidden",
+    flexDirection: "column",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.18,
@@ -309,12 +352,20 @@ const deskStyles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "#F5F5F5",
   },
+  bottomButtons: {
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
+  },
 });
 
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   sheet: {
     position: "absolute",
@@ -451,7 +502,10 @@ const styles = StyleSheet.create({
   },
   itemName: { fontSize: ms(14), fontWeight: "600", color: "#1A1A1A", flex: 1 },
   itemBasePrice: { fontSize: ms(14), color: "#555" },
-  itemQuoteBadge: { fontSize: ms(12), fontWeight: "600", color: "#2DB25E", backgroundColor: "#E8F5E9", paddingHorizontal: hs(8), paddingVertical: vs(3), borderRadius: hs(6) },
+  itemQuoteBadge: {
+    fontSize: ms(12), fontWeight: "600", color: "#2DB25E",
+    backgroundColor: "#E8F5E9", paddingHorizontal: hs(8), paddingVertical: vs(3), borderRadius: hs(6),
+  },
   optionName: { fontSize: ms(13), color: "#888", flex: 1 },
   optionPrice: { fontSize: ms(13), color: "#777" },
   itemPriceRow: {

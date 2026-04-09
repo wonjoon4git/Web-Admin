@@ -14,8 +14,8 @@ import { ms, hs, vs } from "@/lib/scale";
 import { PngIcon } from "./PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch } from "@/lib/api";
+import { useResponsive } from "@/lib/responsive";
 
-const IS_WEB = Platform.OS === "web";
 const PRIMARY = "#2DB25E";
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
@@ -135,6 +135,7 @@ interface Props {
 export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }: Props) {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
+  const { isDesktop } = useResponsive();
   const today = useMemo(() => new Date(), []);
 
   const [viewYear, setViewYear] = useState(today.getFullYear());
@@ -438,7 +439,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
   /* ══════════════════════════════════════════════
      DESKTOP: centered dialog modal
   ══════════════════════════════════════════════ */
-  if (IS_WEB) {
+  if (isDesktop) {
     return (
       <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
         <Pressable style={deskStyles.backdropContainer} onPress={onClose}>
