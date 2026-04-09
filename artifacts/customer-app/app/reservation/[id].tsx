@@ -227,6 +227,7 @@ export default function ReservationDetailScreen() {
         document.head.appendChild(script);
       });
 
+      console.log("[Toss] clientKey prefix:", prepData.clientKey?.slice(0, 15) || "(empty)");
       const tossPayments = (window as any).TossPayments(prepData.clientKey);
       await tossPayments.requestPayment("카드", {
         amount: prepData.amount,
