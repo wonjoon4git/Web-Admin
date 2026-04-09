@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { shopApplicationsTable, notifySignupsTable, shopsTable, paymentRequestsTable, reservationsTable, expertsTable } from "@workspace/db/schema";
+import { shopApplicationsTable, notifySignupsTable, shopsTable, paymentRequestsTable, reservationsTable } from "@workspace/db/schema";
 import { and, eq, ilike, or } from "drizzle-orm";
 import { geocodeAddress } from "../lib/geocode";
 import { createNotification } from "../notificationHelper";
@@ -131,6 +131,10 @@ router.post("/toss/confirm", async (req, res) => {
 
     if (payment.status === "PAID") {
       return void res.json({ success: true, reservationId: payment.reservationId });
+    }
+
+    if (payment.status !== "PENDING") {
+      return void res.status(409).json({ error: `결제할 수 없는 상태입니다. (현재 상태: ${payment.status})` });
     }
 
     const [paid] = await db.update(paymentRequestsTable)

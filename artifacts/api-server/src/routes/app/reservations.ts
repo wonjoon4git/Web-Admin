@@ -246,51 +246,6 @@ router.post("/:reservationId/payment/prepare", requireUserAuth, async (req, res)
   }
 });
 
-router.patch("/:reservationId/payment/pay", requireUserAuth, async (req, res) => {
-  try {
-    const userId = req.appUser!.id;
-    const reservationId = Number(req.params.reservationId);
-
-    const [reservation] = await db.select().from(reservationsTable)
-      .where(eq(reservationsTable.id, reservationId));
-    if (!reservation) return void res.status(404).json({ error: "예약을 찾을 수 없습니다." });
-    if (reservation.customerId !== userId) {
-      return void res.status(403).json({ error: "해당 예약에 접근 권한이 없습니다." });
-    }
-
-    const paymentRows = await db.select().from(paymentRequestsTable)
-      .where(eq(paymentRequestsTable.reservationId, reservationId))
-      .orderBy(desc(paymentRequestsTable.id))
-      .limit(1);
-    const payment = paymentRows[0];
-    if (!payment) return void res.status(404).json({ error: "결제 요청이 없습니다." });
-    if (payment.status !== "PENDING") {
-      return void res.status(409).json({ error: "결제 대기 상태의 요청만 결제할 수 있습니다." });
-    }
-
-    const [paid] = await db.update(paymentRequestsTable)
-      .set({ status: "PAID", paidAt: new Date() })
-      .where(eq(paymentRequestsTable.id, payment.id))
-      .returning();
-
-    // 전문가 알림 (결제 완료)
-    if (reservation.expertId) {
-      createNotification({
-        expertId: reservation.expertId,
-        type: "PAYMENT_COMPLETED",
-        title: "결제가 완료되었습니다",
-        body: `${reservation.customerName}님이 결제를 완료했습니다. (${paid.totalAmount.toLocaleString()}원)`,
-        relatedId: reservationId,
-      }).catch(console.error);
-    }
-
-    return void res.json({ paymentRequest: fmtPayment(paid) });
-  } catch (err) {
-    console.error(err);
-    return void res.status(500).json({ error: "서버 오류" });
-  }
-});
-
 router.patch("/:reservationId/cancel", requireUserAuth, async (req, res) => {
   try {
     const userId = req.appUser!.id;
