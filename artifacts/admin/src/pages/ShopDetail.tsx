@@ -229,12 +229,16 @@ function ShopEditForm({ shop, onSaved, onCancel }: { shop: ShopData; onSaved: ()
   };
 
   const handleGeocodeAddress = async (addr: string) => {
+    if (!addr) return;
     setGeocoding(true); setGeocodeError("");
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(addr)}&format=json&limit=1`, { headers: { "Accept-Language": "ko" } });
-      const data = await res.json();
-      if (data?.length > 0) setForm(f => ({ ...f, lat: data[0].lat, lng: data[0].lon }));
-      else setGeocodeError("좌표를 자동으로 가져오지 못했습니다. 직접 입력해주세요.");
+      const res = await fetch(`/api/public/geocode?address=${encodeURIComponent(addr)}`, { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json() as { lat: number; lng: number };
+        setForm(f => ({ ...f, lat: String(data.lat), lng: String(data.lng) }));
+      } else {
+        setGeocodeError("좌표를 자동으로 가져오지 못했습니다. 직접 입력해주세요.");
+      }
     } catch { setGeocodeError("좌표 조회 중 오류가 발생했습니다."); }
     finally { setGeocoding(false); }
   };
@@ -288,7 +292,15 @@ function ShopEditForm({ shop, onSaved, onCancel }: { shop: ShopData; onSaved: ()
             </div>
             <Button type="button" variant="secondary" size="sm" onClick={handleAddressSearch} className="gap-1 whitespace-nowrap"><Search size={13} />검색</Button>
           </div>
-          {geocoding && <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Loader2 size={11} className="animate-spin" />좌표 조회 중...</p>}
+          {form.address && (
+            <div className="flex items-center gap-2 mt-1">
+              <p className="text-xs text-muted-foreground flex-1 truncate">{form.address}</p>
+              <Button type="button" variant="ghost" size="sm" onClick={() => handleGeocodeAddress(form.address)} disabled={geocoding} className="gap-1 h-6 px-2 text-xs whitespace-nowrap">
+                {geocoding ? <Loader2 size={12} className="animate-spin" /> : <MapPin size={12} />}
+                좌표 재조회
+              </Button>
+            </div>
+          )}
           {geocodeError && <p className="text-xs text-destructive mt-1">{geocodeError}</p>}
         </div>
 
