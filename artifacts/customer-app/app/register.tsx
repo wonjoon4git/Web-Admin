@@ -225,8 +225,8 @@ export default function RegisterScreen() {
   /* Step 1 – Info */
   const infoContent = (
     <>
-      <Text style={s.title}>회원가입</Text>
-      <Text style={s.subtitle}>수선집에 오신 것을 환영합니다</Text>
+      {!isDesktop && <Text style={s.title}>회원가입</Text>}
+      {!isDesktop && <Text style={s.subtitle}>수선집에 오신 것을 환영합니다</Text>}
       <View style={s.form}>
         {/* 이름 */}
         <View style={s.fieldGroup}>
@@ -331,7 +331,7 @@ export default function RegisterScreen() {
   /* Step 2 – Terms */
   const termsContent = (
     <>
-      <Text style={s.title}>약관에 동의해주세요.</Text>
+      {!isDesktop && <Text style={s.title}>약관에 동의해주세요.</Text>}
 
       <Pressable style={s.allRow} onPress={toggleAll}>
         <Text style={s.allLabel}>아래 약관에 모두 동의합니다.</Text>
@@ -378,7 +378,7 @@ export default function RegisterScreen() {
   /* Step 3 – Phone */
   const phoneContent = (
     <>
-      <Text style={s.title}>본인인증을 위해{"\n"}휴대폰번호를 입력해주세요.</Text>
+      {!isDesktop && <Text style={s.title}>본인인증을 위해{"\n"}휴대폰번호를 입력해주세요.</Text>}
       <Text style={s.fieldLabel}>휴대폰번호</Text>
       <View style={[s.inputBox, !!sendError && s.inputBoxError]}>
         <TextInput
@@ -419,7 +419,7 @@ export default function RegisterScreen() {
   /* Step 4 – OTP */
   const otpContent = (
     <>
-      <Text style={s.title}>문자로 전송된{"\n"}인증번호를 입력해주세요.</Text>
+      {!isDesktop && <Text style={s.title}>문자로 전송된{"\n"}인증번호를 입력해주세요.</Text>}
 
       {devCode && (
         <View style={s.devHint}>
@@ -565,7 +565,12 @@ export default function RegisterScreen() {
                : step === "phone" ? "본인인증"
                :                    "인증번호 확인"}
               </Text>
-              {step === "info" && <Text style={d.formSubtitle}>수선집에 오신 것을 환영합니다</Text>}
+              <Text style={d.formSubtitle}>
+                {step === "info"  ? "수선집에 오신 것을 환영합니다"
+               : step === "terms" ? "서비스 이용에 필요한 약관에 동의해주세요"
+               : step === "phone" ? "본인 확인을 위해 휴대폰번호를 입력해주세요"
+               :                    "문자로 전송된 인증번호를 입력해주세요"}
+              </Text>
 
               {/* Step progress dots */}
               <StepDots step={step} />
