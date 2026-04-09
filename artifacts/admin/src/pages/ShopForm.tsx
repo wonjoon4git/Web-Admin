@@ -10,7 +10,7 @@ declare global {
   interface Window {
     daum?: {
       Postcode: new (cfg: {
-        oncomplete: (d: { address: string; jibunAddress: string; zonecode: string }) => void;
+        oncomplete: (d: { address: string; jibunAddress: string; zonecode: string; x?: string; y?: string }) => void;
       }) => { open(): void };
     };
   }
@@ -72,9 +72,13 @@ export default function ShopForm() {
     new window.daum.Postcode({
       oncomplete: (data) => {
         const region = extractRegion(data.address);
-        setForm(f => ({ ...f, address: data.address, region }));
         setGeocodeError("");
-        handleGeocodeAddress(data.address);
+        if (data.x && data.y) {
+          setForm(f => ({ ...f, address: data.address, region, lat: data.y, lng: data.x }));
+        } else {
+          setForm(f => ({ ...f, address: data.address, region }));
+          handleGeocodeAddress(data.address);
+        }
       },
     }).open();
   };
