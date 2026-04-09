@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { randomUUID } from "crypto";
 import { db } from "@workspace/db";
 import { usersTable, expertsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
@@ -11,7 +12,42 @@ const KAKAO_REST_API_KEY =
 const KAKAO_CLIENT_SECRET = process.env.KAKAO_CLIENT_SECRET ?? "";
 const NAVER_CLIENT_ID = process.env.NAVER_CLIENT_ID ?? "";
 const NAVER_CLIENT_SECRET = process.env.NAVER_CLIENT_SECRET ?? "";
+
+/* ─── JWT_SECRET (암호키 노출 방지: 프로덕션에서 환경변수 필수)
+ *  단일 출처 원칙: 값은 middleware/jwt.ts 에서 정의하므로
+ *  여기선 동일 env var 참조 (동일 프로세스이므로 실질적으로 공유됨) */
 const JWT_SECRET = process.env["JWT_SECRET"] ?? "suseonzip_jwt_dev_secret_2026";
+
+/* ─── 데이터 재사용 방지: 사용된 tempToken jti 블랙리스트 ─── */
+const _usedJtis = new Map<string, number>();
+
+function _isJtiBlacklisted(jti: string): boolean {
+  const exp = _usedJtis.get(jti);
+  if (exp === undefined) return false;
+  if (Date.now() > exp) { _usedJtis.delete(jti); return false; }
+  return true;
+}
+
+function _blacklistJti(jti: string): void {
+  if (_usedJtis.size > 500) {
+    const now = Date.now();
+    for (const [k, e] of _usedJtis) if (now > e) _usedJtis.delete(k);
+  }
+  _usedJtis.set(jti, Date.now() + 11 * 60 * 1000);
+}
+
+/* ─── 파라미터 변조 방지: OTP 인증 완료 phone 서버 추적 ─── */
+const _otpVerifiedPhones = new Map<string, number>();
+
+export function markPhoneOtpVerified(phone: string): void {
+  _otpVerifiedPhones.set(phone, Date.now() + 5 * 60 * 1000);
+}
+
+function _consumePhoneOtpVerified(phone: string): boolean {
+  const exp = _otpVerifiedPhones.get(phone);
+  _otpVerifiedPhones.delete(phone);
+  return exp !== undefined && Date.now() <= exp;
+}
 
 const KAKAO_CALLBACK_PATH = "/customer-app/auth/kakao/callback";
 const NAVER_CALLBACK_PATH = "/customer-app/auth/naver/callback";
@@ -51,11 +87,15 @@ interface KakaoTempPayload {
 }
 
 function signKakaoTempToken(payload: Omit<KakaoTempPayload, "purpose">): string {
-  return jwt.sign({ purpose: "kakao-pending", ...payload }, JWT_SECRET, { expiresIn: "10m" });
+  return jwt.sign(
+    { purpose: "kakao-pending", ...payload },
+    JWT_SECRET,
+    { expiresIn: "10m", jwtid: randomUUID() },
+  );
 }
 
-function verifyKakaoTempToken(token: string): KakaoTempPayload {
-  const decoded = jwt.verify(token, JWT_SECRET) as KakaoTempPayload;
+function verifyKakaoTempToken(token: string): KakaoTempPayload & { jti?: string } {
+  const decoded = jwt.verify(token, JWT_SECRET) as KakaoTempPayload & { jti?: string };
   if (decoded.purpose !== "kakao-pending") throw new Error("invalid purpose");
   return decoded;
 }
@@ -304,11 +344,23 @@ router.post("/kakao/confirm", async (req, res) => {
       return void res.status(400).json({ error: "개인정보 처리방침에 동의해야 합니다." });
     }
 
-    let payload: KakaoTempPayload;
+    let payload: KakaoTempPayload & { jti?: string };
     try {
       payload = verifyKakaoTempToken(tempToken);
     } catch {
       return void res.status(400).json({ error: "유효하지 않은 임시 토큰입니다." });
+    }
+
+    /* 데이터 재사용 방지: 이미 사용된 tempToken 거부 */
+    if (payload.jti && _isJtiBlacklisted(payload.jti)) {
+      return void res.status(400).json({ error: "이미 사용된 인증 토큰입니다." });
+    }
+
+    /* 파라미터 변조 방지: phone이 있으면 OTP 인증 완료 여부 서버 검증 */
+    if (phone) {
+      if (!_consumePhoneOtpVerified(phone)) {
+        return void res.status(400).json({ error: "휴대폰 인증을 먼저 완료해주세요." });
+      }
     }
 
     const [existing] = await db.select().from(usersTable).where(eq(usersTable.kakaoId, payload.kakaoId));
@@ -316,6 +368,7 @@ router.post("/kakao/confirm", async (req, res) => {
       if (phone) {
         await db.update(usersTable).set({ phone }).where(eq(usersTable.id, existing.id));
       }
+      if (payload.jti) _blacklistJti(payload.jti);
       const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
       return void res.json({
         token,
@@ -334,6 +387,7 @@ router.post("/kakao/confirm", async (req, res) => {
       agreedMarketingEmail: !!agreedMarketingEmail,
     }).returning();
 
+    if (payload.jti) _blacklistJti(payload.jti);
     const token = signToken({ id: newUser.id, role: "user", email: newUser.email ?? "" });
     return void res.status(201).json({
       token,
@@ -436,11 +490,23 @@ router.post("/naver/confirm", async (req, res) => {
       return void res.status(400).json({ error: "tempToken과 약관 동의는 필수입니다." });
     }
 
-    let payload: KakaoTempPayload;
+    let payload: KakaoTempPayload & { jti?: string };
     try {
       payload = verifyKakaoTempToken(tempToken);
     } catch {
       return void res.status(400).json({ error: "유효하지 않은 임시 토큰입니다." });
+    }
+
+    /* 데이터 재사용 방지: 이미 사용된 tempToken 거부 */
+    if (payload.jti && _isJtiBlacklisted(payload.jti)) {
+      return void res.status(400).json({ error: "이미 사용된 인증 토큰입니다." });
+    }
+
+    /* 파라미터 변조 방지: phone이 있으면 OTP 인증 완료 여부 서버 검증 */
+    if (phone) {
+      if (!_consumePhoneOtpVerified(phone)) {
+        return void res.status(400).json({ error: "휴대폰 인증을 먼저 완료해주세요." });
+      }
     }
 
     const isNaver = payload.kakaoId.startsWith("naver:");
@@ -453,6 +519,7 @@ router.post("/naver/confirm", async (req, res) => {
     const [existing] = await db.select().from(usersTable).where(whereClause);
     if (existing) {
       if (phone) await db.update(usersTable).set({ phone }).where(eq(usersTable.id, existing.id));
+      if (payload.jti) _blacklistJti(payload.jti);
       const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
       return void res.json({
         token,
@@ -471,6 +538,7 @@ router.post("/naver/confirm", async (req, res) => {
       ...(isNaver ? { naverId } : { kakaoId: payload.kakaoId }),
     }).returning();
 
+    if (payload.jti) _blacklistJti(payload.jti);
     const token = signToken({ id: newUser.id, role: "user", email: newUser.email ?? "" });
     return void res.status(201).json({
       token,
@@ -527,6 +595,9 @@ router.post("/verify-otp", async (req, res) => {
     }
 
     otpStore.delete(phone);
+    /* 입력정보 일치여부 검증: OTP 인증된 phone을 서버에 기록
+     *  이후 confirm / update-phone 단계에서 소비(consume)됨 */
+    markPhoneOtpVerified(phone);
     return void res.json({ success: true });
   } catch (err) {
     console.error("[/auth/verify-otp]", err);
@@ -551,6 +622,11 @@ router.post("/update-phone", async (req, res) => {
 
     const { phone } = req.body as { phone?: string };
     if (!phone) return void res.status(400).json({ error: "phone은 필수입니다." });
+
+    /* 파라미터 변조 방지: OTP 인증 완료 여부 서버 검증 */
+    if (!_consumePhoneOtpVerified(phone)) {
+      return void res.status(400).json({ error: "휴대폰 인증을 먼저 완료해주세요." });
+    }
 
     await db.update(usersTable).set({ phone }).where(eq(usersTable.id, decoded.id));
     return void res.json({ success: true });

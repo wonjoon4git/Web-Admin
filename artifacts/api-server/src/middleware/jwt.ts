@@ -1,9 +1,18 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env["JWT_SECRET"] ?? (() => {
-  console.warn("[warn] JWT_SECRET not set — using default secret. Set JWT_SECRET in production for proper security.");
-  return "suseonzip_jwt_dev_secret_2026";
+/* ─── JWT_SECRET 환경변수 검증 (암호키 노출 방지)
+ *  프로덕션에서는 환경변수 미설정 시 서버 기동 거부 */
+const JWT_SECRET = (() => {
+  const secret = process.env["JWT_SECRET"];
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("[fatal] JWT_SECRET 환경변수가 설정되지 않았습니다. 프로덕션 서버는 보안 키 없이 기동할 수 없습니다.");
+    }
+    console.warn("[warn] JWT_SECRET not set — using insecure dev default. NEVER deploy without setting JWT_SECRET.");
+    return "suseonzip_jwt_dev_secret_2026";
+  }
+  return secret;
 })();
 
 export interface JwtPayload {

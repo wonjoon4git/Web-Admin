@@ -140,10 +140,14 @@ router.get("/:userId/favorites", async (req, res) => {
 });
 
 function formatUser(u: any) {
+  /* 불필요한 중요정보 평문 노출 방지:
+   *  내부 식별자 및 비밀번호 해시는 응답에서 제거 */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { passwordHash, kakaoId, naverId, ...safe } = u;
   return {
-    ...u,
-    createdAt: u.createdAt instanceof Date ? u.createdAt.toISOString() : u.createdAt,
-    updatedAt: u.updatedAt instanceof Date ? u.updatedAt.toISOString() : u.updatedAt,
+    ...safe,
+    createdAt: safe.createdAt instanceof Date ? safe.createdAt.toISOString() : safe.createdAt,
+    updatedAt: safe.updatedAt instanceof Date ? safe.updatedAt.toISOString() : safe.updatedAt,
   };
 }
 

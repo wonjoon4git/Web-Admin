@@ -14,6 +14,19 @@ const __dirname = path.dirname(__filename);
 
 const app: Express = express();
 
+/* ─── 프록시 신뢰 설정 (Replit / reverse-proxy)
+ *  X-Forwarded-Proto 헤더를 올바르게 읽기 위해 필요 */
+app.set("trust proxy", 1);
+
+/* ─── HTTPS 강제 (안전한 통신 프로토콜 사용)
+ *  프로덕션 환경에서 HTTP 요청 거부 */
+app.use((req, res, next) => {
+  if (process.env.NODE_ENV === "production" && !req.secure) {
+    return void res.status(403).json({ error: "보안 연결(HTTPS)이 필요합니다." });
+  }
+  next();
+});
+
 app.use(cors({
   origin: true,
   credentials: true,
@@ -33,7 +46,7 @@ app.use(session({
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: false,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: 24 * 60 * 60 * 1000,
   },
