@@ -254,9 +254,9 @@ export default function RepairResultScreen() {
                     ? imageUrls.map((url, idx) => (
                         <Image key={url + idx} source={{ uri: url }} style={{ width: 100, height: 100, borderRadius: 8 }} resizeMode="cover" />
                       ))
-                    : [0, 1, 2].map((i) => (
-                        <View key={i} style={{ width: 100, height: 100, borderRadius: 8, backgroundColor: "#F5F5F5" }} />
-                      ))}
+                    : (
+                        <Text style={{ fontSize: 13, color: "#AAAAAA" }}>업로드된 사진이 없습니다.</Text>
+                      )}
                 </View>
               </View>
             </View>
@@ -446,9 +446,9 @@ export default function RepairResultScreen() {
                       resizeMode="cover"
                     />
                   ))
-                : [0, 1, 2].map((i) => (
-                    <View key={i} style={styles.thumbPlaceholder} />
-                  ))}
+                : (
+                    <Text style={styles.noPhotoText}>업로드된 사진이 없습니다.</Text>
+                  )}
             </View>
           </View>
         </View>
@@ -518,6 +518,7 @@ const styles = StyleSheet.create({
   subLabel: { fontSize: ms(14), fontWeight: "600", color: TEXT_MAIN, marginTop: vs(8), marginBottom: vs(4) },
   contentText: { fontSize: ms(14), color: TEXT_MAIN, lineHeight: ms(22) },
   emptyText: { fontSize: ms(14), color: TEXT_SUB },
+  noPhotoText: { fontSize: ms(13), color: "#AAAAAA" },
   imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: hs(8), marginTop: vs(4) },
   thumbImage: { width: THUMB, height: THUMB, borderRadius: hs(8) },
   thumbPlaceholder: { width: THUMB, height: THUMB, borderRadius: hs(8), backgroundColor: GRAY_BG },
