@@ -795,9 +795,9 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
                     <QuoteCard msg={msg} />
                   ) : isMine ? (
                     <View style={eStyles.rowRight}>
-                      <View style={{ alignItems: "flex-end" }}>
-                        <Text style={eStyles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: hs(3) }}>
                         {msg.isRead && <Text style={eStyles.readText}>읽음</Text>}
+                        <Text style={eStyles.timeText}>{fmtTime(msg.createdAt)}</Text>
                       </View>
                       {msg.msgType === "IMAGE" ? (
                         <Pressable onPress={() => setLightboxUrl(msg.content)} style={eStyles.chatImagePressable}>
@@ -1227,7 +1227,7 @@ const eStyles = StyleSheet.create({
   bubbleTheirs: { backgroundColor: "#F0F1F3", borderRadius: hs(14), borderBottomLeftRadius: hs(4), paddingHorizontal: hs(14), paddingVertical: vs(10) },
   bubbleTheirsText: { fontSize: ms(15), color: "#111", lineHeight: ms(22) },
   timeText: { fontSize: ms(11), color: "#C0C2C6" },
-  readText: { fontSize: ms(10), color: "#2DB25E", marginTop: 1 },
+  readText: { fontSize: ms(10), color: "#2DB25E" },
   timeTextLeft: { fontSize: ms(11), color: "#C0C2C6", marginLeft: hs(2) },
   chatImage: { width: hs(180), height: vs(180), borderRadius: hs(10), backgroundColor: "#E4E6EA" },
   chatImagePressable: { cursor: "pointer" as any },

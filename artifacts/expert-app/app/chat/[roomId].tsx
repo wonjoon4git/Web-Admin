@@ -539,9 +539,9 @@ export default function ExpertChatRoomScreen() {
                       ) : isPriceOffer ? null
                       : isMine ? (
                         <View style={styles.rowRight}>
-                          <View style={{ alignItems: "flex-end" }}>
-                            <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                          <View style={{ flexDirection: "row", alignItems: "center", gap: hs(3) }}>
                             {msg.isRead && <Text style={styles.readText}>읽음</Text>}
+                            <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
                           </View>
                           {msg.msgType === "IMAGE" ? (
                             <Pressable onPress={() => setLightboxUrl(msg.content)} style={styles.chatImagePressable}>
@@ -1900,7 +1900,7 @@ const styles = StyleSheet.create({
   bubbleTheirsText: { fontSize: ms(14), color: "#111", lineHeight: ms(21) },
 
   timeText: { fontSize: ms(11), color: "#AAAAAA", marginBottom: vs(4), flexShrink: 0 },
-  readText: { fontSize: ms(10), color: "#2DB25E", marginTop: 1 },
+  readText: { fontSize: ms(10), color: "#2DB25E" },
   timeTextLeft: { fontSize: ms(11), color: "#AAAAAA" },
   msgAvatar: { width: hs(36), height: hs(36), flexShrink: 0, marginTop: vs(2) },
   msgAvatarImg: { width: hs(36), height: hs(36), borderRadius: hs(18) },
