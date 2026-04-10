@@ -416,6 +416,7 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
   const [reservationsList, setReservationsList] = useState<ReservationSummary[]>([]);
   const [reservationsLoading, setReservationsLoading] = useState(false);
   const [expandedReservations, setExpandedReservations] = useState<Set<number>>(new Set());
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const scrollRef = useRef<ScrollView>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -1082,6 +1083,17 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
           </Pressable>
         </Pressable>
       </Modal>
+
+      {lightboxUrl && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setLightboxUrl(null)}>
+          <Pressable style={qrStyles.lightboxOverlay} onPress={() => setLightboxUrl(null)}>
+            <Pressable style={qrStyles.lightboxCloseBtn} onPress={() => setLightboxUrl(null)}>
+              <Text style={qrStyles.lightboxCloseText}>✕</Text>
+            </Pressable>
+            <Image source={{ uri: lightboxUrl }} style={qrStyles.lightboxImage} resizeMode="contain" />
+          </Pressable>
+        </Modal>
+      )}
     </View>
   );
 }

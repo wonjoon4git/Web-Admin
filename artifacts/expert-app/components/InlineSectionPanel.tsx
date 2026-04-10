@@ -343,6 +343,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   const [completedDetail, setCompletedDetail] = useState<CompletedDetail | null>(null);
   const [completedDetailLoading, setCompletedDetailLoading] = useState(false);
   const [settlementLoading, setSettlementLoading] = useState(false);
+  const [completedLightboxUrl, setCompletedLightboxUrl] = useState<string | null>(null);
 
   /* ── Shared state ── */
   const [loading, setLoading] = useState(true);
@@ -944,9 +945,11 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
     const pr = completedDetail.paymentRequest;
     const payLabel = !pr ? "결제 없음" : pr.status === "PAID" ? "결제 완료" : pr.status === "RELEASED" ? "정산 완료" : pr.status === "SETTLEMENT_REQUESTED" ? "정산 신청됨" : "결제 대기";
     const payColor = !pr ? "#888" : pr.status === "PAID" ? "#2563EB" : pr.status === "RELEASED" ? PRIMARY : pr.status === "SETTLEMENT_REQUESTED" ? "#D97706" : "#888";
+    const imgs = Array.isArray(completedDetail.repairImageUrls) ? completedDetail.repairImageUrls : [];
 
     return (
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        {/* ── 고객 & 기본 정보 ── */}
         <View style={s.detailCard}>
           <View style={s.detailCustomerRow}>
             <View style={s.detailAvatar}>
@@ -955,6 +958,10 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
             <View style={{ flex: 1 }}>
               <Text style={s.detailName}>{completedDetail.customerName}</Text>
               <Text style={s.detailSub}>{completedDetail.serviceTitle}</Text>
+              <Text style={[s.detailSub, { color: "#BBBBBB", fontSize: 11, marginTop: 2 }]}>#{completedDetail.id}</Text>
+            </View>
+            <View style={[s.payStatusBadge, { backgroundColor: payColor + "18", alignSelf: "flex-start" as any }]}>
+              <Text style={[s.payStatusText, { color: payColor }]}>{payLabel}</Text>
             </View>
           </View>
           <View style={s.detailDivider} />
@@ -962,36 +969,60 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
             <Text style={s.detailLabel}>완료일</Text>
             <Text style={s.detailValue}>{fmtDate(completedDetail.completionDate)}</Text>
           </View>
-          <View style={s.detailRow}>
-            <Text style={s.detailLabel}>결제 금액</Text>
-            <Text style={s.detailValue}>{fmtPrice(pr?.totalAmount ?? completedDetail.totalPrice)}</Text>
-          </View>
           <View style={[s.detailRow, { marginBottom: 0 }]}>
-            <Text style={s.detailLabel}>결제 상태</Text>
-            <View style={[s.payStatusBadge, { backgroundColor: payColor + "18" }]}>
-              <Text style={[s.payStatusText, { color: payColor }]}>{payLabel}</Text>
-            </View>
+            <Text style={s.detailLabel}>결제 금액</Text>
+            <Text style={[s.detailValue, { fontWeight: "800", fontSize: 16 }]}>{fmtPrice(pr?.totalAmount ?? completedDetail.totalPrice)}</Text>
           </View>
         </View>
 
-        {(completedDetail.repairContent || (Array.isArray(completedDetail.repairImageUrls) && completedDetail.repairImageUrls.length > 0)) && (
+        {/* ── 수선 내용 & 사진 ── */}
+        {(completedDetail.repairContent || imgs.length > 0) ? (
           <View style={s.detailCard}>
-            <Text style={s.detailSectionTitle}>수선 내용</Text>
+            <Text style={s.detailSectionTitle}>수선 결과</Text>
             {completedDetail.repairContent ? (
               <Text style={s.repairContentText}>{completedDetail.repairContent}</Text>
             ) : null}
-            {Array.isArray(completedDetail.repairImageUrls) && completedDetail.repairImageUrls.length > 0 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  {completedDetail.repairImageUrls.map((url, i) => (
-                    <Image key={i} source={{ uri: url }} style={s.repairImage} resizeMode="cover" />
+            {imgs.length > 0 && (
+              desktopOverlay ? (
+                /* ── 데스크탑: 2열 그리드 ── */
+                <View style={cd.imgGrid}>
+                  {imgs.map((url, i) => (
+                    <Pressable
+                      key={i}
+                      onPress={() => setCompletedLightboxUrl(url)}
+                      style={[cd.imgCell, imgs.length === 1 && cd.imgCellFull]}
+                    >
+                      <Image source={{ uri: url }} style={cd.imgCellImg} resizeMode="cover" />
+                      <View style={cd.imgOverlay}>
+                        <Text style={cd.imgOverlayText}>🔍</Text>
+                      </View>
+                    </Pressable>
                   ))}
                 </View>
-              </ScrollView>
+              ) : (
+                /* ── 모바일: 가로 스크롤 ── */
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    {imgs.map((url, i) => (
+                      <Pressable key={i} onPress={() => setCompletedLightboxUrl(url)}>
+                        <Image source={{ uri: url }} style={s.repairImage} resizeMode="cover" />
+                      </Pressable>
+                    ))}
+                  </View>
+                </ScrollView>
+              )
             )}
+            {imgs.length === 0 && !completedDetail.repairContent && null}
+          </View>
+        ) : (
+          <View style={[s.detailCard, { alignItems: "center" as any, paddingVertical: 24 }]}>
+            <Text style={{ fontSize: 32, marginBottom: 8 }}>📷</Text>
+            <Text style={[s.detailSectionTitle, { textAlign: "center" as any }]}>수선 결과 사진 없음</Text>
+            <Text style={[s.emptySub, { textAlign: "center" as any }]}>아직 등록된 수선 결과 사진이 없습니다.</Text>
           </View>
         )}
 
+        {/* ── 정산 신청 ── */}
         {pr && pr.status === "PAID" && !pr.settlementRequestedAt && (
           <View style={s.detailCard}>
             <Text style={s.detailSectionTitle}>정산 신청</Text>
@@ -1264,6 +1295,18 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
             {section === "completed" && renderOverlayCompletedItems()}
           </ScrollView>
         )}
+
+        {/* ── 완료 사진 라이트박스 ── */}
+        {completedLightboxUrl && (
+          <Modal visible transparent animationType="fade" onRequestClose={() => setCompletedLightboxUrl(null)}>
+            <Pressable style={lb.overlay} onPress={() => setCompletedLightboxUrl(null)}>
+              <Pressable style={lb.closeBtn} onPress={() => setCompletedLightboxUrl(null)}>
+                <Text style={lb.closeText}>✕</Text>
+              </Pressable>
+              <Image source={{ uri: completedLightboxUrl }} style={lb.img} resizeMode="contain" />
+            </Pressable>
+          </Modal>
+        )}
       </View>
     );
   }
@@ -1301,6 +1344,18 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
           {section === "completed" && renderCompletedDetail()}
         </View>
       </View>
+
+      {/* ── 완료 사진 라이트박스 ── */}
+      {completedLightboxUrl && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setCompletedLightboxUrl(null)}>
+          <Pressable style={lb.overlay} onPress={() => setCompletedLightboxUrl(null)}>
+            <Pressable style={lb.closeBtn} onPress={() => setCompletedLightboxUrl(null)}>
+              <Text style={lb.closeText}>✕</Text>
+            </Pressable>
+            <Image source={{ uri: completedLightboxUrl }} style={lb.img} resizeMode="contain" />
+          </Pressable>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -1779,4 +1834,67 @@ const ov = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
   },
+});
+
+const lb = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.88)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  img: {
+    width: "90%" as any,
+    height: "80%" as any,
+    borderRadius: 8,
+  },
+  closeBtn: {
+    position: "absolute" as any,
+    top: 20,
+    right: 20,
+    zIndex: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closeText: { color: "#fff", fontSize: 20, fontWeight: "700", lineHeight: 22 },
+});
+
+const cd = StyleSheet.create({
+  imgGrid: {
+    flexDirection: "row" as any,
+    flexWrap: "wrap" as any,
+    gap: 8,
+    marginTop: 12,
+  },
+  imgCell: {
+    width: "48%" as any,
+    aspectRatio: 1,
+    borderRadius: 10,
+    overflow: "hidden" as any,
+    backgroundColor: "#E4E6EA",
+    position: "relative" as any,
+  },
+  imgCellFull: {
+    width: "100%" as any,
+  },
+  imgCellImg: {
+    width: "100%" as any,
+    height: "100%" as any,
+  },
+  imgOverlay: {
+    position: "absolute" as any,
+    bottom: 6,
+    right: 6,
+    backgroundColor: "rgba(0,0,0,0.32)",
+    borderRadius: 12,
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imgOverlayText: { fontSize: 13 },
 });
