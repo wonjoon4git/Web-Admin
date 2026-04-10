@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { EmbeddedChatPane } from "@/components/EmbeddedChatPane";
 
 const PRIMARY = "#2DB25E";
 const BORDER = "#EBEBEB";
@@ -96,6 +97,7 @@ export default function ChatListScreen() {
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [isFocused, setIsFocused] = useState(true);
@@ -174,7 +176,6 @@ export default function ChatListScreen() {
 
             {/* LEFT CARD — 채팅방 목록 */}
             <View style={dStyles.listCard}>
-              {/* 카드 헤더 */}
               <View style={dStyles.cardHeader}>
                 <Text style={dStyles.cardHeaderTitle}>채팅 목록</Text>
                 {unreadCount > 0 && (
@@ -203,9 +204,14 @@ export default function ChatListScreen() {
                   rooms.map((r, idx) => (
                     <Pressable
                       key={r.id}
-                      style={[dStyles.roomRow, idx < rooms.length - 1 && dStyles.roomRowBorder]}
-                      onPress={() => router.push(`/chat/${r.id}` as never)}
+                      style={[
+                        dStyles.roomRow,
+                        idx < rooms.length - 1 && dStyles.roomRowBorder,
+                        selectedRoomId === r.id && dStyles.roomRowSelected,
+                      ]}
+                      onPress={() => setSelectedRoomId(r.id)}
                     >
+                      {selectedRoomId === r.id && <View style={dStyles.selectedBar} />}
                       <View style={dStyles.roomAvatar}>
                         <Image
                           source={require("../../assets/images/icon-profile-placeholder.png")}
@@ -237,15 +243,14 @@ export default function ChatListScreen() {
               </ScrollView>
             </View>
 
-            {/* RIGHT CARD — 빈 상태 */}
+            {/* RIGHT — 인라인 채팅 패널 */}
             <View style={dStyles.rightCard}>
-              <Image
-                source={require("../../assets/images/expert-tab-chat.png")}
-                style={{ width: 52, height: 52, opacity: 0.15, marginBottom: 16 }}
-                resizeMode="contain"
+              <EmbeddedChatPane
+                roomId={selectedRoomId}
+                token={token}
+                baseUrl={BASE_URL}
+                onRoomUpdate={() => fetchRooms(true)}
               />
-              <Text style={dStyles.rightCardTitle}>채팅방을 선택해주세요</Text>
-              <Text style={dStyles.rightCardSub}>왼쪽 목록에서 이용자를 선택하면{"\n"}대화 내용을 볼 수 있어요</Text>
             </View>
 
           </View>
@@ -374,7 +379,6 @@ const styles = StyleSheet.create({
 
 /* ── Desktop styles ── */
 const dStyles = StyleSheet.create({
-  /* ── 레이아웃 ── */
   pageHeaderArea: {
     backgroundColor: "#F5F6F8",
     paddingTop: 36,
@@ -406,7 +410,7 @@ const dStyles = StyleSheet.create({
     alignItems: "stretch",
   },
 
-  /* ── 왼쪽 카드 ── */
+  /* 왼쪽 카드 */
   listCard: {
     width: 320,
     flexShrink: 0,
@@ -445,8 +449,19 @@ const dStyles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
+    position: "relative" as any,
   },
   roomRowBorder: { borderBottomWidth: 1, borderBottomColor: "#F5F6F8" },
+  roomRowSelected: { backgroundColor: "#F0FBF4" },
+  selectedBar: {
+    position: "absolute" as any,
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+    backgroundColor: PRIMARY,
+    borderRadius: 2,
+  },
   roomAvatar: {
     width: 44,
     height: 44,
@@ -479,23 +494,11 @@ const dStyles = StyleSheet.create({
   emptyText: { fontSize: 14, fontWeight: "600", color: "#C0C2C6" },
   emptySubText: { fontSize: 12, color: "#D0D3D8", textAlign: "center" },
 
-  /* ── 오른쪽 카드 ── */
+  /* 오른쪽 패널 */
   rightCard: {
     flex: 1,
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E5E8EE",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    gap: 8,
+    overflow: "hidden" as any,
   },
-  rightCardTitle: { fontSize: 16, fontWeight: "600", color: "#C0C2C6" },
-  rightCardSub: { fontSize: 13, color: "#D0D3D8", textAlign: "center", lineHeight: 20 },
 
   /* Mobile rows (still used in mobile layout via RoomRow) */
   row: {
