@@ -139,6 +139,7 @@ export default function ChatRoomScreen() {
   const [pendingReview, setPendingReview] = useState<{ reservationId: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState("");
+  const [inputKey, setInputKey] = useState(0);
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -223,6 +224,7 @@ export default function ChatRoomScreen() {
     if (!text || sending) return;
     setSending(true);
     setInput("");
+    setInputKey(k => k + 1);
     try {
       await apiFetch(`/chat/rooms/${chatId}/messages`, {
         method: "POST",
@@ -561,6 +563,7 @@ export default function ChatRoomScreen() {
       )}
       <View style={[isDesktop ? deskChat.inputBar : styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
+          key={inputKey}
           style={isDesktop ? deskChat.textInput : styles.textInput}
           placeholder="내용을 입력하세요"
           placeholderTextColor="#AAA"
@@ -571,7 +574,7 @@ export default function ChatRoomScreen() {
           onSubmitEditing={sendMessage}
         />
         <View style={styles.inputBtns}>
-          <Pressable style={styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending}>
+          <Pressable style={styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending} focusable={false}>
             {uploading ? (
               <ActivityIndicator size="small" color={PRIMARY} />
             ) : (
@@ -582,6 +585,7 @@ export default function ChatRoomScreen() {
             style={[styles.sendBtn, (!input.trim() || sending || uploading) && styles.sendBtnDisabled]}
             onPress={sendMessage}
             disabled={!input.trim() || sending || uploading}
+            focusable={false}
           >
             <Feather name="send" size={18} color={input.trim() && !sending && !uploading ? "#fff" : "#AAA"} />
           </Pressable>

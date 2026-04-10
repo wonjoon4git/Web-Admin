@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../contexts/AuthContext";
 import { hs, vs, ms, useResponsive } from "@/utils/responsive";
@@ -91,6 +91,10 @@ export default function RepairResultScreen() {
   }, [id, token, BASE_URL]);
 
   useEffect(() => { fetchReservation(); }, [fetchReservation]);
+
+  useFocusEffect(
+    useCallback(() => { fetchReservation(); }, [fetchReservation])
+  );
 
   const handleSettlementRequest = () => {
     if (!reservation || settlementLoading) return;

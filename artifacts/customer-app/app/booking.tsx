@@ -32,6 +32,32 @@ const TIME_SLOTS = [
   "16:00", "16:30", "17:00", "17:30",
 ];
 
+function getKstNow() {
+  const now = new Date();
+  const kstOffset = 9 * 60;
+  return new Date(now.getTime() + kstOffset * 60000);
+}
+
+function kstTodayStr() {
+  const k = getKstNow();
+  const y = k.getUTCFullYear();
+  const m = String(k.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(k.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function isTimeSlotDisabled(dateStr: string, slot: string): boolean {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const today = kstTodayStr();
+  if (dateStr < today) return true;
+  if (dateStr > today) return false;
+  const kst = getKstNow();
+  const [h, min] = slot.split(":").map(Number);
+  const slotMins = h * 60 + min;
+  const nowMins = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+  return slotMins <= nowMins;
+}
+
 export default function BookingScreen() {
   const insets = useSafeAreaInsets();
   const { isDesktop } = useResponsive();
@@ -116,15 +142,19 @@ export default function BookingScreen() {
                   <Text style={dBook.cardTitle}>예약 시간</Text>
                   <Text style={dBook.cardSub}>원하시는 시간대를 선택해주세요</Text>
                   <View style={dBook.timeGrid}>
-                    {TIME_SLOTS.map((t) => (
+                    {TIME_SLOTS.map((t) => {
+                      const disabled = isTimeSlotDisabled(date, t);
+                      return (
                       <Pressable
                         key={t}
-                        style={[dBook.timeSlot, time === t && dBook.timeSlotActive]}
-                        onPress={() => setTime(t)}
+                        style={[dBook.timeSlot, time === t && dBook.timeSlotActive, disabled && dBook.timeSlotDisabled]}
+                        onPress={() => !disabled && setTime(t)}
+                        disabled={disabled}
                       >
-                        <Text style={[dBook.timeText, time === t && dBook.timeTextActive]}>{t}</Text>
+                        <Text style={[dBook.timeText, time === t && dBook.timeTextActive, disabled && dBook.timeTextDisabled]}>{t}</Text>
                       </Pressable>
-                    ))}
+                      );
+                    })}
                   </View>
                 </View>
 
@@ -244,15 +274,19 @@ export default function BookingScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>예약 시간</Text>
           <View style={styles.timeGrid}>
-            {TIME_SLOTS.map((t) => (
+            {TIME_SLOTS.map((t) => {
+              const disabled = isTimeSlotDisabled(date, t);
+              return (
               <Pressable
                 key={t}
-                style={[styles.timeSlot, time === t && styles.timeSlotSelected]}
-                onPress={() => setTime(t)}
+                style={[styles.timeSlot, time === t && styles.timeSlotSelected, disabled && styles.timeSlotDisabled]}
+                onPress={() => !disabled && setTime(t)}
+                disabled={disabled}
               >
-                <Text style={[styles.timeText, time === t && styles.timeTextSelected]}>{t}</Text>
+                <Text style={[styles.timeText, time === t && styles.timeTextSelected, disabled && styles.timeTextDisabled]}>{t}</Text>
               </Pressable>
-            ))}
+              );
+            })}
           </View>
         </View>
 
@@ -400,6 +434,8 @@ const dBook = StyleSheet.create({
     color: "#fff",
     fontWeight: "700",
   },
+  timeSlotDisabled: { backgroundColor: "#F2F2F2", borderColor: "#E0E0E0" },
+  timeTextDisabled: { color: "#C5C5C5" },
   noteInput: {
     borderWidth: 1,
     borderColor: "#E5E7EB",
@@ -565,8 +601,10 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface,
   },
   timeSlotSelected: { backgroundColor: C.primary, borderColor: C.primary },
+  timeSlotDisabled: { backgroundColor: "#F2F2F2", borderColor: "#E0E0E0" },
   timeText: { fontSize: ms(13), color: C.text },
   timeTextSelected: { color: "#fff", fontWeight: "600" },
+  timeTextDisabled: { color: "#C5C5C5" },
   totalCard: {
     flexDirection: "row",
     justifyContent: "space-between",

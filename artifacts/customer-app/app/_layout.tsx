@@ -13,6 +13,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppSplash } from "@/components/AppSplash";
 import { DesktopNav } from "@/components/DesktopNav";
 import { DesktopLoginModal } from "@/components/DesktopLoginModal";
+import { NotificationBanner } from "@/components/NotificationBanner";
 import { DESKTOP_BREAKPOINT, DESKTOP_NAV_HEIGHT } from "@/lib/responsive";
 
 SplashScreen.preventAutoHideAsync();
@@ -70,7 +71,7 @@ function AppGate() {
       <StatusBar style={token && !splashDone ? "light" : "dark"} />
       {isDesktop && !isAuthScreen && <DesktopNav />}
       {isDesktop && loginModalOpen && <DesktopLoginModal />}
-      <View style={{ flex: 1, marginTop: isDesktop && !isAuthScreen && !isTabScreen ? DESKTOP_NAV_HEIGHT : 0 }}>
+      <View style={{ flex: 1, marginTop: isDesktop && !isAuthScreen && !isTabScreen ? DESKTOP_NAV_HEIGHT : 0, position: "relative" as any }}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" />
@@ -99,6 +100,7 @@ function AppGate() {
       </Stack>
       </View>
       {token && !splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
+      {token && <NotificationBanner />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms, useResponsive, CONTENT_MAX_WIDTH } from "@/utils/responsive";
@@ -86,6 +86,12 @@ function isSameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
+function getKstToday(): Date {
+  const now = new Date();
+  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  return new Date(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate());
+}
+
 function CalendarPicker({
   visible,
   initial,
@@ -100,14 +106,15 @@ function CalendarPicker({
   saving: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const today = new Date();
-  const [viewYear, setViewYear] = useState(initial?.getFullYear() ?? today.getFullYear());
-  const [viewMonth, setViewMonth] = useState(initial?.getMonth() ?? today.getMonth());
+  const { isDesktop } = useResponsive();
+  const kstToday = getKstToday();
+  const [viewYear, setViewYear] = useState(initial?.getFullYear() ?? kstToday.getFullYear());
+  const [viewMonth, setViewMonth] = useState(initial?.getMonth() ?? kstToday.getMonth());
   const [selected, setSelected] = useState<Date | null>(initial);
 
   useEffect(() => {
     if (visible) {
-      const base = initial ?? today;
+      const base = initial ?? kstToday;
       setViewYear(base.getFullYear());
       setViewMonth(base.getMonth());
       setSelected(initial);
@@ -134,6 +141,105 @@ function CalendarPicker({
   const weeks: (number | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
 
+  const calendarBody = (
+    <>
+      <View style={cal.monthNav}>
+        <Pressable onPress={prevMonth} hitSlop={12}>
+          <Image
+            source={require("../assets/images/expert-icon-chevron-left.png")}
+            style={[cal.navArrow, { tintColor: "#555" }]}
+            resizeMode="contain"
+          />
+        </Pressable>
+        <Text style={cal.monthLabel}>{viewYear}년 {viewMonth + 1}월</Text>
+        <Pressable onPress={nextMonth} hitSlop={12}>
+          <Image
+            source={require("../assets/images/expert-icon-chevron-right.png")}
+            style={[cal.navArrow, { tintColor: "#555" }]}
+            resizeMode="contain"
+          />
+        </Pressable>
+      </View>
+
+      <View style={cal.weekRow}>
+        {DAYS_HEADER.map((d, i) => (
+          <Text
+            key={d}
+            style={[cal.weekDay, i === 0 && { color: SUNDAY_COLOR }, i === 6 && { color: SATURDAY_COLOR }]}
+          >
+            {d}
+          </Text>
+        ))}
+      </View>
+
+      {weeks.map((week, wi) => (
+        <View key={wi} style={cal.weekRow}>
+          {week.map((day, di) => {
+            if (!day) return <View key={di} style={cal.dayCell} />;
+            const date = new Date(viewYear, viewMonth, day);
+            const isPast = date < kstToday;
+            const isToday = isSameDay(date, kstToday);
+            const isSelected = selected ? isSameDay(date, selected) : false;
+            return (
+              <Pressable
+                key={di}
+                style={cal.dayCell}
+                onPress={() => !isPast && setSelected(date)}
+                disabled={isPast}
+              >
+                <View style={[cal.dayCircle, isSelected && cal.dayCircleSelected, isPast && { opacity: 0.25 }]}>
+                  <Text style={[
+                    cal.dayText,
+                    isSelected && cal.dayTextSelected,
+                    !isSelected && isToday && { color: PRIMARY, fontWeight: "700" },
+                    !isSelected && di === 0 && { color: SUNDAY_COLOR },
+                    !isSelected && di === 6 && { color: SATURDAY_COLOR },
+                  ]}>
+                    {day}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+
+      <Pressable
+        style={[cal.confirmBtn, (!selected || saving) && { opacity: 0.5 }]}
+        onPress={() => selected && onConfirm(selected)}
+        disabled={!selected || saving}
+      >
+        {saving ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={cal.confirmText}>설정하기</Text>
+        )}
+      </Pressable>
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+        <Pressable style={cal.desktopOverlay} onPress={onClose}>
+          <Pressable style={cal.desktopDialog} onPress={e => e.stopPropagation?.()}>
+            <View style={cal.desktopHeader}>
+              <Text style={cal.desktopTitle}>완료 예정일 선택</Text>
+              <Pressable onPress={onClose} hitSlop={12}>
+                <Image
+                  source={require("../assets/images/icon-x.png")}
+                  style={[cal.closeIcon, { tintColor: "#555" }]}
+                  resizeMode="contain"
+                />
+              </Pressable>
+            </View>
+            {calendarBody}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    );
+  }
+
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={cal.overlay}>
@@ -152,76 +258,7 @@ function CalendarPicker({
 
           <Text style={cal.mainTitle}>완료 예정일을 선택해주세요</Text>
 
-          <View style={cal.monthNav}>
-            <Pressable onPress={prevMonth} hitSlop={12}>
-              <Image
-                source={require("../assets/images/expert-icon-chevron-left.png")}
-                style={[cal.navArrow, { tintColor: "#555" }]}
-                resizeMode="contain"
-              />
-            </Pressable>
-            <Text style={cal.monthLabel}>{viewYear}년 {viewMonth + 1}월</Text>
-            <Pressable onPress={nextMonth} hitSlop={12}>
-              <Image
-                source={require("../assets/images/expert-icon-chevron-right.png")}
-                style={[cal.navArrow, { tintColor: "#555" }]}
-                resizeMode="contain"
-              />
-            </Pressable>
-          </View>
-
-          <View style={cal.weekRow}>
-            {DAYS_HEADER.map((d, i) => (
-              <Text
-                key={d}
-                style={[cal.weekDay, i === 0 && { color: SUNDAY_COLOR }, i === 6 && { color: SATURDAY_COLOR }]}
-              >
-                {d}
-              </Text>
-            ))}
-          </View>
-
-          {weeks.map((week, wi) => (
-            <View key={wi} style={cal.weekRow}>
-              {week.map((day, di) => {
-                if (!day) return <View key={di} style={cal.dayCell} />;
-                const date = new Date(viewYear, viewMonth, day);
-                const isToday = isSameDay(date, today);
-                const isSelected = selected ? isSameDay(date, selected) : false;
-                return (
-                  <Pressable
-                    key={di}
-                    style={cal.dayCell}
-                    onPress={() => setSelected(date)}
-                  >
-                    <View style={[cal.dayCircle, isSelected && cal.dayCircleSelected]}>
-                      <Text style={[
-                        cal.dayText,
-                        isSelected && cal.dayTextSelected,
-                        !isSelected && isToday && { color: PRIMARY, fontWeight: "700" },
-                        !isSelected && di === 0 && { color: SUNDAY_COLOR },
-                        !isSelected && di === 6 && { color: SATURDAY_COLOR },
-                      ]}>
-                        {day}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
-
-          <Pressable
-            style={[cal.confirmBtn, (!selected || saving) && { opacity: 0.5 }]}
-            onPress={() => selected && onConfirm(selected)}
-            disabled={!selected || saving}
-          >
-            {saving ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={cal.confirmText}>설정하기</Text>
-            )}
-          </Pressable>
+          {calendarBody}
         </View>
       </View>
     </Modal>
@@ -310,6 +347,90 @@ function PaymentRequestModal({
     setExtraAmountText(digits ? parseInt(digits, 10).toLocaleString("ko-KR") : "");
   };
 
+  const { isDesktop } = useResponsive();
+
+  const modalContent = (
+    <>
+      <View style={pm.row}>
+        <Text style={pm.rowLabel}>기본 금액</Text>
+        <Text style={pm.rowValue}>{formatPrice(basePrice)}</Text>
+      </View>
+
+      <View style={pm.divider} />
+
+      <View style={pm.inputGroup}>
+        <Text style={pm.inputLabel}>추가 금액 <Text style={pm.optional}>(선택)</Text></Text>
+        <View style={pm.inputWrap}>
+          <TextInput
+            style={pm.input}
+            value={extraAmountText}
+            onChangeText={handleAmountChange}
+            keyboardType="numeric"
+            placeholder="0"
+            placeholderTextColor="#CCC"
+          />
+          <Text style={pm.inputSuffix}>원</Text>
+        </View>
+      </View>
+
+      {needsReason && (
+        <View style={pm.inputGroup}>
+          <Text style={pm.inputLabel}>추가 사유 <Text style={pm.required}>*</Text></Text>
+          <TextInput
+            style={[pm.input, pm.reasonInput]}
+            value={extraReason}
+            onChangeText={setExtraReason}
+            placeholder="추가 금액 발생 사유를 입력해주세요"
+            placeholderTextColor="#CCC"
+            multiline
+            numberOfLines={3}
+            textAlignVertical="top"
+          />
+        </View>
+      )}
+
+      <View style={pm.divider} />
+
+      <View style={[pm.row, pm.totalRow]}>
+        <Text style={pm.totalLabel}>최종 결제 금액</Text>
+        <Text style={pm.totalValue}>{formatPrice(totalAmount)}</Text>
+      </View>
+
+      <Pressable
+        style={[pm.confirmBtn, !canSubmit && pm.confirmBtnDisabled]}
+        onPress={() => canSubmit && onConfirm(extraAmount, extraReason.trim())}
+        disabled={!canSubmit}
+      >
+        {loading
+          ? <ActivityIndicator color="#fff" />
+          : <Text style={pm.confirmBtnText}>결제 요청 보내기</Text>
+        }
+      </Pressable>
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+        <Pressable style={pm.desktopOverlay} onPress={onClose}>
+          <Pressable style={pm.desktopDialog} onPress={e => e.stopPropagation?.()}>
+            <View style={pm.desktopHeader}>
+              <Text style={pm.desktopTitle}>결제 요청 금액</Text>
+              <Pressable onPress={onClose} hitSlop={12}>
+                <Image
+                  source={require("../assets/images/icon-x.png")}
+                  style={[pm.closeIcon, { tintColor: "#555" }]}
+                  resizeMode="contain"
+                />
+              </Pressable>
+            </View>
+            {modalContent}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    );
+  }
+
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
@@ -331,61 +452,7 @@ function PaymentRequestModal({
             </Pressable>
           </View>
 
-          <View style={pm.row}>
-            <Text style={pm.rowLabel}>기본 금액</Text>
-            <Text style={pm.rowValue}>{formatPrice(basePrice)}</Text>
-          </View>
-
-          <View style={pm.divider} />
-
-          <View style={pm.inputGroup}>
-            <Text style={pm.inputLabel}>추가 금액 <Text style={pm.optional}>(선택)</Text></Text>
-            <View style={pm.inputWrap}>
-              <TextInput
-                style={pm.input}
-                value={extraAmountText}
-                onChangeText={handleAmountChange}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor="#CCC"
-              />
-              <Text style={pm.inputSuffix}>원</Text>
-            </View>
-          </View>
-
-          {needsReason && (
-            <View style={pm.inputGroup}>
-              <Text style={pm.inputLabel}>추가 사유 <Text style={pm.required}>*</Text></Text>
-              <TextInput
-                style={[pm.input, pm.reasonInput]}
-                value={extraReason}
-                onChangeText={setExtraReason}
-                placeholder="추가 금액 발생 사유를 입력해주세요"
-                placeholderTextColor="#CCC"
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-              />
-            </View>
-          )}
-
-          <View style={pm.divider} />
-
-          <View style={[pm.row, pm.totalRow]}>
-            <Text style={pm.totalLabel}>최종 결제 금액</Text>
-            <Text style={pm.totalValue}>{formatPrice(totalAmount)}</Text>
-          </View>
-
-          <Pressable
-            style={[pm.confirmBtn, !canSubmit && pm.confirmBtnDisabled]}
-            onPress={() => canSubmit && onConfirm(extraAmount, extraReason.trim())}
-            disabled={!canSubmit}
-          >
-            {loading
-              ? <ActivityIndicator color="#fff" />
-              : <Text style={pm.confirmBtnText}>결제 요청 보내기</Text>
-            }
-          </Pressable>
+          {modalContent}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -429,6 +496,12 @@ export default function InProgressScreen() {
   useEffect(() => {
     if (token) fetchReservations();
   }, [token, fetchReservations]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (token) fetchReservations();
+    }, [token, fetchReservations])
+  );
 
   const changeStep = async (r: Reservation, direction: "next" | "prev") => {
     const currentIdx = REPAIR_STEPS.indexOf(r.repairStep ?? "방문전");
@@ -793,6 +866,32 @@ const cal = StyleSheet.create({
     marginTop: vs(24),
   },
   confirmText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
+
+  desktopOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  desktopDialog: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 32,
+    width: 480,
+    maxWidth: "90%" as any,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  desktopHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  desktopTitle: { fontSize: 20, fontWeight: "700", color: "#111" },
 });
 
 const prog = StyleSheet.create({
@@ -1136,6 +1235,32 @@ const pm = StyleSheet.create({
   },
   confirmBtnDisabled: { opacity: 0.4 },
   confirmBtnText: { fontSize: ms(16), fontWeight: "700", color: "#fff" },
+
+  desktopOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  desktopDialog: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 32,
+    width: 520,
+    maxWidth: "90%" as any,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  desktopHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 24,
+  },
+  desktopTitle: { fontSize: 22, fontWeight: "700", color: "#111" },
 });
 
 const dStyles = StyleSheet.create({

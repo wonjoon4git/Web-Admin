@@ -208,27 +208,77 @@ export default function RepairContentScreen() {
 
   if (isDesktop) {
     return (
-      <DesktopShell>
+      <DesktopShell backgroundColor="#F5F6F8">
         <View style={dStyles.pageHeader}>
           <Pressable style={dStyles.backBtn} onPress={() => router.back()}>
             <Text style={dStyles.backText}>← 뒤로</Text>
           </Pressable>
           <Text style={dStyles.pageTitle}>수선 내용 작성</Text>
         </View>
-        <View style={dStyles.card}>
-          <Text style={dStyles.sectionHeading}>수선 내용을 입력해주세요</Text>
-          {formBody}
-          <TouchableOpacity
-            style={[dStyles.submitBtn, (saving || uploadingCount > 0) && { opacity: 0.55 }]}
-            onPress={handleSave}
-            disabled={saving || uploadingCount > 0}
-            activeOpacity={0.85}
-          >
-            {saving
-              ? <ActivityIndicator size="small" color="#fff" />
-              : <Text style={dStyles.submitBtnText}>입력완료</Text>
-            }
-          </TouchableOpacity>
+        <View style={dStyles.twoCol}>
+          <View style={dStyles.mainCard}>
+            <Text style={dStyles.cardLabel}>작업 내용</Text>
+            <TextInput
+              style={dStyles.textArea}
+              multiline
+              placeholder={"어떤 작업을 진행했는지 간단히 작성해주세요\n(예: 기장 수선, 박음질 보강 등)"}
+              placeholderTextColor="#C5C5C5"
+              value={content}
+              onChangeText={setContent}
+              textAlignVertical="top"
+            />
+
+            <Text style={[dStyles.cardLabel, { marginTop: 28 }]}>작업 사진</Text>
+            <Text style={dStyles.cardSub}>완료된 수선 사진을 첨부해주세요 (최대 10장)</Text>
+
+            {imageUrls.length > 0 && (
+              <View style={dStyles.imageGrid}>
+                {imageUrls.map((url, idx) => (
+                  <View key={url + idx} style={dStyles.imageCell}>
+                    <Image source={{ uri: url }} style={dStyles.thumbImage} resizeMode="cover" />
+                    <Pressable style={dStyles.removeBtn} onPress={() => removeImage(idx)} hitSlop={4}>
+                      <Text style={dStyles.removeBtnText}>✕</Text>
+                    </Pressable>
+                  </View>
+                ))}
+                {Array.from({ length: uploadingCount }).map((_, i) => (
+                  <View key={`up-${i}`} style={[dStyles.imageCell, dStyles.uploadingCell]}>
+                    <ActivityIndicator size="small" color={PRIMARY} />
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {totalImages < 10 ? (
+              <TouchableOpacity style={dStyles.uploadBtn} onPress={handlePickImage} activeOpacity={0.75}>
+                <Text style={dStyles.uploadBtnIcon}>+</Text>
+                <Text style={dStyles.uploadBtnLabel}>사진 업로드</Text>
+                <Text style={dStyles.uploadBtnCount}>{totalImages}/10</Text>
+              </TouchableOpacity>
+            ) : (
+              <Text style={dStyles.maxReached}>최대 10장이 첨부되었습니다.</Text>
+            )}
+          </View>
+
+          <View style={dStyles.sideCard}>
+            <View style={dStyles.sideInfoBox}>
+              <Text style={dStyles.sideInfoTitle}>수선 내용 안내</Text>
+              <Text style={dStyles.sideInfoText}>
+                {"이용자가 수선 결과를 확인할 수 있도록\n작업 내용을 자세히 입력해주세요.\n\n사진은 수선 전후를 비교할 수 있는\n이미지를 첨부하시면 좋습니다."}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[dStyles.submitBtn, (saving || uploadingCount > 0 || !content.trim()) && { opacity: 0.55 }]}
+              onPress={handleSave}
+              disabled={saving || uploadingCount > 0}
+              activeOpacity={0.85}
+            >
+              {saving
+                ? <ActivityIndicator size="small" color="#fff" />
+                : <Text style={dStyles.submitBtnText}>입력 완료</Text>
+              }
+            </TouchableOpacity>
+          </View>
         </View>
       </DesktopShell>
     );
@@ -431,27 +481,108 @@ const styles = StyleSheet.create({
   saveBtnText: { color: "#fff", fontSize: ms(16), fontWeight: "700" },
 });
 
+const THUMB_D = 96;
+
 const dStyles = StyleSheet.create({
   pageHeader: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 28 },
   backBtn: { padding: 4 },
   backText: { fontSize: 15, color: PRIMARY, fontWeight: "600" },
   pageTitle: { fontSize: 26, fontWeight: "800", color: "#111", flex: 1 },
-  card: {
+
+  twoCol: {
+    flexDirection: "row",
+    gap: 24,
+    alignItems: "flex-start",
+  },
+  mainCard: {
+    flex: 1,
     backgroundColor: "#fff",
     borderRadius: 20,
     borderWidth: 1,
     borderColor: "#E0E2E6",
-    padding: 36,
-    maxWidth: 600,
-    alignSelf: "stretch" as any,
+    padding: 32,
   },
-  sectionHeading: { fontSize: 20, fontWeight: "700", color: "#111", marginBottom: 20 },
+  cardLabel: { fontSize: 16, fontWeight: "700", color: "#111", marginBottom: 10 },
+  cardSub: { fontSize: 13, color: "#888", marginBottom: 14 },
+  textArea: {
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderRadius: 12,
+    padding: 16,
+    fontSize: 15,
+    color: "#111",
+    minHeight: 180,
+    lineHeight: 24,
+    backgroundColor: "#FAFAFA",
+  },
+
+  imageGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginBottom: 14,
+  },
+  imageCell: {
+    width: THUMB_D,
+    height: THUMB_D,
+    borderRadius: 10,
+    overflow: "hidden",
+    position: "relative",
+  },
+  thumbImage: { width: "100%", height: "100%" },
+  uploadingCell: {
+    backgroundColor: "#F2F2F2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removeBtn: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removeBtnText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  uploadBtn: {
+    width: 110,
+    height: 100,
+    borderRadius: 12,
+    backgroundColor: "#F2F2F2",
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderStyle: "dashed" as any,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  uploadBtnIcon: { fontSize: 24, color: PRIMARY, lineHeight: 28 },
+  uploadBtnLabel: { fontSize: 13, color: "#666" },
+  uploadBtnCount: { fontSize: 12, color: "#AAA" },
+  maxReached: { fontSize: 13, color: "#AAA", marginTop: 4 },
+
+  sideCard: {
+    width: 280,
+    gap: 16,
+  },
+  sideInfoBox: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E0E2E6",
+    padding: 24,
+  },
+  sideInfoTitle: { fontSize: 15, fontWeight: "700", color: "#111", marginBottom: 10 },
+  sideInfoText: { fontSize: 13, color: "#666", lineHeight: 21 },
+
   submitBtn: {
     backgroundColor: PRIMARY,
-    borderRadius: 12,
-    paddingVertical: 16,
+    borderRadius: 14,
+    paddingVertical: 18,
     alignItems: "center",
-    marginTop: 24,
   },
   submitBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 });

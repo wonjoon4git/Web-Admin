@@ -3,12 +3,24 @@ import { AppState, Platform } from "react-native";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "./AuthContext";
 
+export interface PushNotification {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  relatedId?: number | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
 interface NotificationContextValue {
   unreadCount: number;
   chatUnreadCount: number;
   hasAnyUnread: boolean;
   refresh: () => void;
   markRead: () => Promise<void>;
+  lastPush: PushNotification | null;
+  clearLastPush: () => void;
 }
 
 const NotificationContext = createContext<NotificationContextValue>({
@@ -17,6 +29,8 @@ const NotificationContext = createContext<NotificationContextValue>({
   hasAnyUnread: false,
   refresh: () => {},
   markRead: async () => {},
+  lastPush: null,
+  clearLastPush: () => {},
 });
 
 import { getOrigin } from "@/lib/api";
@@ -26,8 +40,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const { token } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  const [lastPush, setLastPush] = useState<PushNotification | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sseAbortRef = useRef<AbortController | null>(null);
+
+  const clearLastPush = useCallback(() => setLastPush(null), []);
 
   const fetchCount = useCallback(async () => {
     if (!token) {
@@ -72,9 +89,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           const es = new EventSource(`${BASE_URL}/notifications/stream?token=${encodeURIComponent(token)}`);
           es.addEventListener("message", (e) => {
             try {
-              const msg = JSON.parse(e.data) as { type: string; data?: unknown };
+              const msg = JSON.parse(e.data) as { type: string; data?: PushNotification };
               if (msg.type === "NOTIFICATION") {
                 setUnreadCount(prev => prev + 1);
+                if (msg.data) setLastPush(msg.data);
               }
               if (msg.type === "CHAT_MESSAGE") {
                 setChatUnreadCount(prev => prev + 1);
@@ -107,9 +125,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             for (const line of lines) {
               if (line.startsWith("data: ")) {
                 try {
-                  const msg = JSON.parse(line.slice(6)) as { type: string; data?: unknown };
+                  const msg = JSON.parse(line.slice(6)) as { type: string; data?: PushNotification };
                   if (msg.type === "NOTIFICATION") {
                     setUnreadCount(prev => prev + 1);
+                    if (msg.data) setLastPush(msg.data);
                   }
                   if (msg.type === "CHAT_MESSAGE") {
                     setChatUnreadCount(prev => prev + 1);
@@ -154,7 +173,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const hasAnyUnread = unreadCount > 0 || chatUnreadCount > 0;
 
   return (
-    <NotificationContext.Provider value={{ unreadCount, chatUnreadCount, hasAnyUnread, refresh: fetchCount, markRead }}>
+    <NotificationContext.Provider value={{ unreadCount, chatUnreadCount, hasAnyUnread, refresh: fetchCount, markRead, lastPush, clearLastPush }}>
       {children}
     </NotificationContext.Provider>
   );
