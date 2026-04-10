@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -344,6 +344,10 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   const [completedDetailLoading, setCompletedDetailLoading] = useState(false);
   const [settlementLoading, setSettlementLoading] = useState(false);
   const [completedLightboxUrl, setCompletedLightboxUrl] = useState<string | null>(null);
+  const [completedSearch, setCompletedSearch] = useState("");
+  const [completedDateFrom, setCompletedDateFrom] = useState("");
+  const [completedDateTo, setCompletedDateTo] = useState("");
+  const [completedPage, setCompletedPage] = useState(0);
 
   /* ── Shared state ── */
   const [loading, setLoading] = useState(true);
@@ -628,39 +632,157 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
     );
   };
 
+  const COMPLETED_PAGE_SIZE = 4;
+
+  const filteredCompleted = useMemo(() => {
+    const q = completedSearch.trim().toLowerCase();
+    return completedList.filter(r => {
+      if (q) {
+        const matchName = r.customerName.toLowerCase().includes(q);
+        const matchId = String(r.id).includes(q);
+        if (!matchName && !matchId) return false;
+      }
+      const dateStr = (r.completionDate || r.updatedAt || "").slice(0, 10);
+      if (completedDateFrom && dateStr < completedDateFrom) return false;
+      if (completedDateTo && dateStr > completedDateTo) return false;
+      return true;
+    });
+  }, [completedList, completedSearch, completedDateFrom, completedDateTo]);
+
+  const completedTotalPages = Math.ceil(filteredCompleted.length / COMPLETED_PAGE_SIZE);
+  const pagedCompleted = filteredCompleted.slice(
+    completedPage * COMPLETED_PAGE_SIZE,
+    (completedPage + 1) * COMPLETED_PAGE_SIZE,
+  );
+
   const renderCompletedList = () => {
     if (loading) return <View style={s.center}><ActivityIndicator color={PRIMARY} /></View>;
-    if (completedList.length === 0) return <View style={s.center}><Text style={s.emptyTitle}>완료된 수선이 없습니다</Text></View>;
-    const groups = groupByDate(
-      completedList,
-      r => { const d = new Date(r.updatedAt); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; },
-      r => fmtCompletionGroup(r.updatedAt),
-    );
+
+    const hasFilter = completedSearch.trim() || completedDateFrom || completedDateTo;
+
     return (
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
-        {groups.map(g => (
-          <View key={g.key}>
-            <Text style={s.groupLabel}>{g.label}</Text>
-            {g.items.map(r => {
+      <View style={{ flex: 1 }}>
+        {/* ── Filter bar ── */}
+        <View style={s.cFilterBar}>
+          <View style={s.cSearchRow}>
+            <View style={s.cSearchWrap}>
+              <Text style={s.cSearchIcon}>🔍</Text>
+              <TextInput
+                style={s.cSearchInput}
+                placeholder="고객명 또는 예약번호"
+                placeholderTextColor="#BABABA"
+                value={completedSearch}
+                onChangeText={v => { setCompletedSearch(v); setCompletedPage(0); }}
+              />
+            </View>
+            {hasFilter ? (
+              <Pressable style={s.cResetBtn} onPress={() => {
+                setCompletedSearch(""); setCompletedDateFrom(""); setCompletedDateTo(""); setCompletedPage(0);
+              }}>
+                <Text style={s.cResetBtnText}>초기화</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <View style={s.cDateRow}>
+            <TextInput
+              style={s.cDateInput}
+              placeholder="시작일 YYYY-MM-DD"
+              placeholderTextColor="#BABABA"
+              value={completedDateFrom}
+              onChangeText={v => { setCompletedDateFrom(v); setCompletedPage(0); }}
+              maxLength={10}
+            />
+            <Text style={s.cDateSep}>~</Text>
+            <TextInput
+              style={s.cDateInput}
+              placeholder="종료일 YYYY-MM-DD"
+              placeholderTextColor="#BABABA"
+              value={completedDateTo}
+              onChangeText={v => { setCompletedDateTo(v); setCompletedPage(0); }}
+              maxLength={10}
+            />
+          </View>
+          <Text style={s.cCountText}>
+            {hasFilter ? `${filteredCompleted.length}건 / 전체 ${completedList.length}건` : `전체 ${completedList.length}건`}
+          </Text>
+        </View>
+
+        {/* ── List ── */}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+          {pagedCompleted.length === 0 ? (
+            <View style={[s.center, { paddingVertical: 40 }]}>
+              <Text style={s.emptyTitle}>{hasFilter ? "검색 결과가 없습니다" : "완료된 수선이 없습니다"}</Text>
+            </View>
+          ) : (
+            pagedCompleted.map(r => {
               const isSelected = r.id === selectedId;
               return (
-                <Pressable key={r.id} style={[s.listItem, isSelected && s.listItemSelected]} onPress={() => setSelectedId(r.id)}>
+                <Pressable
+                  key={r.id}
+                  style={[s.cCard, isSelected && s.cCardSelected]}
+                  onPress={() => setSelectedId(r.id)}
+                >
                   {isSelected && <View style={s.selectedBar} />}
-                  <View style={s.listAvatar}>
-                    <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 38, height: 38 }} resizeMode="cover" />
+                  <View style={s.cCardInner}>
+                    <View style={s.listAvatar}>
+                      <Image
+                        source={require("../assets/images/icon-profile-placeholder.png")}
+                        style={{ width: 38, height: 38 }}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        <Text style={[s.listName, isSelected && { color: PRIMARY }]} numberOfLines={1}>{r.customerName}</Text>
+                        <View style={s.cCompletedBadge}>
+                          <Text style={s.cCompletedBadgeText}>완료</Text>
+                        </View>
+                      </View>
+                      <Text style={s.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 }}>
+                        <Text style={s.listResvNo}>#{r.id}</Text>
+                        {r.totalPrice != null && (
+                          <Text style={s.cPriceText}>{r.totalPrice.toLocaleString("ko-KR")}원</Text>
+                        )}
+                      </View>
+                    </View>
+                    <Text style={s.listDateRight}>{fmtCompletionDate(r.completionDate)}</Text>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
-                    <Text style={s.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
-                    <Text style={s.listResvNo}>#{r.id}</Text>
-                  </View>
-                  <Text style={s.listDateRight}>{fmtCompletionDate(r.completionDate)}</Text>
                 </Pressable>
               );
-            })}
+            })
+          )}
+        </ScrollView>
+
+        {/* ── Pagination ── */}
+        {completedTotalPages > 1 && (
+          <View style={s.cPagination}>
+            <Pressable
+              style={[s.cPageBtn, completedPage === 0 && s.cPageBtnDisabled]}
+              onPress={() => setCompletedPage(p => Math.max(0, p - 1))}
+              disabled={completedPage === 0}
+            >
+              <Text style={[s.cPageBtnText, completedPage === 0 && { color: "#CCC" }]}>‹</Text>
+            </Pressable>
+            {Array.from({ length: completedTotalPages }, (_, i) => (
+              <Pressable
+                key={i}
+                style={[s.cPageNum, i === completedPage && s.cPageNumActive]}
+                onPress={() => setCompletedPage(i)}
+              >
+                <Text style={[s.cPageNumText, i === completedPage && s.cPageNumTextActive]}>{i + 1}</Text>
+              </Pressable>
+            ))}
+            <Pressable
+              style={[s.cPageBtn, completedPage >= completedTotalPages - 1 && s.cPageBtnDisabled]}
+              onPress={() => setCompletedPage(p => Math.min(completedTotalPages - 1, p + 1))}
+              disabled={completedPage >= completedTotalPages - 1}
+            >
+              <Text style={[s.cPageBtnText, completedPage >= completedTotalPages - 1 && { color: "#CCC" }]}>›</Text>
+            </Pressable>
           </View>
-        ))}
-      </ScrollView>
+        )}
+      </View>
     );
   };
 
@@ -1897,4 +2019,121 @@ const cd = StyleSheet.create({
     justifyContent: "center",
   },
   imgOverlayText: { fontSize: 13 },
+
+  /* ── Completed section: filter + pagination ── */
+  cFilterBar: {
+    backgroundColor: "#F8FAF9",
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#EAEAEA",
+  },
+  cSearchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  cSearchWrap: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    paddingHorizontal: 10,
+    height: 36,
+    gap: 6,
+  },
+  cSearchIcon: { fontSize: 13, color: "#AAAAAA" },
+  cSearchInput: { flex: 1, fontSize: 13, color: "#131415", outlineStyle: "none" } as any,
+  cResetBtn: {
+    backgroundColor: "#EDEDED",
+    borderRadius: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  cResetBtnText: { fontSize: 12, color: "#555", fontWeight: "600" },
+  cDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  cDateInput: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    paddingHorizontal: 10,
+    height: 34,
+    fontSize: 12,
+    color: "#131415",
+    outlineStyle: "none",
+  } as any,
+  cDateSep: { fontSize: 13, color: "#AAAAAA", flexShrink: 0 },
+  cCountText: { fontSize: 11, color: "#999", marginTop: 2 },
+
+  cCard: {
+    flexDirection: "row",
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#EAEAEA",
+    marginBottom: 8,
+    overflow: "hidden",
+  },
+  cCardSelected: {
+    backgroundColor: "#F0FBF4",
+    borderColor: "#2DB25E",
+  },
+  cCardInner: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    gap: 10,
+  },
+  cCompletedBadge: {
+    backgroundColor: "#E8F7EE",
+    borderRadius: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  cCompletedBadgeText: { fontSize: 10, color: "#2DB25E", fontWeight: "700" },
+  cPriceText: { fontSize: 11, color: "#2DB25E", fontWeight: "600" },
+
+  cPagination: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 10,
+    gap: 4,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+  },
+  cPageBtn: {
+    width: 30,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+    backgroundColor: "#F4F4F4",
+  },
+  cPageBtnDisabled: { opacity: 0.4 },
+  cPageBtnText: { fontSize: 16, color: "#444", fontWeight: "700", lineHeight: 20 },
+  cPageNum: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 7,
+    backgroundColor: "#F4F4F4",
+  },
+  cPageNumActive: { backgroundColor: "#2DB25E" },
+  cPageNumText: { fontSize: 13, color: "#555", fontWeight: "600" },
+  cPageNumTextActive: { color: "#fff" },
 });
