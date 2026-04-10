@@ -234,7 +234,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
       if (section === "pending") setPendingList(items);
       else if (section === "inProgress") {
         setInProgressList(items);
-        if (items.length > 0 && !selectedId) setSelectedId(items[0].id);
+        if (items.length > 0 && !selectedId && !desktopOverlay) setSelectedId(items[0].id);
       }
       else setCompletedList(items);
     } catch { } finally {
@@ -621,9 +621,11 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
           </View>
         )}
 
-        <Pressable style={s.viewFullBtn} onPress={() => router.push("/in-progress" as never)}>
-          <Text style={s.viewFullBtnText}>전체 화면에서 보기 →</Text>
-        </Pressable>
+        {!desktopOverlay && (
+          <Pressable style={s.viewFullBtn} onPress={() => router.push("/in-progress" as never)}>
+            <Text style={s.viewFullBtnText}>전체 화면에서 보기 →</Text>
+          </Pressable>
+        )}
       </ScrollView>
     );
   };
@@ -703,9 +705,11 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
           </View>
         )}
 
-        <Pressable style={s.viewFullBtn} onPress={() => router.push("/completed-repairs" as never)}>
-          <Text style={s.viewFullBtnText}>전체 화면에서 보기 →</Text>
-        </Pressable>
+        {!desktopOverlay && (
+          <Pressable style={s.viewFullBtn} onPress={() => router.push("/completed-repairs" as never)}>
+            <Text style={s.viewFullBtnText}>전체 화면에서 보기 →</Text>
+          </Pressable>
+        )}
       </ScrollView>
     );
   };
@@ -739,7 +743,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
                 <Pressable
                   key={r.id}
                   style={ov.customerCard}
-                  onPress={() => router.push(`/reservation/${r.id}` as never)}
+                  onPress={() => setSelectedId(r.id)}
                 >
                   <View style={ov.cardHeader}>
                     <View style={ov.avatarWrap}>
@@ -791,7 +795,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
               <Pressable
                 key={r.id}
                 style={ov.customerCard}
-                onPress={() => router.push(`/reservation/${r.id}` as never)}
+                onPress={() => setSelectedId(r.id)}
               >
                 <View style={ov.cardHeader}>
                   <View style={ov.avatarWrap}>
@@ -855,7 +859,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
                 <Pressable
                   key={r.id}
                   style={ov.customerCard}
-                  onPress={() => router.push(`/reservation/${r.id}` as never)}
+                  onPress={() => setSelectedId(r.id)}
                 >
                   <View style={ov.cardHeader}>
                     <View style={ov.avatarWrap}>
@@ -891,37 +895,57 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
       );
     };
 
+    /* 헤더 타이틀: selectedId가 있으면 고객명, 없으면 섹션 타이틀 */
+    const ovCustomerName = selectedId
+      ? (section === "pending"
+          ? pendingList.find(r => r.id === selectedId)?.customerName
+          : section === "inProgress"
+          ? inProgressList.find(r => r.id === selectedId)?.customerName
+          : completedList.find(r => r.id === selectedId)?.customerName)
+      : undefined;
+
     return (
       <View style={ov.root}>
         {/* 헤더 */}
         <View style={ov.header}>
-          <Pressable style={ov.backBtn} onPress={onBack} hitSlop={12}>
+          <Pressable style={ov.backBtn} onPress={() => selectedId ? setSelectedId(null) : onBack()} hitSlop={12}>
             <Image
               source={require("../assets/images/expert-icon-chevron-left.png")}
               style={[ov.backIcon, { tintColor: "#222" }]}
               resizeMode="contain"
             />
           </Pressable>
-          <Text style={ov.headerTitle}>{OVERLAY_TITLES[section]}</Text>
+          <Text style={ov.headerTitle}>
+            {ovCustomerName ?? OVERLAY_TITLES[section]}
+          </Text>
         </View>
 
-        {/* 스크롤 가능한 콘텐츠 */}
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={ov.scrollContent}
-        >
-          {/* 예약 건수 강조 텍스트 */}
-          <Text style={ov.countHeadline}>
-            <Text style={ov.countNumber}>{count}건</Text>
-            {"의 "}
-            {section === "pending" ? "예약을 확정해주세요" : section === "inProgress" ? "수선이 진행 중입니다" : "수선이 완료되었습니다"}
-          </Text>
+        {selectedId ? (
+          /* ── 인라인 상세 뷰 ── */
+          <View style={{ flex: 1 }}>
+            {section === "pending" && renderPendingDetail()}
+            {section === "inProgress" && renderInProgressDetail()}
+            {section === "completed" && renderCompletedDetail()}
+          </View>
+        ) : (
+          /* ── 카드 목록 ── */
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={ov.scrollContent}
+          >
+            {/* 예약 건수 강조 텍스트 */}
+            <Text style={ov.countHeadline}>
+              <Text style={ov.countNumber}>{count}건</Text>
+              {"의 "}
+              {section === "pending" ? "예약을 확정해주세요" : section === "inProgress" ? "수선이 진행 중입니다" : "수선이 완료되었습니다"}
+            </Text>
 
-          {/* 카드 목록 */}
-          {section === "pending" && renderOverlayPendingItems()}
-          {section === "inProgress" && renderOverlayInProgressItems()}
-          {section === "completed" && renderOverlayCompletedItems()}
-        </ScrollView>
+            {/* 카드 목록 */}
+            {section === "pending" && renderOverlayPendingItems()}
+            {section === "inProgress" && renderOverlayInProgressItems()}
+            {section === "completed" && renderOverlayCompletedItems()}
+          </ScrollView>
+        )}
       </View>
     );
   }
