@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,6 +28,23 @@ interface Reservation {
   scheduledAt: string | null;
   createdAt: string;
   status: string;
+}
+
+interface ServiceItem {
+  name: string;
+  price: number;
+}
+
+interface ReservationDetail {
+  id: number;
+  customerName: string;
+  customerPhone: string | null;
+  serviceTitle: string;
+  serviceItems: ServiceItem[] | null;
+  totalPrice: number | null;
+  scheduledAt: string | null;
+  status: string;
+  createdAt: string;
 }
 
 function formatScheduledAt(iso: string | null): string {
@@ -67,13 +85,14 @@ function groupByDate(reservations: Reservation[]): { dateKey: string; label: str
   }));
 }
 
-function ReservationCard({ r, desktop = false }: { r: Reservation; desktop?: boolean }) {
+/* ── 모바일 카드 ─ */
+function MobileReservationCard({ r }: { r: Reservation }) {
   return (
     <Pressable
-      style={desktop ? dStyles.card : styles.card}
+      style={styles.card}
       onPress={() => router.push(`/reservation/${r.id}` as never)}
     >
-      <View style={desktop ? dStyles.cardTop : styles.cardTop}>
+      <View style={styles.cardTop}>
         <View style={styles.avatarRow}>
           <View style={styles.avatarWrap}>
             <Image
@@ -82,7 +101,7 @@ function ReservationCard({ r, desktop = false }: { r: Reservation; desktop?: boo
               resizeMode="cover"
             />
           </View>
-          <Text style={desktop ? dStyles.customerName : styles.customerName}>{r.customerName}</Text>
+          <Text style={styles.customerName}>{r.customerName}</Text>
         </View>
         <Image
           source={require("../assets/images/expert-icon-chevron-right.png")}
@@ -113,6 +132,166 @@ function ReservationCard({ r, desktop = false }: { r: Reservation; desktop?: boo
   );
 }
 
+/* ── 데스크탑 왼쪽 컴팩트 카드 ─ */
+function DesktopListItem({
+  r,
+  isSelected,
+  onSelect,
+}: {
+  r: Reservation;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <Pressable
+      style={[dStyles.listItem, isSelected && dStyles.listItemSelected]}
+      onPress={onSelect}
+    >
+      <View style={dStyles.listItemInner}>
+        <View style={dStyles.listAvatar}>
+          <Image
+            source={require("../assets/images/icon-profile-placeholder.png")}
+            style={{ width: 38, height: 38 }}
+            resizeMode="cover"
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[dStyles.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
+          <Text style={dStyles.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+        </View>
+        <Text style={dStyles.listDate}>{formatScheduledAt(r.scheduledAt)}</Text>
+      </View>
+      {isSelected && <View style={dStyles.listSelectedBar} />}
+    </Pressable>
+  );
+}
+
+/* ── 데스크탑 오른쪽 상세 패널 ─ */
+function DesktopDetailPanel({
+  detail,
+  loadingDetail,
+  onAction,
+  actionLoading,
+}: {
+  detail: ReservationDetail | null;
+  loadingDetail: boolean;
+  onAction: (action: "CONFIRMED" | "CANCELLED") => void;
+  actionLoading: boolean;
+}) {
+  if (loadingDetail) {
+    return (
+      <View style={dStyles.detailCenter}>
+        <ActivityIndicator size="large" color={PRIMARY} />
+      </View>
+    );
+  }
+  if (!detail) {
+    return (
+      <View style={dStyles.detailCenter}>
+        <Text style={dStyles.emptyIcon}>📋</Text>
+        <Text style={dStyles.emptyTitle}>예약 건을 선택하세요</Text>
+        <Text style={dStyles.emptySub}>왼쪽 목록에서 예약 건을 클릭하면{"\n"}상세 정보를 확인할 수 있습니다.</Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+      {/* 고객 정보 */}
+      <View style={dStyles.detailCard}>
+        <View style={dStyles.detailCustomerRow}>
+          <View style={dStyles.detailAvatar}>
+            <Image
+              source={require("../assets/images/icon-profile-placeholder.png")}
+              style={{ width: 52, height: 52 }}
+              resizeMode="cover"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={dStyles.detailName}>{detail.customerName}</Text>
+            {detail.customerPhone ? (
+              <Text style={dStyles.detailPhone}>{detail.customerPhone}</Text>
+            ) : null}
+          </View>
+          <View style={dStyles.pendingBadge}>
+            <Text style={dStyles.pendingBadgeText}>확정 대기</Text>
+          </View>
+        </View>
+
+        <View style={dStyles.detailDivider} />
+
+        <View style={dStyles.detailRow}>
+          <Text style={dStyles.detailLabel}>희망 예약일</Text>
+          <Text style={dStyles.detailValue}>{formatScheduledAt(detail.scheduledAt)}</Text>
+        </View>
+        <View style={[dStyles.detailRow, { marginBottom: 0 }]}>
+          <Text style={dStyles.detailLabel}>요청일</Text>
+          <Text style={dStyles.detailValue}>{formatGroupDate(detail.createdAt)}</Text>
+        </View>
+      </View>
+
+      {/* 요청 서비스 */}
+      <View style={dStyles.detailCard}>
+        <Text style={dStyles.detailSectionTitle}>요청 서비스</Text>
+        <View style={{ gap: 8, marginTop: 12 }}>
+          {detail.serviceItems && detail.serviceItems.length > 0 ? (
+            detail.serviceItems.map((item, i) => (
+              <View key={i} style={dStyles.serviceItemRow}>
+                <Text style={dStyles.serviceItemName}>{item.name}</Text>
+                <Text style={dStyles.serviceItemPrice}>{formatPrice(item.price)}</Text>
+              </View>
+            ))
+          ) : (
+            detail.serviceTitle.split(", ").filter(Boolean).map((s, i) => (
+              <View key={i} style={dStyles.serviceItemRow}>
+                <Text style={dStyles.serviceItemName}>{s}</Text>
+                <Text style={dStyles.serviceItemPrice}>-</Text>
+              </View>
+            ))
+          )}
+          <View style={dStyles.detailDivider} />
+          <View style={dStyles.serviceItemRow}>
+            <Text style={[dStyles.serviceItemName, { fontWeight: "700" }]}>합계</Text>
+            <Text style={[dStyles.serviceItemPrice, { color: PRIMARY, fontWeight: "800", fontSize: 16 }]}>
+              {formatPrice(detail.totalPrice)}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* 액션 버튼 */}
+      <View style={dStyles.detailCard}>
+        <Text style={dStyles.detailSectionTitle}>예약 처리</Text>
+        <Text style={dStyles.detailHint}>예약을 확정하거나 거절하실 수 있습니다.</Text>
+        <View style={dStyles.actionRow}>
+          <Pressable
+            style={[dStyles.rejectBtn, actionLoading && { opacity: 0.6 }]}
+            onPress={() => onAction("CANCELLED")}
+            disabled={actionLoading}
+          >
+            {actionLoading ? (
+              <ActivityIndicator color="#666" size="small" />
+            ) : (
+              <Text style={dStyles.rejectBtnText}>거절</Text>
+            )}
+          </Pressable>
+          <Pressable
+            style={[dStyles.confirmBtn, actionLoading && { opacity: 0.6 }]}
+            onPress={() => onAction("CONFIRMED")}
+            disabled={actionLoading}
+          >
+            {actionLoading ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <Text style={dStyles.confirmBtnText}>예약 확정</Text>
+            )}
+          </Pressable>
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
 export default function PendingReservationsScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
@@ -120,6 +299,11 @@ export default function PendingReservationsScreen() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [detail, setDetail] = useState<ReservationDetail | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
 
   const BASE_URL = getApiBaseUrl();
 
@@ -145,83 +329,132 @@ export default function PendingReservationsScreen() {
     }, [load])
   );
 
+  useEffect(() => {
+    if (!selectedId || !token) {
+      setDetail(null);
+      return;
+    }
+    setLoadingDetail(true);
+    fetch(`${BASE_URL}/expert/reservations/${selectedId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(r => r.ok ? r.json() : null)
+      .then((data) => { if (data) setDetail(data as ReservationDetail); })
+      .catch(() => {})
+      .finally(() => setLoadingDetail(false));
+  }, [selectedId, token, BASE_URL]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
   }, [load]);
 
+  const handleAction = useCallback(async (action: "CONFIRMED" | "CANCELLED") => {
+    if (!selectedId || actionLoading) return;
+    setActionLoading(true);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/reservations/${selectedId}/status`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: action }),
+      });
+      if (res.ok) {
+        setReservations(prev => prev.filter(r => r.id !== selectedId));
+        setSelectedId(null);
+        setDetail(null);
+      } else {
+        Alert.alert("오류", "처리 중 오류가 발생했습니다.");
+      }
+    } catch {
+      Alert.alert("오류", "네트워크 오류가 발생했습니다.");
+    } finally {
+      setActionLoading(false);
+    }
+  }, [selectedId, actionLoading, token, BASE_URL]);
+
   const groups = groupByDate(reservations);
 
-  const ListContent = ({ desktop = false }: { desktop?: boolean }) => (
-    <>
-      <Text style={desktop ? dStyles.mainTitle : styles.mainTitle}>
-        <Text style={{ color: PRIMARY }}>{reservations.length}건</Text>의 예약을 확정해주세요
-      </Text>
-      {reservations.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyText}>대기 중인 예약이 없습니다.</Text>
-        </View>
-      ) : (
-        groups.map((group) => (
-          <View key={group.dateKey}>
-            <Text style={desktop ? dStyles.dateLabel : styles.dateLabel}>{group.label}</Text>
-            {desktop ? (
-              <View style={dStyles.cardGrid}>
-                {group.items.map((r) => (
-                  <View key={r.id} style={dStyles.cardGridItem}>
-                    <ReservationCard r={r} desktop />
-                  </View>
-                ))}
-              </View>
-            ) : (
-              group.items.map((r) => <ReservationCard key={r.id} r={r} />)
-            )}
-          </View>
-        ))
-      )}
-    </>
-  );
-
+  /* ── 데스크탑 ─ */
   if (isDesktop) {
     return (
-      <DesktopShell maxWidth={1040}>
-        <View style={dStyles.pageHeader}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
-            hitSlop={12}
-            style={dStyles.backBtn}
-          >
-            <Image
-              source={require("../assets/images/expert-icon-chevron-left.png")}
-              style={[dStyles.backIcon, { tintColor: "#222" }]}
-              resizeMode="contain"
-            />
-          </Pressable>
-          <Text style={dStyles.pageTitle}>예약 확정 대기</Text>
-        </View>
-        {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={PRIMARY} size="large" />
+      <DesktopShell fullBleed backgroundColor="#F5F6F8">
+        <View style={{ flex: 1, display: "flex" as any, flexDirection: "column" as any }}>
+          {/* 헤더 */}
+          <View style={dStyles.pageHeader}>
+            <Pressable
+              onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
+              hitSlop={12}
+              style={dStyles.backBtn}
+            >
+              <Image
+                source={require("../assets/images/expert-icon-chevron-left.png")}
+                style={[dStyles.backIcon, { tintColor: "#222" }]}
+                resizeMode="contain"
+              />
+            </Pressable>
+            <Text style={dStyles.pageTitle}>예약 확정 대기</Text>
+            <View style={dStyles.countBadge}>
+              <Text style={dStyles.countText}>{reservations.length}건</Text>
+            </View>
           </View>
-        ) : (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 40 }}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
-          >
-            <ListContent desktop />
-          </ScrollView>
-        )}
+
+          {/* 좌우 분할 */}
+          <View style={dStyles.splitLayout}>
+            {/* 왼쪽: 리스트 */}
+            <View style={dStyles.listCol}>
+              {loading ? (
+                <View style={dStyles.detailCenter}>
+                  <ActivityIndicator color={PRIMARY} size="large" />
+                </View>
+              ) : reservations.length === 0 ? (
+                <View style={dStyles.detailCenter}>
+                  <Text style={dStyles.emptyTitle}>대기 중인 예약이 없습니다.</Text>
+                </View>
+              ) : (
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{ paddingBottom: 20 }}
+                  refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
+                >
+                  {groups.map((group) => (
+                    <View key={group.dateKey}>
+                      <Text style={dStyles.groupLabel}>{group.label}</Text>
+                      {group.items.map((r) => (
+                        <DesktopListItem
+                          key={r.id}
+                          r={r}
+                          isSelected={selectedId === r.id}
+                          onSelect={() => setSelectedId(r.id)}
+                        />
+                      ))}
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+
+            {/* 오른쪽: 상세 */}
+            <View style={dStyles.detailCol}>
+              <DesktopDetailPanel
+                detail={detail}
+                loadingDetail={loadingDetail}
+                onAction={handleAction}
+                actionLoading={actionLoading}
+              />
+            </View>
+          </View>
+        </View>
       </DesktopShell>
     );
   }
 
+  /* ── 모바일 ─ */
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
           hitSlop={12}
           style={styles.backBtn}
         >
@@ -245,7 +478,21 @@ export default function PendingReservationsScreen() {
           contentContainerStyle={styles.scroll}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
         >
-          <ListContent />
+          <Text style={styles.mainTitle}>
+            <Text style={{ color: PRIMARY }}>{reservations.length}건</Text>의 예약을 확정해주세요
+          </Text>
+          {reservations.length === 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyText}>대기 중인 예약이 없습니다.</Text>
+            </View>
+          ) : (
+            groups.map((group) => (
+              <View key={group.dateKey}>
+                <Text style={styles.dateLabel}>{group.label}</Text>
+                {group.items.map((r) => <MobileReservationCard key={r.id} r={r} />)}
+              </View>
+            ))
+          )}
         </ScrollView>
       )}
     </View>
@@ -344,24 +591,182 @@ const styles = StyleSheet.create({
 });
 
 const dStyles = StyleSheet.create({
-  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 28 },
-  backBtn: { padding: 8 },
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 32,
+    paddingTop: 24,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EBEBEB",
+    backgroundColor: "#fff",
+  },
+  backBtn: { padding: 4 },
   backIcon: { width: 10, height: 18 },
-  pageTitle: { fontSize: 26, fontWeight: "800", color: "#111" },
-  mainTitle: { fontSize: 22, fontWeight: "700", color: "#111", marginBottom: 24 },
-  dateLabel: { fontSize: 15, fontWeight: "600", color: PRIMARY, marginBottom: 12, marginTop: 8 },
-  cardGrid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginBottom: 8 },
-  cardGridItem: { flexBasis: "calc(50% - 8px)" as any, flexShrink: 0 },
-  card: {
-    backgroundColor: "#fff", borderRadius: 16,
-    borderWidth: 1, borderColor: "#E5E5E5",
-    padding: 20,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 8,
+  pageTitle: { fontSize: 22, fontWeight: "800", color: "#111", flex: 1 },
+  countBadge: {
+    backgroundColor: "#E8F7EE",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
   },
-  cardTop: {
-    flexDirection: "row", alignItems: "center",
-    justifyContent: "space-between", marginBottom: 14,
+  countText: { fontSize: 14, fontWeight: "700", color: PRIMARY },
+
+  splitLayout: {
+    flex: 1,
+    flexDirection: "row",
+    overflow: "hidden" as any,
   },
-  customerName: { fontSize: 17, fontWeight: "700", color: "#111" },
+
+  listCol: {
+    width: 340,
+    borderRightWidth: 1,
+    borderRightColor: "#EBEBEB",
+    backgroundColor: "#fff",
+    overflow: "hidden" as any,
+  },
+
+  detailCol: {
+    flex: 1,
+    backgroundColor: "#F5F6F8",
+    padding: 24,
+    overflow: "hidden" as any,
+  },
+
+  groupLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#AAA",
+    marginTop: 16,
+    marginBottom: 4,
+    paddingHorizontal: 16,
+    textTransform: "uppercase" as any,
+    letterSpacing: 0.5,
+  },
+
+  listItem: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F2F2F2",
+    position: "relative",
+    backgroundColor: "#fff",
+  },
+  listItemSelected: {
+    backgroundColor: "#F0FAF5",
+  },
+  listItemInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  listAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    overflow: "hidden",
+    backgroundColor: "#F0F0F0",
+    flexShrink: 0,
+  },
+  listName: { fontSize: 14, fontWeight: "700", color: "#111", marginBottom: 2 },
+  listSub: { fontSize: 12, color: "#888" },
+  listDate: { fontSize: 11, color: "#AAA", flexShrink: 0, textAlign: "right" as any },
+  listSelectedBar: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+    backgroundColor: PRIMARY,
+    borderRadius: 2,
+  },
+
+  detailCenter: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 40,
+  },
+  emptyIcon: { fontSize: 48, marginBottom: 16 },
+  emptyTitle: { fontSize: 17, fontWeight: "700", color: "#333", marginBottom: 8, textAlign: "center" as any },
+  emptySub: { fontSize: 14, color: "#999", textAlign: "center" as any, lineHeight: 22 },
+
+  detailCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E5E5E5",
+    padding: 24,
+    marginBottom: 16,
+  },
+  detailCustomerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginBottom: 16,
+  },
+  detailAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    overflow: "hidden",
+    backgroundColor: "#F0F0F0",
+    flexShrink: 0,
+  },
+  detailName: { fontSize: 20, fontWeight: "800", color: "#111", marginBottom: 2 },
+  detailPhone: { fontSize: 13, color: "#888" },
+  pendingBadge: {
+    backgroundColor: "#FEF3C7",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  pendingBadgeText: { fontSize: 13, fontWeight: "700", color: "#D97706" },
+  detailDivider: { height: 1, backgroundColor: "#F0F0F0", marginVertical: 14 },
+  detailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  detailLabel: { fontSize: 14, color: "#888" },
+  detailValue: { fontSize: 14, color: "#111", fontWeight: "600" },
+
+  detailSectionTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
+  detailHint: { fontSize: 13, color: "#999", marginTop: 6, marginBottom: 4 },
+
+  serviceItemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  serviceItemName: { fontSize: 14, color: "#333" },
+  serviceItemPrice: { fontSize: 14, color: "#111", fontWeight: "600" },
+
+  actionRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 16,
+  },
+  rejectBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: "#F5F5F5",
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rejectBtnText: { fontSize: 15, fontWeight: "600", color: "#555" },
+  confirmBtn: {
+    flex: 2,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
 });

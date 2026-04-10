@@ -729,33 +729,235 @@ export default function InProgressScreen() {
     </>
   );
 
+  /* ── 데스크탑 왼쪽 컴팩트 카드 ─ */
+  const renderDesktopListItem = (r: Reservation) => {
+    const step = currentStepOf(r);
+    const left = daysLeft(r.completionDate);
+    const isSelected = r.id === selectedId;
+    return (
+      <Pressable
+        key={r.id}
+        style={[dStyles.listItem, isSelected && dStyles.listItemSelected]}
+        onPress={() => setSelectedId(r.id)}
+      >
+        <View style={dStyles.listItemInner}>
+          <View style={dStyles.listAvatar}>
+            <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 38, height: 38 }} resizeMode="cover" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[dStyles.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
+            <Text style={dStyles.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+          </View>
+          <View style={{ alignItems: "flex-end" as any, gap: 4 }}>
+            <View style={[dStyles.stepPill, { backgroundColor: step === "수선완료" ? "#E8F7EE" : "#F3F4F6" }]}>
+              <Text style={[dStyles.stepPillText, { color: step === "수선완료" ? PRIMARY : "#555" }]}>
+                {STEP_DISPLAY[step] ?? step}
+              </Text>
+            </View>
+            {left !== null && (
+              <Text style={[dStyles.listDaysLeft, left <= 0 && { color: "#E53935" }]}>
+                {left <= 0 ? "D-day" : `D-${left}`}
+              </Text>
+            )}
+          </View>
+        </View>
+        {isSelected && <View style={dStyles.listSelectedBar} />}
+      </Pressable>
+    );
+  };
+
+  /* ── 데스크탑 오른쪽 상세 패널 ─ */
+  const renderDesktopDetail = (r: Reservation | undefined) => {
+    if (!r) {
+      return (
+        <View style={dStyles.detailCenter}>
+          <Text style={dStyles.emptyIcon}>🪡</Text>
+          <Text style={dStyles.emptyTitle}>수선 건을 선택하세요</Text>
+          <Text style={dStyles.emptySub}>왼쪽 목록에서 수선 건을 클릭하면{"\n"}상세 정보와 진행 현황을 확인할 수 있습니다.</Text>
+        </View>
+      );
+    }
+    const step = currentStepOf(r);
+    const stepIdx = REPAIR_STEPS.indexOf(step);
+    const left = daysLeft(r.completionDate);
+    const hasPrev = stepIdx > 0;
+    const paymentNotDone = step === "수거완료" && r.paymentRequestStatus !== "PAID" && r.paymentRequestStatus !== "RELEASED";
+    const dateNotSet = step === "수거완료" && !r.completionDate;
+    const hasNext = stepIdx < REPAIR_STEPS.length - 1 && !paymentNotDone && !dateNotSet;
+
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        {/* 진행 상태 바 */}
+        <ProgressBar currentStep={step} paymentStatus={r.paymentRequestStatus ?? null} />
+
+        {/* 고객 정보 카드 */}
+        <View style={dStyles.detailCard}>
+          <View style={dStyles.detailCustomerRow}>
+            <View style={dStyles.detailAvatar}>
+              <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 52, height: 52 }} resizeMode="cover" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={dStyles.detailName}>{r.customerName}</Text>
+              <Pressable onPress={() => router.push(`/reservation/${r.id}`)}>
+                <Text style={dStyles.detailServiceLink}>{r.serviceTitle}</Text>
+              </Pressable>
+            </View>
+            <View style={[dStyles.detailStepBadge, { backgroundColor: step === "수선완료" ? "#E8F7EE" : "#F3F4F6" }]}>
+              <Text style={[dStyles.detailStepText, { color: step === "수선완료" ? PRIMARY : "#555" }]}>
+                {STEP_DISPLAY[step] ?? step}
+              </Text>
+            </View>
+          </View>
+
+          {r.scheduledAt ? (
+            <View style={dStyles.detailInfoRow}>
+              <Image source={require("../assets/images/expert-icon-calendar-gray.png")} style={[{ width: 14, height: 14, tintColor: "#888" }]} resizeMode="contain" />
+              <Text style={dStyles.detailInfoLabel}>방문예정일</Text>
+              <Text style={dStyles.detailInfoValue}>{formatScheduledAt(r.scheduledAt)}</Text>
+            </View>
+          ) : null}
+
+          <View style={dStyles.detailInfoRow}>
+            <Image source={require("../assets/images/expert-icon-calendar-gray.png")} style={[{ width: 14, height: 14, tintColor: left !== null && left <= 0 ? "#E53935" : "#888" }]} resizeMode="contain" />
+            <Text style={dStyles.detailInfoLabel}>완료예정일</Text>
+            {r.completionDate ? (
+              <Text style={[dStyles.detailInfoValue, left !== null && left <= 0 && { color: "#E53935", fontWeight: "700" }]}>
+                {formatCompletionDate(r.completionDate)}
+                {left !== null ? (left <= 0 ? "  만료" : `  D-${left}`) : ""}
+              </Text>
+            ) : (
+              <Text style={[dStyles.detailInfoValue, { color: "#E53935" }]}>입력 필요</Text>
+            )}
+            <Pressable
+              style={dStyles.detailEditBtn}
+              onPress={() => setCalTarget({ id: r.id, current: r.completionDate ? new Date(r.completionDate) : null })}
+            >
+              <Text style={dStyles.detailEditBtnText}>{r.completionDate ? "수정" : "추가"}</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* 단계 변경 */}
+        <View style={dStyles.detailCard}>
+          <Text style={dStyles.detailSectionTitle}>단계 변경</Text>
+          {dateNotSet && (
+            <View style={dStyles.warnBanner}>
+              <Text style={dStyles.warnText}>완료 예정일 기입 후 다음 단계로 진행할 수 있습니다.</Text>
+            </View>
+          )}
+          {paymentNotDone && (
+            <View style={dStyles.warnBanner}>
+              <Text style={dStyles.warnText}>결제 요청 및 이용자 결제 완료 후 다음 단계로 진행할 수 있습니다.</Text>
+            </View>
+          )}
+          <View style={dStyles.stepBtnRow}>
+            <Pressable
+              style={[dStyles.prevStepBtn, !hasPrev && dStyles.stepBtnDisabled]}
+              onPress={() => hasPrev && changeStep(r, "prev")}
+              disabled={!hasPrev}
+            >
+              <Text style={dStyles.prevStepBtnText}>← 이전 단계</Text>
+            </Pressable>
+            <Pressable
+              style={[dStyles.nextStepBtn, !hasNext && dStyles.stepBtnDisabled]}
+              onPress={() => hasNext && changeStep(r, "next")}
+              disabled={!hasNext}
+            >
+              <Text style={dStyles.nextStepBtnText}>다음 단계 →</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* 결제 */}
+        {stepIdx >= 1 && (
+          <View style={dStyles.detailCard}>
+            <Text style={dStyles.detailSectionTitle}>결제 처리</Text>
+            <View style={{ marginTop: 12 }}>
+              {r.paymentRequestStatus == null && (
+                <Pressable style={dStyles.payReqBtn} onPress={() => setPaymentModalTarget(r)}>
+                  <Text style={dStyles.payReqBtnText}>결제 요청 보내기</Text>
+                </Pressable>
+              )}
+              {r.paymentRequestStatus === "PENDING" && (
+                <View style={dStyles.payStatusRow}>
+                  <View style={dStyles.payPendingBadge}><Text style={dStyles.payPendingText}>결제 대기중</Text></View>
+                  <Pressable
+                    style={[dStyles.payCancelBtn, paymentLoading === r.id && { opacity: 0.6 }]}
+                    onPress={() => handleCancelPaymentRequest(r)}
+                    disabled={paymentLoading === r.id}
+                  >
+                    {paymentLoading === r.id
+                      ? <ActivityIndicator color="#555" size="small" />
+                      : <Text style={dStyles.payCancelText}>요청 취소</Text>}
+                  </Pressable>
+                </View>
+              )}
+              {r.paymentRequestStatus === "PAID" && (
+                <View style={dStyles.payPaidBadge}><Text style={dStyles.payPaidText}>✓ 결제 완료 · 에스크로 보관중</Text></View>
+              )}
+              {r.paymentRequestStatus === "RELEASED" && (
+                <View style={dStyles.payReleasedBadge}><Text style={dStyles.payReleasedText}>정산 완료</Text></View>
+              )}
+            </View>
+          </View>
+        )}
+
+        {/* 수선 결과 입력 */}
+        {step === "수거대기" && (
+          <View style={dStyles.detailCard}>
+            <Text style={dStyles.detailSectionTitle}>수선 결과</Text>
+            <Pressable
+              style={dStyles.repairResultBtn}
+              onPress={() => router.push(`/repair-result/${r.id}` as never)}
+            >
+              <Text style={dStyles.repairResultBtnText}>
+                {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0)
+                  ? "수선 결과 수정"
+                  : "수선 결과 입력"}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+      </ScrollView>
+    );
+  };
+
   /* ── 데스크탑 ─────────────────────────────────── */
   if (isDesktop) {
     return (
-      <DesktopShell scrollable={false}>
-        <View style={{ flex: 1 }}>
+      <DesktopShell fullBleed backgroundColor="#F5F6F8">
+        <View style={{ flex: 1, display: "flex" as any, flexDirection: "column" as any }}>
+          {/* 헤더 */}
           <View style={dStyles.pageHeader}>
             <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")} style={dStyles.backBtn}>
               <Image source={require("../assets/images/expert-icon-chevron-left.png")} style={[dStyles.backIcon, { tintColor: "#222" }]} resizeMode="contain" />
             </Pressable>
             <Text style={dStyles.pageTitle}>진행중인 수선내역</Text>
+            <View style={dStyles.countBadge}>
+              <Text style={dStyles.countText}>{reservations.length}건</Text>
+            </View>
           </View>
 
-          {loading ? (
-            <View style={styles.center}><ActivityIndicator color={PRIMARY} /></View>
-          ) : (
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-              {selectedReservation && (
-                <ProgressBar currentStep={currentStepOf(selectedReservation)} paymentStatus={selectedReservation.paymentRequestStatus ?? null} />
+          {/* 좌우 분할 */}
+          <View style={dStyles.splitLayout}>
+            {/* 왼쪽: 리스트 */}
+            <View style={dStyles.listCol}>
+              {loading ? (
+                <View style={dStyles.detailCenter}><ActivityIndicator color={PRIMARY} size="large" /></View>
+              ) : reservations.length === 0 ? (
+                <View style={dStyles.detailCenter}><Text style={dStyles.emptyTitle}>진행 중인 수선이 없습니다.</Text></View>
+              ) : (
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+                  {reservations.map(renderDesktopListItem)}
+                </ScrollView>
               )}
-              {reservations.length === 0 && (
-                <View style={styles.empty}><Text style={styles.emptyText}>진행 중인 수선이 없습니다.</Text></View>
-              )}
-              <View style={dStyles.cardGrid}>
-                {reservations.map(renderCard)}
-              </View>
-            </ScrollView>
-          )}
+            </View>
+
+            {/* 오른쪽: 상세 */}
+            <View style={dStyles.detailCol}>
+              {renderDesktopDetail(selectedReservation)}
+            </View>
+          </View>
         </View>
         {modals}
       </DesktopShell>
@@ -1267,28 +1469,116 @@ const dStyles = StyleSheet.create({
   pageHeader: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
     paddingHorizontal: 32,
     paddingTop: 24,
-    paddingBottom: 16,
-    gap: 12,
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
-    width: "100%",
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EBEBEB",
+    backgroundColor: "#fff",
   },
-  backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  backIcon: { width: 20, height: 20 },
-  pageTitle: { fontSize: 22, fontWeight: "700", color: "#111" },
-  cardGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 24,
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
-    width: "100%",
-    paddingHorizontal: 32,
+  backBtn: { padding: 4 },
+  backIcon: { width: 10, height: 18 },
+  pageTitle: { fontSize: 22, fontWeight: "800", color: "#111", flex: 1 },
+  countBadge: { backgroundColor: "#E8F7EE", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4 },
+  countText: { fontSize: 14, fontWeight: "700", color: PRIMARY },
+
+  splitLayout: { flex: 1, flexDirection: "row", overflow: "hidden" as any },
+  listCol: {
+    width: 300,
+    borderRightWidth: 1,
+    borderRightColor: "#EBEBEB",
+    backgroundColor: "#fff",
+    overflow: "hidden" as any,
   },
-  cardWrap: {
+  detailCol: {
     flex: 1,
-    minWidth: 300,
+    backgroundColor: "#F5F6F8",
+    padding: 20,
+    overflow: "hidden" as any,
   },
+
+  listItem: {
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F2F2F2",
+    position: "relative",
+    backgroundColor: "#fff",
+  },
+  listItemSelected: { backgroundColor: "#F0FAF5" },
+  listItemInner: { flexDirection: "row", alignItems: "center", gap: 10 },
+  listAvatar: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", backgroundColor: "#F0F0F0", flexShrink: 0 },
+  listName: { fontSize: 13, fontWeight: "700", color: "#111", marginBottom: 2 },
+  listSub: { fontSize: 11, color: "#888" },
+  stepPill: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  stepPillText: { fontSize: 11, fontWeight: "700" },
+  listDaysLeft: { fontSize: 11, color: "#AAA" },
+  listSelectedBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, backgroundColor: PRIMARY, borderRadius: 2 },
+
+  detailCenter: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40 },
+  emptyIcon: { fontSize: 48, marginBottom: 16 },
+  emptyTitle: { fontSize: 17, fontWeight: "700", color: "#333", marginBottom: 8, textAlign: "center" as any },
+  emptySub: { fontSize: 14, color: "#999", textAlign: "center" as any, lineHeight: 22 },
+
+  detailCard: {
+    backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#E5E5E5",
+    padding: 20, marginBottom: 14,
+  },
+  detailCustomerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  detailAvatar: { width: 52, height: 52, borderRadius: 26, overflow: "hidden", backgroundColor: "#F0F0F0", flexShrink: 0 },
+  detailName: { fontSize: 18, fontWeight: "800", color: "#111", marginBottom: 2 },
+  detailServiceLink: { fontSize: 13, color: PRIMARY, fontWeight: "600", textDecorationLine: "underline" as any },
+  detailStepBadge: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  detailStepText: { fontSize: 12, fontWeight: "700" },
+
+  detailInfoRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
+  detailInfoLabel: { fontSize: 13, color: "#888", marginRight: 2 },
+  detailInfoValue: { fontSize: 13, color: "#111", fontWeight: "600", flex: 1 },
+  detailEditBtn: { backgroundColor: "#F3F4F6", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  detailEditBtnText: { fontSize: 12, fontWeight: "600", color: "#555" },
+
+  detailSectionTitle: { fontSize: 15, fontWeight: "700", color: "#111", marginBottom: 10 },
+  warnBanner: { backgroundColor: "#FEF3C7", borderRadius: 10, padding: 12, marginBottom: 10 },
+  warnText: { fontSize: 13, color: "#B45309" },
+  stepBtnRow: { flexDirection: "row", gap: 10 },
+  prevStepBtn: {
+    flex: 1, height: 42, borderRadius: 10, backgroundColor: "#F5F5F5",
+    borderWidth: 1, borderColor: "#E0E0E0", alignItems: "center", justifyContent: "center",
+  },
+  prevStepBtnText: { fontSize: 13, fontWeight: "600", color: "#555" },
+  nextStepBtn: {
+    flex: 1, height: 42, borderRadius: 10, backgroundColor: PRIMARY,
+    alignItems: "center", justifyContent: "center",
+  },
+  nextStepBtnText: { fontSize: 13, fontWeight: "700", color: "#fff" },
+  stepBtnDisabled: { opacity: 0.4 },
+
+  payReqBtn: {
+    height: 44, borderRadius: 10, backgroundColor: PRIMARY,
+    alignItems: "center", justifyContent: "center",
+  },
+  payReqBtnText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  payStatusRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  payPendingBadge: { backgroundColor: "#FEF3C7", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
+  payPendingText: { fontSize: 13, fontWeight: "700", color: "#D97706" },
+  payCancelBtn: {
+    borderRadius: 8, borderWidth: 1, borderColor: "#E0E0E0",
+    paddingHorizontal: 12, paddingVertical: 6, backgroundColor: "#F5F5F5",
+  },
+  payCancelText: { fontSize: 13, color: "#555" },
+  payPaidBadge: { backgroundColor: "#DBEAFE", borderRadius: 10, padding: 12 },
+  payPaidText: { fontSize: 13, fontWeight: "700", color: "#2563EB" },
+  payReleasedBadge: { backgroundColor: "#E8F7EE", borderRadius: 10, padding: 12 },
+  payReleasedText: { fontSize: 13, fontWeight: "700", color: PRIMARY },
+
+  repairResultBtn: {
+    marginTop: 10, height: 44, borderRadius: 10,
+    borderWidth: 1, borderColor: PRIMARY,
+    alignItems: "center", justifyContent: "center",
+  },
+  repairResultBtnText: { fontSize: 14, fontWeight: "700", color: PRIMARY },
+
+  cardWrap: { flex: 1, minWidth: 300 },
+  cardGrid: { flexDirection: "row", flexWrap: "wrap", gap: 24 },
 });
