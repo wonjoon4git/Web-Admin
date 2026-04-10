@@ -121,6 +121,7 @@ function MobileRepairCard({ r }: { r: Reservation }) {
             <Text style={styles.customerName}>{r.customerName}</Text>
             <Image source={require("../assets/images/expert-icon-chevron-right.png")} style={[styles.chevron, { tintColor: "#CCCCCC" }]} resizeMode="contain" />
           </View>
+          <Text style={styles.reservationNo}>#{r.id}</Text>
           <View style={styles.detailRow}>
             <Text style={styles.serviceTitle} numberOfLines={1}>{r.serviceTitle}</Text>
             <Text style={styles.price}>{fmtPrice(r.totalPrice)}</Text>
@@ -158,6 +159,7 @@ function DesktopListItem({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[dStyles.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
+          <Text style={dStyles.listResvNo}>#{r.id}</Text>
           <Text style={dStyles.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
         </View>
         <View style={{ alignItems: "flex-end" as any }}>
@@ -217,6 +219,7 @@ function DesktopDetailPanel({
           </View>
           <View style={{ flex: 1 }}>
             <Text style={dStyles.detailName}>{detail.customerName}</Text>
+            <Text style={dStyles.detailResvNo}>#{detail.id}</Text>
             {detail.customerPhone ? (
               <Text style={dStyles.detailPhone}>{detail.customerPhone}</Text>
             ) : null}
@@ -525,6 +528,7 @@ const styles = StyleSheet.create({
   cardInfo: { flex: 1 },
   nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: vs(4) },
   customerName: { fontSize: ms(15), fontWeight: "600", color: "#111" },
+  reservationNo: { fontSize: ms(11), color: "#AAAAAA", marginTop: 1, marginBottom: 2 },
   chevron: { width: hs(7), height: vs(12) },
   detailRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   serviceTitle: { fontSize: ms(13), color: "#777", flex: 1, marginRight: hs(8) },
@@ -581,7 +585,8 @@ const dStyles = StyleSheet.create({
   listItemSelected: { backgroundColor: "#F0FAF5" },
   listItemInner: { flexDirection: "row", alignItems: "center", gap: 12 },
   listAvatar: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", backgroundColor: "#F0F0F0", flexShrink: 0 },
-  listName: { fontSize: 14, fontWeight: "700", color: "#111", marginBottom: 2 },
+  listName: { fontSize: 14, fontWeight: "700", color: "#111", marginBottom: 1 },
+  listResvNo: { fontSize: 10, color: "#AAAAAA", marginBottom: 2 },
   listSub: { fontSize: 12, color: "#888" },
   listPrice: { fontSize: 13, fontWeight: "700", color: "#111", marginBottom: 2 },
   listDate: { fontSize: 11, color: "#AAA" },
@@ -598,7 +603,8 @@ const dStyles = StyleSheet.create({
   },
   detailCustomerRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 16 },
   detailAvatar: { width: 52, height: 52, borderRadius: 26, overflow: "hidden", backgroundColor: "#F0F0F0", flexShrink: 0 },
-  detailName: { fontSize: 20, fontWeight: "800", color: "#111", marginBottom: 2 },
+  detailName: { fontSize: 20, fontWeight: "800", color: "#111", marginBottom: 1 },
+  detailResvNo: { fontSize: 11, color: "#AAAAAA", marginBottom: 3 },
   detailPhone: { fontSize: 13, color: "#888" },
   statusBadge: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4 },
   statusBadgeText: { fontSize: 13, fontWeight: "700" },

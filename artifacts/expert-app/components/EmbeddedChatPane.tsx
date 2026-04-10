@@ -94,6 +94,7 @@ interface Message {
   content: string;
   msgType: string;
   metadata: (OfferMeta & { reservationId?: number; actionLabel?: string; repairStep?: string }) | QuoteRequestMeta | null;
+  isRead: boolean;
   createdAt: string;
 }
 
@@ -794,7 +795,10 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
                     <QuoteCard msg={msg} />
                   ) : isMine ? (
                     <View style={eStyles.rowRight}>
-                      <Text style={eStyles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                      <View style={{ alignItems: "flex-end" }}>
+                        <Text style={eStyles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                        {msg.isRead && <Text style={eStyles.readText}>읽음</Text>}
+                      </View>
                       {msg.msgType === "IMAGE" ? (
                         <Pressable onPress={() => setLightboxUrl(msg.content)} style={eStyles.chatImagePressable}>
                           <Image source={{ uri: msg.content }} style={eStyles.chatImage} resizeMode="cover" />
@@ -1223,6 +1227,7 @@ const eStyles = StyleSheet.create({
   bubbleTheirs: { backgroundColor: "#F0F1F3", borderRadius: hs(14), borderBottomLeftRadius: hs(4), paddingHorizontal: hs(14), paddingVertical: vs(10) },
   bubbleTheirsText: { fontSize: ms(15), color: "#111", lineHeight: ms(22) },
   timeText: { fontSize: ms(11), color: "#C0C2C6" },
+  readText: { fontSize: ms(10), color: "#2DB25E", marginTop: 1 },
   timeTextLeft: { fontSize: ms(11), color: "#C0C2C6", marginLeft: hs(2) },
   chatImage: { width: hs(180), height: vs(180), borderRadius: hs(10), backgroundColor: "#E4E6EA" },
   chatImagePressable: { cursor: "pointer" as any },

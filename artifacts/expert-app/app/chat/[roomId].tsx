@@ -85,6 +85,7 @@ interface Message {
   content: string;
   msgType: string;
   metadata: (OfferMeta & { reservationId?: number; actionLabel?: string; repairStep?: string }) | QuoteRequestMeta | null;
+  isRead: boolean;
   createdAt: string;
 }
 
@@ -538,7 +539,10 @@ export default function ExpertChatRoomScreen() {
                       ) : isPriceOffer ? null
                       : isMine ? (
                         <View style={styles.rowRight}>
-                          <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                          <View style={{ alignItems: "flex-end" }}>
+                            <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                            {msg.isRead && <Text style={styles.readText}>읽음</Text>}
+                          </View>
                           {msg.msgType === "IMAGE" ? (
                             <Pressable onPress={() => setLightboxUrl(msg.content)} style={styles.chatImagePressable}>
                               <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
@@ -1896,6 +1900,7 @@ const styles = StyleSheet.create({
   bubbleTheirsText: { fontSize: ms(14), color: "#111", lineHeight: ms(21) },
 
   timeText: { fontSize: ms(11), color: "#AAAAAA", marginBottom: vs(4), flexShrink: 0 },
+  readText: { fontSize: ms(10), color: "#2DB25E", marginTop: 1 },
   timeTextLeft: { fontSize: ms(11), color: "#AAAAAA" },
   msgAvatar: { width: hs(36), height: hs(36), flexShrink: 0, marginTop: vs(2) },
   msgAvatarImg: { width: hs(36), height: hs(36), borderRadius: hs(18) },

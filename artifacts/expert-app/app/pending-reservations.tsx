@@ -101,7 +101,10 @@ function MobileReservationCard({ r }: { r: Reservation }) {
               resizeMode="cover"
             />
           </View>
-          <Text style={styles.customerName}>{r.customerName}</Text>
+          <View>
+            <Text style={styles.customerName}>{r.customerName}</Text>
+            <Text style={styles.reservationNo}>#{r.id}</Text>
+          </View>
         </View>
         <Image
           source={require("../assets/images/expert-icon-chevron-right.png")}
@@ -561,6 +564,7 @@ const styles = StyleSheet.create({
   },
   avatar: { width: hs(40), height: hs(40) },
   customerName: { fontSize: ms(16), fontWeight: "600", color: "#111" },
+  reservationNo: { fontSize: ms(11), color: "#AAAAAA", marginTop: 1 },
   chevron: { width: hs(7), height: vs(13) },
 
   cardDivider: { height: 1, backgroundColor: "#F0F0F0", marginBottom: vs(12) },

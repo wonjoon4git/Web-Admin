@@ -635,6 +635,7 @@ export default function InProgressScreen() {
               </View>
               <View>
                 <Text style={styles.customerName}>{r.customerName}</Text>
+                <Text style={styles.reservationNo}>#{r.id}</Text>
                 <Pressable onPress={() => router.push(`/reservation/${r.id}`)}>
                   <Text style={[styles.serviceTitle, styles.serviceTitleLink]}>{r.serviceTitle}</Text>
                 </Pressable>
@@ -746,6 +747,7 @@ export default function InProgressScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[dStyles.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
+            <Text style={dStyles.listResvNo}>#{r.id}</Text>
             <Text style={dStyles.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
           </View>
           <View style={{ alignItems: "flex-end" as any, gap: 4 }}>
@@ -798,6 +800,7 @@ export default function InProgressScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={dStyles.detailName}>{r.customerName}</Text>
+              <Text style={dStyles.detailResvNo}>#{r.id}</Text>
               <Pressable onPress={() => router.push(`/reservation/${r.id}`)}>
                 <Text style={dStyles.detailServiceLink}>{r.serviceTitle}</Text>
               </Pressable>
@@ -1207,6 +1210,7 @@ const styles = StyleSheet.create({
   },
   avatar: { width: hs(44), height: hs(44) },
   customerName: { fontSize: ms(15), fontWeight: "600", color: "#111" },
+  reservationNo: { fontSize: ms(11), color: "#AAAAAA", marginTop: 1 },
   serviceTitle: { fontSize: ms(12), color: "#888", marginTop: vs(2) },
   serviceTitleLink: { color: "#2DB25E", textDecorationLine: "underline" },
   stepBadge: { fontSize: ms(13), fontWeight: "600", color: PRIMARY },
@@ -1509,7 +1513,8 @@ const dStyles = StyleSheet.create({
   listItemSelected: { backgroundColor: "#F0FAF5" },
   listItemInner: { flexDirection: "row", alignItems: "center", gap: 10 },
   listAvatar: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", backgroundColor: "#F0F0F0", flexShrink: 0 },
-  listName: { fontSize: 13, fontWeight: "700", color: "#111", marginBottom: 2 },
+  listName: { fontSize: 13, fontWeight: "700", color: "#111", marginBottom: 1 },
+  listResvNo: { fontSize: 10, color: "#AAAAAA", marginBottom: 2 },
   listSub: { fontSize: 11, color: "#888" },
   stepPill: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   stepPillText: { fontSize: 11, fontWeight: "700" },
@@ -1527,7 +1532,8 @@ const dStyles = StyleSheet.create({
   },
   detailCustomerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
   detailAvatar: { width: 52, height: 52, borderRadius: 26, overflow: "hidden", backgroundColor: "#F0F0F0", flexShrink: 0 },
-  detailName: { fontSize: 18, fontWeight: "800", color: "#111", marginBottom: 2 },
+  detailName: { fontSize: 18, fontWeight: "800", color: "#111", marginBottom: 1 },
+  detailResvNo: { fontSize: 11, color: "#AAAAAA", marginBottom: 3 },
   detailServiceLink: { fontSize: 13, color: PRIMARY, fontWeight: "600", textDecorationLine: "underline" as any },
   detailStepBadge: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   detailStepText: { fontSize: 12, fontWeight: "700" },

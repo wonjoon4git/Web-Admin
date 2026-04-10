@@ -213,6 +213,9 @@ router.patch("/rooms/:roomId/read", async (req, res) => {
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
     if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
     await db.update(chatRoomsTable).set({ userUnreadCount: 0 }).where(eq(chatRoomsTable.id, roomId));
+    await db.update(messagesTable)
+      .set({ isRead: true })
+      .where(and(eq(messagesTable.roomId, roomId), eq(messagesTable.senderType, "EXPERT")));
     res.json({ ok: true });
   } catch (err) {
     console.error(err);
