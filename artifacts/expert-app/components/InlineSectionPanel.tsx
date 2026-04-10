@@ -240,7 +240,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
     } catch { } finally {
       setLoading(false);
     }
-  }, [token, baseUrl, section]);
+  }, [token, baseUrl, section, desktopOverlay]);
 
   useEffect(() => {
     setSelectedId(null);
