@@ -871,23 +871,33 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
         </View>
       </View>
 
-      {/* Reservations modal */}
-      <Modal visible={reservationsModalVisible} transparent animationType="slide" onRequestClose={() => setReservationsModalVisible(false)}>
-        <Pressable style={eStyles.modalOverlay} onPress={() => setReservationsModalVisible(false)}>
-          <Pressable style={eStyles.resModalSheet} onPress={e => e.stopPropagation()}>
-            <View style={eStyles.resModalHandle} />
-            <View style={eStyles.resModalHeader}>
-              <Text style={eStyles.resModalTitle}>예약 내역</Text>
-              <Pressable onPress={() => setReservationsModalVisible(false)} style={eStyles.resModalClose}>
-                <Feather name="x" size={22} color="#666" />
+      {/* Reservations modal — desktop dialog */}
+      <Modal visible={reservationsModalVisible} transparent animationType="fade" onRequestClose={() => setReservationsModalVisible(false)}>
+        <Pressable style={resDialog.overlay} onPress={() => setReservationsModalVisible(false)}>
+          <Pressable style={resDialog.card} onPress={e => e.stopPropagation()}>
+            {/* Dialog header */}
+            <View style={resDialog.header}>
+              <View style={resDialog.headerLeft}>
+                <Feather name="calendar" size={18} color={PRIMARY} />
+                <Text style={resDialog.title}>예약 내역</Text>
+              </View>
+              <Pressable onPress={() => setReservationsModalVisible(false)} style={resDialog.closeBtn} hitSlop={8}>
+                <Feather name="x" size={20} color="#888" />
               </Pressable>
             </View>
+
+            {/* Content */}
             {reservationsLoading ? (
-              <ActivityIndicator size="small" color={PRIMARY} style={{ marginVertical: 32 }} />
+              <View style={resDialog.emptyBox}>
+                <ActivityIndicator size="small" color={PRIMARY} />
+              </View>
             ) : reservationsList.length === 0 ? (
-              <Text style={eStyles.resModalEmpty}>예약 내역이 없습니다.</Text>
+              <View style={resDialog.emptyBox}>
+                <Feather name="inbox" size={36} color="#D0D3D8" />
+                <Text style={resDialog.emptyText}>예약 내역이 없습니다</Text>
+              </View>
             ) : (
-              <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+              <ScrollView style={resDialog.list} showsVerticalScrollIndicator={false}>
                 {reservationsList.map((rsv, idx) => {
                   const statusLabel = rsv.status === "CONFIRMED" ? "확정" : rsv.status === "COMPLETED" ? "완료" : rsv.status === "CANCELLED" ? "취소됨" : rsv.status === "PENDING" ? "대기중" : rsv.status;
                   const statusColor = rsv.status === "CONFIRMED" ? PRIMARY : rsv.status === "COMPLETED" ? "#2563EB" : rsv.status === "CANCELLED" ? "#888" : "#E87C1E";
@@ -905,21 +915,27 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
                   return (
                     <Pressable
                       key={rsv.id}
-                      style={[eStyles.resItem, idx < reservationsList.length - 1 && eStyles.resItemBorder]}
+                      style={[resDialog.row, idx < reservationsList.length - 1 && resDialog.rowBorder]}
                       onPress={() => { setReservationsModalVisible(false); router.push(`/reservation/${rsv.id}` as never); }}
                     >
-                      <View style={eStyles.resItemLeft}>
-                        <Text style={eStyles.resItemTitle} numberOfLines={1}>{rsv.serviceTitle || "서비스"}</Text>
-                        <Text style={eStyles.resItemDate}>{scheduledText}</Text>
-                        {rsv.totalPrice != null && (
-                          <Text style={eStyles.resItemPrice}>{rsv.totalPrice.toLocaleString("ko-KR")}원</Text>
-                        )}
-                      </View>
-                      <View style={eStyles.resItemRight}>
-                        <View style={[eStyles.resStatusBadge, { backgroundColor: statusColor + "18" }]}>
-                          <Text style={[eStyles.resStatusText, { color: statusColor }]}>{statusLabel}</Text>
+                      {/* Left: service info */}
+                      <View style={resDialog.rowLeft}>
+                        <Text style={resDialog.rowTitle} numberOfLines={1}>{rsv.serviceTitle || "서비스"}</Text>
+                        <View style={resDialog.rowMeta}>
+                          <Feather name="clock" size={12} color="#AAA" />
+                          <Text style={resDialog.rowDate}>{scheduledText}</Text>
                         </View>
-                        <Feather name="chevron-right" size={16} color="#BBB" style={{ marginTop: 6 }} />
+                      </View>
+
+                      {/* Right: price + status + arrow */}
+                      <View style={resDialog.rowRight}>
+                        {rsv.totalPrice != null && (
+                          <Text style={resDialog.rowPrice}>{rsv.totalPrice.toLocaleString("ko-KR")}원</Text>
+                        )}
+                        <View style={[resDialog.statusPill, { backgroundColor: statusColor + "18" }]}>
+                          <Text style={[resDialog.statusTxt, { color: statusColor }]}>{statusLabel}</Text>
+                        </View>
+                        <Feather name="chevron-right" size={15} color="#CCC" />
                       </View>
                     </Pressable>
                   );
@@ -1381,4 +1397,117 @@ const quoteCardStyles = StyleSheet.create({
   amount: { fontSize: ms(20), fontWeight: "800", color: "#1A1A1A" },
   desc: { fontSize: ms(12), color: "#666", lineHeight: ms(17) },
   time: { fontSize: ms(10), color: "#AAA", alignSelf: "flex-end" },
+});
+
+/* ── Reservation dialog (desktop) ── */
+const resDialog = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    width: 520,
+    maxWidth: "90%" as any,
+    maxHeight: 560,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F2F5",
+  },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#131415",
+  },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: "#F5F6F8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 52,
+    gap: 12,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: "#B0B3BA",
+    fontWeight: "500",
+  },
+  list: {
+    maxHeight: 460,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    gap: 16,
+  },
+  rowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#F5F6F8",
+  },
+  rowLeft: {
+    flex: 1,
+    gap: 5,
+    minWidth: 0,
+  },
+  rowTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#131415",
+  },
+  rowMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  rowDate: {
+    fontSize: 12,
+    color: "#AAA",
+  },
+  rowRight: {
+    alignItems: "flex-end",
+    gap: 6,
+    flexShrink: 0,
+  },
+  rowPrice: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#333",
+  },
+  statusPill: {
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  statusTxt: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
 });
