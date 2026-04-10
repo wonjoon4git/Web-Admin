@@ -219,23 +219,41 @@ export default function ReservationDetailScreen() {
       }>(`/reservations/${id}/payment/prepare`, { method: "POST" });
 
       const origin = window.location.origin;
-      const successUrl = encodeURIComponent(`${origin}/customer-app/payment/success`);
-      const failUrl = encodeURIComponent(`${origin}/customer-app/payment/fail`);
-      const checkoutUrl =
-        `${origin}/customer-app/payment/checkout` +
-        `?clientKey=${encodeURIComponent(prepData.clientKey)}` +
-        `&orderId=${encodeURIComponent(prepData.tossOrderId)}` +
-        `&amount=${prepData.amount}` +
-        `&orderName=${encodeURIComponent(prepData.orderName)}` +
-        `&customerName=${encodeURIComponent(reservation?.customerName ?? "고객")}` +
-        `&successUrl=${successUrl}` +
-        `&failUrl=${failUrl}`;
+      const successUrl = `${origin}/customer-app/payment/success`;
+      const failUrl = `${origin}/customer-app/payment/fail`;
 
-      const newTab = window.open(checkoutUrl, "_blank");
-      if (!newTab) {
-        window.alert("팝업이 차단되었습니다. 팝업 허용 후 다시 시도해주세요.");
+      const win = window as any;
+
+      function runPayment(TossPayments: any) {
+        try {
+          const tossPayments = TossPayments(prepData.clientKey);
+          tossPayments.requestPayment("카드", {
+            amount: prepData.amount,
+            orderId: prepData.tossOrderId,
+            orderName: prepData.orderName,
+            customerName: reservation?.customerName ?? "고객",
+            successUrl,
+            failUrl,
+          });
+          // requestPayment navigates the page — setPaying stays true during redirect
+        } catch {
+          window.alert("결제를 시작하지 못했습니다. 다시 시도해주세요.");
+          setPaying(false);
+        }
       }
-      setPaying(false);
+
+      if (win.TossPayments) {
+        runPayment(win.TossPayments);
+      } else {
+        const script = document.createElement("script");
+        script.src = "https://js.tosspayments.com/v1";
+        script.onload = () => runPayment(win.TossPayments);
+        script.onerror = () => {
+          window.alert("결제 모듈을 불러오지 못했습니다. 다시 시도해주세요.");
+          setPaying(false);
+        };
+        document.head.appendChild(script);
+      }
     } catch (e: any) {
       const msg: string = e?.message || "결제 준비에 실패했습니다.";
       window.alert(msg);
