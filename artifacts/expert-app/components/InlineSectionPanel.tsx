@@ -3,10 +3,13 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { router } from "expo-router";
@@ -178,6 +181,139 @@ function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paym
   );
 }
 
+function formatPrice(n: number): string {
+  return n.toLocaleString("ko-KR") + "원";
+}
+
+/* ── 결제 요청 모달 (데스크탑 전용) ── */
+function PaymentRequestModal({
+  visible,
+  reservation,
+  onClose,
+  onConfirm,
+  loading,
+}: {
+  visible: boolean;
+  reservation: InProgressRes | null;
+  onClose: () => void;
+  onConfirm: (extraAmount: number, extraReason: string) => void;
+  loading: boolean;
+}) {
+  const [extraAmountText, setExtraAmountText] = useState("");
+  const [extraReason, setExtraReason] = useState("");
+
+  useEffect(() => {
+    if (visible) { setExtraAmountText(""); setExtraReason(""); }
+  }, [visible]);
+
+  const basePrice = reservation?.totalPrice ?? 0;
+  const extraAmount = parseInt(extraAmountText.replace(/[^0-9]/g, ""), 10) || 0;
+  const totalAmount = basePrice + extraAmount;
+  const needsReason = extraAmount > 0;
+  const canSubmit = !loading && (!needsReason || extraReason.trim().length > 0);
+
+  const handleAmountChange = (text: string) => {
+    const digits = text.replace(/[^0-9]/g, "");
+    setExtraAmountText(digits ? parseInt(digits, 10).toLocaleString("ko-KR") : "");
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={pm.overlay} onPress={onClose}>
+        <Pressable style={pm.dialog} onPress={e => e.stopPropagation?.()}>
+          <View style={pm.header}>
+            <Text style={pm.title}>결제 요청 금액</Text>
+            <Pressable onPress={onClose} hitSlop={12}>
+              <Text style={pm.closeX}>✕</Text>
+            </Pressable>
+          </View>
+
+          <View style={pm.row}>
+            <Text style={pm.rowLabel}>기본 금액</Text>
+            <Text style={pm.rowValue}>{formatPrice(basePrice)}</Text>
+          </View>
+
+          <View style={pm.divider} />
+
+          <View style={pm.inputGroup}>
+            <Text style={pm.inputLabel}>추가 금액 <Text style={pm.optional}>(선택)</Text></Text>
+            <View style={pm.inputWrap}>
+              <TextInput
+                style={pm.input}
+                value={extraAmountText}
+                onChangeText={handleAmountChange}
+                keyboardType="numeric"
+                placeholder="0"
+                placeholderTextColor="#CCC"
+              />
+              <Text style={pm.inputSuffix}>원</Text>
+            </View>
+          </View>
+
+          {needsReason && (
+            <View style={pm.inputGroup}>
+              <Text style={pm.inputLabel}>추가 사유 <Text style={pm.required}>*</Text></Text>
+              <TextInput
+                style={[pm.input, pm.reasonInput]}
+                value={extraReason}
+                onChangeText={setExtraReason}
+                placeholder="추가 금액 발생 사유를 입력해주세요"
+                placeholderTextColor="#CCC"
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+              />
+            </View>
+          )}
+
+          <View style={pm.divider} />
+
+          <View style={[pm.row, pm.totalRow]}>
+            <Text style={pm.totalLabel}>최종 결제 금액</Text>
+            <Text style={pm.totalValue}>{formatPrice(totalAmount)}</Text>
+          </View>
+
+          <Pressable
+            style={[pm.confirmBtn, !canSubmit && pm.confirmBtnDisabled]}
+            onPress={() => canSubmit && onConfirm(extraAmount, extraReason.trim())}
+            disabled={!canSubmit}
+          >
+            {loading
+              ? <ActivityIndicator color="#fff" />
+              : <Text style={pm.confirmBtnText}>결제 요청 보내기</Text>}
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const pm = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "center", alignItems: "center" },
+  dialog: { backgroundColor: "#fff", borderRadius: 16, padding: 24, width: 420, maxWidth: "90%" as any },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
+  title: { fontSize: 16, fontWeight: "700", color: "#111" },
+  closeX: { fontSize: 18, color: "#888", lineHeight: 22 },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  rowLabel: { fontSize: 14, color: "#555" },
+  rowValue: { fontSize: 14, color: "#111", fontWeight: "600" },
+  divider: { height: 1, backgroundColor: "#F0F1F3", marginVertical: 12 },
+  inputGroup: { marginBottom: 12 },
+  inputLabel: { fontSize: 13, color: "#555", marginBottom: 6, fontWeight: "600" },
+  optional: { color: "#AAA", fontWeight: "400" },
+  required: { color: "#E53935" },
+  inputWrap: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#E0E0E0", borderRadius: 10, paddingHorizontal: 12, backgroundColor: "#FAFAFA" },
+  input: { flex: 1, fontSize: 15, color: "#111", paddingVertical: 10 },
+  reasonInput: { height: 80, paddingTop: 10, borderWidth: 0 },
+  inputSuffix: { fontSize: 14, color: "#888", marginLeft: 4 },
+  totalRow: { marginTop: 4 },
+  totalLabel: { fontSize: 15, fontWeight: "700", color: "#111" },
+  totalValue: { fontSize: 17, fontWeight: "800", color: PRIMARY },
+  confirmBtn: { backgroundColor: PRIMARY, borderRadius: 12, paddingVertical: 14, alignItems: "center", marginTop: 16 },
+  confirmBtnDisabled: { opacity: 0.45 },
+  confirmBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" },
+});
+
 /* ── PROPS ── */
 interface Props {
   section: SectionType;
@@ -199,6 +335,8 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   const [stepLoading, setStepLoading] = useState(false);
   const [completionDateEdit, setCompletionDateEdit] = useState<{ id: number; value: string } | null>(null);
   const [completionDateSaving, setCompletionDateSaving] = useState(false);
+  const [paymentModalTarget, setPaymentModalTarget] = useState<InProgressRes | null>(null);
+  const [paymentLoading, setPaymentLoading] = useState<number | null>(null);
 
   /* ── Completed state ── */
   const [completedList, setCompletedList] = useState<CompletedRes[]>([]);
@@ -318,6 +456,47 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
     } catch { Alert.alert("오류", "네트워크 오류"); } finally {
       setCompletionDateSaving(false);
     }
+  };
+
+  /* ── InProgress: payment request ── */
+  const handlePaymentRequest = async (r: InProgressRes, extraAmount: number, extraReason: string) => {
+    setPaymentLoading(r.id);
+    try {
+      const body: Record<string, unknown> = {};
+      if (extraAmount > 0) { body.extraAmount = extraAmount; body.extraReason = extraReason; }
+      const res = await fetch(`${baseUrl}/expert/reservations/${r.id}/payment-request`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        setPaymentModalTarget(null);
+        setInProgressList(prev => prev.map(x =>
+          x.id === r.id ? { ...x, paymentRequestStatus: "PENDING" } : x
+        ));
+      } else {
+        const d = await res.json() as { error?: string };
+        Alert.alert("오류", d.error ?? "결제 요청에 실패했습니다.");
+      }
+    } catch { Alert.alert("오류", "네트워크 오류가 발생했습니다."); } finally { setPaymentLoading(null); }
+  };
+
+  const handleCancelPaymentRequest = async (r: InProgressRes) => {
+    setPaymentLoading(r.id);
+    try {
+      const res = await fetch(`${baseUrl}/expert/reservations/${r.id}/payment-request`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setInProgressList(prev => prev.map(x =>
+          x.id === r.id ? { ...x, paymentRequestStatus: null } : x
+        ));
+      } else {
+        const d = await res.json() as { error?: string };
+        Alert.alert("오류", d.error ?? "요청 취소에 실패했습니다.");
+      }
+    } catch { Alert.alert("오류", "네트워크 오류가 발생했습니다."); } finally { setPaymentLoading(null); }
   };
 
   /* ── InProgress: change step ── */
@@ -574,6 +753,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
     const hasPrev = stepIdx > 0;
 
     return (
+      <>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         <ProgressBar currentStep={step} paymentStatus={r.paymentRequestStatus ?? null} />
 
@@ -650,6 +830,50 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
           )}
         </View>
 
+        {/* ── 결제 섹션 (수거완료 단계) ── */}
+        {step === "수거완료" && (
+          <View style={s.detailCard}>
+            <Text style={s.detailSectionTitle}>결제 요청</Text>
+            {r.paymentRequestStatus == null && (
+              <Pressable
+                style={s.payReqBtn}
+                onPress={() => setPaymentModalTarget(r)}
+                disabled={paymentLoading === r.id}
+              >
+                {paymentLoading === r.id
+                  ? <ActivityIndicator color="#fff" size="small" />
+                  : <Text style={s.payReqBtnText}>결제 요청 보내기</Text>}
+              </Pressable>
+            )}
+            {r.paymentRequestStatus === "PENDING" && (
+              <View style={s.payPendingRow}>
+                <View style={s.payPendingChip}>
+                  <Text style={s.payPendingChipText}>결제 대기중</Text>
+                </View>
+                <Pressable
+                  style={[s.payCancelBtn, paymentLoading === r.id && { opacity: 0.6 }]}
+                  onPress={() => handleCancelPaymentRequest(r)}
+                  disabled={paymentLoading === r.id}
+                >
+                  {paymentLoading === r.id
+                    ? <ActivityIndicator color="#555" size="small" />
+                    : <Text style={s.payCancelBtnText}>요청 취소</Text>}
+                </Pressable>
+              </View>
+            )}
+            {r.paymentRequestStatus === "PAID" && (
+              <View style={s.payHeldChip}>
+                <Text style={s.payHeldChipText}>✓ 결제 완료 · 에스크로 보관중</Text>
+              </View>
+            )}
+            {r.paymentRequestStatus === "RELEASED" && (
+              <View style={s.payReleasedChip}>
+                <Text style={s.payReleasedChipText}>정산 완료</Text>
+              </View>
+            )}
+          </View>
+        )}
+
         <View style={s.detailCard}>
           <Text style={s.detailSectionTitle}>단계 변경</Text>
           {dateNotSet && <View style={s.warnBanner}><Text style={s.warnText}>완료 예정일 기입 후 다음 단계로 진행할 수 있습니다.</Text></View>}
@@ -689,6 +913,17 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
           </Pressable>
         )}
       </ScrollView>
+
+      <PaymentRequestModal
+        visible={!!paymentModalTarget}
+        reservation={paymentModalTarget}
+        onClose={() => setPaymentModalTarget(null)}
+        onConfirm={(extraAmount, extraReason) => {
+          if (paymentModalTarget) handlePaymentRequest(paymentModalTarget, extraAmount, extraReason);
+        }}
+        loading={paymentModalTarget !== null && paymentLoading === paymentModalTarget.id}
+      />
+    </>
     );
   };
 
@@ -1197,6 +1432,19 @@ const s = StyleSheet.create({
   detailInfoValue: { flex: 1, fontSize: 13, color: "#111", fontWeight: "600" },
   detailEditBtn: { backgroundColor: "#F0F2F5", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   detailEditBtnText: { fontSize: 12, fontWeight: "600", color: "#555" },
+
+  /* ── 결제 섹션 ── */
+  payReqBtn: { backgroundColor: PRIMARY, borderRadius: 10, paddingVertical: 11, alignItems: "center" },
+  payReqBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  payPendingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  payPendingChip: { backgroundColor: "#FEF3C7", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
+  payPendingChipText: { fontSize: 13, fontWeight: "700", color: "#92400E" },
+  payCancelBtn: { backgroundColor: "#F0F2F5", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
+  payCancelBtnText: { fontSize: 13, fontWeight: "600", color: "#555" },
+  payHeldChip: { backgroundColor: "#EFF6FF", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9, alignSelf: "flex-start" as any },
+  payHeldChipText: { fontSize: 13, fontWeight: "700", color: "#2563EB" },
+  payReleasedChip: { backgroundColor: "#E8F7EE", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9, alignSelf: "flex-start" as any },
+  payReleasedChipText: { fontSize: 13, fontWeight: "700", color: PRIMARY },
 
   /* ── 완료예정일 인라인 편집 ── */
   completionEditWrap: {
