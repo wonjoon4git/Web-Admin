@@ -1,14 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { getOrigin } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
-const PARAM_WAIT_MS = 5000;
-const CONFIRM_TIMEOUT_MS = 20000;
+const CONFIRM_TIMEOUT_MS = 15000;
 
-type Status = "loading" | "checking" | "success" | "no_payment" | "error";
+type Status = "idle" | "checking" | "success" | "no_payment" | "error";
 
 export default function PaymentSuccessScreen() {
   const params = useLocalSearchParams<{
@@ -17,22 +16,24 @@ export default function PaymentSuccessScreen() {
     amount?: string;
   }>();
 
-  const [status, setStatus] = useState<Status>("loading");
+  const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState("");
-  const [reservationId, setReservationId] = useState<number | null>(null);
-  const [showManualBtn, setShowManualBtn] = useState(false);
-  const autoConfirmed = useRef(false);
+  const isConfirming = useRef(false);
+  const didAutoConfirm = useRef(false);
 
   const paymentKey = params.paymentKey;
   const orderId = params.orderId;
   const amount = params.amount;
 
-  const confirmPayment = useCallback(async () => {
+  async function confirmPayment() {
+    if (isConfirming.current) return;
+
     if (!paymentKey || !orderId || !amount) {
       setStatus("no_payment");
       return;
     }
 
+    isConfirming.current = true;
     setStatus("checking");
 
     const controller = new AbortController();
@@ -43,14 +44,9 @@ export default function PaymentSuccessScreen() {
       const res = await fetch(`${origin}/api/public/toss/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          paymentKey,
-          orderId,
-          amount: Number(amount),
-        }),
+        body: JSON.stringify({ paymentKey, orderId, amount: Number(amount) }),
         signal: controller.signal,
       });
-
       clearTimeout(timeout);
 
       const data = await res.json() as {
@@ -76,12 +72,11 @@ export default function PaymentSuccessScreen() {
         return;
       }
 
-      setReservationId(data.reservationId ?? null);
       setStatus("success");
-
+      const rid = data.reservationId;
       setTimeout(() => {
-        if (data.reservationId) {
-          router.replace(`/reservation/${data.reservationId}` as any);
+        if (rid) {
+          router.replace(`/reservation/${rid}` as any);
         } else {
           router.replace("/(tabs)/reservations" as any);
         }
@@ -94,33 +89,20 @@ export default function PaymentSuccessScreen() {
         setErrorMsg("네트워크 오류가 발생했습니다.\n예약 목록에서 결제 상태를 확인해주세요.");
       }
       setStatus("error");
+    } finally {
+      isConfirming.current = false;
     }
+  }
+
+  useEffect(() => {
+    if (didAutoConfirm.current) return;
+    if (!paymentKey || !orderId || !amount) return;
+    didAutoConfirm.current = true;
+    void confirmPayment();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentKey, orderId, amount]);
 
-  useEffect(() => {
-    if (autoConfirmed.current) return;
-
-    if (!paymentKey || !orderId || !amount) {
-      const t = setTimeout(() => {
-        if (!autoConfirmed.current) {
-          autoConfirmed.current = true;
-          setStatus("no_payment");
-        }
-      }, PARAM_WAIT_MS);
-      return () => clearTimeout(t);
-    }
-
-    autoConfirmed.current = true;
-    confirmPayment();
-  }, [paymentKey, orderId, amount, confirmPayment]);
-
-  useEffect(() => {
-    if (status !== "loading" && status !== "checking") return;
-    const t = setTimeout(() => setShowManualBtn(true), 3000);
-    return () => clearTimeout(t);
-  }, [status]);
-
-  const isChecking = status === "loading" || status === "checking";
+  const isChecking = status === "idle" || status === "checking";
 
   return (
     <View style={s.root}>
@@ -128,17 +110,30 @@ export default function PaymentSuccessScreen() {
         <>
           <ActivityIndicator size="large" color={PRIMARY} />
           <Text style={s.msg}>
-            {status === "checking" ? "결제를 확인하는 중입니다..." : "결제 정보를 불러오는 중..."}
+            {status === "checking"
+              ? "결제를 확인하는 중입니다..."
+              : paymentKey
+                ? "결제 정보를 확인하는 중..."
+                : "결제 정보를 불러오는 중..."}
           </Text>
-          {showManualBtn && (
-            <Pressable
-              style={s.manualBtn}
-              onPress={confirmPayment}
-            >
-              <Feather name="refresh-cw" size={15} color="#fff" style={{ marginRight: 6 }} />
-              <Text style={s.manualBtnTxt}>결제 확인</Text>
-            </Pressable>
-          )}
+
+          <Pressable
+            style={[s.manualBtn, status === "checking" && s.manualBtnDisabled]}
+            onPress={() => void confirmPayment()}
+            disabled={status === "checking"}
+          >
+            <Feather name="refresh-cw" size={15} color="#fff" style={{ marginRight: 6 }} />
+            <Text style={s.manualBtnTxt}>
+              {status === "checking" ? "확인 중..." : "결제 확인"}
+            </Text>
+          </Pressable>
+
+          <Text
+            style={s.link}
+            onPress={() => router.replace("/(tabs)/reservations" as any)}
+          >
+            예약 목록으로 돌아가기
+          </Text>
         </>
       )}
 
@@ -163,7 +158,7 @@ export default function PaymentSuccessScreen() {
           <Text style={s.msg}>
             결제 정보를 확인할 수 없습니다.{"\n"}결제가 완료되지 않았거나 이미 처리된 요청입니다.
           </Text>
-          <Pressable style={s.manualBtn} onPress={confirmPayment}>
+          <Pressable style={s.manualBtn} onPress={() => void confirmPayment()}>
             <Feather name="refresh-cw" size={15} color="#fff" style={{ marginRight: 6 }} />
             <Text style={s.manualBtnTxt}>다시 확인</Text>
           </Pressable>
@@ -183,7 +178,10 @@ export default function PaymentSuccessScreen() {
           </View>
           <Text style={[s.title, { color: "#FF3B5C" }]}>결제 확인 실패</Text>
           <Text style={s.msg}>{errorMsg}</Text>
-          <Pressable style={[s.manualBtn, { backgroundColor: "#FF3B5C" }]} onPress={confirmPayment}>
+          <Pressable
+            style={[s.manualBtn, { backgroundColor: "#FF3B5C" }]}
+            onPress={() => void confirmPayment()}
+          >
             <Feather name="refresh-cw" size={15} color="#fff" style={{ marginRight: 6 }} />
             <Text style={s.manualBtnTxt}>다시 시도</Text>
           </Pressable>
@@ -219,6 +217,9 @@ const s = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 13,
     paddingHorizontal: 28,
+  },
+  manualBtnDisabled: {
+    opacity: 0.55,
   },
   manualBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
 });
