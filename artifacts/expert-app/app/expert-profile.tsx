@@ -95,9 +95,10 @@ export default function ExpertProfileScreen() {
         value={bio}
         onChangeText={setBio}
         multiline
-        maxLength={500}
+        maxLength={100}
         textAlignVertical="top"
       />
+      <Text style={[styles.hint, { color: bio.length >= 100 ? '#E53E3E' : '#888' }]}>{bio.length}/100</Text>
       <Text style={styles.hint}>경력 인증은 MY 탭에서 신청할 수 있습니다.</Text>
     </>
   );

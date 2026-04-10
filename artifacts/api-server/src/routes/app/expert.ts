@@ -442,6 +442,9 @@ router.patch("/profile", async (req, res) => {
   try {
     const expertId = req.appUser!.id;
     const { careerStartYear, bio, profileImageUrl, specialties, serviceCategories } = req.body;
+    if (bio !== undefined && typeof bio === 'string' && bio.length > 100) {
+      return void res.status(400).json({ error: "소개글은 100자를 초과할 수 없습니다." });
+    }
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
     if (careerStartYear !== undefined) updateData.careerStartYear = careerStartYear;
     if (bio !== undefined) updateData.bio = bio;
