@@ -6,6 +6,7 @@ import { getOrigin } from "@/lib/api";
 
 const PRIMARY = "#2DB25E";
 const CONFIRM_TIMEOUT_MS = 15000;
+const SLOW_THRESHOLD_MS = 5000;
 
 type Status = "idle" | "checking" | "success" | "no_payment" | "error";
 
@@ -18,8 +19,10 @@ export default function PaymentSuccessScreen() {
 
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSlow, setIsSlow] = useState(false);
   const isConfirming = useRef(false);
   const didAutoConfirm = useRef(false);
+  const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const paymentKey = params.paymentKey;
   const orderId = params.orderId;
@@ -34,7 +37,11 @@ export default function PaymentSuccessScreen() {
     }
 
     isConfirming.current = true;
+    setIsSlow(false);
     setStatus("checking");
+
+    if (slowTimer.current) clearTimeout(slowTimer.current);
+    slowTimer.current = setTimeout(() => setIsSlow(true), SLOW_THRESHOLD_MS);
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), CONFIRM_TIMEOUT_MS);
@@ -48,6 +55,8 @@ export default function PaymentSuccessScreen() {
         signal: controller.signal,
       });
       clearTimeout(timeout);
+      if (slowTimer.current) { clearTimeout(slowTimer.current); slowTimer.current = null; }
+      setIsSlow(false);
 
       const data = await res.json() as {
         success?: boolean;
@@ -91,6 +100,8 @@ export default function PaymentSuccessScreen() {
       setStatus("error");
     } finally {
       isConfirming.current = false;
+      if (slowTimer.current) { clearTimeout(slowTimer.current); slowTimer.current = null; }
+      setIsSlow(false);
     }
   }
 
@@ -117,15 +128,18 @@ export default function PaymentSuccessScreen() {
                 : "결제 정보를 불러오는 중..."}
           </Text>
 
+          {isSlow && (
+            <Text style={s.slowMsg}>
+              서버 응답이 느립니다. 아래 버튼을 눌러 다시 시도해주세요.
+            </Text>
+          )}
+
           <Pressable
-            style={[s.manualBtn, status === "checking" && s.manualBtnDisabled]}
+            style={s.manualBtn}
             onPress={() => void confirmPayment()}
-            disabled={status === "checking"}
           >
             <Feather name="refresh-cw" size={15} color="#fff" style={{ marginRight: 6 }} />
-            <Text style={s.manualBtnTxt}>
-              {status === "checking" ? "확인 중..." : "결제 확인"}
-            </Text>
+            <Text style={s.manualBtnTxt}>결제 확인</Text>
           </Pressable>
 
           <Text
@@ -209,6 +223,12 @@ const s = StyleSheet.create({
     marginTop: 4, fontSize: 15, color: PRIMARY,
     fontWeight: "600", textDecorationLine: "underline",
   },
+  slowMsg: {
+    fontSize: 13,
+    color: "#FF9500",
+    textAlign: "center",
+    lineHeight: 19,
+  },
   manualBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -217,9 +237,6 @@ const s = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 13,
     paddingHorizontal: 28,
-  },
-  manualBtnDisabled: {
-    opacity: 0.55,
   },
   manualBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
 });
