@@ -218,30 +218,26 @@ export default function ReservationDetailScreen() {
         clientKey: string;
       }>(`/reservations/${id}/payment/prepare`, { method: "POST" });
 
-      await new Promise<void>((resolve, reject) => {
-        if ((window as any).TossPayments) { resolve(); return; }
-        const script = document.createElement("script");
-        script.src = "https://js.tosspayments.com/v1";
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error("Toss SDK 로드 실패"));
-        document.head.appendChild(script);
-      });
+      const origin = window.location.origin;
+      const successUrl = encodeURIComponent(`${origin}/customer-app/payment/success`);
+      const failUrl = encodeURIComponent(`${origin}/customer-app/payment/fail`);
+      const checkoutUrl =
+        `${origin}/customer-app/payment/checkout` +
+        `?clientKey=${encodeURIComponent(prepData.clientKey)}` +
+        `&orderId=${encodeURIComponent(prepData.tossOrderId)}` +
+        `&amount=${prepData.amount}` +
+        `&orderName=${encodeURIComponent(prepData.orderName)}` +
+        `&customerName=${encodeURIComponent(reservation?.customerName ?? "고객")}` +
+        `&successUrl=${successUrl}` +
+        `&failUrl=${failUrl}`;
 
-      const tossPayments = (window as any).TossPayments(prepData.clientKey);
-      await tossPayments.requestPayment("카드", {
-        amount: prepData.amount,
-        orderId: prepData.tossOrderId,
-        orderName: prepData.orderName,
-        customerName: reservation?.customerName ?? "고객",
-        successUrl: `${window.location.origin}/customer-app/payment/success`,
-        failUrl: `${window.location.origin}/customer-app/payment/fail`,
-      });
+      const newTab = window.open(checkoutUrl, "_blank");
+      if (!newTab) {
+        window.alert("팝업이 차단되었습니다. 팝업 허용 후 다시 시도해주세요.");
+      }
+      setPaying(false);
     } catch (e: any) {
       const msg: string = e?.message || "결제 준비에 실패했습니다.";
-      if (e?.code === "USER_CANCEL") {
-        setPaying(false);
-        return;
-      }
       window.alert(msg);
       setPaying(false);
     }
