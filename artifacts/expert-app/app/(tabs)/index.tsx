@@ -585,44 +585,7 @@ export default function ReservationsScreen() {
       </>
     );
 
-    /* ── 섹션 패널 모드: 좌측 카드 + 우측 패널 (ScrollView 없음, full-height) ── */
-    if (selectedSection) {
-      return (
-        <View
-          style={{
-            position: "fixed" as any,
-            top: DESKTOP_NAV_HEIGHT,
-            left: 0, right: 0, bottom: 0,
-            zIndex: 5,
-            display: isFocused ? "flex" : ("none" as any),
-            backgroundColor: "#F5F6F8",
-            flexDirection: "row" as any,
-          }}
-        >
-          {/* 좌측: 대시보드 카드 (스크롤 가능) */}
-          <ScrollView
-            style={deskStyles.sectionModeLeftScroll}
-            contentContainerStyle={deskStyles.sectionModeLeftContent}
-            showsVerticalScrollIndicator={false}
-          >
-            <Text style={deskStyles.pageTitleSmall}>예약관리</Text>
-            {dashboardCards}
-          </ScrollView>
-
-          {/* 우측: 인라인 섹션 패널 */}
-          <View style={{ flex: 1, overflow: "hidden" as any }}>
-            <InlineSectionPanel
-              section={selectedSection}
-              token={token}
-              baseUrl={BASE_URL}
-              onBack={() => setSelectedSection(null)}
-            />
-          </View>
-        </View>
-      );
-    }
-
-    /* ── 캘린더 모드: 기존 ScrollView 레이아웃 ── */
+    /* ── 단일 2컬럼 레이아웃: 항상 좌측 카드 유지, 우측에 캘린더 또는 패널 ── */
     return (
       <View
         style={{
@@ -639,132 +602,145 @@ export default function ReservationsScreen() {
             <Text style={deskStyles.pageTitle}>예약관리</Text>
 
             <View style={deskStyles.twoCol}>
-              {/* LEFT */}
+              {/* LEFT: 대시보드 카드 — 항상 원래 위치·크기 유지 */}
               <View style={deskStyles.leftCol}>
                 {dashboardCards}
               </View>
 
-              {/* RIGHT: 캘린더 + 슬롯 */}
+              {/* RIGHT: 캘린더+슬롯 또는 섹션 패널 */}
               <View style={deskStyles.rightCol}>
-                <View style={deskStyles.calendarCard}>
-                  {/* 월 네비게이션 */}
-                  <View style={deskStyles.monthNav}>
-                    <Pressable
-                      onPress={prevMonth} hitSlop={12}
-                      disabled={year === thisYearKST && month === thisMonthKST}
-                    >
-                      <Image
-                        source={require("../../assets/images/expert-icon-chevron-left.png")}
-                        style={[deskStyles.navArrow, {
-                          tintColor: year === thisYearKST && month === thisMonthKST ? "#E0E0E0" : "#666",
-                        } as any]}
-                        resizeMode="contain"
-                      />
-                    </Pressable>
-                    <Text style={deskStyles.monthLabel}>{year}년 {month + 1}월</Text>
-                    <Pressable onPress={nextMonth} hitSlop={12}>
-                      <Image
-                        source={require("../../assets/images/expert-icon-chevron-right.png")}
-                        style={[deskStyles.navArrow, { tintColor: "#666" } as any]}
-                        resizeMode="contain"
-                      />
-                    </Pressable>
-                  </View>
-
-                  {/* 요일 헤더 */}
-                  <View style={deskStyles.weekHeader}>
-                    {["일", "월", "화", "수", "목", "금", "토"].map((d, i) => (
-                      <Text key={d} style={[
-                        deskStyles.weekDayLabel,
-                        i === 0 && { color: "#E53935" },
-                        i === 6 && { color: "#1565C0" },
-                      ]}>{d}</Text>
-                    ))}
-                  </View>
-
-                  {/* 달력 */}
-                  {weeks.map((week, wi) => (
-                    <View key={wi} style={deskStyles.weekRow}>
-                      {week.map((day, di) => {
-                        if (!day) return <View key={di} style={deskStyles.dayCell} />;
-                        const selected = day === selectedDay;
-                        const todayMark = isToday(day);
-                        const past = isPastDay(day);
-                        const isSun = di === 0;
-                        const isSat = di === 6;
-                        return (
-                          <Pressable
-                            key={di}
-                            style={deskStyles.dayCell}
-                            onPress={() => !past && setSelectedDay(day)}
-                            disabled={past}
-                          >
-                            <View style={[deskStyles.dayInner, selected && deskStyles.daySelected]}>
-                              <Text style={[
-                                deskStyles.dayText,
-                                past && deskStyles.dayTextPast,
-                                !past && !selected && isSun && { color: "#E53935" },
-                                !past && !selected && isSat && { color: "#1565C0" },
-                                !past && todayMark && !selected && deskStyles.dayTextToday,
-                                selected && deskStyles.dayTextSelected,
-                              ]}>{day}</Text>
-                            </View>
-                            {todayMark && !selected && <View style={deskStyles.todayDot} />}
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ))}
-                </View>
-
-                {/* 슬롯 영역 */}
-                <View style={deskStyles.slotSection}>
-                  <Text style={deskStyles.slotDateLabel}>
-                    {month + 1}월 {selectedDay}일 일정
-                  </Text>
-                  {scheduleLoading || !configLoaded ? (
-                    <ActivityIndicator color={PRIMARY} style={{ marginTop: 20 }} />
-                  ) : isStructurallyClosedDay ? (
-                    <View style={deskStyles.closedBox}>
-                      <Text style={deskStyles.closedEmoji}>🚪</Text>
-                      <Text style={deskStyles.closedTitle}>이날은 영업하지 않는 날이에요</Text>
-                    </View>
-                  ) : (
-                    <>
-                      <View style={deskStyles.holidayRow}>
-                        <Text style={deskStyles.holidayLabel}>휴무일로 지정</Text>
-                        <Switch
-                          value={isHoliday}
-                          onValueChange={toggleHoliday}
-                          trackColor={{ false: "#D9D9D9", true: PRIMARY }}
-                          thumbColor="#ffffff"
-                          ios_backgroundColor="#D9D9D9"
-                        />
+                {selectedSection ? (
+                  /* 섹션 패널: 캘린더와 동일한 컨테이너에 오버레이 */
+                  <InlineSectionPanel
+                    section={selectedSection}
+                    token={token}
+                    baseUrl={BASE_URL}
+                    onBack={() => setSelectedSection(null)}
+                    desktopOverlay
+                  />
+                ) : (
+                  <>
+                    <View style={deskStyles.calendarCard}>
+                      {/* 월 네비게이션 */}
+                      <View style={deskStyles.monthNav}>
+                        <Pressable
+                          onPress={prevMonth} hitSlop={12}
+                          disabled={year === thisYearKST && month === thisMonthKST}
+                        >
+                          <Image
+                            source={require("../../assets/images/expert-icon-chevron-left.png")}
+                            style={[deskStyles.navArrow, {
+                              tintColor: year === thisYearKST && month === thisMonthKST ? "#E0E0E0" : "#666",
+                            } as any]}
+                            resizeMode="contain"
+                          />
+                        </Pressable>
+                        <Text style={deskStyles.monthLabel}>{year}년 {month + 1}월</Text>
+                        <Pressable onPress={nextMonth} hitSlop={12}>
+                          <Image
+                            source={require("../../assets/images/expert-icon-chevron-right.png")}
+                            style={[deskStyles.navArrow, { tintColor: "#666" } as any]}
+                            resizeMode="contain"
+                          />
+                        </Pressable>
                       </View>
-                      {!isHoliday && (
-                        <View style={{ gap: 12 }}>
-                          <Text style={deskStyles.slotsHint}>초록 슬롯을 눌러 예약을 차단할 수 있어요</Text>
-                          {morningSlots.length > 0 && (
-                            <>
-                              <Text style={deskStyles.periodLabel}>오전</Text>
-                              <View style={deskStyles.slotsGrid} onLayout={onGridLayout}>
-                                {morningSlots.map(renderSlot)}
-                              </View>
-                            </>
-                          )}
-                          {afternoonSlots.length > 0 && (
-                            <>
-                              <Text style={[deskStyles.periodLabel, { marginTop: 4 }]}>오후</Text>
-                              <View style={deskStyles.slotsGrid}>
-                                {afternoonSlots.map(renderSlot)}
-                              </View>
-                            </>
-                          )}
+
+                      {/* 요일 헤더 */}
+                      <View style={deskStyles.weekHeader}>
+                        {["일", "월", "화", "수", "목", "금", "토"].map((d, i) => (
+                          <Text key={d} style={[
+                            deskStyles.weekDayLabel,
+                            i === 0 && { color: "#E53935" },
+                            i === 6 && { color: "#1565C0" },
+                          ]}>{d}</Text>
+                        ))}
+                      </View>
+
+                      {/* 달력 */}
+                      {weeks.map((week, wi) => (
+                        <View key={wi} style={deskStyles.weekRow}>
+                          {week.map((day, di) => {
+                            if (!day) return <View key={di} style={deskStyles.dayCell} />;
+                            const selected = day === selectedDay;
+                            const todayMark = isToday(day);
+                            const past = isPastDay(day);
+                            const isSun = di === 0;
+                            const isSat = di === 6;
+                            return (
+                              <Pressable
+                                key={di}
+                                style={deskStyles.dayCell}
+                                onPress={() => !past && setSelectedDay(day)}
+                                disabled={past}
+                              >
+                                <View style={[deskStyles.dayInner, selected && deskStyles.daySelected]}>
+                                  <Text style={[
+                                    deskStyles.dayText,
+                                    past && deskStyles.dayTextPast,
+                                    !past && !selected && isSun && { color: "#E53935" },
+                                    !past && !selected && isSat && { color: "#1565C0" },
+                                    !past && todayMark && !selected && deskStyles.dayTextToday,
+                                    selected && deskStyles.dayTextSelected,
+                                  ]}>{day}</Text>
+                                </View>
+                                {todayMark && !selected && <View style={deskStyles.todayDot} />}
+                              </Pressable>
+                            );
+                          })}
                         </View>
+                      ))}
+                    </View>
+
+                    {/* 슬롯 영역 */}
+                    <View style={deskStyles.slotSection}>
+                      <Text style={deskStyles.slotDateLabel}>
+                        {month + 1}월 {selectedDay}일 일정
+                      </Text>
+                      {scheduleLoading || !configLoaded ? (
+                        <ActivityIndicator color={PRIMARY} style={{ marginTop: 20 }} />
+                      ) : isStructurallyClosedDay ? (
+                        <View style={deskStyles.closedBox}>
+                          <Text style={deskStyles.closedEmoji}>🚪</Text>
+                          <Text style={deskStyles.closedTitle}>이날은 영업하지 않는 날이에요</Text>
+                        </View>
+                      ) : (
+                        <>
+                          <View style={deskStyles.holidayRow}>
+                            <Text style={deskStyles.holidayLabel}>휴무일로 지정</Text>
+                            <Switch
+                              value={isHoliday}
+                              onValueChange={toggleHoliday}
+                              trackColor={{ false: "#D9D9D9", true: PRIMARY }}
+                              thumbColor="#ffffff"
+                              ios_backgroundColor="#D9D9D9"
+                            />
+                          </View>
+                          {!isHoliday && (
+                            <View style={{ gap: 12 }}>
+                              <Text style={deskStyles.slotsHint}>초록 슬롯을 눌러 예약을 차단할 수 있어요</Text>
+                              {morningSlots.length > 0 && (
+                                <>
+                                  <Text style={deskStyles.periodLabel}>오전</Text>
+                                  <View style={deskStyles.slotsGrid} onLayout={onGridLayout}>
+                                    {morningSlots.map(renderSlot)}
+                                  </View>
+                                </>
+                              )}
+                              {afternoonSlots.length > 0 && (
+                                <>
+                                  <Text style={[deskStyles.periodLabel, { marginTop: 4 }]}>오후</Text>
+                                  <View style={deskStyles.slotsGrid}>
+                                    {afternoonSlots.map(renderSlot)}
+                                  </View>
+                                </>
+                              )}
+                            </View>
+                          )}
+                        </>
                       )}
-                    </>
-                  )}
-                </View>
+                    </View>
+                  </>
+                )}
               </View>
             </View>
           </View>
@@ -989,6 +965,7 @@ const deskStyles = StyleSheet.create({
     borderColor: PRIMARY,
     borderWidth: 2,
     backgroundColor: "#F0FBF4",
+    padding: 19,
   },
   statIcon: { width: 32, height: 32, marginBottom: 4 },
   statCount: { fontSize: 28, fontWeight: "800", color: "#131415" },

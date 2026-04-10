@@ -184,9 +184,10 @@ interface Props {
   token: string | null;
   baseUrl: string;
   onBack: () => void;
+  desktopOverlay?: boolean;
 }
 
-export function InlineSectionPanel({ section, token, baseUrl, onBack }: Props) {
+export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOverlay = false }: Props) {
   /* ── Pending state ── */
   const [pendingList, setPendingList] = useState<PendingRes[]>([]);
   const [pendingDetail, setPendingDetail] = useState<PendingDetail | null>(null);
@@ -709,6 +710,222 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack }: Props) {
     );
   };
 
+  /* ── Desktop overlay render: 캘린더 자리에 카드 목록 패널 ── */
+  if (desktopOverlay) {
+    const OVERLAY_TITLES: Record<SectionType, string> = {
+      pending: "예약 확인 대기",
+      inProgress: "수선 진행 중",
+      completed: "수선 완료",
+    };
+
+    const renderOverlayPendingItems = () => {
+      if (loading) return <View style={ov.center}><ActivityIndicator color={PRIMARY} /></View>;
+      if (pendingList.length === 0) return (
+        <View style={ov.center}>
+          <Text style={ov.emptyText}>대기 중인 예약이 없습니다</Text>
+        </View>
+      );
+      const groups = groupByDate(
+        pendingList,
+        r => { const d = new Date(r.createdAt); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; },
+        r => fmtGroupDate(r.createdAt),
+      );
+      return (
+        <>
+          {groups.map(g => (
+            <View key={g.key} style={{ marginBottom: 8 }}>
+              <Text style={ov.groupLabel}>{g.label}</Text>
+              {g.items.map(r => (
+                <Pressable
+                  key={r.id}
+                  style={ov.customerCard}
+                  onPress={() => router.push(`/reservation/${r.id}` as never)}
+                >
+                  <View style={ov.cardHeader}>
+                    <View style={ov.avatarWrap}>
+                      <Image
+                        source={require("../assets/images/icon-profile-placeholder.png")}
+                        style={{ width: 36, height: 36 }}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <Text style={ov.customerName}>{r.customerName}</Text>
+                    <Text style={ov.cardArrow}>›</Text>
+                  </View>
+                  <View style={ov.cardDivider} />
+                  <View style={ov.cardRow}>
+                    <Text style={ov.cardLabel}>희망 예약일</Text>
+                    <Text style={ov.cardValue}>{fmtScheduled(r.scheduledAt)}</Text>
+                  </View>
+                  <View style={ov.cardRow}>
+                    <Text style={ov.cardLabel}>요청 서비스</Text>
+                    <View style={ov.serviceTag}>
+                      <Text style={ov.serviceTagText} numberOfLines={1}>{r.serviceTitle}</Text>
+                    </View>
+                  </View>
+                  <View style={[ov.cardRow, { marginBottom: 0 }]}>
+                    <Text style={ov.cardLabel}>합계</Text>
+                    <Text style={ov.cardTotal}>{fmtPrice(r.totalPrice)}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          ))}
+        </>
+      );
+    };
+
+    const renderOverlayInProgressItems = () => {
+      if (loading) return <View style={ov.center}><ActivityIndicator color={PRIMARY} /></View>;
+      if (inProgressList.length === 0) return (
+        <View style={ov.center}>
+          <Text style={ov.emptyText}>진행 중인 수선이 없습니다</Text>
+        </View>
+      );
+      return (
+        <>
+          {inProgressList.map(r => {
+            const step = currentStepOf(r);
+            const left = daysLeft(r.completionDate);
+            return (
+              <Pressable
+                key={r.id}
+                style={ov.customerCard}
+                onPress={() => router.push(`/reservation/${r.id}` as never)}
+              >
+                <View style={ov.cardHeader}>
+                  <View style={ov.avatarWrap}>
+                    <Image
+                      source={require("../assets/images/icon-profile-placeholder.png")}
+                      style={{ width: 36, height: 36 }}
+                      resizeMode="cover"
+                    />
+                  </View>
+                  <Text style={ov.customerName}>{r.customerName}</Text>
+                  <View style={[ov.stepBadge, { backgroundColor: step === "수선완료" ? "#E8F7EE" : "#F3F4F6" }]}>
+                    <Text style={[ov.stepBadgeText, { color: step === "수선완료" ? PRIMARY : "#555" }]}>{STEP_DISPLAY[step] ?? step}</Text>
+                  </View>
+                  <Text style={ov.cardArrow}>›</Text>
+                </View>
+                <View style={ov.cardDivider} />
+                <View style={ov.cardRow}>
+                  <Text style={ov.cardLabel}>희망 예약일</Text>
+                  <Text style={ov.cardValue}>{fmtScheduled(r.scheduledAt)}</Text>
+                </View>
+                <View style={ov.cardRow}>
+                  <Text style={ov.cardLabel}>요청 서비스</Text>
+                  <View style={ov.serviceTag}>
+                    <Text style={ov.serviceTagText} numberOfLines={1}>{r.serviceTitle}</Text>
+                  </View>
+                </View>
+                <View style={[ov.cardRow, { marginBottom: 0 }]}>
+                  <Text style={ov.cardLabel}>합계</Text>
+                  <Text style={ov.cardTotal}>{fmtPrice(r.totalPrice)}</Text>
+                </View>
+                {left !== null && (
+                  <Text style={[ov.daysLeftText, left <= 0 && { color: "#E53935" }]}>
+                    {left <= 0 ? "D-day" : `D-${left}`}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </>
+      );
+    };
+
+    const renderOverlayCompletedItems = () => {
+      if (loading) return <View style={ov.center}><ActivityIndicator color={PRIMARY} /></View>;
+      if (completedList.length === 0) return (
+        <View style={ov.center}>
+          <Text style={ov.emptyText}>완료된 수선이 없습니다</Text>
+        </View>
+      );
+      const groups = groupByDate(
+        completedList,
+        r => { const d = new Date(r.updatedAt); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; },
+        r => fmtCompletionGroup(r.updatedAt),
+      );
+      return (
+        <>
+          {groups.map(g => (
+            <View key={g.key} style={{ marginBottom: 8 }}>
+              <Text style={ov.groupLabel}>{g.label}</Text>
+              {g.items.map(r => (
+                <Pressable
+                  key={r.id}
+                  style={ov.customerCard}
+                  onPress={() => router.push(`/reservation/${r.id}` as never)}
+                >
+                  <View style={ov.cardHeader}>
+                    <View style={ov.avatarWrap}>
+                      <Image
+                        source={require("../assets/images/icon-profile-placeholder.png")}
+                        style={{ width: 36, height: 36 }}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <Text style={ov.customerName}>{r.customerName}</Text>
+                    <Text style={ov.cardArrow}>›</Text>
+                  </View>
+                  <View style={ov.cardDivider} />
+                  <View style={ov.cardRow}>
+                    <Text style={ov.cardLabel}>완료일</Text>
+                    <Text style={ov.cardValue}>{fmtCompletionDate(r.completionDate)}</Text>
+                  </View>
+                  <View style={ov.cardRow}>
+                    <Text style={ov.cardLabel}>서비스</Text>
+                    <View style={ov.serviceTag}>
+                      <Text style={ov.serviceTagText} numberOfLines={1}>{r.serviceTitle}</Text>
+                    </View>
+                  </View>
+                  <View style={[ov.cardRow, { marginBottom: 0 }]}>
+                    <Text style={ov.cardLabel}>합계</Text>
+                    <Text style={ov.cardTotal}>{fmtPrice(r.totalPrice)}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          ))}
+        </>
+      );
+    };
+
+    return (
+      <View style={ov.root}>
+        {/* 헤더 */}
+        <View style={ov.header}>
+          <Pressable style={ov.backBtn} onPress={onBack} hitSlop={12}>
+            <Image
+              source={require("../assets/images/expert-icon-chevron-left.png")}
+              style={[ov.backIcon, { tintColor: "#222" }]}
+              resizeMode="contain"
+            />
+          </Pressable>
+          <Text style={ov.headerTitle}>{OVERLAY_TITLES[section]}</Text>
+        </View>
+
+        {/* 스크롤 가능한 콘텐츠 */}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={ov.scrollContent}
+        >
+          {/* 예약 건수 강조 텍스트 */}
+          <Text style={ov.countHeadline}>
+            <Text style={ov.countNumber}>{count}건</Text>
+            {"의 "}
+            {section === "pending" ? "예약을 확정해주세요" : section === "inProgress" ? "수선이 진행 중입니다" : "수선이 완료되었습니다"}
+          </Text>
+
+          {/* 카드 목록 */}
+          {section === "pending" && renderOverlayPendingItems()}
+          {section === "inProgress" && renderOverlayInProgressItems()}
+          {section === "completed" && renderOverlayCompletedItems()}
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <View style={s.root}>
       {/* ── 헤더 (3개 섹션 모두 동일 구조) ── */}
@@ -1009,4 +1226,168 @@ const s = StyleSheet.create({
   progressLabelActive: { color: PRIMARY, fontWeight: "700" },
   progressLine: { flex: 1, height: 2, backgroundColor: "#E0E0E0", marginBottom: 18 },
   progressLineDone: { backgroundColor: PRIMARY },
+});
+
+/* ── Desktop Overlay Styles ── */
+const ov = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    overflow: "hidden" as any,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+    gap: 12,
+  },
+  backBtn: { padding: 4 },
+  backIcon: { width: 9, height: 16 },
+  headerTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: "#131415", textAlign: "center" as any, marginRight: 25 },
+
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 40,
+    gap: 4,
+  },
+
+  countHeadline: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#131415",
+    marginBottom: 20,
+    lineHeight: 30,
+  },
+  countNumber: {
+    fontSize: 22,
+    fontWeight: "900",
+    color: PRIMARY,
+  },
+
+  groupLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: PRIMARY,
+    marginBottom: 10,
+    marginTop: 4,
+  },
+
+  customerCard: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+  },
+
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 12,
+  },
+  avatarWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: "hidden",
+    backgroundColor: "#F0F0F0",
+    flexShrink: 0,
+  },
+  customerName: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#131415",
+  },
+  cardArrow: {
+    fontSize: 18,
+    color: "#BDBDBD",
+    fontWeight: "400",
+  },
+  stepBadge: {
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  stepBadgeText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+
+  cardDivider: {
+    height: 1,
+    backgroundColor: "#F0F1F3",
+    marginBottom: 10,
+  },
+
+  cardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  cardLabel: {
+    fontSize: 13,
+    color: "#888",
+    fontWeight: "500",
+  },
+  cardValue: {
+    fontSize: 13,
+    color: "#111",
+    fontWeight: "600",
+  },
+  cardTotal: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#131415",
+  },
+
+  serviceTag: {
+    backgroundColor: "#F3F4F6",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    maxWidth: 200,
+  },
+  serviceTagText: {
+    fontSize: 12,
+    color: "#444",
+    fontWeight: "600",
+  },
+
+  daysLeftText: {
+    fontSize: 12,
+    color: "#888",
+    fontWeight: "600",
+    textAlign: "right" as any,
+    marginTop: 6,
+  },
+
+  center: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 48,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: "#999",
+    fontWeight: "500",
+  },
 });
