@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { router } from "expo-router";
@@ -18,6 +19,7 @@ import { DesktopShell } from "@/components/DesktopShell";
 
 const PRIMARY = "#2DB25E";
 const LATE_COLOR = "#E53935";
+const PAGE_SIZE = 4;
 
 interface Reservation {
   id: number;
@@ -317,6 +319,10 @@ export default function CompletedRepairsScreen() {
   const [detail, setDetail] = useState<RepairDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [settlementLoading, setSettlementLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [currentPage, setCurrentPage] = useState(0);
 
   const BASE_URL = getApiBaseUrl();
 
@@ -385,7 +391,30 @@ export default function CompletedRepairsScreen() {
     );
   }, [selectedId, token, BASE_URL, settlementLoading]);
 
-  const groups = groupByActualDate(reservations);
+  // 필터 변경 시 페이지 초기화
+  useEffect(() => { setCurrentPage(0); }, [searchQuery, dateFrom, dateTo]);
+
+  const filteredReservations = useMemo(() => {
+    return reservations.filter(r => {
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase().replace(/^#/, "");
+        if (!String(r.id).includes(q) && !r.customerName.toLowerCase().includes(q)) return false;
+      }
+      if (dateFrom) {
+        if (toLocalDateKey(r.updatedAt) < dateFrom) return false;
+      }
+      if (dateTo) {
+        if (toLocalDateKey(r.updatedAt) > dateTo) return false;
+      }
+      return true;
+    });
+  }, [reservations, searchQuery, dateFrom, dateTo]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredReservations.length / PAGE_SIZE));
+  const pageItems = filteredReservations.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const groups = groupByActualDate(pageItems);
+  const hasFilter = searchQuery.trim() !== "" || dateFrom !== "" || dateTo !== "";
+
   const goBack = () => router.canGoBack() ? router.back() : router.replace("/(tabs)");
 
   /* ── 데스크탑 ─ */
@@ -400,7 +429,9 @@ export default function CompletedRepairsScreen() {
             </Pressable>
             <Text style={dStyles.pageTitle}>완료한 수선내역</Text>
             <View style={dStyles.countBadge}>
-              <Text style={dStyles.countText}>{reservations.length}건</Text>
+              <Text style={dStyles.countText}>
+                {hasFilter ? `${filteredReservations.length} / ${reservations.length}건` : `${reservations.length}건`}
+              </Text>
             </View>
           </View>
 
@@ -408,26 +439,103 @@ export default function CompletedRepairsScreen() {
           <View style={dStyles.splitLayout}>
             {/* 왼쪽: 리스트 */}
             <View style={dStyles.listCol}>
+              {/* 검색 필터 */}
+              <View style={dStyles.filterBox}>
+                <View style={dStyles.filterSearchRow}>
+                  <Text style={dStyles.filterSearchIcon}>🔍</Text>
+                  <TextInput
+                    style={dStyles.filterSearchInput}
+                    placeholder="예약번호(#) 또는 고객명"
+                    placeholderTextColor="#BBBBBB"
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                    returnKeyType="search"
+                  />
+                  {searchQuery.length > 0 && (
+                    <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+                      <Text style={{ fontSize: 14, color: "#BBBBBB" }}>✕</Text>
+                    </Pressable>
+                  )}
+                </View>
+                <View style={dStyles.filterDateRow}>
+                  <TextInput
+                    style={dStyles.filterDateInput}
+                    placeholder="시작일 YYYY-MM-DD"
+                    placeholderTextColor="#BBBBBB"
+                    value={dateFrom}
+                    onChangeText={setDateFrom}
+                    maxLength={10}
+                  />
+                  <Text style={dStyles.filterDateSep}>—</Text>
+                  <TextInput
+                    style={dStyles.filterDateInput}
+                    placeholder="종료일 YYYY-MM-DD"
+                    placeholderTextColor="#BBBBBB"
+                    value={dateTo}
+                    onChangeText={setDateTo}
+                    maxLength={10}
+                  />
+                  {(dateFrom || dateTo) && (
+                    <Pressable onPress={() => { setDateFrom(""); setDateTo(""); }} hitSlop={8}>
+                      <Text style={{ fontSize: 12, color: "#BBBBBB" }}>✕</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+
               {loading ? (
                 <View style={dStyles.detailCenter}><ActivityIndicator color={PRIMARY} size="large" /></View>
-              ) : reservations.length === 0 ? (
-                <View style={dStyles.detailCenter}><Text style={dStyles.emptyTitle}>완료된 수선 내역이 없습니다.</Text></View>
+              ) : filteredReservations.length === 0 ? (
+                <View style={dStyles.detailCenter}>
+                  <Text style={dStyles.emptyTitle}>
+                    {hasFilter ? "조건에 맞는 내역이 없습니다." : "완료된 수선 내역이 없습니다."}
+                  </Text>
+                  {hasFilter && (
+                    <Pressable onPress={() => { setSearchQuery(""); setDateFrom(""); setDateTo(""); }} style={dStyles.clearFilterBtn}>
+                      <Text style={dStyles.clearFilterBtnText}>필터 초기화</Text>
+                    </Pressable>
+                  )}
+                </View>
               ) : (
-                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
-                  {groups.map((group) => (
-                    <View key={group.dateKey}>
-                      <Text style={dStyles.groupLabel}>{group.label}</Text>
-                      {group.items.map((r) => (
-                        <DesktopListItem
-                          key={r.id}
-                          r={r}
-                          isSelected={selectedId === r.id}
-                          onSelect={() => setSelectedId(r.id)}
-                        />
-                      ))}
+                <>
+                  <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+                    {groups.map((group) => (
+                      <View key={group.dateKey}>
+                        <Text style={dStyles.groupLabel}>{group.label}</Text>
+                        {group.items.map((r) => (
+                          <DesktopListItem
+                            key={r.id}
+                            r={r}
+                            isSelected={selectedId === r.id}
+                            onSelect={() => setSelectedId(r.id)}
+                          />
+                        ))}
+                      </View>
+                    ))}
+                  </ScrollView>
+                  {/* 페이지네이션 */}
+                  <View style={dStyles.pagination}>
+                    <Pressable
+                      onPress={() => setCurrentPage(p => Math.max(0, p - 1))}
+                      disabled={currentPage === 0}
+                      style={[dStyles.pageBtn, currentPage === 0 && dStyles.pageBtnDisabled]}
+                    >
+                      <Text style={[dStyles.pageBtnText, currentPage === 0 && dStyles.pageBtnTextDisabled]}>‹</Text>
+                    </Pressable>
+                    <View style={dStyles.pageIndicator}>
+                      <Text style={dStyles.pageText}>{currentPage + 1}</Text>
+                      <Text style={dStyles.pageSep}>/</Text>
+                      <Text style={dStyles.pageTotalText}>{totalPages}</Text>
                     </View>
-                  ))}
-                </ScrollView>
+                    <Pressable
+                      onPress={() => setCurrentPage(p => Math.min(totalPages - 1, p + 1))}
+                      disabled={currentPage >= totalPages - 1}
+                      style={[dStyles.pageBtn, currentPage >= totalPages - 1 && dStyles.pageBtnDisabled]}
+                    >
+                      <Text style={[dStyles.pageBtnText, currentPage >= totalPages - 1 && dStyles.pageBtnTextDisabled]}>›</Text>
+                    </Pressable>
+                  </View>
+                </>
               )}
             </View>
 
@@ -457,19 +565,96 @@ export default function CompletedRepairsScreen() {
         <View style={styles.backBtn} />
       </View>
 
+      {/* 검색 필터 */}
+      <View style={styles.filterBox}>
+        <View style={styles.filterSearchRow}>
+          <Text style={styles.filterSearchIcon}>🔍</Text>
+          <TextInput
+            style={styles.filterSearchInput}
+            placeholder="예약번호(#) 또는 고객명"
+            placeholderTextColor="#BBBBBB"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+              <Text style={{ fontSize: 14, color: "#BBBBBB" }}>✕</Text>
+            </Pressable>
+          )}
+        </View>
+        <View style={styles.filterDateRow}>
+          <TextInput
+            style={styles.filterDateInput}
+            placeholder="시작일 YYYY-MM-DD"
+            placeholderTextColor="#BBBBBB"
+            value={dateFrom}
+            onChangeText={setDateFrom}
+            maxLength={10}
+          />
+          <Text style={styles.filterDateSep}>—</Text>
+          <TextInput
+            style={styles.filterDateInput}
+            placeholder="종료일 YYYY-MM-DD"
+            placeholderTextColor="#BBBBBB"
+            value={dateTo}
+            onChangeText={setDateTo}
+            maxLength={10}
+          />
+          {(dateFrom || dateTo) && (
+            <Pressable onPress={() => { setDateFrom(""); setDateTo(""); }} hitSlop={8}>
+              <Text style={{ fontSize: 12, color: "#BBBBBB" }}>✕</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={PRIMARY} /></View>
-      ) : reservations.length === 0 ? (
-        <View style={styles.center}><Text style={styles.emptyText}>완료된 수선 내역이 없습니다.</Text></View>
+      ) : filteredReservations.length === 0 ? (
+        <View style={styles.center}>
+          <Text style={styles.emptyText}>
+            {hasFilter ? "조건에 맞는 내역이 없습니다." : "완료된 수선 내역이 없습니다."}
+          </Text>
+          {hasFilter && (
+            <Pressable onPress={() => { setSearchQuery(""); setDateFrom(""); setDateTo(""); }} style={styles.clearBtn}>
+              <Text style={styles.clearBtnText}>필터 초기화</Text>
+            </Pressable>
+          )}
+        </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}>
-          {groups.map((group) => (
-            <View key={group.dateKey}>
-              <Text style={styles.groupLabel}>{group.label}</Text>
-              {group.items.map((r) => <MobileRepairCard key={r.id} r={r} />)}
+        <>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: 16 }]}>
+            {groups.map((group) => (
+              <View key={group.dateKey}>
+                <Text style={styles.groupLabel}>{group.label}</Text>
+                {group.items.map((r) => <MobileRepairCard key={r.id} r={r} />)}
+              </View>
+            ))}
+          </ScrollView>
+          {/* 페이지네이션 */}
+          <View style={[styles.pagination, { paddingBottom: insets.bottom + 12 }]}>
+            <Pressable
+              onPress={() => setCurrentPage(p => Math.max(0, p - 1))}
+              disabled={currentPage === 0}
+              style={[styles.pageBtn, currentPage === 0 && styles.pageBtnDisabled]}
+            >
+              <Text style={[styles.pageBtnText, currentPage === 0 && styles.pageBtnTextDisabled]}>‹ 이전</Text>
+            </Pressable>
+            <View style={styles.pageIndicator}>
+              <Text style={styles.pageText}>{currentPage + 1}</Text>
+              <Text style={styles.pageSep}> / </Text>
+              <Text style={styles.pageTotalText}>{totalPages}</Text>
             </View>
-          ))}
-        </ScrollView>
+            <Pressable
+              onPress={() => setCurrentPage(p => Math.min(totalPages - 1, p + 1))}
+              disabled={currentPage >= totalPages - 1}
+              style={[styles.pageBtn, currentPage >= totalPages - 1 && styles.pageBtnDisabled]}
+            >
+              <Text style={[styles.pageBtnText, currentPage >= totalPages - 1 && styles.pageBtnTextDisabled]}>다음 ›</Text>
+            </Pressable>
+          </View>
+        </>
       )}
     </View>
   );
@@ -497,6 +682,70 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: ms(15), color: "#999" },
 
   scroll: { paddingHorizontal: hs(20), paddingTop: vs(8) },
+
+  filterBox: {
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(10),
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+    gap: vs(8),
+    backgroundColor: "#fff",
+  },
+  filterSearchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F5F5F5",
+    borderRadius: hs(10),
+    paddingHorizontal: hs(10),
+    height: vs(38),
+    gap: hs(6),
+  },
+  filterSearchIcon: { fontSize: ms(14) },
+  filterSearchInput: { flex: 1, fontSize: ms(13), color: "#111", outlineStyle: "none" as any },
+  filterDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: hs(6),
+  },
+  filterDateInput: {
+    flex: 1,
+    height: vs(34),
+    backgroundColor: "#F5F5F5",
+    borderRadius: hs(8),
+    paddingHorizontal: hs(8),
+    fontSize: ms(11),
+    color: "#111",
+    outlineStyle: "none" as any,
+  },
+  filterDateSep: { fontSize: ms(12), color: "#CCCCCC" },
+
+  clearBtn: { marginTop: vs(12), paddingHorizontal: hs(20), paddingVertical: vs(8), backgroundColor: "#F0F0F0", borderRadius: hs(20) },
+  clearBtnText: { fontSize: ms(13), color: "#555" },
+
+  pagination: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: vs(12),
+    paddingHorizontal: hs(20),
+    gap: hs(16),
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+    backgroundColor: "#fff",
+  },
+  pageBtn: {
+    paddingHorizontal: hs(16),
+    paddingVertical: vs(8),
+    borderRadius: hs(8),
+    backgroundColor: "#F5F5F5",
+  },
+  pageBtnDisabled: { opacity: 0.35 },
+  pageBtnText: { fontSize: ms(13), fontWeight: "600", color: "#333" },
+  pageBtnTextDisabled: { color: "#AAA" },
+  pageIndicator: { flexDirection: "row", alignItems: "baseline", gap: hs(2) },
+  pageText: { fontSize: ms(15), fontWeight: "700", color: PRIMARY },
+  pageSep: { fontSize: ms(13), color: "#CCCCCC" },
+  pageTotalText: { fontSize: ms(13), color: "#999" },
 
   groupLabel: {
     fontSize: ms(14),
@@ -569,6 +818,74 @@ const dStyles = StyleSheet.create({
     overflow: "hidden" as any,
   },
 
+  filterBox: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+    gap: 8,
+    backgroundColor: "#FAFAFA",
+  },
+  filterSearchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    height: 36,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: "#E8E8E8",
+  },
+  filterSearchIcon: { fontSize: 13 },
+  filterSearchInput: { flex: 1, fontSize: 13, color: "#111", outlineStyle: "none" as any },
+  filterDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  filterDateInput: {
+    flex: 1,
+    height: 32,
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    fontSize: 11,
+    color: "#111",
+    borderWidth: 1,
+    borderColor: "#E8E8E8",
+    outlineStyle: "none" as any,
+  },
+  filterDateSep: { fontSize: 12, color: "#CCCCCC" },
+  clearFilterBtn: { marginTop: 8, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: "#F0F0F0", borderRadius: 16, alignSelf: "center" as any },
+  clearFilterBtnText: { fontSize: 12, color: "#555" },
+
+  pagination: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 10,
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+    backgroundColor: "#fff",
+  },
+  pageBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: "#F5F5F5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pageBtnDisabled: { opacity: 0.3 },
+  pageBtnText: { fontSize: 18, fontWeight: "700", color: "#333" },
+  pageBtnTextDisabled: { color: "#AAA" },
+  pageIndicator: { flexDirection: "row", alignItems: "baseline", gap: 3 },
+  pageText: { fontSize: 14, fontWeight: "700", color: PRIMARY },
+  pageSep: { fontSize: 12, color: "#CCCCCC" },
+  pageTotalText: { fontSize: 12, color: "#999" },
+
   groupLabel: {
     fontSize: 12, fontWeight: "600", color: "#AAA",
     marginTop: 16, marginBottom: 4,
@@ -578,18 +895,19 @@ const dStyles = StyleSheet.create({
   },
 
   listItem: {
-    paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: "#F2F2F2",
+    paddingHorizontal: 16, paddingVertical: 13,
+    borderBottomWidth: 1, borderBottomColor: "#F0F0F0",
     position: "relative", backgroundColor: "#fff",
+    cursor: "pointer" as any,
   },
   listItemSelected: { backgroundColor: "#F0FAF5" },
   listItemInner: { flexDirection: "row", alignItems: "center", gap: 12 },
-  listAvatar: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", backgroundColor: "#F0F0F0", flexShrink: 0 },
-  listName: { fontSize: 14, fontWeight: "700", color: "#111", marginBottom: 1 },
+  listAvatar: { width: 40, height: 40, borderRadius: 20, overflow: "hidden", backgroundColor: "#F0F0F0", flexShrink: 0 },
+  listName: { fontSize: 13, fontWeight: "700", color: "#111", marginBottom: 1 },
   listResvNo: { fontSize: 10, color: "#AAAAAA", marginBottom: 2 },
-  listSub: { fontSize: 12, color: "#888" },
-  listPrice: { fontSize: 13, fontWeight: "700", color: "#111", marginBottom: 2 },
-  listDate: { fontSize: 11, color: "#AAA" },
+  listSub: { fontSize: 11, color: "#999", marginTop: 1 },
+  listPrice: { fontSize: 13, fontWeight: "700", color: "#111", marginBottom: 3 },
+  listDate: { fontSize: 10, color: "#BBBBBB" },
   listSelectedBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, backgroundColor: PRIMARY, borderRadius: 2 },
 
   detailCenter: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40 },
