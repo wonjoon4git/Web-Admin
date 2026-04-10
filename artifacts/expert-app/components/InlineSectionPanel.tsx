@@ -1423,7 +1423,7 @@ const ov = StyleSheet.create({
 
   detailWrap: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#F5F6F8",
     paddingHorizontal: 16,
     paddingTop: 16,
   },

@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -63,6 +64,9 @@ export default function MyScreen() {
 
   const [isFocused, setIsFocused] = useState(true);
   const [activePanel, setActivePanel] = useState<null | "reviews" | "services" | "business-info">(null);
+  const [bioEditMode, setBioEditMode] = useState(false);
+  const [editingBio, setEditingBio] = useState("");
+  const [bioSaving, setBioSaving] = useState(false);
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
@@ -238,6 +242,24 @@ export default function MyScreen() {
     },
   ];
 
+  const saveBio = async () => {
+    if (!token) return;
+    setBioSaving(true);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/profile`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ bio: editingBio }),
+      });
+      if (res.ok) {
+        setProfile((prev) => prev ? { ...prev, bio: editingBio } : prev);
+        setBioEditMode(false);
+      }
+    } finally {
+      setBioSaving(false);
+    }
+  };
+
   /* ── Desktop layout ── */
   if (isDesktop) {
     return (
@@ -275,7 +297,44 @@ export default function MyScreen() {
                       </View>
                     )}
                   </View>
-                  {profile?.bio ? (
+                  {bioEditMode ? (
+                    <View style={dStyles.bioEditWrap}>
+                      <TextInput
+                        style={dStyles.bioTextarea}
+                        value={editingBio}
+                        onChangeText={setEditingBio}
+                        multiline
+                        numberOfLines={3}
+                        editable={!bioSaving}
+                        onKeyPress={(e: any) => {
+                          if (e.nativeEvent.key === "Escape") {
+                            setBioEditMode(false);
+                          }
+                        }}
+                        autoFocus
+                      />
+                      <View style={dStyles.bioEditActions}>
+                        <Pressable
+                          style={[dStyles.bioSaveBtn, bioSaving && { opacity: 0.6 }]}
+                          onPress={saveBio}
+                          disabled={bioSaving}
+                        >
+                          {bioSaving ? (
+                            <ActivityIndicator color="#fff" size="small" />
+                          ) : (
+                            <Text style={dStyles.bioSaveBtnTxt}>저장</Text>
+                          )}
+                        </Pressable>
+                        <Pressable
+                          style={dStyles.bioCancelBtn}
+                          onPress={() => setBioEditMode(false)}
+                          disabled={bioSaving}
+                        >
+                          <Text style={dStyles.bioCancelBtnTxt}>취소</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : profile?.bio ? (
                     <Text style={dStyles.stripBio} numberOfLines={2}>{profile.bio}</Text>
                   ) : !isRegistered ? (
                     <Text style={dStyles.stripBioEmpty}>소개가 없습니다. 전문가 정보를 등록해주세요.</Text>
@@ -284,7 +343,14 @@ export default function MyScreen() {
                 <View style={dStyles.stripActions}>
                   <Pressable
                     style={dStyles.editBtn}
-                    onPress={() => router.push("/expert-profile")}
+                    onPress={() => {
+                      if (isRegistered) {
+                        setEditingBio(profile?.bio ?? "");
+                        setBioEditMode(true);
+                      } else {
+                        router.push("/expert-profile");
+                      }
+                    }}
                   >
                     <Text style={dStyles.editBtnTxt}>{isRegistered ? "소개 수정" : "+ 정보 등록"}</Text>
                   </Pressable>
@@ -561,6 +627,27 @@ const dStyles = StyleSheet.create({
   careerPillTxt: { fontSize: 12, fontWeight: "700", color: PRIMARY },
   stripBio: { fontSize: 14, color: TEXT_SUB, lineHeight: 20 },
   stripBioEmpty: { fontSize: 13, color: "#BBBBBB", fontStyle: "italic" },
+  bioEditWrap: { marginTop: 4, flex: 1 },
+  bioTextarea: {
+    borderWidth: 1, borderColor: "#CCCCCC", borderRadius: 8,
+    paddingHorizontal: 10, paddingVertical: 8,
+    fontSize: 14, color: TEXT_MAIN, lineHeight: 20,
+    minHeight: 72, backgroundColor: "#fff",
+    textAlignVertical: "top" as any,
+  },
+  bioEditActions: { flexDirection: "row", gap: 8, marginTop: 8 },
+  bioSaveBtn: {
+    paddingHorizontal: 16, paddingVertical: 7,
+    borderRadius: 16, backgroundColor: PRIMARY,
+    minWidth: 56, alignItems: "center", justifyContent: "center",
+  },
+  bioSaveBtnTxt: { fontSize: 13, fontWeight: "600", color: "#fff" },
+  bioCancelBtn: {
+    paddingHorizontal: 16, paddingVertical: 7,
+    borderRadius: 16, borderWidth: 1, borderColor: "#DDD",
+    backgroundColor: "#fff",
+  },
+  bioCancelBtnTxt: { fontSize: 13, fontWeight: "600", color: "#888" },
   stripActions: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 0 },
   editBtn: {
     paddingHorizontal: 16, paddingVertical: 8,
