@@ -197,6 +197,8 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   /* ── InProgress state ── */
   const [inProgressList, setInProgressList] = useState<InProgressRes[]>([]);
   const [stepLoading, setStepLoading] = useState(false);
+  const [completionDateEdit, setCompletionDateEdit] = useState<{ id: number; value: string } | null>(null);
+  const [completionDateSaving, setCompletionDateSaving] = useState(false);
 
   /* ── Completed state ── */
   const [completedList, setCompletedList] = useState<CompletedRes[]>([]);
@@ -262,6 +264,9 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
       .finally(() => setPendingDetailLoading(false));
   }, [selectedId, section, token, baseUrl]);
 
+  /* ── selectedId 변경 시 편집 상태 리셋 ── */
+  useEffect(() => { setCompletionDateEdit(null); }, [selectedId]);
+
   /* ── Fetch completed detail ── */
   useEffect(() => {
     if (section !== "completed" || !selectedId || !token) { setCompletedDetail(null); return; }
@@ -291,6 +296,27 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
       setPendingDetail(null);
     } catch { Alert.alert("오류", "네트워크 오류"); } finally {
       setActionLoading(false);
+    }
+  };
+
+  /* ── InProgress: save completion date ── */
+  const handleSaveCompletionDate = async () => {
+    if (!completionDateEdit || !completionDateEdit.value || completionDateSaving) return;
+    setCompletionDateSaving(true);
+    try {
+      const dateIso = new Date(completionDateEdit.value).toISOString();
+      const res = await fetch(`${baseUrl}/expert/reservations/${completionDateEdit.id}/completion-date`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ completionDate: dateIso }),
+      });
+      if (!res.ok) { Alert.alert("오류", "저장에 실패했습니다."); return; }
+      setInProgressList(prev => prev.map(r =>
+        r.id === completionDateEdit.id ? { ...r, completionDate: dateIso } : r
+      ));
+      setCompletionDateEdit(null);
+    } catch { Alert.alert("오류", "네트워크 오류"); } finally {
+      setCompletionDateSaving(false);
     }
   };
 
@@ -572,20 +598,56 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
               <Text style={s.detailInfoValue}>{fmtScheduled(r.scheduledAt)}</Text>
             </View>
           )}
-          <View style={s.detailInfoRow}>
-            <Text style={[s.detailInfoLabel, !r.completionDate && { color: "#E53935" }]}>완료예정일</Text>
-            {r.completionDate ? (
-              <Text style={[s.detailInfoValue, left !== null && left <= 0 && { color: "#E53935", fontWeight: "700" }]}>
-                {fmtCompletionDate(r.completionDate)}
-                {left !== null ? (left <= 0 ? "  만료" : `  D-${left}`) : ""}
-              </Text>
-            ) : (
-              <Text style={[s.detailInfoValue, { color: "#E53935" }]}>미설정</Text>
-            )}
-            <Pressable style={s.detailEditBtn} onPress={() => router.push(`/in-progress` as never)}>
-              <Text style={s.detailEditBtnText}>{r.completionDate ? "수정" : "추가"}</Text>
-            </Pressable>
-          </View>
+          {desktopOverlay && completionDateEdit?.id === r.id ? (
+            /* ── 인라인 날짜 편집 ── */
+            <View style={s.completionEditWrap}>
+              <Text style={s.detailInfoLabel}>완료예정일</Text>
+              {React.createElement("input", {
+                type: "date",
+                value: completionDateEdit.value,
+                onChange: (e: any) => setCompletionDateEdit(prev => prev ? { ...prev, value: e.target.value } : null),
+                style: {
+                  flex: 1, fontSize: 13, padding: "5px 10px",
+                  border: "1px solid #D1D5DB", borderRadius: 8,
+                  outline: "none", cursor: "pointer", color: "#111",
+                  backgroundColor: "#fff",
+                },
+              } as any)}
+              <Pressable
+                style={[s.completionSaveBtn, (!completionDateEdit.value || completionDateSaving) && { opacity: 0.5 }]}
+                onPress={handleSaveCompletionDate}
+                disabled={!completionDateEdit.value || completionDateSaving}
+              >
+                {completionDateSaving
+                  ? <ActivityIndicator size="small" color="#fff" />
+                  : <Text style={s.completionSaveBtnTxt}>저장</Text>}
+              </Pressable>
+              <Pressable style={s.completionCancelBtn} onPress={() => setCompletionDateEdit(null)}>
+                <Text style={s.completionCancelBtnTxt}>취소</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={s.detailInfoRow}>
+              <Text style={[s.detailInfoLabel, !r.completionDate && { color: "#E53935" }]}>완료예정일</Text>
+              {r.completionDate ? (
+                <Text style={[s.detailInfoValue, left !== null && left <= 0 && { color: "#E53935", fontWeight: "700" }]}>
+                  {fmtCompletionDate(r.completionDate)}
+                  {left !== null ? (left <= 0 ? "  만료" : `  D-${left}`) : ""}
+                </Text>
+              ) : (
+                <Text style={[s.detailInfoValue, { color: "#E53935" }]}>미설정</Text>
+              )}
+              <Pressable
+                style={s.detailEditBtn}
+                onPress={() => desktopOverlay
+                  ? setCompletionDateEdit({ id: r.id, value: r.completionDate ? r.completionDate.slice(0, 10) : new Date().toISOString().slice(0, 10) })
+                  : router.push("/in-progress" as never)
+                }
+              >
+                <Text style={s.detailEditBtnText}>{r.completionDate ? "수정" : "추가"}</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
         <View style={s.detailCard}>
@@ -1135,6 +1197,31 @@ const s = StyleSheet.create({
   detailInfoValue: { flex: 1, fontSize: 13, color: "#111", fontWeight: "600" },
   detailEditBtn: { backgroundColor: "#F0F2F5", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   detailEditBtnText: { fontSize: 12, fontWeight: "600", color: "#555" },
+
+  /* ── 완료예정일 인라인 편집 ── */
+  completionEditWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 10,
+  },
+  completionSaveBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 48,
+  },
+  completionSaveBtnTxt: { fontSize: 13, fontWeight: "700", color: "#fff" },
+  completionCancelBtn: {
+    backgroundColor: "#F0F2F5",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  completionCancelBtnTxt: { fontSize: 13, fontWeight: "600", color: "#666" },
   detailStepBadge: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
   detailStepText: { fontSize: 13, fontWeight: "700" },
 
