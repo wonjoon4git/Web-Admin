@@ -370,8 +370,11 @@ function QuoteRequestCard({
         </Modal>
       )}
       {lightboxUrl && (
-        <Modal visible transparent onRequestClose={() => setLightboxUrl(null)}>
+        <Modal visible transparent animationType="fade" onRequestClose={() => setLightboxUrl(null)}>
           <Pressable style={qrStyles.lightboxOverlay} onPress={() => setLightboxUrl(null)}>
+            <Pressable style={qrStyles.lightboxCloseBtn} onPress={() => setLightboxUrl(null)}>
+              <Text style={qrStyles.lightboxCloseText}>✕</Text>
+            </Pressable>
             <Image source={{ uri: lightboxUrl }} style={qrStyles.lightboxImage} resizeMode="contain" />
           </Pressable>
         </Modal>
@@ -792,7 +795,9 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
                     <View style={eStyles.rowRight}>
                       <Text style={eStyles.timeText}>{fmtTime(msg.createdAt)}</Text>
                       {msg.msgType === "IMAGE" ? (
-                        <Image source={{ uri: msg.content }} style={eStyles.chatImage} resizeMode="cover" />
+                        <Pressable onPress={() => setLightboxUrl(msg.content)} style={eStyles.chatImagePressable}>
+                          <Image source={{ uri: msg.content }} style={eStyles.chatImage} resizeMode="cover" />
+                        </Pressable>
                       ) : (
                         <View style={eStyles.bubbleMine}>
                           <Text style={eStyles.bubbleMineText}>{msg.content}</Text>
@@ -810,7 +815,9 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
                       </View>
                       <View style={eStyles.leftBubbleCol}>
                         {msg.msgType === "IMAGE" ? (
-                          <Image source={{ uri: msg.content }} style={eStyles.chatImage} resizeMode="cover" />
+                          <Pressable onPress={() => setLightboxUrl(msg.content)} style={eStyles.chatImagePressable}>
+                            <Image source={{ uri: msg.content }} style={eStyles.chatImage} resizeMode="cover" />
+                          </Pressable>
                         ) : (
                           <View style={eStyles.bubbleTheirs}>
                             <Text style={eStyles.bubbleTheirsText}>{msg.content}</Text>
@@ -1206,6 +1213,7 @@ const eStyles = StyleSheet.create({
   timeText: { fontSize: ms(11), color: "#C0C2C6" },
   timeTextLeft: { fontSize: ms(11), color: "#C0C2C6", marginLeft: hs(2) },
   chatImage: { width: hs(180), height: vs(180), borderRadius: hs(10), backgroundColor: "#E4E6EA" },
+  chatImagePressable: { cursor: "pointer" as any },
 
   /* System bubble */
   systemRow: { flexDirection: "row", alignItems: "flex-start", marginVertical: vs(6), gap: hs(8) },
@@ -1334,7 +1342,9 @@ const qrStyles = StyleSheet.create({
   photoThumbRow: { flexDirection: "row", gap: hs(8), paddingHorizontal: hs(4), paddingVertical: vs(2) },
   photoThumb: { width: hs(80), height: hs(80), borderRadius: hs(10), backgroundColor: "#E4E6EA" },
   lightboxOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.92)", alignItems: "center", justifyContent: "center" },
-  lightboxImage: { width: "100%", height: "80%" },
+  lightboxImage: { width: "100%", height: "85%" },
+  lightboxCloseBtn: { position: "absolute", top: 20, right: 20, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
+  lightboxCloseText: { color: "#fff", fontSize: 18, fontWeight: "700", lineHeight: 20 },
   writeOfferBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: hs(6), backgroundColor: "#7C3AED", borderRadius: hs(10), paddingVertical: vs(11), marginTop: vs(4) },
   writeOfferBtnTxt: { fontSize: ms(14), fontWeight: "700", color: "#fff" },
   sentOfferRow: {

@@ -539,7 +539,9 @@ export default function ExpertChatRoomScreen() {
                         <View style={styles.rowRight}>
                           <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
                           {msg.msgType === "IMAGE" ? (
-                            <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                            <Pressable onPress={() => setLightboxUrl(msg.content)} style={styles.chatImagePressable}>
+                              <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                            </Pressable>
                           ) : (
                             <View style={styles.bubbleMine}>
                               <Text style={styles.bubbleMineText}>{msg.content}</Text>
@@ -557,7 +559,9 @@ export default function ExpertChatRoomScreen() {
                           </View>
                           <View style={styles.leftBubbleCol}>
                             {msg.msgType === "IMAGE" ? (
-                              <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                              <Pressable onPress={() => setLightboxUrl(msg.content)} style={styles.chatImagePressable}>
+                                <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                              </Pressable>
                             ) : (
                               <View style={styles.bubbleTheirs}>
                                 <Text style={styles.bubbleTheirsText}>{msg.content}</Text>
@@ -922,7 +926,9 @@ export default function ExpertChatRoomScreen() {
                   <View style={styles.rowRight}>
                     <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
                     {msg.msgType === "IMAGE" ? (
-                      <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                      <Pressable onPress={() => setLightboxUrl(msg.content)} style={styles.chatImagePressable}>
+                        <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                      </Pressable>
                     ) : (
                       <View style={styles.bubbleMine}>
                         <Text style={styles.bubbleMineText}>{msg.content}</Text>
@@ -940,7 +946,9 @@ export default function ExpertChatRoomScreen() {
                     </View>
                     <View style={styles.leftBubbleCol}>
                       {msg.msgType === "IMAGE" ? (
-                        <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                        <Pressable onPress={() => setLightboxUrl(msg.content)} style={styles.chatImagePressable}>
+                          <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
+                        </Pressable>
                       ) : (
                         <View style={styles.bubbleTheirs}>
                           <Text style={styles.bubbleTheirsText}>{msg.content}</Text>
@@ -1410,8 +1418,11 @@ function QuoteRequestCard({
       )}
 
       {lightboxUrl && (
-        <Modal visible transparent onRequestClose={() => setLightboxUrl(null)}>
+        <Modal visible transparent animationType="fade" onRequestClose={() => setLightboxUrl(null)}>
           <Pressable style={qrStyles.lightboxOverlay} onPress={() => setLightboxUrl(null)}>
+            <Pressable style={qrStyles.lightboxCloseBtn} onPress={() => setLightboxUrl(null)}>
+              <Text style={qrStyles.lightboxCloseText}>✕</Text>
+            </Pressable>
             <Image source={{ uri: lightboxUrl }} style={qrStyles.lightboxImage} resizeMode="contain" />
           </Pressable>
         </Modal>
@@ -1493,8 +1504,10 @@ const qrStyles = StyleSheet.create({
   },
   lightboxImage: {
     width: "100%",
-    height: "80%",
+    height: "85%",
   },
+  lightboxCloseBtn: { position: "absolute", top: 20, right: 20, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
+  lightboxCloseText: { color: "#fff", fontSize: 18, fontWeight: "700", lineHeight: 20 },
   writeOfferBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -1875,6 +1888,7 @@ const styles = StyleSheet.create({
   msgAvatar: { width: hs(36), height: hs(36), flexShrink: 0, marginTop: vs(2) },
   msgAvatarImg: { width: hs(36), height: hs(36), borderRadius: hs(18) },
   chatImage: { width: hs(180), height: hs(180), borderRadius: hs(12), backgroundColor: "#E4E6EA" },
+  chatImagePressable: { cursor: "pointer" as any },
 
   inputBar: {
     flexDirection: "row",
