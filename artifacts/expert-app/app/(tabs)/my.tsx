@@ -305,6 +305,7 @@ export default function MyScreen() {
                         onChangeText={setEditingBio}
                         multiline
                         numberOfLines={3}
+                        maxLength={100}
                         editable={!bioSaving}
                         onKeyPress={(e: any) => {
                           if (e.nativeEvent.key === "Escape") {
@@ -313,6 +314,9 @@ export default function MyScreen() {
                         }}
                         autoFocus
                       />
+                      <Text style={[dStyles.bioCounter, editingBio.length >= 100 && { color: "#E53E3E" }]}>
+                        {editingBio.length}/100
+                      </Text>
                       <View style={dStyles.bioEditActions}>
                         <Pressable
                           style={[dStyles.bioSaveBtn, bioSaving && { opacity: 0.6 }]}
@@ -635,6 +639,7 @@ const dStyles = StyleSheet.create({
     minHeight: 72, backgroundColor: "#fff",
     textAlignVertical: "top" as any,
   },
+  bioCounter: { fontSize: 12, color: "#AAA", textAlign: "right" as any, marginTop: 4 },
   bioEditActions: { flexDirection: "row", gap: 8, marginTop: 8 },
   bioSaveBtn: {
     paddingHorizontal: 16, paddingVertical: 7,
