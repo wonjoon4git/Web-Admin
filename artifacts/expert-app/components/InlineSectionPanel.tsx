@@ -578,6 +578,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
                   <View style={{ flex: 1 }}>
                     <Text style={[s.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
                     <Text style={s.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+                    <Text style={s.listResvNo}>#{r.id}</Text>
                   </View>
                   <View style={s.newBadge}><Text style={s.newBadgeText}>신규</Text></View>
                 </Pressable>
@@ -607,6 +608,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
               <View style={{ flex: 1 }}>
                 <Text style={[s.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
                 <Text style={s.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+                <Text style={s.listResvNo}>#{r.id}</Text>
               </View>
               <View style={{ alignItems: "flex-end" as any, gap: 4 }}>
                 <View style={[s.stepPill, { backgroundColor: step === "수선완료" ? "#E8F7EE" : "#F3F4F6" }]}>
@@ -649,6 +651,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
                   <View style={{ flex: 1 }}>
                     <Text style={[s.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
                     <Text style={s.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+                    <Text style={s.listResvNo}>#{r.id}</Text>
                   </View>
                   <Text style={s.listDateRight}>{fmtCompletionDate(r.completionDate)}</Text>
                 </Pressable>
@@ -1055,6 +1058,10 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
                   </View>
                   <View style={ov.cardDivider} />
                   <View style={ov.cardRow}>
+                    <Text style={ov.cardLabel}>예약번호</Text>
+                    <Text style={ov.cardResvNo}>#{r.id}</Text>
+                  </View>
+                  <View style={ov.cardRow}>
                     <Text style={ov.cardLabel}>희망 예약일</Text>
                     <Text style={ov.cardValue}>{fmtScheduled(r.scheduledAt)}</Text>
                   </View>
@@ -1109,6 +1116,10 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
                   <Text style={ov.cardArrow}>›</Text>
                 </View>
                 <View style={ov.cardDivider} />
+                <View style={ov.cardRow}>
+                  <Text style={ov.cardLabel}>예약번호</Text>
+                  <Text style={ov.cardResvNo}>#{r.id}</Text>
+                </View>
                 <View style={ov.cardRow}>
                   <Text style={ov.cardLabel}>희망 예약일</Text>
                   <Text style={ov.cardValue}>{fmtScheduled(r.scheduledAt)}</Text>
@@ -1170,6 +1181,10 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
                     <Text style={ov.cardArrow}>›</Text>
                   </View>
                   <View style={ov.cardDivider} />
+                  <View style={ov.cardRow}>
+                    <Text style={ov.cardLabel}>예약번호</Text>
+                    <Text style={ov.cardResvNo}>#{r.id}</Text>
+                  </View>
                   <View style={ov.cardRow}>
                     <Text style={ov.cardLabel}>완료일</Text>
                     <Text style={ov.cardValue}>{fmtCompletionDate(r.completionDate)}</Text>
@@ -1382,6 +1397,7 @@ const s = StyleSheet.create({
   },
   listName: { fontSize: 14, fontWeight: "700", color: "#131415" },
   listSub: { fontSize: 12, color: "#888", marginTop: 2 },
+  listResvNo: { fontSize: 11, color: "#C0C2C6", marginTop: 2 },
   listDaysLeft: { fontSize: 11, color: "#888", fontWeight: "600" },
   listDateRight: { fontSize: 12, color: "#888", flexShrink: 0 },
   newBadge: {
@@ -1723,6 +1739,7 @@ const ov = StyleSheet.create({
     fontWeight: "800",
     color: "#131415",
   },
+  cardResvNo: { fontSize: 12, color: "#AAAAAA", fontWeight: "500" },
 
   serviceTag: {
     backgroundColor: "#F3F4F6",

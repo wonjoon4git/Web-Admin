@@ -135,6 +135,7 @@ export default function ExpertChatRoomScreen() {
   const [reservationsLoading, setReservationsLoading] = useState(false);
   const [expandedReservations, setExpandedReservations] = useState<Set<number>>(new Set());
   const [sidebarRooms, setSidebarRooms] = useState<ChatRoom[]>([]);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const stepMsgGroups = useMemo(() => {
     const byResId = new Map<number, Message[]>();
@@ -1201,6 +1202,17 @@ export default function ExpertChatRoomScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      {lightboxUrl && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setLightboxUrl(null)}>
+          <Pressable style={qrStyles.lightboxOverlay} onPress={() => setLightboxUrl(null)}>
+            <Pressable style={qrStyles.lightboxCloseBtn} onPress={() => setLightboxUrl(null)}>
+              <Text style={qrStyles.lightboxCloseText}>✕</Text>
+            </Pressable>
+            <Image source={{ uri: lightboxUrl }} style={qrStyles.lightboxImage} resizeMode="contain" />
+          </Pressable>
+        </Modal>
+      )}
     </KeyboardAvoidingView>
   );
 }
