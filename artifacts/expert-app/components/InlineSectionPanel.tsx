@@ -908,7 +908,13 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
       <View style={ov.root}>
         {/* 헤더 */}
         <View style={ov.header}>
-          <Pressable style={ov.backBtn} onPress={() => selectedId ? setSelectedId(null) : onBack()} hitSlop={12}>
+          <Pressable
+            style={ov.backBtn}
+            onPress={() => selectedId ? setSelectedId(null) : onBack()}
+            hitSlop={12}
+            accessibilityLabel="뒤로가기"
+            accessibilityRole="button"
+          >
             <Image
               source={require("../assets/images/expert-icon-chevron-left.png")}
               style={[ov.backIcon, { tintColor: "#222" }]}
@@ -922,10 +928,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
 
         {selectedId ? (
           /* ── 인라인 상세 뷰 ── */
-          <View style={{ flex: 1 }}>
-            <Pressable style={ov.backToListBtn} onPress={() => setSelectedId(null)} hitSlop={8}>
-              <Text style={ov.backToListTxt}>← 목록으로</Text>
-            </Pressable>
+          <View style={ov.detailWrap}>
             {section === "pending" && renderPendingDetail()}
             {section === "inProgress" && renderInProgressDetail()}
             {section === "completed" && renderCompletedDetail()}
@@ -1418,15 +1421,10 @@ const ov = StyleSheet.create({
     fontWeight: "500",
   },
 
-  backToListBtn: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F1F3",
-  },
-  backToListTxt: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: PRIMARY,
+  detailWrap: {
+    flex: 1,
+    backgroundColor: "#fff",
+    paddingHorizontal: 16,
+    paddingTop: 16,
   },
 });
