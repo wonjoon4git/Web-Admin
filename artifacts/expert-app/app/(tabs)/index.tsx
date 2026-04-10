@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
+import { InlineSectionPanel, SectionType } from "@/components/InlineSectionPanel";
 
 const PRIMARY = "#2DB25E";
 const SUNDAY_COLOR = "#E53935";
@@ -123,6 +124,8 @@ export default function ReservationsScreen() {
   const tabBarHeight = isDesktop ? 0 : rawTabBarHeight;
 
   const [isFocused, setIsFocused] = useState(true);
+  const [selectedSection, setSelectedSection] = useState<SectionType | null>(null);
+
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
@@ -536,6 +539,90 @@ export default function ReservationsScreen() {
   );
 
   if (isDesktop) {
+    /* ── 대시보드 카드 (양쪽 모드에서 공통으로 사용) ── */
+    const dashboardCards = (
+      <>
+        <Pressable
+          style={[deskStyles.pendingCard, selectedSection === "pending" && deskStyles.pendingCardActive]}
+          onPress={() => setSelectedSection(s => s === "pending" ? null : "pending")}
+        >
+          <View style={deskStyles.pendingTop}>
+            <View style={deskStyles.pendingDot} />
+            <Text style={deskStyles.pendingLabel}>신규 예약대기</Text>
+          </View>
+          <Text style={deskStyles.pendingCount}>{counts.pendingCount}<Text style={deskStyles.pendingUnit}>건</Text></Text>
+          <Text style={deskStyles.pendingHint}>{selectedSection === "pending" ? "목록 닫기 ×" : "확인하기 →"}</Text>
+        </Pressable>
+
+        <View style={deskStyles.statRow}>
+          <Pressable
+            style={[deskStyles.statCard, selectedSection === "inProgress" && deskStyles.statCardActive]}
+            onPress={() => setSelectedSection(s => s === "inProgress" ? null : "inProgress")}
+          >
+            <Image source={require("../../assets/images/expert-icon-hourglass.png")} style={deskStyles.statIcon} resizeMode="contain" />
+            <Text style={deskStyles.statCount}>{counts.inProgressCount}</Text>
+            <Text style={deskStyles.statLabel}>수선 진행 중</Text>
+          </Pressable>
+          <Pressable
+            style={[deskStyles.statCard, selectedSection === "completed" && deskStyles.statCardActive]}
+            onPress={() => setSelectedSection(s => s === "completed" ? null : "completed")}
+          >
+            <Image source={require("../../assets/images/expert-icon-check.png")} style={deskStyles.statIcon} resizeMode="contain" />
+            <Text style={deskStyles.statCount}>{counts.completedCount}</Text>
+            <Text style={deskStyles.statLabel}>수선 완료</Text>
+          </Pressable>
+        </View>
+
+        <View style={deskStyles.divider} />
+
+        {unreadCount > 0 && (
+          <Pressable style={deskStyles.notifBanner} onPress={() => router.push("/notifications" as never)}>
+            <View style={deskStyles.notifDot} />
+            <Text style={deskStyles.notifTxt}>읽지 않은 알림 {unreadCount}개</Text>
+            <Text style={deskStyles.notifArrow}>→</Text>
+          </Pressable>
+        )}
+      </>
+    );
+
+    /* ── 섹션 패널 모드: 좌측 카드 + 우측 패널 (ScrollView 없음, full-height) ── */
+    if (selectedSection) {
+      return (
+        <View
+          style={{
+            position: "fixed" as any,
+            top: DESKTOP_NAV_HEIGHT,
+            left: 0, right: 0, bottom: 0,
+            zIndex: 5,
+            display: isFocused ? "flex" : ("none" as any),
+            backgroundColor: "#F5F6F8",
+            flexDirection: "row" as any,
+          }}
+        >
+          {/* 좌측: 대시보드 카드 (스크롤 가능) */}
+          <ScrollView
+            style={deskStyles.sectionModeLeftScroll}
+            contentContainerStyle={deskStyles.sectionModeLeftContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={deskStyles.pageTitleSmall}>예약관리</Text>
+            {dashboardCards}
+          </ScrollView>
+
+          {/* 우측: 인라인 섹션 패널 */}
+          <View style={{ flex: 1, overflow: "hidden" as any }}>
+            <InlineSectionPanel
+              section={selectedSection}
+              token={token}
+              baseUrl={BASE_URL}
+              onBack={() => setSelectedSection(null)}
+            />
+          </View>
+        </View>
+      );
+    }
+
+    /* ── 캘린더 모드: 기존 ScrollView 레이아웃 ── */
     return (
       <View
         style={{
@@ -549,53 +636,12 @@ export default function ReservationsScreen() {
       >
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={deskStyles.outer}>
-            {/* Page title */}
             <Text style={deskStyles.pageTitle}>예약관리</Text>
 
             <View style={deskStyles.twoCol}>
-              {/* LEFT: 대시보드 + 빠른 이동 */}
+              {/* LEFT */}
               <View style={deskStyles.leftCol}>
-                {/* 신규 예약 대기 하이라이트 */}
-                <Pressable style={deskStyles.pendingCard} onPress={() => router.push("/pending-reservations" as never)}>
-                  <View style={deskStyles.pendingTop}>
-                    <View style={deskStyles.pendingDot} />
-                    <Text style={deskStyles.pendingLabel}>신규 예약대기</Text>
-                  </View>
-                  <Text style={deskStyles.pendingCount}>{counts.pendingCount}<Text style={deskStyles.pendingUnit}>건</Text></Text>
-                  <Text style={deskStyles.pendingHint}>확인하기 →</Text>
-                </Pressable>
-
-                {/* 진행중 + 완료 */}
-                <View style={deskStyles.statRow}>
-                  <Pressable style={deskStyles.statCard} onPress={() => router.push("/in-progress" as never)}>
-                    <Image
-                      source={require("../../assets/images/expert-icon-hourglass.png")}
-                      style={deskStyles.statIcon} resizeMode="contain"
-                    />
-                    <Text style={deskStyles.statCount}>{counts.inProgressCount}</Text>
-                    <Text style={deskStyles.statLabel}>수선 진행 중</Text>
-                  </Pressable>
-                  <Pressable style={deskStyles.statCard} onPress={() => router.push("/completed-repairs" as never)}>
-                    <Image
-                      source={require("../../assets/images/expert-icon-check.png")}
-                      style={deskStyles.statIcon} resizeMode="contain"
-                    />
-                    <Text style={deskStyles.statCount}>{counts.completedCount}</Text>
-                    <Text style={deskStyles.statLabel}>수선 완료</Text>
-                  </Pressable>
-                </View>
-
-                {/* 구분선 */}
-                <View style={deskStyles.divider} />
-
-                {/* 알림 배지 */}
-                {unreadCount > 0 && (
-                  <Pressable style={deskStyles.notifBanner} onPress={() => router.push("/notifications" as never)}>
-                    <View style={deskStyles.notifDot} />
-                    <Text style={deskStyles.notifTxt}>읽지 않은 알림 {unreadCount}개</Text>
-                    <Text style={deskStyles.notifArrow}>→</Text>
-                  </Pressable>
-                )}
+                {dashboardCards}
               </View>
 
               {/* RIGHT: 캘린더 + 슬롯 */}
@@ -879,7 +925,27 @@ const deskStyles = StyleSheet.create({
   pageTitle: { fontSize: 26, fontWeight: "800", color: "#131415", marginBottom: 28 },
   twoCol: { flexDirection: "row", gap: 28, alignItems: "flex-start" },
   leftCol: { width: 320, flexShrink: 0, gap: 16 },
-  rightCol: { flex: 1 },
+  rightCol: { flex: 1, overflow: "hidden" as any },
+
+  /* 섹션 패널 모드 — 좌측 고정 컬럼 */
+  sectionModeLeftScroll: {
+    width: 360,
+    flexShrink: 0,
+    borderRightWidth: 1,
+    borderRightColor: "#EBEBEB",
+    backgroundColor: "#F5F6F8",
+  },
+  sectionModeLeftContent: {
+    padding: 24,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  pageTitleSmall: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#131415",
+    marginBottom: 4,
+  },
 
   /* 신규 예약 하이라이트 카드 */
   pendingCard: {
@@ -891,6 +957,10 @@ const deskStyles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
+  },
+  pendingCardActive: {
+    backgroundColor: "#1A9248",
+    shadowOpacity: 0.15,
   },
   pendingTop: { flexDirection: "row", alignItems: "center", gap: 8 },
   pendingDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.7)" },
@@ -914,6 +984,11 @@ const deskStyles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
+  },
+  statCardActive: {
+    borderColor: PRIMARY,
+    borderWidth: 2,
+    backgroundColor: "#F0FBF4",
   },
   statIcon: { width: 32, height: 32, marginBottom: 4 },
   statCount: { fontSize: 28, fontWeight: "800", color: "#131415" },

@@ -1,0 +1,1012 @@
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { router } from "expo-router";
+
+const PRIMARY = "#2DB25E";
+const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const REPAIR_STEPS = ["방문전", "수거완료", "수리중", "수거대기", "수선완료"];
+const STEP_DISPLAY: Record<string, string> = {
+  방문전: "방문전", 수거완료: "수거완료", 수리중: "수리중", 수거대기: "수거 대기", 수선완료: "수선완료",
+};
+const PROGRESS_LABELS = ["방문전", "수거완료", "수리중", "수거 대기", "수선완료"];
+
+export type SectionType = "pending" | "inProgress" | "completed";
+
+interface PendingRes {
+  id: number;
+  customerName: string;
+  serviceTitle: string;
+  totalPrice: number | null;
+  scheduledAt: string | null;
+  createdAt: string;
+  status: string;
+}
+
+interface PendingDetail {
+  id: number;
+  customerName: string;
+  customerPhone: string | null;
+  serviceTitle: string;
+  serviceItems: { name: string; price: number }[] | null;
+  totalPrice: number | null;
+  scheduledAt: string | null;
+  status: string;
+  createdAt: string;
+}
+
+interface InProgressRes {
+  id: number;
+  customerName: string;
+  serviceTitle: string;
+  totalPrice: number | null;
+  scheduledAt: string | null;
+  completionDate: string | null;
+  repairStep: string | null;
+  repairContent: string | null;
+  repairImageUrls: string[] | null;
+  status: string;
+  paymentRequestStatus: string | null;
+}
+
+interface CompletedRes {
+  id: number;
+  customerName: string;
+  serviceTitle: string;
+  totalPrice: number | null;
+  completionDate: string | null;
+  updatedAt: string;
+  status: string;
+}
+
+interface CompletedDetail {
+  id: number;
+  customerName: string;
+  customerPhone?: string | null;
+  serviceTitle: string;
+  repairContent?: string | null;
+  repairImageUrls?: string[] | null;
+  completionDate?: string | null;
+  totalPrice?: number | null;
+  paymentRequest?: { status: string; totalAmount: number; settlementRequestedAt: string | null } | null;
+  updatedAt?: string;
+}
+
+function fmtScheduled(iso: string | null): string {
+  if (!iso) return "날짜 미정";
+  const d = new Date(iso);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const day = DAYS[d.getDay()];
+  const h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${mm}.${dd}(${day}) ${h < 12 ? "오전" : "오후"} ${(h % 12 || 12)}:${m}`;
+}
+
+function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+
+function fmtCompletionDate(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}(${DAYS[d.getDay()]})`;
+}
+
+function fmtGroupDate(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 요청`;
+}
+
+function fmtCompletionGroup(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 완료`;
+}
+
+function fmtPrice(p: number | null | undefined): string {
+  if (p == null) return "금액 미정";
+  return p.toLocaleString("ko-KR") + "원";
+}
+
+function daysLeft(iso: string | null): number | null {
+  if (!iso) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const target = new Date(iso); target.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function currentStepOf(r: InProgressRes): string {
+  return r.repairStep ?? "방문전";
+}
+
+function groupByDate<T extends { createdAt?: string; updatedAt?: string }>(
+  items: T[],
+  keyFn: (item: T) => string,
+  labelFn: (item: T) => string,
+): { key: string; label: string; items: T[] }[] {
+  const map = new Map<string, T[]>();
+  for (const item of items) {
+    const k = keyFn(item);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k)!.push(item);
+  }
+  return Array.from(map.entries()).map(([key, items]) => ({
+    key,
+    label: labelFn(items[0]),
+    items,
+  }));
+}
+
+/* ── ProgressBar (같은 로직 복사) ── */
+function ProgressBar({ currentStep, paymentStatus }: { currentStep: string; paymentStatus: string | null }) {
+  const idx = REPAIR_STEPS.indexOf(currentStep);
+  return (
+    <View style={s.progressWrap}>
+      {PROGRESS_LABELS.map((label, i) => {
+        const done = i < idx || (i === idx && currentStep === "수선완료");
+        const active = i === idx && currentStep !== "수선완료";
+        const isLast = i === PROGRESS_LABELS.length - 1;
+        const isPaid = isLast && (paymentStatus === "PAID" || paymentStatus === "RELEASED");
+        return (
+          <React.Fragment key={label}>
+            <View style={s.progressStep}>
+              <View style={[
+                s.progressDot,
+                done && s.progressDotDone,
+                active && s.progressDotActive,
+                isPaid && { backgroundColor: "#2563EB", borderColor: "#2563EB" },
+              ]}>
+                {(done || active) && <View style={[s.progressDotInner, isPaid && { backgroundColor: "#fff" }]} />}
+              </View>
+              <Text style={[s.progressLabel, (done || active) && s.progressLabelActive]}>{label}</Text>
+            </View>
+            {!isLast && <View style={[s.progressLine, done && s.progressLineDone]} />}
+          </React.Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
+/* ── PROPS ── */
+interface Props {
+  section: SectionType;
+  token: string | null;
+  baseUrl: string;
+  onBack: () => void;
+}
+
+export function InlineSectionPanel({ section, token, baseUrl, onBack }: Props) {
+  /* ── Pending state ── */
+  const [pendingList, setPendingList] = useState<PendingRes[]>([]);
+  const [pendingDetail, setPendingDetail] = useState<PendingDetail | null>(null);
+  const [pendingDetailLoading, setPendingDetailLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  /* ── InProgress state ── */
+  const [inProgressList, setInProgressList] = useState<InProgressRes[]>([]);
+  const [stepLoading, setStepLoading] = useState(false);
+
+  /* ── Completed state ── */
+  const [completedList, setCompletedList] = useState<CompletedRes[]>([]);
+  const [completedDetail, setCompletedDetail] = useState<CompletedDetail | null>(null);
+  const [completedDetailLoading, setCompletedDetailLoading] = useState(false);
+  const [settlementLoading, setSettlementLoading] = useState(false);
+
+  /* ── Shared state ── */
+  const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const SECTION_TITLES = {
+    pending: "신규 예약대기",
+    inProgress: "수선 진행 중",
+    completed: "수선 완료",
+  };
+
+  const API_STATUS = {
+    pending: "PENDING",
+    inProgress: "CONFIRMED",
+    completed: "COMPLETED",
+  };
+
+  /* ── Fetch list ── */
+  const fetchList = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${baseUrl}/expert/reservations?status=${API_STATUS[section]}&limit=100`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const items = data.reservations ?? [];
+      if (section === "pending") setPendingList(items);
+      else if (section === "inProgress") {
+        setInProgressList(items);
+        if (items.length > 0 && !selectedId) setSelectedId(items[0].id);
+      }
+      else setCompletedList(items);
+    } catch { } finally {
+      setLoading(false);
+    }
+  }, [token, baseUrl, section]);
+
+  useEffect(() => {
+    setSelectedId(null);
+    setPendingDetail(null);
+    setCompletedDetail(null);
+    fetchList();
+  }, [fetchList]);
+
+  /* ── Fetch pending detail ── */
+  useEffect(() => {
+    if (section !== "pending" || !selectedId || !token) { setPendingDetail(null); return; }
+    setPendingDetailLoading(true);
+    fetch(`${baseUrl}/expert/reservations/${selectedId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setPendingDetail(d ?? null))
+      .catch(() => setPendingDetail(null))
+      .finally(() => setPendingDetailLoading(false));
+  }, [selectedId, section, token, baseUrl]);
+
+  /* ── Fetch completed detail ── */
+  useEffect(() => {
+    if (section !== "completed" || !selectedId || !token) { setCompletedDetail(null); return; }
+    setCompletedDetailLoading(true);
+    fetch(`${baseUrl}/expert/reservations/${selectedId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setCompletedDetail(d ?? null))
+      .catch(() => setCompletedDetail(null))
+      .finally(() => setCompletedDetailLoading(false));
+  }, [selectedId, section, token, baseUrl]);
+
+  /* ── Pending: confirm / reject ── */
+  const handlePendingAction = async (status: "CONFIRMED" | "CANCELLED") => {
+    if (!selectedId || actionLoading) return;
+    setActionLoading(true);
+    try {
+      const res = await fetch(`${baseUrl}/expert/reservations/${selectedId}/status`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) { Alert.alert("오류", "처리에 실패했습니다."); return; }
+      setPendingList(prev => prev.filter(r => r.id !== selectedId));
+      setSelectedId(null);
+      setPendingDetail(null);
+    } catch { Alert.alert("오류", "네트워크 오류"); } finally {
+      setActionLoading(false);
+    }
+  };
+
+  /* ── InProgress: change step ── */
+  const handleStepChange = async (r: InProgressRes, delta: 1 | -1) => {
+    const currentIdx = REPAIR_STEPS.indexOf(r.repairStep ?? "방문전");
+    const newIdx = currentIdx + delta;
+    if (newIdx < 0 || newIdx >= REPAIR_STEPS.length) return;
+    const newStep = REPAIR_STEPS[newIdx];
+    setStepLoading(true);
+    try {
+      const res = await fetch(`${baseUrl}/expert/reservations/${r.id}/repair-step`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ repairStep: newStep }),
+      });
+      if (!res.ok) { Alert.alert("오류", "단계 변경에 실패했습니다."); return; }
+      setInProgressList(prev => prev.map(item =>
+        item.id === r.id ? { ...item, repairStep: newStep } : item
+      ));
+    } catch { Alert.alert("오류", "네트워크 오류"); } finally {
+      setStepLoading(false);
+    }
+  };
+
+  /* ── Completed: settlement ── */
+  const handleSettlement = async () => {
+    if (!selectedId || settlementLoading) return;
+    setSettlementLoading(true);
+    try {
+      const res = await fetch(`${baseUrl}/expert/reservations/${selectedId}/settlement-request`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        Alert.alert("오류", (d as any).error ?? "정산 신청 실패");
+        return;
+      }
+      Alert.alert("완료", "정산 신청이 완료되었습니다.");
+      await fetchList();
+      if (selectedId) {
+        setCompletedDetailLoading(true);
+        fetch(`${baseUrl}/expert/reservations/${selectedId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then(r => r.ok ? r.json() : null).then(d => setCompletedDetail(d)).finally(() => setCompletedDetailLoading(false));
+      }
+    } catch { Alert.alert("오류", "네트워크 오류"); } finally {
+      setSettlementLoading(false);
+    }
+  };
+
+  /* ── Count label ── */
+  const count = section === "pending" ? pendingList.length
+    : section === "inProgress" ? inProgressList.length
+    : completedList.length;
+
+  /* ── Render list items ── */
+  const renderPendingList = () => {
+    if (loading) return <View style={s.center}><ActivityIndicator color={PRIMARY} /></View>;
+    if (pendingList.length === 0) return <View style={s.center}><Text style={s.emptyTitle}>대기 중인 예약이 없습니다</Text></View>;
+    const groups = groupByDate(
+      pendingList,
+      r => { const d = new Date(r.createdAt); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; },
+      r => fmtGroupDate(r.createdAt),
+    );
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+        {groups.map(g => (
+          <View key={g.key}>
+            <Text style={s.groupLabel}>{g.label}</Text>
+            {g.items.map(r => {
+              const isSelected = r.id === selectedId;
+              return (
+                <Pressable key={r.id} style={[s.listItem, isSelected && s.listItemSelected]} onPress={() => setSelectedId(r.id)}>
+                  {isSelected && <View style={s.selectedBar} />}
+                  <View style={s.listAvatar}>
+                    <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 38, height: 38 }} resizeMode="cover" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[s.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
+                    <Text style={s.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+                  </View>
+                  <View style={s.newBadge}><Text style={s.newBadgeText}>신규</Text></View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </ScrollView>
+    );
+  };
+
+  const renderInProgressList = () => {
+    if (loading) return <View style={s.center}><ActivityIndicator color={PRIMARY} /></View>;
+    if (inProgressList.length === 0) return <View style={s.center}><Text style={s.emptyTitle}>진행 중인 수선이 없습니다</Text></View>;
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+        {inProgressList.map(r => {
+          const step = currentStepOf(r);
+          const left = daysLeft(r.completionDate);
+          const isSelected = r.id === selectedId;
+          return (
+            <Pressable key={r.id} style={[s.listItem, isSelected && s.listItemSelected]} onPress={() => setSelectedId(r.id)}>
+              {isSelected && <View style={s.selectedBar} />}
+              <View style={s.listAvatar}>
+                <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 38, height: 38 }} resizeMode="cover" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[s.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
+                <Text style={s.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+              </View>
+              <View style={{ alignItems: "flex-end" as any, gap: 4 }}>
+                <View style={[s.stepPill, { backgroundColor: step === "수선완료" ? "#E8F7EE" : "#F3F4F6" }]}>
+                  <Text style={[s.stepPillText, { color: step === "수선완료" ? PRIMARY : "#555" }]}>{STEP_DISPLAY[step] ?? step}</Text>
+                </View>
+                {left !== null && (
+                  <Text style={[s.listDaysLeft, left <= 0 && { color: "#E53935" }]}>
+                    {left <= 0 ? "D-day" : `D-${left}`}
+                  </Text>
+                )}
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    );
+  };
+
+  const renderCompletedList = () => {
+    if (loading) return <View style={s.center}><ActivityIndicator color={PRIMARY} /></View>;
+    if (completedList.length === 0) return <View style={s.center}><Text style={s.emptyTitle}>완료된 수선이 없습니다</Text></View>;
+    const groups = groupByDate(
+      completedList,
+      r => { const d = new Date(r.updatedAt); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; },
+      r => fmtCompletionGroup(r.updatedAt),
+    );
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+        {groups.map(g => (
+          <View key={g.key}>
+            <Text style={s.groupLabel}>{g.label}</Text>
+            {g.items.map(r => {
+              const isSelected = r.id === selectedId;
+              return (
+                <Pressable key={r.id} style={[s.listItem, isSelected && s.listItemSelected]} onPress={() => setSelectedId(r.id)}>
+                  {isSelected && <View style={s.selectedBar} />}
+                  <View style={s.listAvatar}>
+                    <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 38, height: 38 }} resizeMode="cover" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[s.listName, isSelected && { color: PRIMARY }]}>{r.customerName}</Text>
+                    <Text style={s.listSub} numberOfLines={1}>{r.serviceTitle}</Text>
+                  </View>
+                  <Text style={s.listDateRight}>{fmtCompletionDate(r.completionDate)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </ScrollView>
+    );
+  };
+
+  /* ── Render detail ── */
+  const renderPendingDetail = () => {
+    if (!selectedId) return (
+      <View style={s.center}>
+        <Text style={s.emptyIcon}>📋</Text>
+        <Text style={s.emptyTitle}>예약 건을 선택하세요</Text>
+        <Text style={s.emptySub}>왼쪽 목록에서 예약 건을 클릭하면{"\n"}상세 정보를 확인할 수 있습니다.</Text>
+      </View>
+    );
+    if (pendingDetailLoading) return <View style={s.center}><ActivityIndicator color={PRIMARY} size="large" /></View>;
+    if (!pendingDetail) return <View style={s.center}><Text style={s.emptySub}>정보를 불러올 수 없습니다.</Text></View>;
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        <View style={s.detailCard}>
+          <View style={s.detailCustomerRow}>
+            <View style={s.detailAvatar}>
+              <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 52, height: 52 }} resizeMode="cover" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.detailName}>{pendingDetail.customerName}</Text>
+              {pendingDetail.customerPhone ? <Text style={s.detailPhone}>{pendingDetail.customerPhone}</Text> : null}
+            </View>
+            <View style={s.pendingBadge}><Text style={s.pendingBadgeText}>확정 대기</Text></View>
+          </View>
+          <View style={s.detailDivider} />
+          <View style={s.detailRow}>
+            <Text style={s.detailLabel}>희망 예약일</Text>
+            <Text style={s.detailValue}>{fmtScheduled(pendingDetail.scheduledAt)}</Text>
+          </View>
+          <View style={[s.detailRow, { marginBottom: 0 }]}>
+            <Text style={s.detailLabel}>요청일</Text>
+            <Text style={s.detailValue}>{fmtGroupDate(pendingDetail.createdAt)}</Text>
+          </View>
+        </View>
+
+        <View style={s.detailCard}>
+          <Text style={s.detailSectionTitle}>요청 서비스</Text>
+          <View style={{ gap: 8, marginTop: 12 }}>
+            {pendingDetail.serviceItems && pendingDetail.serviceItems.length > 0
+              ? pendingDetail.serviceItems.map((item, i) => (
+                <View key={i} style={s.serviceItemRow}>
+                  <Text style={s.serviceItemName}>{item.name}</Text>
+                  <Text style={s.serviceItemPrice}>{fmtPrice(item.price)}</Text>
+                </View>
+              ))
+              : pendingDetail.serviceTitle.split(", ").filter(Boolean).map((sv, i) => (
+                <View key={i} style={s.serviceItemRow}>
+                  <Text style={s.serviceItemName}>{sv}</Text>
+                  <Text style={s.serviceItemPrice}>-</Text>
+                </View>
+              ))}
+            <View style={s.detailDivider} />
+            <View style={s.serviceItemRow}>
+              <Text style={[s.serviceItemName, { fontWeight: "700" }]}>합계</Text>
+              <Text style={[s.serviceItemPrice, { color: PRIMARY, fontWeight: "800", fontSize: 16 }]}>{fmtPrice(pendingDetail.totalPrice)}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={s.detailCard}>
+          <Text style={s.detailSectionTitle}>예약 처리</Text>
+          <Text style={s.detailHint}>예약을 확정하거나 거절하실 수 있습니다.</Text>
+          <View style={s.actionRow}>
+            <Pressable style={[s.rejectBtn, actionLoading && { opacity: 0.6 }]} onPress={() => handlePendingAction("CANCELLED")} disabled={actionLoading}>
+              {actionLoading ? <ActivityIndicator color="#666" size="small" /> : <Text style={s.rejectBtnText}>거절</Text>}
+            </Pressable>
+            <Pressable style={[s.confirmBtn, actionLoading && { opacity: 0.6 }]} onPress={() => handlePendingAction("CONFIRMED")} disabled={actionLoading}>
+              {actionLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.confirmBtnText}>예약 확정</Text>}
+            </Pressable>
+          </View>
+        </View>
+      </ScrollView>
+    );
+  };
+
+  const renderInProgressDetail = () => {
+    const r = inProgressList.find(item => item.id === selectedId);
+    if (!r) return (
+      <View style={s.center}>
+        <Text style={s.emptyIcon}>🪡</Text>
+        <Text style={s.emptyTitle}>수선 건을 선택하세요</Text>
+        <Text style={s.emptySub}>왼쪽 목록에서 수선 건을 클릭하면{"\n"}상세 정보와 진행 현황을 확인할 수 있습니다.</Text>
+      </View>
+    );
+    const step = currentStepOf(r);
+    const stepIdx = REPAIR_STEPS.indexOf(step);
+    const left = daysLeft(r.completionDate);
+    const paymentNotDone = step === "수거완료" && r.paymentRequestStatus !== "PAID" && r.paymentRequestStatus !== "RELEASED";
+    const dateNotSet = step === "수거완료" && !r.completionDate;
+    const hasNext = stepIdx < REPAIR_STEPS.length - 1 && !paymentNotDone && !dateNotSet;
+    const hasPrev = stepIdx > 0;
+
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        <ProgressBar currentStep={step} paymentStatus={r.paymentRequestStatus ?? null} />
+
+        <View style={s.detailCard}>
+          <View style={s.detailCustomerRow}>
+            <View style={s.detailAvatar}>
+              <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 52, height: 52 }} resizeMode="cover" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.detailName}>{r.customerName}</Text>
+              <Pressable onPress={() => router.push(`/reservation/${r.id}` as never)}>
+                <Text style={s.detailServiceLink}>{r.serviceTitle}</Text>
+              </Pressable>
+            </View>
+            <View style={[s.detailStepBadge, { backgroundColor: step === "수선완료" ? "#E8F7EE" : "#F3F4F6" }]}>
+              <Text style={[s.detailStepText, { color: step === "수선완료" ? PRIMARY : "#555" }]}>{STEP_DISPLAY[step] ?? step}</Text>
+            </View>
+          </View>
+          {r.scheduledAt && (
+            <View style={s.detailInfoRow}>
+              <Text style={s.detailInfoLabel}>방문예정일</Text>
+              <Text style={s.detailInfoValue}>{fmtScheduled(r.scheduledAt)}</Text>
+            </View>
+          )}
+          <View style={s.detailInfoRow}>
+            <Text style={[s.detailInfoLabel, !r.completionDate && { color: "#E53935" }]}>완료예정일</Text>
+            {r.completionDate ? (
+              <Text style={[s.detailInfoValue, left !== null && left <= 0 && { color: "#E53935", fontWeight: "700" }]}>
+                {fmtCompletionDate(r.completionDate)}
+                {left !== null ? (left <= 0 ? "  만료" : `  D-${left}`) : ""}
+              </Text>
+            ) : (
+              <Text style={[s.detailInfoValue, { color: "#E53935" }]}>미설정</Text>
+            )}
+            <Pressable style={s.detailEditBtn} onPress={() => router.push(`/in-progress` as never)}>
+              <Text style={s.detailEditBtnText}>{r.completionDate ? "수정" : "추가"}</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={s.detailCard}>
+          <Text style={s.detailSectionTitle}>단계 변경</Text>
+          {dateNotSet && <View style={s.warnBanner}><Text style={s.warnText}>완료 예정일 기입 후 다음 단계로 진행할 수 있습니다.</Text></View>}
+          {paymentNotDone && <View style={s.warnBanner}><Text style={s.warnText}>결제 처리 후 다음 단계로 진행할 수 있습니다.</Text></View>}
+          <View style={s.stepBtnRow}>
+            <Pressable
+              style={[s.stepPrevBtn, (!hasPrev || stepLoading) && s.stepBtnDisabled]}
+              onPress={() => hasPrev && !stepLoading && handleStepChange(r, -1)}
+              disabled={!hasPrev || stepLoading}
+            >
+              {stepLoading ? <ActivityIndicator color="#666" size="small" /> : <Text style={s.stepPrevBtnText}>← 이전</Text>}
+            </Pressable>
+            <Pressable
+              style={[s.stepNextBtn, (!hasNext || stepLoading) && s.stepBtnDisabled]}
+              onPress={() => hasNext && !stepLoading && handleStepChange(r, 1)}
+              disabled={!hasNext || stepLoading}
+            >
+              {stepLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.stepNextBtnText}>다음 →</Text>}
+            </Pressable>
+          </View>
+        </View>
+
+        {step === "수거대기" && (
+          <View style={s.detailCard}>
+            <Text style={s.detailSectionTitle}>수선 결과</Text>
+            <Pressable style={s.linkBtn} onPress={() => router.push(`/repair-result/${r.id}` as never)}>
+              <Text style={s.linkBtnText}>
+                {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0) ? "수선 결과 수정" : "수선 결과 입력"}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
+        <Pressable style={s.viewFullBtn} onPress={() => router.push("/in-progress" as never)}>
+          <Text style={s.viewFullBtnText}>전체 화면에서 보기 →</Text>
+        </Pressable>
+      </ScrollView>
+    );
+  };
+
+  const renderCompletedDetail = () => {
+    if (!selectedId) return (
+      <View style={s.center}>
+        <Text style={s.emptyIcon}>✅</Text>
+        <Text style={s.emptyTitle}>수선 건을 선택하세요</Text>
+        <Text style={s.emptySub}>왼쪽 목록에서 수선 건을 클릭하면{"\n"}상세 정보를 확인할 수 있습니다.</Text>
+      </View>
+    );
+    if (completedDetailLoading) return <View style={s.center}><ActivityIndicator color={PRIMARY} size="large" /></View>;
+    if (!completedDetail) return <View style={s.center}><Text style={s.emptySub}>정보를 불러올 수 없습니다.</Text></View>;
+
+    const pr = completedDetail.paymentRequest;
+    const payLabel = !pr ? "결제 없음" : pr.status === "PAID" ? "결제 완료" : pr.status === "RELEASED" ? "정산 완료" : pr.status === "SETTLEMENT_REQUESTED" ? "정산 신청됨" : "결제 대기";
+    const payColor = !pr ? "#888" : pr.status === "PAID" ? "#2563EB" : pr.status === "RELEASED" ? PRIMARY : pr.status === "SETTLEMENT_REQUESTED" ? "#D97706" : "#888";
+
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        <View style={s.detailCard}>
+          <View style={s.detailCustomerRow}>
+            <View style={s.detailAvatar}>
+              <Image source={require("../assets/images/icon-profile-placeholder.png")} style={{ width: 52, height: 52 }} resizeMode="cover" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.detailName}>{completedDetail.customerName}</Text>
+              <Text style={s.detailSub}>{completedDetail.serviceTitle}</Text>
+            </View>
+          </View>
+          <View style={s.detailDivider} />
+          <View style={s.detailRow}>
+            <Text style={s.detailLabel}>완료일</Text>
+            <Text style={s.detailValue}>{fmtDate(completedDetail.completionDate)}</Text>
+          </View>
+          <View style={s.detailRow}>
+            <Text style={s.detailLabel}>결제 금액</Text>
+            <Text style={s.detailValue}>{fmtPrice(pr?.totalAmount ?? completedDetail.totalPrice)}</Text>
+          </View>
+          <View style={[s.detailRow, { marginBottom: 0 }]}>
+            <Text style={s.detailLabel}>결제 상태</Text>
+            <View style={[s.payStatusBadge, { backgroundColor: payColor + "18" }]}>
+              <Text style={[s.payStatusText, { color: payColor }]}>{payLabel}</Text>
+            </View>
+          </View>
+        </View>
+
+        {(completedDetail.repairContent || (Array.isArray(completedDetail.repairImageUrls) && completedDetail.repairImageUrls.length > 0)) && (
+          <View style={s.detailCard}>
+            <Text style={s.detailSectionTitle}>수선 내용</Text>
+            {completedDetail.repairContent ? (
+              <Text style={s.repairContentText}>{completedDetail.repairContent}</Text>
+            ) : null}
+            {Array.isArray(completedDetail.repairImageUrls) && completedDetail.repairImageUrls.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  {completedDetail.repairImageUrls.map((url, i) => (
+                    <Image key={i} source={{ uri: url }} style={s.repairImage} resizeMode="cover" />
+                  ))}
+                </View>
+              </ScrollView>
+            )}
+          </View>
+        )}
+
+        {pr && pr.status === "PAID" && !pr.settlementRequestedAt && (
+          <View style={s.detailCard}>
+            <Text style={s.detailSectionTitle}>정산 신청</Text>
+            <Pressable
+              style={[s.settlementBtn, settlementLoading && { opacity: 0.6 }]}
+              onPress={handleSettlement}
+              disabled={settlementLoading}
+            >
+              {settlementLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.settlementBtnText}>정산 신청하기</Text>}
+            </Pressable>
+          </View>
+        )}
+
+        <Pressable style={s.viewFullBtn} onPress={() => router.push("/completed-repairs" as never)}>
+          <Text style={s.viewFullBtnText}>전체 화면에서 보기 →</Text>
+        </Pressable>
+      </ScrollView>
+    );
+  };
+
+  return (
+    <View style={s.root}>
+      {/* ── 헤더 (3개 섹션 모두 동일 구조) ── */}
+      <View style={s.header}>
+        <Pressable style={s.backBtn} onPress={onBack} hitSlop={12}>
+          <Image
+            source={require("../assets/images/expert-icon-chevron-left.png")}
+            style={[s.backIcon, { tintColor: "#222" }]}
+            resizeMode="contain"
+          />
+        </Pressable>
+        <Text style={s.pageTitle}>{SECTION_TITLES[section]}</Text>
+        <View style={s.countBadge}>
+          <Text style={s.countText}>{count}건</Text>
+        </View>
+      </View>
+
+      {/* ── 좌우 분할 (3개 섹션 동일 레이아웃) ── */}
+      <View style={s.splitLayout}>
+        {/* 왼쪽: 리스트 */}
+        <View style={s.listCol}>
+          {section === "pending" && renderPendingList()}
+          {section === "inProgress" && renderInProgressList()}
+          {section === "completed" && renderCompletedList()}
+        </View>
+
+        {/* 오른쪽: 상세 */}
+        <View style={s.detailCol}>
+          {section === "pending" && renderPendingDetail()}
+          {section === "inProgress" && renderInProgressDetail()}
+          {section === "completed" && renderCompletedDetail()}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  root: {
+    flex: 1,
+    flexDirection: "column",
+    backgroundColor: "#F5F6F8",
+  },
+
+  /* ── 헤더 ── */
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EBEBEB",
+    backgroundColor: "#F5F6F8",
+  },
+  backBtn: { padding: 4 },
+  backIcon: { width: 9, height: 16 },
+  pageTitle: { flex: 1, fontSize: 20, fontWeight: "800", color: "#131415" },
+  countBadge: {
+    backgroundColor: "#E8F7EE",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  countText: { fontSize: 13, fontWeight: "700", color: PRIMARY },
+
+  /* ── 분할 레이아웃 ── */
+  splitLayout: {
+    flex: 1,
+    flexDirection: "row",
+    overflow: "hidden" as any,
+  },
+  listCol: {
+    width: 300,
+    flexShrink: 0,
+    borderRightWidth: 1,
+    borderRightColor: "#EBEBEB",
+    backgroundColor: "#fff",
+    overflow: "hidden" as any,
+  },
+  detailCol: {
+    flex: 1,
+    padding: 24,
+    overflow: "hidden" as any,
+  },
+
+  /* ── 리스트 아이템 ── */
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 8 },
+  emptyIcon: { fontSize: 36, marginBottom: 8 },
+  emptyTitle: { fontSize: 14, fontWeight: "600", color: "#C0C2C6", textAlign: "center" },
+  emptySub: { fontSize: 12, color: "#D0D3D8", textAlign: "center", lineHeight: 18 },
+  groupLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#999",
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 6,
+    backgroundColor: "#FAFAFA",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  listItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F5F6F8",
+    position: "relative" as any,
+  },
+  listItemSelected: { backgroundColor: "#F0FBF4" },
+  selectedBar: {
+    position: "absolute" as any,
+    left: 0, top: 0, bottom: 0,
+    width: 3,
+    backgroundColor: PRIMARY,
+    borderRadius: 2,
+  },
+  listAvatar: {
+    width: 38, height: 38,
+    borderRadius: 19,
+    overflow: "hidden",
+    backgroundColor: "#F0F0F0",
+    flexShrink: 0,
+  },
+  listName: { fontSize: 14, fontWeight: "700", color: "#131415" },
+  listSub: { fontSize: 12, color: "#888", marginTop: 2 },
+  listDaysLeft: { fontSize: 11, color: "#888", fontWeight: "600" },
+  listDateRight: { fontSize: 12, color: "#888", flexShrink: 0 },
+  newBadge: {
+    backgroundColor: "#FEF3C7",
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  newBadgeText: { fontSize: 11, fontWeight: "700", color: "#92400E" },
+  stepPill: {
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  stepPillText: { fontSize: 11, fontWeight: "700" },
+
+  /* ── 상세 패널 ── */
+  detailCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+  },
+  detailCustomerRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 16 },
+  detailAvatar: {
+    width: 52, height: 52,
+    borderRadius: 26,
+    overflow: "hidden",
+    backgroundColor: "#F0F0F0",
+    flexShrink: 0,
+  },
+  detailName: { fontSize: 18, fontWeight: "700", color: "#111" },
+  detailPhone: { fontSize: 14, color: "#888", marginTop: 3 },
+  detailSub: { fontSize: 13, color: "#888", marginTop: 3 },
+  detailServiceLink: { fontSize: 13, color: PRIMARY, marginTop: 3, textDecorationLine: "underline" as any },
+  detailDivider: { height: 1, backgroundColor: "#F0F1F3", marginBottom: 14 },
+  detailRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  detailLabel: { fontSize: 13, color: "#888", fontWeight: "500" },
+  detailValue: { fontSize: 13, color: "#111", fontWeight: "600", flex: 1, textAlign: "right" as any },
+  detailInfoRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
+  detailInfoLabel: { fontSize: 13, color: "#888", width: 70 },
+  detailInfoValue: { flex: 1, fontSize: 13, color: "#111", fontWeight: "600" },
+  detailEditBtn: { backgroundColor: "#F0F2F5", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  detailEditBtnText: { fontSize: 12, fontWeight: "600", color: "#555" },
+  detailStepBadge: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
+  detailStepText: { fontSize: 13, fontWeight: "700" },
+
+  pendingBadge: { backgroundColor: "#FEF3C7", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
+  pendingBadgeText: { fontSize: 12, fontWeight: "700", color: "#92400E" },
+  detailSectionTitle: { fontSize: 15, fontWeight: "700", color: "#111", marginBottom: 6 },
+  detailHint: { fontSize: 12, color: "#999", marginBottom: 14 },
+  serviceItemRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  serviceItemName: { fontSize: 14, color: "#444" },
+  serviceItemPrice: { fontSize: 14, color: "#555", fontWeight: "600" },
+  actionRow: { flexDirection: "row", gap: 12, marginTop: 16 },
+  rejectBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+  },
+  rejectBtnText: { fontSize: 15, fontWeight: "700", color: "#555" },
+  confirmBtn: {
+    flex: 2,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+  },
+  confirmBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+
+  /* ── Step change ── */
+  warnBanner: {
+    backgroundColor: "#FFF7ED",
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+    borderLeftWidth: 3,
+    borderLeftColor: "#D97706",
+  },
+  warnText: { fontSize: 12, color: "#92400E", lineHeight: 17 },
+  stepBtnRow: { flexDirection: "row", gap: 12, marginTop: 12 },
+  stepPrevBtn: {
+    flex: 1, paddingVertical: 12, borderRadius: 10,
+    borderWidth: 1.5, borderColor: "#D0D0D0",
+    alignItems: "center",
+  },
+  stepPrevBtnText: { fontSize: 14, fontWeight: "700", color: "#555" },
+  stepNextBtn: {
+    flex: 1, paddingVertical: 12, borderRadius: 10,
+    backgroundColor: PRIMARY, alignItems: "center",
+  },
+  stepNextBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  stepBtnDisabled: { opacity: 0.4 },
+  linkBtn: {
+    backgroundColor: "#F5F6F8",
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: "center",
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+  },
+  linkBtnText: { fontSize: 14, fontWeight: "600", color: "#555" },
+
+  /* ── Completed detail ── */
+  payStatusBadge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 3 },
+  payStatusText: { fontSize: 12, fontWeight: "700" },
+  repairContentText: { fontSize: 14, color: "#444", lineHeight: 22, marginTop: 8 },
+  repairImage: { width: 100, height: 100, borderRadius: 10, backgroundColor: "#E4E6EA" },
+  settlementBtn: {
+    backgroundColor: "#2563EB",
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: "center",
+    marginTop: 10,
+  },
+  settlementBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+
+  viewFullBtn: {
+    paddingVertical: 12,
+    alignItems: "center",
+    borderRadius: 10,
+    backgroundColor: "#F5F6F8",
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+  },
+  viewFullBtnText: { fontSize: 13, color: "#888", fontWeight: "600" },
+
+  /* ── Progress bar ── */
+  progressWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#EBEBEB",
+    gap: 0,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+  },
+  progressStep: { alignItems: "center", gap: 6, minWidth: 52 },
+  progressDot: {
+    width: 18, height: 18,
+    borderRadius: 9,
+    backgroundColor: "#E0E0E0",
+    borderWidth: 2,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  progressDotActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
+  progressDotDone: { backgroundColor: "#A7D7BC", borderColor: "#A7D7BC" },
+  progressDotInner: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#fff" },
+  progressLabel: { fontSize: 10, color: "#AAA", fontWeight: "500", textAlign: "center" },
+  progressLabelActive: { color: PRIMARY, fontWeight: "700" },
+  progressLine: { flex: 1, height: 2, backgroundColor: "#E0E0E0", marginBottom: 18 },
+  progressLineDone: { backgroundColor: PRIMARY },
+});
