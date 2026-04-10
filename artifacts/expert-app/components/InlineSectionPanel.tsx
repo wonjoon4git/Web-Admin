@@ -923,6 +923,9 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
         {selectedId ? (
           /* ── 인라인 상세 뷰 ── */
           <View style={{ flex: 1 }}>
+            <Pressable style={ov.backToListBtn} onPress={() => setSelectedId(null)} hitSlop={8}>
+              <Text style={ov.backToListTxt}>← 목록으로</Text>
+            </Pressable>
             {section === "pending" && renderPendingDetail()}
             {section === "inProgress" && renderInProgressDetail()}
             {section === "completed" && renderCompletedDetail()}
@@ -1413,5 +1416,17 @@ const ov = StyleSheet.create({
     fontSize: 14,
     color: "#999",
     fontWeight: "500",
+  },
+
+  backToListBtn: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F1F3",
+  },
+  backToListTxt: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: PRIMARY,
   },
 });
