@@ -227,15 +227,14 @@ export default function ReservationDetailScreen() {
         document.head.appendChild(script);
       });
 
-      console.log("[Toss] clientKey prefix:", prepData.clientKey?.slice(0, 15) || "(empty)");
       const tossPayments = (window as any).TossPayments(prepData.clientKey);
       await tossPayments.requestPayment("카드", {
         amount: prepData.amount,
         orderId: prepData.tossOrderId,
         orderName: prepData.orderName,
         customerName: reservation?.customerName ?? "고객",
-        successUrl: `${window.location.origin}/api/public/toss/success`,
-        failUrl: `${window.location.origin}/api/public/toss/fail`,
+        successUrl: `${window.location.origin}/customer-app/payment/success`,
+        failUrl: `${window.location.origin}/customer-app/payment/fail`,
       });
     } catch (e: any) {
       const msg: string = e?.message || "결제 준비에 실패했습니다.";
