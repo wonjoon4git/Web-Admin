@@ -572,9 +572,21 @@ export default function ChatRoomScreen() {
           multiline
           maxLength={500}
           onSubmitEditing={sendMessage}
+          onKeyPress={isDesktop ? (e: any) => {
+            if (e.nativeEvent?.key === "Enter" && !e.nativeEvent?.shiftKey) {
+              e.preventDefault?.();
+              sendMessage();
+            }
+          } : undefined}
         />
         <View style={styles.inputBtns}>
-          <Pressable style={styles.imageBtn} hitSlop={8} onPress={openImagePicker} disabled={uploading || sending} focusable={false}>
+          <Pressable
+            style={[styles.imageBtn, (uploading || sending) && { opacity: 0.4 }]}
+            hitSlop={8}
+            onPress={openImagePicker}
+            disabled={uploading || sending}
+            focusable={false}
+          >
             {uploading ? (
               <ActivityIndicator size="small" color={PRIMARY} />
             ) : (
@@ -587,7 +599,11 @@ export default function ChatRoomScreen() {
             disabled={!input.trim() || sending || uploading}
             focusable={false}
           >
-            <Feather name="send" size={18} color={input.trim() && !sending && !uploading ? "#fff" : "#AAA"} />
+            {sending ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Feather name="send" size={18} color={input.trim() && !sending && !uploading ? "#fff" : "#AAA"} />
+            )}
           </Pressable>
         </View>
       </View>

@@ -676,23 +676,32 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
 
   return (
     <View style={eStyles.root}>
-      {/* Header */}
-      <View style={eStyles.chatHeader}>
-        <Text style={eStyles.chatTitle} numberOfLines={1}>{headerName}</Text>
-        {room && room.reservationCount > 0 && (
-          <Pressable style={eStyles.reservationBtn} onPress={openReservationsModal}>
-            <Text style={eStyles.reservationBtnText}>예약 내역 확인</Text>
-            {room.reservationCount > 1 && (
-              <View style={eStyles.countBadge}>
-                <Text style={eStyles.countBadgeText}>{room.reservationCount}</Text>
-              </View>
-            )}
-          </Pressable>
-        )}
-      </View>
-
-      {/* Chat card */}
+      {/* Chat card — header + messages + input all inside */}
       <View style={eStyles.chatCard}>
+        {/* Card header */}
+        <View style={eStyles.chatHeader}>
+          <View style={eStyles.chatHeaderLeft}>
+            <View style={eStyles.chatHeaderAvatar}>
+              <Image
+                source={require("../assets/images/icon-profile-placeholder.png")}
+                style={eStyles.chatHeaderAvatarImg}
+                resizeMode="cover"
+              />
+            </View>
+            <Text style={eStyles.chatTitle} numberOfLines={1}>{headerName}</Text>
+          </View>
+          {room && room.reservationCount > 0 && (
+            <Pressable style={eStyles.reservationBtn} onPress={openReservationsModal}>
+              <Text style={eStyles.reservationBtnText}>예약 내역</Text>
+              {room.reservationCount > 1 && (
+                <View style={eStyles.countBadge}>
+                  <Text style={eStyles.countBadgeText}>{room.reservationCount}</Text>
+                </View>
+              )}
+            </Pressable>
+          )}
+        </View>
+
         {loading ? (
           <View style={eStyles.center}><ActivityIndicator color={PRIMARY} /></View>
         ) : (
@@ -835,18 +844,28 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
               }
             }}
           />
-          <Pressable onPress={openImagePicker} hitSlop={8} disabled={uploading || sending} style={eStyles.inputIconBtn}>
+          <Pressable
+            onPress={openImagePicker}
+            hitSlop={8}
+            disabled={uploading || sending}
+            style={[eStyles.inputIconBtn, (uploading || sending) && { opacity: 0.4 }]}
+          >
             {uploading ? (
               <ActivityIndicator size="small" color={PRIMARY} />
             ) : (
-              <Image source={require("../assets/images/icon-chat-image.png")} style={eStyles.inputIcon} resizeMode="contain" />
+              <Feather name="image" size={20} color={PRIMARY} />
             )}
           </Pressable>
-          <Pressable onPress={sendMessage} hitSlop={8} disabled={!input.trim() || sending || uploading} style={eStyles.inputIconBtn}>
+          <Pressable
+            onPress={sendMessage}
+            hitSlop={8}
+            disabled={!input.trim() || sending || uploading}
+            style={[eStyles.sendBtn, (!input.trim() || sending || uploading) && eStyles.sendBtnDisabled]}
+          >
             {sending ? (
-              <ActivityIndicator size="small" color={PRIMARY} />
+              <ActivityIndicator size="small" color="#fff" />
             ) : (
-              <Image source={require("../assets/images/icon-chat-send.png")} style={eStyles.sendIcon} resizeMode="contain" />
+              <Feather name="send" size={16} color={input.trim() && !sending && !uploading ? "#fff" : "#AAA"} />
             )}
           </Pressable>
         </View>
@@ -1047,7 +1066,7 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
 /* ── Styles ── */
 
 const eStyles = StyleSheet.create({
-  root: { flex: 1, flexDirection: "column", padding: 24, backgroundColor: "#F5F6F8" },
+  root: { flex: 1, flexDirection: "column" },
   emptyState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8 },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: "#C0C2C6" },
   emptySub: { fontSize: 13, color: "#D0D3D8", textAlign: "center", lineHeight: 20 },
@@ -1055,20 +1074,43 @@ const eStyles = StyleSheet.create({
   chatHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
-    marginBottom: 20,
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F2F5",
   },
-  chatTitle: { fontSize: 22, fontWeight: "800", color: "#111", flex: 1 },
+  chatHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+    minWidth: 0,
+  },
+  chatHeaderAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#F0F0F0",
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  chatHeaderAvatarImg: { width: 44, height: 44 },
+  chatTitle: { fontSize: 15, fontWeight: "700", color: "#131415", flex: 1 },
   reservationBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#EDF7F1",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    backgroundColor: "#E8F7EE",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    flexShrink: 0,
   },
-  reservationBtnText: { fontSize: 14, fontWeight: "600", color: PRIMARY },
+  reservationBtnText: { fontSize: 13, fontWeight: "700", color: PRIMARY },
   countBadge: {
     backgroundColor: PRIMARY,
     borderRadius: 10,
@@ -1085,12 +1127,12 @@ const eStyles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E0E2E6",
+    borderColor: "#E5E8EE",
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
-    shadowRadius: 8,
+    shadowRadius: 10,
   },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
@@ -1118,6 +1160,16 @@ const eStyles = StyleSheet.create({
   inputIconBtn: { padding: 6 },
   inputIcon: { width: hs(22), height: vs(22) },
   sendIcon: { width: hs(22), height: vs(22) },
+  sendBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: PRIMARY,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  sendBtnDisabled: { backgroundColor: "#E4E6EA" },
 
   /* Date separator */
   dateSep: { flexDirection: "row", alignItems: "center", marginVertical: vs(14), gap: hs(8) },

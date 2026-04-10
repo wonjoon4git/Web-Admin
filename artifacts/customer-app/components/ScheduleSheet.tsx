@@ -233,10 +233,23 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
     const interval = dayInfo?.schedulingInterval ?? expertConfig?.schedulingInterval;
     if (!bh || !interval) return [];
 
+    let slots: string[];
     if (dayInfo?.availableSlots !== null && dayInfo?.availableSlots !== undefined) {
-      return dayInfo.availableSlots as string[];
+      slots = dayInfo.availableSlots as string[];
+    } else {
+      slots = computeDefaultSlots(bh, interval, selectedDate);
     }
-    return computeDefaultSlots(bh, interval, selectedDate);
+
+    // 오늘(KST 기준) 선택 시 현재 KST 시각 이후 슬롯만 표시
+    const nowKST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+    const todayKST = new Date(nowKST.getFullYear(), nowKST.getMonth(), nowKST.getDate());
+    const selDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+    if (selDay.getTime() === todayKST.getTime()) {
+      const nowHHMM = `${pad2(nowKST.getHours())}:${pad2(nowKST.getMinutes())}`;
+      slots = slots.filter(s => s > nowHHMM);
+    }
+
+    return slots;
   }, [selectedDate, dayInfo, expertConfig]);
 
   const morningSlots = useMemo(() => availableSlots.filter(s => parseInt(s.split(":")[0], 10) < 12), [availableSlots]);
