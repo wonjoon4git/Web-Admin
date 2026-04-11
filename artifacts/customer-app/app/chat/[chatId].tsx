@@ -1055,7 +1055,7 @@ export default function ChatRoomScreen() {
       {/* HEADER */}
       <View style={styles.header}>
         <Pressable
-          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/chat" as never)}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/chat/list" as never)}
           hitSlop={12}
           style={styles.backBtn}
         >
