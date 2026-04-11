@@ -490,6 +490,9 @@ importers:
 
   artifacts/expert-app:
     dependencies:
+      '@expo/ngrok-bin':
+        specifier: 2.3.41
+        version: 2.3.41
       expo-image-picker:
         specifier: ~17.0.10
         version: 17.0.10(expo@54.0.33)
