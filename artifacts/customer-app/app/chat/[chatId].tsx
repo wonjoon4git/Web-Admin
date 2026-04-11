@@ -74,10 +74,12 @@ async function uploadImageToPresignedUrl(
     "/storage/uploads/request-url",
     { method: "POST", body: JSON.stringify({ name, size: 0, contentType: type }) },
   );
+  const fileResp = await fetch(uri);
+  const blob = await fileResp.blob();
   await fetch(uploadURL, {
     method: "PUT",
     headers: { "Content-Type": type },
-    body: { uri, name, type } as unknown as BodyInit,
+    body: blob,
   });
   return objectPath;
 }
@@ -421,19 +423,6 @@ export default function ChatRoomScreen() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sidebarPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  /* ── no auth: redirect to login ── */
-  if (!token) {
-    return (
-      <View style={[styles.root, { paddingTop: insets.top, alignItems: "center", justifyContent: "center", gap: vs(16) }]}>
-        <Feather name="lock" size={40} color="#CCC" />
-        <Text style={{ fontSize: ms(15), color: "#888" }}>로그인이 필요합니다</Text>
-        <Pressable style={styles.modalSubmitBtn} onPress={() => router.replace("/login" as never)}>
-          <Text style={styles.modalSubmitTxt}>로그인하기</Text>
-        </Pressable>
-      </View>
-    );
-  }
 
   /* ── step-notif grouping ── */
   const stepMsgGroups = useMemo(() => {
@@ -827,6 +816,19 @@ export default function ChatRoomScreen() {
       </Pressable>
     </View>
   );
+
+  /* ── no auth guard (after all hooks) ── */
+  if (!token) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top, alignItems: "center", justifyContent: "center", gap: vs(16) }]}>
+        <Feather name="lock" size={40} color="#CCC" />
+        <Text style={{ fontSize: ms(15), color: "#888" }}>로그인이 필요합니다</Text>
+        <Pressable style={styles.modalSubmitBtn} onPress={() => router.replace("/login" as never)}>
+          <Text style={styles.modalSubmitTxt}>로그인하기</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   const headerName = room?.expertName ?? "전문가";
 
