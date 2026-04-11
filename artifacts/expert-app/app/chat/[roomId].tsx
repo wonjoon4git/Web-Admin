@@ -1766,7 +1766,7 @@ function SystemBubble({ msg }: { msg: Message }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: BG },
+  root: { flex: 1, backgroundColor: "#fff" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   header: {
@@ -1847,7 +1847,7 @@ const styles = StyleSheet.create({
   resStatusBadge: { borderRadius: hs(10), paddingHorizontal: hs(9), paddingVertical: vs(3) },
   resStatusText: { fontSize: ms(11), fontWeight: "700" },
 
-  msgScroll: { flex: 1 },
+  msgScroll: { flex: 1, backgroundColor: BG },
   msgContent: { paddingHorizontal: hs(16), paddingVertical: vs(16), gap: vs(4) },
 
   dateSep: {
