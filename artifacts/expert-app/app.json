@@ -2,7 +2,7 @@
   "expo": {
     "name": "수선집 전문가",
     "slug": "expert-app",
-    "owner": "YOUR_EXPO_ORG",
+    "owner": "suseonzip",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
