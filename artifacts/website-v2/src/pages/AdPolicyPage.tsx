@@ -22,6 +22,7 @@ export default function AdPolicyPage() {
       <Helmet>
         <title>광고서비스 운영정책 | 수선집</title>
         <meta name="description" content="수선집 광고서비스 운영정책을 확인하세요. 광고 유형, 심사 기준, 노출 원칙 등을 안내합니다." />
+        <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <header style={{
         position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",

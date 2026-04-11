@@ -1865,37 +1865,60 @@ export default function LandingPage() {
     "@graph": [
       {
         "@type": "MobileApplication",
+        "@id": "https://suseonzip.com/#app",
         "name": "수선집",
-        "description": "미뤄둔 수선, 이제 내 주변 전문가에게 쉽고 빠르게 맡겨보세요. 수선·리폼·세탁 전문가 연결 플랫폼.",
+        "description": "미뤄둔 수선, 이제 내 주변 전문가에게 쉽고 빠르게 맡겨보세요. 옷 수선·리폼·세탁 전문가를 위치 기반으로 연결해드립니다.",
         "url": "https://suseonzip.com",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "iOS, Android",
+        "inLanguage": "ko-KR",
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "KRW",
         },
         "publisher": {
-          "@type": "Organization",
-          "name": "수선집",
+          "@id": "https://suseonzip.com/#organization",
         },
       },
       {
         "@type": "Organization",
+        "@id": "https://suseonzip.com/#organization",
         "name": "수선집",
         "url": "https://suseonzip.com",
-        "logo": "https://suseonzip.com/logo.png",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://suseonzip.com/logo.png",
+          "width": 200,
+          "height": 200,
+        },
+        "image": "https://suseonzip.com/opengraph.png",
         "email": "contact@suseonzip.com",
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "청초로 66, 덕은리버워크 A동 1519호",
           "addressLocality": "고양시 덕양구",
           "addressRegion": "경기도",
+          "postalCode": "10596",
           "addressCountry": "KR",
         },
         "sameAs": [
           "https://www.instagram.com/suseonzip",
         ],
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://suseonzip.com/#webpage",
+        "url": "https://suseonzip.com",
+        "name": "수선집 - 내 주변 옷 수선 전문가 연결 플랫폼",
+        "description": "미뤄둔 수선, 이제 내 주변 전문가에게 쉽고 빠르게 맡겨보세요. 옷 수선·리폼·세탁 전문가를 위치 기반으로 연결해드립니다.",
+        "inLanguage": "ko-KR",
+        "isPartOf": {
+          "@id": "https://suseonzip.com",
+        },
+        "publisher": {
+          "@id": "https://suseonzip.com/#organization",
+        },
       },
     ],
   };
@@ -1903,8 +1926,12 @@ export default function LandingPage() {
   return (
     <div style={{ fontFamily: "'Noto Sans KR', 'Inter', -apple-system, sans-serif" }}>
       <Helmet>
-        <title>수선집 - 내 주변 수선·리폼 전문가 연결 플랫폼</title>
+        <title>수선집 - 내 주변 옷 수선 전문가 연결 플랫폼</title>
         <meta name="description" content="미뤄둔 수선, 이제 내 주변 전문가에게 쉽고 빠르게 맡겨보세요. 옷 수선·리폼·세탁 전문가를 위치 기반으로 연결해드립니다." />
+        <link rel="canonical" href="https://suseonzip.com/" />
+        <meta property="og:title" content="수선집 - 내 주변 옷 수선 전문가 연결 플랫폼" />
+        <meta property="og:description" content="미뤄둔 수선, 이제 내 주변 전문가에게 쉽고 빠르게 맡겨보세요. 옷 수선·리폼·세탁 전문가를 위치 기반으로 연결해드립니다." />
+        <meta property="og:url" content="https://suseonzip.com" />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
       {visitorType !== null && (

@@ -20,6 +20,7 @@ import { Helmet } from "react-helmet-async";
         <Helmet>
           <title>데이터 제공 정책 | 수선집</title>
           <meta name="description" content="수선집 데이터 제공 정책을 확인하세요. 데이터 수집·이용 원칙 및 외부 제공 기준을 안내합니다." />
+          <meta name="robots" content="noindex, nofollow" />
         </Helmet>
         <header style={{
           position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.95)",

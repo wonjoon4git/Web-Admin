@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /ad-policy
+Disallow: /finance-terms
+Disallow: /data-policy
+Disallow: /location-terms
 
 Sitemap: https://suseonzip.com/sitemap.xml
