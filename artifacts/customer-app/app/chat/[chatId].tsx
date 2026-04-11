@@ -41,7 +41,7 @@ const ICON_RESERVATION = require("../../assets/images/icon-chat-reservation.png"
 
 function getPhotoUrl(objectPath: string): string {
   if (objectPath.startsWith("http")) return objectPath;
-  if (typeof window !== "undefined") {
+  if (Platform.OS === "web" && typeof window !== "undefined" && window.location?.origin) {
     return `${window.location.origin}/api/app/storage${objectPath}`;
   }
   const domain = process.env.EXPO_PUBLIC_DOMAIN ?? "";
@@ -414,7 +414,6 @@ export default function ChatRoomScreen() {
   const [counterModalVisible, setCounterModalVisible] = useState(false);
   const [counterAmountStr, setCounterAmountStr] = useState("");
   const [pendingCounterOfferId, setPendingCounterOfferId] = useState<number | null>(null);
-  const [pendingCounterServiceId, setPendingCounterServiceId] = useState<number | null | undefined>(undefined);
 
   const [expandedReservations, setExpandedReservations] = useState<Set<number>>(new Set());
   const [sidebarRooms, setSidebarRooms] = useState<SidebarRoom[]>([]);
@@ -642,9 +641,8 @@ export default function ChatRoomScreen() {
     }
   };
 
-  const openCounterModal = (offerId: number, serviceId?: number | null) => {
+  const openCounterModal = (offerId: number) => {
     setPendingCounterOfferId(offerId);
-    setPendingCounterServiceId(serviceId);
     setCounterAmountStr("");
     setCounterModalVisible(true);
   };
@@ -750,7 +748,7 @@ export default function ChatRoomScreen() {
               offerActionLoading={offerActionLoading}
               onAccept={latestOfferMeta ? () => handleOfferAccept(latestOfferMeta.offerId) : undefined}
               onReject={latestOfferMeta ? () => handleOfferReject(latestOfferMeta.offerId, latestOfferMeta.serviceId) : undefined}
-              onCounter={latestOfferMeta ? () => openCounterModal(latestOfferMeta.offerId, latestOfferMeta.serviceId) : undefined}
+              onCounter={latestOfferMeta ? () => openCounterModal(latestOfferMeta.offerId) : undefined}
             />
           ) : isMine ? (
             <View style={styles.rowRight}>
