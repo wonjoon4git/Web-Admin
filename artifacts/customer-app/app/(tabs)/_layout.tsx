@@ -1,7 +1,7 @@
 import { BlurView } from "expo-blur";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { Tabs, useSegments } from "expo-router";
-import { Label, NativeTabs } from "expo-router/unstable-native-tabs";
+import { Tabs } from "expo-router";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
 import React, { useEffect, useState } from "react";
 import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -82,63 +82,60 @@ function TabIconWithBadge({ source, color, showBadge }: { source: number; color:
   );
 }
 
-function NativeTabIcon({ source, routeName }: { source: number; routeName: string }) {
-  const segments = useSegments();
-  const lastSegment = segments[segments.length - 1] ?? "index";
-  const isActive = lastSegment === routeName || (routeName === "index" && lastSegment === "(tabs)");
-  return (
-    <Image
-      source={source}
-      style={[{ width: 24, height: 24 }, { tintColor: isActive ? PRIMARY : INACTIVE }]}
-      resizeMode="contain"
-    />
-  );
-}
-
-function NativeTabIconWithBadge({ source, routeName, showBadge }: { source: number; routeName: string; showBadge: boolean }) {
-  const segments = useSegments();
-  const lastSegment = segments[segments.length - 1] ?? "index";
-  const isActive = lastSegment === routeName || (routeName === "index" && lastSegment === "(tabs)");
-  return (
-    <View>
-      <Image source={source} style={[{ width: 24, height: 24 }, { tintColor: isActive ? PRIMARY : INACTIVE }]} resizeMode="contain" />
-      {showBadge && (
-        <View style={{
-          position: "absolute", top: 0, right: 0,
-          width: 8, height: 8, borderRadius: 4,
-          backgroundColor: "#FF3B30",
-          borderWidth: 1.5, borderColor: "#fff",
-        }} />
-      )}
-    </View>
-  );
-}
-
 function NativeTabLayout() {
   const { hasAnyUnread } = useNotification();
   const hasUnread = hasAnyUnread;
   return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <NativeTabIcon source={TAB_ICONS.home} routeName="index" />
-        <Label>홈</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="map">
-        <NativeTabIcon source={TAB_ICONS.map} routeName="map" />
-        <Label>지도</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="favorites">
-        <NativeTabIcon source={TAB_ICONS.favorites} routeName="favorites" />
-        <Label>찜</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="reservations">
-        <NativeTabIconWithBadge source={TAB_ICONS.reservations} routeName="reservations" showBadge={hasUnread} />
-        <Label>마이수선</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="my">
-        <NativeTabIcon source={TAB_ICONS.my} routeName="my" />
-        <Label>MY</Label>
-      </NativeTabs.Trigger>
+    <NativeTabs
+      tintColor={PRIMARY}
+      iconColor={{ default: INACTIVE, selected: PRIMARY }}
+    >
+      <NativeTabs.Trigger
+        name="index"
+        options={{
+          title: "홈",
+          icon: { sf: "house.fill" },
+          selectedIcon: { sf: "house.fill" },
+          selectedIconColor: PRIMARY,
+        }}
+      />
+      <NativeTabs.Trigger
+        name="map"
+        options={{
+          title: "지도",
+          icon: { sf: "map" },
+          selectedIcon: { sf: "map.fill" },
+          selectedIconColor: PRIMARY,
+        }}
+      />
+      <NativeTabs.Trigger
+        name="favorites"
+        options={{
+          title: "찜",
+          icon: { sf: "heart" },
+          selectedIcon: { sf: "heart.fill" },
+          selectedIconColor: PRIMARY,
+        }}
+      />
+      <NativeTabs.Trigger
+        name="reservations"
+        options={{
+          title: "마이수선",
+          icon: { sf: "scissors" },
+          selectedIcon: { sf: "scissors" },
+          selectedIconColor: PRIMARY,
+          badgeValue: hasUnread ? " " : undefined,
+        }}
+      />
+      <NativeTabs.Trigger
+        name="my"
+        options={{
+          title: "MY",
+          icon: { sf: "person" },
+          selectedIcon: { sf: "person.fill" },
+          selectedIconColor: PRIMARY,
+        }}
+      />
     </NativeTabs>
   );
 }

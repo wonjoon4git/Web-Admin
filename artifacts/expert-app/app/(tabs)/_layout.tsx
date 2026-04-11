@@ -1,5 +1,7 @@
+import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { Image, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnreadCount } from "@/contexts/UnreadCountContext";
 import { DesktopNav } from "@/components/DesktopNav";
@@ -41,7 +43,48 @@ function useIsDesktop(): boolean {
   return isDesktop;
 }
 
-export default function TabLayout() {
+function NativeTabLayout() {
+  const { totalUnread } = useUnreadCount();
+  const chatBadge = totalUnread > 0 ? (totalUnread > 99 ? "99+" : String(totalUnread)) : undefined;
+
+  return (
+    <NativeTabs
+      tintColor={PRIMARY}
+      iconColor={{ default: INACTIVE, selected: PRIMARY }}
+    >
+      <NativeTabs.Trigger
+        name="index"
+        options={{
+          title: "예약관리",
+          icon: { sf: "calendar" },
+          selectedIcon: { sf: "calendar" },
+          selectedIconColor: PRIMARY,
+        }}
+      />
+      <NativeTabs.Trigger
+        name="chat"
+        options={{
+          title: "채팅",
+          icon: { sf: "bubble.left.and.bubble.right" },
+          selectedIcon: { sf: "bubble.left.and.bubble.right.fill" },
+          selectedIconColor: PRIMARY,
+          badgeValue: chatBadge,
+        }}
+      />
+      <NativeTabs.Trigger
+        name="my"
+        options={{
+          title: "MY",
+          icon: { sf: "person" },
+          selectedIcon: { sf: "person.fill" },
+          selectedIconColor: PRIMARY,
+        }}
+      />
+    </NativeTabs>
+  );
+}
+
+function ClassicTabLayout() {
   const isWeb = Platform.OS === "web";
   const safeAreaInsets = useSafeAreaInsets();
   const { totalUnread } = useUnreadCount();
@@ -127,4 +170,11 @@ export default function TabLayout() {
       </View>
     </View>
   );
+}
+
+export default function TabLayout() {
+  if (isLiquidGlassAvailable()) {
+    return <NativeTabLayout />;
+  }
+  return <ClassicTabLayout />;
 }
