@@ -467,11 +467,16 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
     fetchMessages();
     if (pollRef.current) clearInterval(pollRef.current);
     pollRef.current = setInterval(() => fetchMessages(true), POLL_MS);
-    const onFocus = () => { if (document.visibilityState === "visible") fetchMessages(true); };
-    document.addEventListener("visibilitychange", onFocus);
+    let onFocus: (() => void) | undefined;
+    if (Platform.OS === "web") {
+      onFocus = () => { if (document.visibilityState === "visible") fetchMessages(true); };
+      document.addEventListener("visibilitychange", onFocus);
+    }
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
-      document.removeEventListener("visibilitychange", onFocus);
+      if (Platform.OS === "web" && onFocus) {
+        document.removeEventListener("visibilitychange", onFocus);
+      }
     };
   }, [fetchMessages, roomId]);
 

@@ -128,11 +128,16 @@ export default function ChatListScreen() {
   useEffect(() => {
     fetchRooms();
     pollRef.current = setInterval(() => fetchRooms(true), 2000);
-    const onFocus = () => { if (document.visibilityState === "visible") fetchRooms(true); };
-    document.addEventListener("visibilitychange", onFocus);
+    let onFocus: (() => void) | undefined;
+    if (Platform.OS === "web") {
+      onFocus = () => { if (document.visibilityState === "visible") fetchRooms(true); };
+      document.addEventListener("visibilitychange", onFocus);
+    }
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
-      document.removeEventListener("visibilitychange", onFocus);
+      if (Platform.OS === "web" && onFocus) {
+        document.removeEventListener("visibilitychange", onFocus);
+      }
     };
   }, [fetchRooms]);
 
