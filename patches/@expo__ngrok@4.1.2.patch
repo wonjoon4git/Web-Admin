@@ -2,19 +2,29 @@ diff --git a/index.js b/index.js
 index 9a8e4b3..f5a2c12 100644
 --- a/index.js
 +++ b/index.js
-@@ -23,7 +23,10 @@ async function connect(opts) {
+@@ -20,7 +20,12 @@ async function connect(opts) {
+ 
+   processUrl = await getProcess(opts);
+   ngrokClient = new NgrokClient(processUrl);
+-  return connectRetry(opts);
++  // Small delay to ensure ngrok fully binds port 4040 before first API call
++  await new Promise((r) => setTimeout(r, 500));
++  return connectRetry(opts);
+ }
+ 
  async function connectRetry(opts, retryCount = 0) {
    opts.name = String(opts.name || uuid.v4());
+-  try {
+-    const response = await ngrokClient.startTunnel(opts);
 +  // Strip ngrok v2 agent-level options not accepted by ngrok v3 tunnel API
 +  const { authtoken, configPath, onLogEvent, onStatusChange, region, port, host, ...tunnelOpts } = opts;
-   try {
--    const response = await ngrokClient.startTunnel(opts);
++  try {
 +    const response = await ngrokClient.startTunnel(tunnelOpts);
      return response.public_url;
    } catch (err) {
      if (!isRetriable(err) || retryCount >= 100) {
 diff --git a/src/client.js b/src/client.js
-index 3f748a3239830a7e10826c8e1ad7264551c89da0..549dc95447da27f027f758bd3d5669bd2d5b1475 100644
+index 3f748a3..549dc95 100644
 --- a/src/client.js
 +++ b/src/client.js
 @@ -28,6 +28,9 @@ class NgrokClient {
@@ -37,3 +47,17 @@ index 3f748a3239830a7e10826c8e1ad7264551c89da0..549dc95447da27f027f758bd3d5669bd
        const response = JSON.parse(error.response.body);
        throw new NgrokClientError(response.msg, error.response, response);
      }
+diff --git a/src/utils.js b/src/utils.js
+index 8f3a2f1..c9e4d1e 100644
+--- a/src/utils.js
++++ b/src/utils.js
+@@ -32,7 +32,9 @@ function validate(opts) {
+ 
+ function isRetriable(err) {
+   if (!err.response) {
+-    return false;
++    // Retry on network connection errors (ngrok may not be ready yet)
++    return err.code === 'ECONNREFUSED' || err.code === 'ECONNRESET' || err.code === 'ENOTFOUND';
+   }
+   const statusCode = err.response.statusCode;
+   const body = err.body;
