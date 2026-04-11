@@ -62,6 +62,7 @@ function NativeTabLayout() {
         }}
       />
       <NativeTabs.Trigger
+        key={chatBadge ?? "none"}
         name="chat"
         options={{
           title: "채팅",
