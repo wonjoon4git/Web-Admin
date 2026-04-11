@@ -1,0 +1,20 @@
+diff --git a/build/FontLoader.js b/build/FontLoader.js
+index a1b2c3d..e4f5a6b 100644
+--- a/build/FontLoader.js
++++ b/build/FontLoader.js
+@@ -19,5 +19,14 @@ export async function loadSingleFontAsync(name, input) {
+     if (!asset.downloaded) {
+         throw new CodedError(`ERR_DOWNLOAD`, `Failed to download asset for font "${name}"`);
+     }
+-    await ExpoFontLoader.loadAsync(name, asset.localUri);
++    try {
++        await ExpoFontLoader.loadAsync(name, asset.localUri);
++    } catch (e) {
++        // CTFontManagerError code 104 = font already registered (e.g. pre-bundled by Expo Go).
++        // Treat as success so markLoaded() is called and icons render correctly.
++        const msg = String(e);
++        if (!msg.includes('104') && !msg.includes('already')) {
++            throw e;
++        }
++    }
+ }
