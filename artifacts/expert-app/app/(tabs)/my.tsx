@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Platform,
   Pressable,
@@ -10,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -114,8 +116,44 @@ export default function MyScreen() {
     }, [token])
   );
 
-  const openAvatarPicker = () => {
-    if (Platform.OS !== "web") return;
+  const openAvatarPicker = async () => {
+    if (Platform.OS !== "web") {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("권한 필요", "사진 라이브러리 접근 권한이 필요합니다.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.8,
+        base64: true,
+      });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      const base64 = asset.base64;
+      const mimeType = asset.mimeType ?? "image/jpeg";
+      setAvatarUploading(true);
+      try {
+        const uploadRes = await fetch(`${BASE_URL}/expert/upload`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ data: base64, mimeType }),
+        });
+        if (!uploadRes.ok) return;
+        const { url } = await uploadRes.json() as { url: string };
+        const patchRes = await fetch(`${BASE_URL}/expert/profile`, {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ profileImageUrl: url }),
+        });
+        if (patchRes.ok) {
+          setProfile((prev) => prev ? { ...prev, profileImageUrl: url } : prev);
+        }
+      } finally {
+        setAvatarUploading(false);
+      }
+      return;
+    }
     if (!fileInputRef.current) {
       const el = document.createElement("input");
       el.type = "file";

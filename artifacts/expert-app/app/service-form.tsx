@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Platform,
   Pressable,
@@ -10,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -108,8 +110,38 @@ export default function ServiceFormScreen() {
     })();
   }, [isEdit, serviceId, token]);
 
-  const openImagePicker = () => {
-    if (Platform.OS !== "web") return;
+  const openImagePicker = async () => {
+    if (Platform.OS !== "web") {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("권한 필요", "사진 라이브러리 접근 권한이 필요합니다.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.8,
+        base64: true,
+      });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      const base64 = asset.base64;
+      const mimeType = asset.mimeType ?? "image/jpeg";
+      setUploading(true);
+      try {
+        const res = await fetch(`${BASE_URL}/expert/upload`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ data: base64, mimeType }),
+        });
+        if (res.ok) {
+          const { url } = await res.json() as { url: string };
+          setImageUrl(url);
+        }
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
     if (!fileInputRef.current) {
       const el = document.createElement("input");
       el.type = "file";

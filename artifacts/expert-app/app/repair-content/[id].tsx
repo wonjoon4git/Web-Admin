@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import * as ImagePicker from "expo-image-picker";
 import {
   ActivityIndicator,
   Alert,
@@ -60,7 +61,7 @@ export default function RepairContentScreen() {
 
   useEffect(() => { fetchReservation(); }, [fetchReservation]);
 
-  const handlePickImage = () => {
+  const handlePickImage = async () => {
     const total = imageUrls.length + uploadingCount;
     if (total >= 10) {
       Alert.alert("알림", "최대 10장까지 첨부할 수 있습니다.");
@@ -82,7 +83,25 @@ export default function RepairContentScreen() {
       };
       fileInputRef.current.click();
     } else {
-      Alert.alert("알림", "모바일 이미지 업로드는 준비 중입니다.");
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("권한 필요", "사진 라이브러리 접근 권한이 필요합니다.");
+        return;
+      }
+      const remaining = 10 - imageUrls.length - uploadingCount;
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.8,
+        base64: true,
+        allowsMultipleSelection: true,
+        selectionLimit: remaining,
+      });
+      if (result.canceled) return;
+      result.assets.slice(0, remaining).forEach((asset) => {
+        if (asset.base64) {
+          uploadNativeAsset(asset.base64, asset.mimeType ?? "image/jpeg");
+        }
+      });
     }
   };
 
@@ -111,6 +130,27 @@ export default function RepairContentScreen() {
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const uploadNativeAsset = async (base64: string, mimeType: string) => {
+    setUploadingCount((prev) => prev + 1);
+    try {
+      const res = await fetch(`${BASE_URL}/expert/upload`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ data: base64, mimeType }),
+      });
+      if (!res.ok) throw new Error("upload failed");
+      const { url } = await res.json();
+      setImageUrls((prev) => [...prev, url]);
+    } catch {
+      Alert.alert("오류", "이미지 업로드에 실패했습니다.");
+    } finally {
+      setUploadingCount((prev) => prev - 1);
+    }
   };
 
   const removeImage = (index: number) => {

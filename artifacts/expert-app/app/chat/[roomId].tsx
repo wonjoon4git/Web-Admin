@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as ImagePicker from "expo-image-picker";
 import {
   ActivityIndicator,
   Alert,
@@ -252,8 +253,43 @@ export default function ExpertChatRoomScreen() {
     }
   };
 
-  const openImagePicker = () => {
-    if (Platform.OS !== "web") return;
+  const openImagePicker = async () => {
+    if (Platform.OS !== "web") {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("권한 필요", "사진 라이브러리 접근 권한이 필요합니다.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.8,
+        base64: true,
+      });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      const base64 = asset.base64;
+      const mimeType = asset.mimeType ?? "image/jpeg";
+      setUploading(true);
+      try {
+        const uploadRes = await fetch(`${BASE_URL}/expert/upload`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ data: base64, mimeType }),
+        });
+        if (!uploadRes.ok) return;
+        const { url } = await uploadRes.json();
+        await fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/messages`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ content: url, msgType: "IMAGE" }),
+        });
+        await fetchMessages(true);
+        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
     if (!fileInputRef.current) {
       const el = document.createElement("input");
       el.type = "file";
