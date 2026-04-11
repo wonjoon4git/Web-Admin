@@ -2,6 +2,7 @@
   "expo": {
     "name": "수선집 이용자",
     "slug": "customer-app",
+    "owner": "YOUR_EXPO_ORG",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -43,7 +44,7 @@
       [
         "expo-router",
         {
-          "origin": "https://replit.com/"
+          "origin": "https://suseonzip.zip/"
         }
       ],
       "expo-font",
