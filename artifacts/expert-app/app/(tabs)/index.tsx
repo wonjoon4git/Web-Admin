@@ -11,8 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
@@ -120,9 +119,9 @@ export default function ReservationsScreen() {
   const nowKST = isNaN(rawKST.getTime()) ? new Date() : rawKST;
   const { token } = useAuth();
   const { unreadCount } = useNotifications();
-  const rawTabBarHeight = useBottomTabBarHeight();
+  const insets = useSafeAreaInsets();
   const { isDesktop } = useResponsive();
-  const tabBarHeight = isDesktop ? 0 : rawTabBarHeight;
+  const tabBarHeight = isDesktop ? 0 : (Platform.OS === "web" ? 84 : 49 + insets.bottom);
 
   const [isFocused, setIsFocused] = useState(true);
   const [selectedSection, setSelectedSection] = useState<SectionType | null>(null);
