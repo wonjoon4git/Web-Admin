@@ -90,7 +90,7 @@ export default function RepairContentScreen() {
       }
       const remaining = 10 - imageUrls.length - uploadingCount;
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaType.Images,
+        mediaTypes: 'images',
         quality: 0.8,
         base64: true,
         allowsMultipleSelection: true,
