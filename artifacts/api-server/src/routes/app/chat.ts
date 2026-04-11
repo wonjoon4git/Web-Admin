@@ -184,19 +184,6 @@ router.post("/rooms/:roomId/messages", async (req, res) => {
       updatedAt: new Date(),
     }).where(eq(chatRoomsTable.id, roomId));
 
-    // 전문가 앱 실시간 알림 (이용자가 보낸 메시지일 때만)
-    {
-      const [userRow] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId));
-      const userName = userRow?.name ?? "이용자";
-      const preview = msgType === "IMAGE" ? "[사진]" : msgType === "QUOTE_REQUEST" ? "[견적요청]" : content.trim().slice(0, 30);
-      createNotification({
-        expertId: room.expertId,
-        type: "NEW_MESSAGE",
-        title: `${userName}`,
-        body: preview,
-        relatedId: roomId,
-      }).catch(console.error);
-    }
 
     res.status(201).json(fmtMsg(message as Record<string, unknown>));
   } catch (err) {
@@ -541,14 +528,6 @@ router.patch("/rooms/:roomId/quote-cancel", async (req, res) => {
       updatedAt: new Date(),
     }).where(eq(chatRoomsTable.id, roomId));
 
-    // 전문가 알림
-    createNotification({
-      expertId: room.expertId,
-      type: "NEW_MESSAGE",
-      title: "견적 취소",
-      body: cancelMsg,
-      relatedId: roomId,
-    }).catch(console.error);
 
     return void res.json({ ok: true, messageId: qrMsg?.id ?? null });
   } catch (err) {

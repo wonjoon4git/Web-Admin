@@ -25,14 +25,11 @@ const TEXT_SUB = "#888888";
 const BORDER = "#EBEBEB";
 const BADGE_RED = "#FF3B30";
 
-const TYPE_META: Record<
-  ExpertNotification["type"],
-  { emoji: string; color: string }
-> = {
+const TYPE_META: Partial<Record<ExpertNotification["type"], { emoji: string; color: string }>> = {
   NEW_RESERVATION: { emoji: "📅", color: "#2DB25E" },
   RESERVATION_CANCELED: { emoji: "❌", color: "#FF3B30" },
-  NEW_MESSAGE: { emoji: "💬", color: "#007AFF" },
   NEW_REVIEW: { emoji: "⭐", color: "#FF9500" },
+  PAYMENT_COMPLETED: { emoji: "💳", color: "#007AFF" },
 };
 
 function timeAgo(iso: string) {
