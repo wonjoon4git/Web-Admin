@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnreadCountProvider } from "@/contexts/UnreadCountContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { AppSplash } from "@/components/AppSplash";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -18,6 +19,7 @@ function AppGate() {
   const router = useRouter();
   const segments = useSegments();
   const [splashDone, setSplashDone] = useState(false);
+  usePushNotifications();
 
   useEffect(() => {
     SplashScreen.hideAsync();

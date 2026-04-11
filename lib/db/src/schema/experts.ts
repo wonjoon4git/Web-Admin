@@ -12,6 +12,7 @@ export const expertsTable = pgTable("experts", {
   rejectReason: text("reject_reason"),
   profileImageUrl: text("profile_image_url"),
   specialties: text("specialties").array().notNull().default([]),
+  pushToken: text("push_token"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

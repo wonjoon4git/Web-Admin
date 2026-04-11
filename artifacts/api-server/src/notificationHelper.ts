@@ -1,6 +1,7 @@
 import { db } from "@workspace/db";
-import { expertNotificationsTable, userNotificationsTable } from "@workspace/db/schema";
+import { expertNotificationsTable, userNotificationsTable, expertsTable } from "@workspace/db/schema";
 import { pushToExpert, pushSseToUser } from "./wsManager.js";
+import { eq } from "drizzle-orm";
 
 export type NotificationType =
   | "NEW_RESERVATION"
@@ -32,6 +33,28 @@ interface CreateUserNotificationParams {
   relatedId?: number;
 }
 
+async function sendExpoPush(pushToken: string, title: string, body: string) {
+  if (!pushToken.startsWith("ExponentPushToken[")) return;
+  try {
+    await fetch("https://exp.host/--/api/v2/push/send", {
+      method: "POST",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        to: pushToken,
+        title,
+        body,
+        sound: "default",
+        priority: "high",
+      }),
+    });
+  } catch (err) {
+    console.error("[push] Expo push failed:", err);
+  }
+}
+
 export async function createNotification(params: CreateNotificationParams) {
   const { expertId, type, title, body, relatedId } = params;
 
@@ -52,6 +75,11 @@ export async function createNotification(params: CreateNotificationParams) {
       createdAt: notification.createdAt.toISOString(),
     },
   });
+
+  const [expert] = await db.select({ pushToken: expertsTable.pushToken }).from(expertsTable).where(eq(expertsTable.id, expertId));
+  if (expert?.pushToken) {
+    await sendExpoPush(expert.pushToken, title, body);
+  }
 
   return notification;
 }
