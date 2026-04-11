@@ -116,7 +116,8 @@ function displaySlot(s: string): string {
 /* ─────────────────── Screen ─────────────────── */
 export default function ReservationsScreen() {
   /* nowKST: 한국 표준시(UTC+9) 기준 현재 시각 */
-  const nowKST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+  const rawKST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+  const nowKST = isNaN(rawKST.getTime()) ? new Date() : rawKST;
   const { token } = useAuth();
   const { unreadCount } = useNotifications();
   const rawTabBarHeight = useBottomTabBarHeight();
@@ -309,8 +310,8 @@ export default function ReservationsScreen() {
   };
 
   const calendarCells: (number | null)[] = [
-    ...Array(firstWeekDay).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+    ...Array(isNaN(firstWeekDay) ? 0 : firstWeekDay).fill(null),
+    ...Array.from({ length: isNaN(daysInMonth) ? 0 : daysInMonth }, (_, i) => i + 1),
   ];
   while (calendarCells.length % 7 !== 0) calendarCells.push(null);
   const weeks: (number | null)[][] = [];
