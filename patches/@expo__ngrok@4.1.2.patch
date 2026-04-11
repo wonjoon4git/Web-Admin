@@ -2,7 +2,16 @@ diff --git a/index.js b/index.js
 index 9a8e4b3..f5a2c12 100644
 --- a/index.js
 +++ b/index.js
-@@ -20,7 +20,12 @@ async function connect(opts) {
+@@ -15,10 +15,17 @@ async function connect(opts) {
+   opts = defaults(opts);
+   validate(opts);
+-  if (opts.authtoken) {
+-    await setAuthtoken(opts);
+-  }
++  // Skip setAuthtoken and configPath: use our pre-configured token from ~/.ngrok2/ngrok.yml
++  // Expo's hardcoded authToken targets exp.direct (requires ngrok v2 / paid plan)
++  delete opts.authtoken;
++  delete opts.configPath;
  
    processUrl = await getProcess(opts);
    ngrokClient = new NgrokClient(processUrl);
@@ -16,8 +25,8 @@ index 9a8e4b3..f5a2c12 100644
    opts.name = String(opts.name || uuid.v4());
 -  try {
 -    const response = await ngrokClient.startTunnel(opts);
-+  // Strip ngrok v2 agent-level options not accepted by ngrok v3 tunnel API
-+  const { authtoken, configPath, onLogEvent, onStatusChange, region, port, host, ...tunnelOpts } = opts;
++  // Strip ngrok v2 agent-level and custom domain options not supported with free ngrok v3
++  const { authtoken, configPath, onLogEvent, onStatusChange, region, port, host, hostname, subdomain, ...tunnelOpts } = opts;
 +  try {
 +    const response = await ngrokClient.startTunnel(tunnelOpts);
      return response.public_url;
