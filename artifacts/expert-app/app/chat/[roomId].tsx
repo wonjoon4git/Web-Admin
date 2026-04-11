@@ -180,11 +180,16 @@ export default function ExpertChatRoomScreen() {
   useEffect(() => {
     fetchMessages();
     pollRef.current = setInterval(() => fetchMessages(true), POLL_MS);
-    const onFocus = () => { if (document.visibilityState === "visible") fetchMessages(true); };
-    document.addEventListener("visibilitychange", onFocus);
+    if (Platform.OS === "web") {
+      const onFocus = () => { if (document.visibilityState === "visible") fetchMessages(true); };
+      document.addEventListener("visibilitychange", onFocus);
+      return () => {
+        if (pollRef.current) clearInterval(pollRef.current);
+        document.removeEventListener("visibilitychange", onFocus);
+      };
+    }
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
-      document.removeEventListener("visibilitychange", onFocus);
     };
   }, [fetchMessages]);
 
