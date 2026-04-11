@@ -1,3 +1,18 @@
+diff --git a/index.js b/index.js
+index 9a8e4b3..f5a2c12 100644
+--- a/index.js
++++ b/index.js
+@@ -23,7 +23,10 @@ async function connect(opts) {
+ async function connectRetry(opts, retryCount = 0) {
+   opts.name = String(opts.name || uuid.v4());
++  // Strip ngrok v2 agent-level options not accepted by ngrok v3 tunnel API
++  const { authtoken, configPath, onLogEvent, onStatusChange, region, port, host, ...tunnelOpts } = opts;
+   try {
+-    const response = await ngrokClient.startTunnel(opts);
++    const response = await ngrokClient.startTunnel(tunnelOpts);
+     return response.public_url;
+   } catch (err) {
+     if (!isRetriable(err) || retryCount >= 100) {
 diff --git a/src/client.js b/src/client.js
 index 3f748a3239830a7e10826c8e1ad7264551c89da0..549dc95447da27f027f758bd3d5669bd2d5b1475 100644
 --- a/src/client.js
