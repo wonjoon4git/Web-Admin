@@ -33,7 +33,8 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -68,6 +69,11 @@
       "typedRoutes": true,
       "reactCompiler": true,
       "baseUrl": "/expert-app"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "49c8756c-eafb-4070-a49a-fd872a7b7184"
+      }
     }
   }
 }
