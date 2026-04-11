@@ -11,10 +11,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TextStyle,
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as ImagePickerLib from "expo-image-picker";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
@@ -61,6 +63,23 @@ function fmtTime(iso: string): string {
 
 function isSameDay(a: string, b: string): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString();
+}
+
+async function uploadImageToPresignedUrl(
+  uri: string,
+  name: string,
+  type: string,
+): Promise<string> {
+  const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
+    "/storage/uploads/request-url",
+    { method: "POST", body: JSON.stringify({ name, size: 0, contentType: type }) },
+  );
+  await fetch(uploadURL, {
+    method: "PUT",
+    headers: { "Content-Type": type },
+    body: { uri, name, type } as unknown as BodyInit,
+  });
+  return objectPath;
 }
 
 interface SidebarRoom {
@@ -403,6 +422,19 @@ export default function ChatRoomScreen() {
   const sidebarPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  /* ── no auth: redirect to login ── */
+  if (!token) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top, alignItems: "center", justifyContent: "center", gap: vs(16) }]}>
+        <Feather name="lock" size={40} color="#CCC" />
+        <Text style={{ fontSize: ms(15), color: "#888" }}>로그인이 필요합니다</Text>
+        <Pressable style={styles.modalSubmitBtn} onPress={() => router.replace("/login" as never)}>
+          <Text style={styles.modalSubmitTxt}>로그인하기</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   /* ── step-notif grouping ── */
   const stepMsgGroups = useMemo(() => {
     const byResId = new Map<number, Message[]>();
@@ -425,7 +457,10 @@ export default function ChatRoomScreen() {
 
   /* ── fetch messages ── */
   const fetchMessages = useCallback(async (silent = false) => {
-    if (!token) return;
+    if (!token) {
+      if (!silent) setLoading(false);
+      return;
+    }
     try {
       const data = await apiFetch<{ room: ChatRoom; messages: Message[]; pendingReview: { reservationId: number } | null }>(
         `/chat/rooms/${chatId}/messages`,
@@ -454,11 +489,15 @@ export default function ChatRoomScreen() {
     setMessages([]);
     fetchMessages();
     pollRef.current = setInterval(() => fetchMessages(true), POLL_MS);
-    const onVisibility = () => { if (document.visibilityState === "visible") fetchMessages(true); };
-    document.addEventListener("visibilitychange", onVisibility);
+    let cleanup: (() => void) | undefined;
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      const onVisibility = () => { if (document.visibilityState === "visible") fetchMessages(true); };
+      document.addEventListener("visibilitychange", onVisibility);
+      cleanup = () => document.removeEventListener("visibilitychange", onVisibility);
+    }
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
-      document.removeEventListener("visibilitychange", onVisibility);
+      cleanup?.();
     };
   }, [fetchMessages]);
 
@@ -505,39 +544,71 @@ export default function ChatRoomScreen() {
     }
   };
 
-  /* ── image upload (presigned URL) ── */
-  const openImagePicker = () => {
-    if (Platform.OS !== "web") return;
-    if (!fileInputRef.current) {
-      const el = document.createElement("input");
-      el.type = "file";
-      el.accept = "image/*";
-      fileInputRef.current = el;
-    }
-    fileInputRef.current.value = "";
-    fileInputRef.current.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
+  /* ── image upload (presigned URL, cross-platform) ── */
+  const openImagePicker = async () => {
+    if (uploading || sending) return;
+
+    if (Platform.OS === "web") {
+      if (!fileInputRef.current) {
+        const el = document.createElement("input");
+        el.type = "file";
+        el.accept = "image/*";
+        fileInputRef.current = el;
+      }
+      fileInputRef.current.value = "";
+      fileInputRef.current.onchange = async (e) => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        if (!file) return;
+        setUploading(true);
+        try {
+          const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
+            "/storage/uploads/request-url",
+            { method: "POST", body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }) },
+          );
+          await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+          await apiFetch(`/chat/rooms/${chatId}/messages`, {
+            method: "POST",
+            body: JSON.stringify({ content: objectPath, msgType: "IMAGE" }),
+          });
+          await fetchMessages(true);
+          setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+        } catch {
+          Alert.alert("오류", "이미지 전송에 실패했습니다.");
+        } finally {
+          setUploading(false);
+        }
+      };
+      fileInputRef.current.click();
+    } else {
+      const perm = await ImagePickerLib.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert("권한 필요", "사진 라이브러리 접근 권한이 필요합니다.");
+        return;
+      }
+      const result = await ImagePickerLib.launchImageLibraryAsync({
+        mediaTypes: "images",
+        quality: 0.8,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const ext = asset.uri.split(".").pop() ?? "jpg";
+      const type = asset.mimeType ?? `image/${ext === "jpg" ? "jpeg" : ext}`;
+      const name = `chat-${Date.now()}.${ext}`;
       setUploading(true);
       try {
-        const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
-          "/storage/uploads/request-url",
-          { method: "POST", body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }) },
-        );
-        await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+        const objectPath = await uploadImageToPresignedUrl(asset.uri, name, type);
         await apiFetch(`/chat/rooms/${chatId}/messages`, {
           method: "POST",
           body: JSON.stringify({ content: objectPath, msgType: "IMAGE" }),
         });
         await fetchMessages(true);
         setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
-      } catch (err) {
-        console.error("이미지 전송 실패", err);
+      } catch {
+        Alert.alert("오류", "이미지 전송에 실패했습니다.");
       } finally {
         setUploading(false);
       }
-    };
-    fileInputRef.current.click();
+    }
   };
 
   /* ── reservations modal ── */
@@ -1180,11 +1251,11 @@ const styles = StyleSheet.create({
   msgAvatar: { width: hs(36), height: hs(36), flexShrink: 0, marginTop: vs(2) },
   msgAvatarImg: { width: hs(36), height: hs(36), borderRadius: hs(18) },
   chatImage: { width: hs(180), height: hs(180), borderRadius: hs(12), backgroundColor: "#E4E6EA" },
-  chatImagePressable: { cursor: "pointer" as any },
+  chatImagePressable: { ...(Platform.OS === "web" ? { cursor: "pointer" } : {}) },
 
   inputBar: { flexDirection: "row", alignItems: "center", paddingHorizontal: hs(12), paddingTop: vs(10), backgroundColor: "#fff", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: BORDER, gap: hs(8) },
-  textInput: { flex: 1, minHeight: vs(44), maxHeight: vs(120), borderRadius: hs(22), backgroundColor: "#F5F6F8", paddingHorizontal: hs(18), paddingVertical: vs(12), fontSize: ms(14), color: "#111", outlineStyle: "none" as any },
-  inputIconBtn: { alignItems: "center", justifyContent: "center", flexShrink: 0, outlineStyle: "none" as any },
+  textInput: { flex: 1, minHeight: vs(44), maxHeight: vs(120), borderRadius: hs(22), backgroundColor: "#F5F6F8", paddingHorizontal: hs(18), paddingVertical: vs(12), fontSize: ms(14), color: "#111", ...(Platform.OS === "web" ? { outlineStyle: "none" } : {}) } as TextStyle,
+  inputIconBtn: { alignItems: "center", justifyContent: "center", flexShrink: 0 },
   inputIcon: { width: hs(26), height: hs(26) },
   sendIcon: { width: hs(24), height: hs(24) },
 
