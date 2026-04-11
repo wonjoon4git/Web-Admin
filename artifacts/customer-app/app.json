@@ -15,15 +15,25 @@
     },
     "ios": {
       "supportsTablet": false,
+      "bundleIdentifier": "zip.suseonzip.customer",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "지도에서 내 위치를 확인하고 주변 수선집을 검색하기 위해 위치 접근이 필요합니다.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "지도에서 내 위치를 확인하고 주변 수선집을 검색하기 위해 위치 접근이 필요합니다."
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "지도에서 내 위치를 확인하고 주변 수선집을 검색하기 위해 위치 접근이 필요합니다.",
+        "NSPhotoLibraryUsageDescription": "수선 요청 및 채팅에 사진을 첨부하기 위해 사진 라이브러리 접근이 필요합니다.",
+        "NSCameraUsageDescription": "수선 요청 및 채팅에 사진을 촬영하여 첨부하기 위해 카메라 접근이 필요합니다."
       }
     },
     "android": {
+      "package": "zip.suseonzip.customer",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#2DB25E"
+      },
       "permissions": [
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -37,7 +47,14 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "수선 요청 및 채팅에 사진을 첨부하기 위해 사진 라이브러리 접근이 필요합니다.",
+          "cameraPermission": "수선 요청 및 채팅에 사진을 촬영하기 위해 카메라 접근이 필요합니다."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

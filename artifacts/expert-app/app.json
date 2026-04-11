@@ -14,9 +14,24 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "zip.suseonzip.expert",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "수선 결과 사진을 첨부하기 위해 사진 라이브러리 접근이 필요합니다.",
+        "NSCameraUsageDescription": "수선 결과 사진을 촬영하기 위해 카메라 접근이 필요합니다."
+      }
     },
-    "android": {},
+    "android": {
+      "package": "zip.suseonzip.expert",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#2DB25E"
+      },
+      "permissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_EXTERNAL_STORAGE"
+      ]
+    },
     "web": {
       "favicon": "./assets/images/favicon.png"
     },
@@ -28,7 +43,14 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "수선 결과 사진을 첨부하기 위해 사진 라이브러리 접근이 필요합니다.",
+          "cameraPermission": "수선 결과 사진을 촬영하기 위해 카메라 접근이 필요합니다."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
