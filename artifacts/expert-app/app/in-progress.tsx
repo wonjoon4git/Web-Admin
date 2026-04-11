@@ -789,8 +789,6 @@ export default function InProgressScreen() {
 
     return (
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-        {/* 진행 상태 바 */}
-        <ProgressBar currentStep={step} paymentStatus={r.paymentRequestStatus ?? null} />
 
         {/* 고객 정보 카드 */}
         <View style={dStyles.detailCard}>
@@ -958,6 +956,9 @@ export default function InProgressScreen() {
 
             {/* 오른쪽: 상세 */}
             <View style={dStyles.detailCol}>
+              {selectedReservation && (
+                <ProgressBar currentStep={currentStepOf(selectedReservation)} paymentStatus={selectedReservation.paymentRequestStatus ?? null} />
+              )}
               {renderDesktopDetail(selectedReservation)}
             </View>
           </View>
@@ -978,13 +979,13 @@ export default function InProgressScreen() {
         <View style={styles.backBtn} />
       </View>
 
+      {!loading && selectedReservation && (
+        <ProgressBar currentStep={currentStepOf(selectedReservation)} paymentStatus={selectedReservation.paymentRequestStatus ?? null} />
+      )}
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={PRIMARY} /></View>
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}>
-          {selectedReservation && (
-            <ProgressBar currentStep={currentStepOf(selectedReservation)} paymentStatus={selectedReservation.paymentRequestStatus ?? null} />
-          )}
           {reservations.length === 0 && (
             <View style={styles.empty}><Text style={styles.emptyText}>진행 중인 수선이 없습니다.</Text></View>
           )}
