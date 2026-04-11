@@ -15,7 +15,7 @@ Notifications.setNotificationHandler({
   }),
 });
 
-async function registerForPushNotificationsAsync(): Promise<string | null> {
+async function requestPermissionAndGetToken(): Promise<string | null> {
   if (Platform.OS === "web") return null;
 
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
@@ -75,6 +75,29 @@ async function savePushToken(pushToken: string, authToken: string) {
   }
 }
 
+/** 앱 최초 실행 시 권한 요청 (로그인 불필요) */
+export function useRequestPushPermissionOnLaunch() {
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    // 권한 요청만 수행 (토큰 저장은 로그인 후 usePushNotifications에서 처리)
+    Notifications.getPermissionsAsync().then(({ status }) => {
+      if (status !== "granted") {
+        Notifications.requestPermissionsAsync().catch(console.error);
+      }
+      if (Platform.OS === "android") {
+        Notifications.setNotificationChannelAsync("default", {
+          name: "기본 알림",
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: "#2DB25E",
+          sound: "default",
+        }).catch(console.error);
+      }
+    });
+  }, []);
+}
+
+/** 로그인 후 토큰 등록 및 알림 리스너 설정 */
 export function usePushNotifications() {
   const { token } = useAuth();
   const notificationListener = useRef<Notifications.EventSubscription | null>(null);
@@ -86,7 +109,7 @@ export function usePushNotifications() {
     if (registered.current) return;
     registered.current = true;
 
-    registerForPushNotificationsAsync().then((pushToken) => {
+    requestPermissionAndGetToken().then((pushToken) => {
       if (pushToken) {
         savePushToken(pushToken, token);
       }
