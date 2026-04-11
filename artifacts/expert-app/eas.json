@@ -8,7 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_DOMAIN": "YOUR_API_SERVER_DOMAIN"
+        "EXPO_PUBLIC_DOMAIN": "suseonzip.com"
       }
     },
     "preview": {
@@ -17,13 +17,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_DOMAIN": "YOUR_API_SERVER_DOMAIN"
+        "EXPO_PUBLIC_DOMAIN": "suseonzip.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_DOMAIN": "YOUR_API_SERVER_DOMAIN"
+        "EXPO_PUBLIC_DOMAIN": "suseonzip.com"
       }
     }
   },
