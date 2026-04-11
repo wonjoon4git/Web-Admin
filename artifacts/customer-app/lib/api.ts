@@ -1,10 +1,11 @@
+import { Platform } from "react-native";
 import { router } from "expo-router";
 import { getSecureItem, deleteSecureItem } from "@/lib/secure-storage";
 
 const AUTH_TOKEN_KEY = "customer_auth_token";
 
 function getBaseUrl(): string {
-  if (typeof window !== "undefined") return window.location.origin;
+  if (Platform.OS === "web") return window.location.origin;
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
   if (domain) return `https://${domain}`;
   return "";
