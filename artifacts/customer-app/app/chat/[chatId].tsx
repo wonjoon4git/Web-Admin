@@ -93,6 +93,7 @@ interface Message {
   msgType: string;
   metadata: (OfferMeta & { reservationId?: number; actionLabel?: string; repairStep?: string }) | QuoteRequestMeta | null;
   createdAt: string;
+  isRead?: boolean;
 }
 
 function fmtDate(s: string): string {
@@ -139,7 +140,6 @@ export default function ChatRoomScreen() {
   const [pendingReview, setPendingReview] = useState<{ reservationId: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState("");
-  const [inputKey, setInputKey] = useState(0);
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -224,7 +224,6 @@ export default function ChatRoomScreen() {
     if (!text || sending) return;
     setSending(true);
     setInput("");
-    setInputKey(k => k + 1);
     try {
       await apiFetch(`/chat/rooms/${chatId}/messages`, {
         method: "POST",
@@ -477,13 +476,18 @@ export default function ChatRoomScreen() {
                   />
                 ) : isMine ? (
                   <View style={cs(styles.rowRight, deskChat.rowRight)}>
-                    <Text style={cs(styles.msgTime, deskChat.msgTime)}>{fmtTime(msg.createdAt)}</Text>
+                    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 3 }}>
+                      {!msg.isRead && <Text style={styles.unreadCount}>1</Text>}
+                      <Text style={cs(styles.msgTime, deskChat.msgTime)}>{fmtTime(msg.createdAt)}</Text>
+                    </View>
                     {msg.msgType === "IMAGE" ? (
-                      <Image
-                        source={{ uri: getPhotoUrl(msg.content) }}
-                        style={cs(styles.chatImage, deskChat.chatImage)}
-                        resizeMode="cover"
-                      />
+                      <Pressable onPress={() => setLightboxUrl(getPhotoUrl(msg.content))} style={{ cursor: "pointer" } as any}>
+                        <Image
+                          source={{ uri: getPhotoUrl(msg.content) }}
+                          style={cs(styles.chatImage, deskChat.chatImage)}
+                          resizeMode="cover"
+                        />
+                      </Pressable>
                     ) : (
                       <View style={cs(styles.bubbleMine, deskChat.bubbleMine)}>
                         <Text style={cs(styles.bubbleMineTxt, deskChat.bubbleMineTxt)}>{msg.content}</Text>
@@ -502,11 +506,13 @@ export default function ChatRoomScreen() {
                         resizeMode="cover"
                       />
                       {msg.msgType === "IMAGE" ? (
-                        <Image
-                          source={{ uri: getPhotoUrl(msg.content) }}
-                          style={cs(styles.chatImage, deskChat.chatImage)}
-                          resizeMode="cover"
-                        />
+                        <Pressable onPress={() => setLightboxUrl(getPhotoUrl(msg.content))} style={{ cursor: "pointer" } as any}>
+                          <Image
+                            source={{ uri: getPhotoUrl(msg.content) }}
+                            style={cs(styles.chatImage, deskChat.chatImage)}
+                            resizeMode="cover"
+                          />
+                        </Pressable>
                       ) : (
                         <View style={cs(styles.bubbleTheirs, deskChat.bubbleTheirs)}>
                           <Text style={cs(styles.bubbleTheirsTxt, deskChat.bubbleTheirsTxt)}>{msg.content}</Text>
@@ -563,7 +569,6 @@ export default function ChatRoomScreen() {
       )}
       <View style={[isDesktop ? deskChat.inputBar : styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
-          key={inputKey}
           style={isDesktop ? deskChat.textInput : styles.textInput}
           placeholder="내용을 입력하세요"
           placeholderTextColor="#AAA"
@@ -1609,6 +1614,7 @@ const styles = StyleSheet.create({
     outlineStyle: "none" as any,
   },
   sendBtnDisabled: { backgroundColor: "#E4E6EA" },
+  unreadCount: { fontSize: 11, color: "#F5C518", fontWeight: "700", lineHeight: 14 },
 
   modalOverlay: {
     flex: 1,

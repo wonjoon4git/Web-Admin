@@ -123,7 +123,15 @@ export default function ReviewScreen() {
   };
 
   const handleSubmit = async () => {
-    if (!isValid || submitting) return;
+    if (submitting) return;
+    if (!allRated) {
+      Alert.alert("별점 미입력", "수선, 가격, 서비스 항목의 별점을 모두 선택해주세요.");
+      return;
+    }
+    if (comment.trim().length < MIN_CHARS) {
+      Alert.alert("내용 부족", `후기는 최소 ${MIN_CHARS}자 이상 작성해주세요.`);
+      return;
+    }
     setSubmitting(true);
     try {
       const uploadedPaths: string[] = [];
@@ -153,11 +161,19 @@ export default function ReviewScreen() {
         }),
       });
 
-      Alert.alert("완료", "리뷰가 등록되었습니다!", [
-        { text: "확인", onPress: goBack },
-      ]);
+      if (Platform.OS === "web") {
+        window.alert("리뷰가 등록되었습니다!");
+        goBack();
+      } else {
+        Alert.alert("완료", "리뷰가 등록되었습니다!", [{ text: "확인", onPress: goBack }]);
+      }
     } catch (e: any) {
-      Alert.alert("오류", e.message || "리뷰 등록에 실패했습니다.");
+      const msg = e?.message || "리뷰 등록에 실패했습니다.";
+      if (Platform.OS === "web") {
+        window.alert(msg);
+      } else {
+        Alert.alert("오류", msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -303,7 +319,7 @@ export default function ReviewScreen() {
         <Pressable
           style={[styles.submitBtn, isValid && !submitting && styles.submitBtnActive]}
           onPress={handleSubmit}
-          disabled={!isValid || submitting}
+          disabled={submitting}
         >
           {submitting ? (
             <ActivityIndicator color="#fff" size="small" />

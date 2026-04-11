@@ -344,6 +344,15 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   const [completedDetailLoading, setCompletedDetailLoading] = useState(false);
   const [settlementLoading, setSettlementLoading] = useState(false);
   const [completedLightboxUrl, setCompletedLightboxUrl] = useState<string | null>(null);
+
+  /* ── Inline repair result state ── */
+  const [inlineRepairOpen, setInlineRepairOpen] = useState(false);
+  const [inlineRepairContent, setInlineRepairContent] = useState("");
+  const [inlineRepairImages, setInlineRepairImages] = useState<string[]>([]);
+  const [inlineRepairSaving, setInlineRepairSaving] = useState(false);
+  const [inlineUploadingCount, setInlineUploadingCount] = useState(0);
+  const inlineFileInputRef = React.useRef<HTMLInputElement | null>(null);
+
   const [completedSearch, setCompletedSearch] = useState("");
   const [completedDateFrom, setCompletedDateFrom] = useState("");
   const [completedDateTo, setCompletedDateTo] = useState("");
@@ -366,9 +375,9 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   };
 
   /* ── Fetch list ── */
-  const fetchList = useCallback(async () => {
+  const fetchList = useCallback(async (silent = false) => {
     if (!token) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(`${baseUrl}/expert/reservations?status=${API_STATUS[section]}&limit=100`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -383,7 +392,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
       }
       else setCompletedList(items);
     } catch { } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [token, baseUrl, section, desktopOverlay]);
 
@@ -393,6 +402,13 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
     setCompletedDetail(null);
     fetchList();
   }, [fetchList]);
+
+  /* ── Polling (silent) for inProgress section – catches payment updates ── */
+  useEffect(() => {
+    if (section !== "inProgress") return;
+    const interval = setInterval(() => fetchList(true), 6000);
+    return () => clearInterval(interval);
+  }, [section, fetchList]);
 
   /* ── Fetch pending detail ── */
   useEffect(() => {
@@ -408,7 +424,13 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   }, [selectedId, section, token, baseUrl]);
 
   /* ── selectedId 변경 시 편집 상태 리셋 ── */
-  useEffect(() => { setCompletionDateEdit(null); }, [selectedId]);
+  useEffect(() => {
+    setCompletionDateEdit(null);
+    setInlineRepairOpen(false);
+    setInlineRepairContent("");
+    setInlineRepairImages([]);
+    setInlineUploadingCount(0);
+  }, [selectedId]);
 
   /* ── Fetch completed detail ── */
   useEffect(() => {
@@ -523,6 +545,83 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
       ));
     } catch { Alert.alert("오류", "네트워크 오류"); } finally {
       setStepLoading(false);
+    }
+  };
+
+  /* ── Inline repair result ── */
+  const openInlineRepair = (r: InProgressRes) => {
+    setInlineRepairContent(r.repairContent ?? "");
+    setInlineRepairImages(r.repairImageUrls ?? []);
+    setInlineRepairOpen(true);
+  };
+
+  const closeInlineRepair = () => {
+    setInlineRepairOpen(false);
+    setInlineRepairContent("");
+    setInlineRepairImages([]);
+    setInlineUploadingCount(0);
+  };
+
+  const handleInlineRepairPickImage = () => {
+    const total = inlineRepairImages.length + inlineUploadingCount;
+    if (total >= 10) { Alert.alert("알림", "최대 10장까지 첨부할 수 있습니다."); return; }
+    if (!inlineFileInputRef.current) {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.multiple = true;
+      inlineFileInputRef.current = input;
+    }
+    inlineFileInputRef.current.value = "";
+    inlineFileInputRef.current.onchange = (e) => {
+      const files = Array.from((e.target as HTMLInputElement).files ?? []);
+      const remaining = 10 - inlineRepairImages.length - inlineUploadingCount;
+      files.slice(0, remaining).forEach(handleInlineUploadFile);
+    };
+    inlineFileInputRef.current.click();
+  };
+
+  const handleInlineUploadFile = (file: File) => {
+    setInlineUploadingCount(prev => prev + 1);
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      const dataUrl = evt.target?.result as string;
+      const base64 = dataUrl.split(",")[1];
+      try {
+        const res = await fetch(`${baseUrl}/expert/upload`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ base64, mimeType: file.type, fileName: file.name }),
+        });
+        if (!res.ok) { Alert.alert("오류", "이미지 업로드 실패"); return; }
+        const { url } = await res.json();
+        setInlineRepairImages(prev => [...prev, url]);
+      } catch { Alert.alert("오류", "업로드 중 오류가 발생했습니다."); } finally {
+        setInlineUploadingCount(prev => prev - 1);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleInlineRepairSave = async (r: InProgressRes) => {
+    if (inlineRepairSaving || inlineUploadingCount > 0) return;
+    setInlineRepairSaving(true);
+    try {
+      const res = await fetch(`${baseUrl}/expert/reservations/${r.id}/repair-result`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ content: inlineRepairContent, imageUrls: inlineRepairImages }),
+      });
+      if (!res.ok) { Alert.alert("오류", "저장에 실패했습니다."); return; }
+      setInProgressList(prev => prev.map(item =>
+        item.id === r.id
+          ? { ...item, repairContent: inlineRepairContent, repairImageUrls: inlineRepairImages }
+          : item
+      ));
+      Alert.alert("완료", "수선 결과가 저장되었습니다.");
+      closeInlineRepair();
+    } catch { Alert.alert("오류", "네트워크 오류가 발생했습니다."); } finally {
+      setInlineRepairSaving(false);
     }
   };
 
@@ -1024,12 +1123,84 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
 
         {step === "수거대기" && (
           <View style={s.detailCard}>
-            <Text style={s.detailSectionTitle}>수선 결과</Text>
-            <Pressable style={s.linkBtn} onPress={() => router.push(`/repair-result/${r.id}` as never)}>
-              <Text style={s.linkBtnText}>
-                {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0) ? "수선 결과 수정" : "수선 결과 입력"}
-              </Text>
-            </Pressable>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+              <Text style={s.detailSectionTitle}>수선 결과</Text>
+              {!inlineRepairOpen && (
+                <Pressable style={s.irEditBtn} onPress={() => openInlineRepair(r)}>
+                  <Text style={s.irEditBtnText}>
+                    {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0) ? "✏ 수정" : "+ 입력"}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+
+            {!inlineRepairOpen ? (
+              /* ── Preview mode ── */
+              <View>
+                {r.repairContent ? (
+                  <Text style={{ fontSize: 14, color: "#333", lineHeight: 21 }}>{r.repairContent}</Text>
+                ) : (
+                  <Text style={{ fontSize: 13, color: "#AAA" }}>수선 결과 내용이 없습니다.</Text>
+                )}
+                {Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0 && (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                    {r.repairImageUrls.map((url, i) => (
+                      <Image key={i} source={{ uri: url }} style={s.irThumb} resizeMode="cover" />
+                    ))}
+                  </View>
+                )}
+              </View>
+            ) : (
+              /* ── Edit mode ── */
+              <View style={{ gap: 12 }}>
+                <TextInput
+                  style={s.irContentInput}
+                  placeholder="수선 결과 내용을 입력하세요"
+                  placeholderTextColor="#BABABA"
+                  value={inlineRepairContent}
+                  onChangeText={setInlineRepairContent}
+                  multiline
+                  textAlignVertical="top"
+                />
+
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                  {inlineRepairImages.map((url, i) => (
+                    <View key={i} style={{ position: "relative" }}>
+                      <Image source={{ uri: url }} style={s.irThumb} resizeMode="cover" />
+                      <Pressable
+                        style={s.irThumbRemove}
+                        onPress={() => setInlineRepairImages(prev => prev.filter((_, idx) => idx !== i))}
+                      >
+                        <Text style={s.irThumbRemoveText}>✕</Text>
+                      </Pressable>
+                    </View>
+                  ))}
+                  {inlineUploadingCount > 0 && (
+                    <View style={[s.irThumb, { alignItems: "center", justifyContent: "center" }]}>
+                      <ActivityIndicator color={PRIMARY} size="small" />
+                    </View>
+                  )}
+                  {inlineRepairImages.length + inlineUploadingCount < 10 && (
+                    <Pressable style={[s.irThumb, s.irAddBtn]} onPress={handleInlineRepairPickImage}>
+                      <Text style={s.irAddBtnText}>+ 사진</Text>
+                    </Pressable>
+                  )}
+                </View>
+
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <Pressable
+                    style={[s.irSaveBtn, (inlineRepairSaving || inlineUploadingCount > 0) && { opacity: 0.5 }]}
+                    onPress={() => handleInlineRepairSave(r)}
+                    disabled={inlineRepairSaving || inlineUploadingCount > 0}
+                  >
+                    {inlineRepairSaving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.irSaveBtnText}>저장</Text>}
+                  </Pressable>
+                  <Pressable style={s.irCancelBtn} onPress={closeInlineRepair}>
+                    <Text style={s.irCancelBtnText}>취소</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
           </View>
         )}
 
@@ -1725,6 +1896,46 @@ const s = StyleSheet.create({
     borderColor: "#E0E0E0",
   },
   linkBtnText: { fontSize: 14, fontWeight: "600", color: "#555" },
+
+  /* ── Inline repair result form ── */
+  irEditBtn: {
+    backgroundColor: "#F0FAF4",
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: "#2DB25E",
+  },
+  irEditBtnText: { fontSize: 13, fontWeight: "700", color: "#2DB25E" },
+  irContentInput: {
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 14,
+    color: "#111",
+    minHeight: 100,
+    backgroundColor: "#FAFAFA",
+  },
+  irThumb: { width: 76, height: 76, borderRadius: 8, backgroundColor: "#EFEFEF" },
+  irThumbRemove: {
+    position: "absolute",
+    top: -6,
+    right: -6,
+    backgroundColor: "#FF3B30",
+    borderRadius: 10,
+    width: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  irThumbRemoveText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  irAddBtn: { alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#DDD", borderStyle: "dashed", backgroundColor: "#F9F9F9" },
+  irAddBtnText: { fontSize: 12, color: "#888" },
+  irSaveBtn: { flex: 1, backgroundColor: "#2DB25E", borderRadius: 10, paddingVertical: 12, alignItems: "center" },
+  irSaveBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  irCancelBtn: { flex: 1, backgroundColor: "#F0F0F0", borderRadius: 10, paddingVertical: 12, alignItems: "center" },
+  irCancelBtnText: { fontSize: 15, fontWeight: "600", color: "#555" },
 
   /* ── Completed detail ── */
   payStatusBadge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 3 },
