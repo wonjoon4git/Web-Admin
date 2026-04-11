@@ -66,14 +66,15 @@ function PushPermissionGate() {
 }
 
 export default function RootLayout() {
-  // Feather is pre-bundled in Expo Go — load separately so its error
-  // ("already registered", code 104) doesn't block the custom fonts below.
-  useFonts({ ...Feather.font });
+  // Load Feather separately: Expo Go pre-bundles it so it may error with
+  // "already registered" (code 104) — that's fine, the font IS available.
+  const [featherLoaded, featherError] = useFonts({ ...Feather.font });
   const [customFontsLoaded, customFontError] = useFonts({
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
     "YeongdoOTF-Bold": require("../assets/fonts/YeongdoOTF-Bold.otf"),
   });
-  if (!customFontsLoaded && !customFontError) return null;
+  // Wait for both to settle (loaded or errored) before rendering
+  if ((!featherLoaded && !featherError) || (!customFontsLoaded && !customFontError)) return null;
   return (
     <GestureHandlerRootView style={styles.root}>
       <PushPermissionGate />
