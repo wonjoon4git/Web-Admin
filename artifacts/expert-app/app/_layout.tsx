@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useFonts } from "expo-font";
+import * as Font from "expo-font";
 import { Feather } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnreadCountProvider } from "@/contexts/UnreadCountContext";
@@ -66,15 +67,30 @@ function PushPermissionGate() {
 }
 
 export default function RootLayout() {
-  // Load Feather separately: Expo Go pre-bundles it so it may error with
-  // "already registered" (code 104) — that's fine, the font IS available.
-  const [featherLoaded, featherError] = useFonts({ ...Feather.font });
+  const [featherReady, setFeatherReady] = useState(false);
   const [customFontsLoaded, customFontError] = useFonts({
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
     "YeongdoOTF-Bold": require("../assets/fonts/YeongdoOTF-Bold.otf"),
   });
-  // Wait for both to settle (loaded or errored) before rendering
-  if ((!featherLoaded && !featherError) || (!customFontsLoaded && !customFontError)) return null;
+
+  useEffect(() => {
+    Font.loadAsync({ ...Feather.font })
+      .then(() => setFeatherReady(true))
+      .catch(() => {
+        // Expo Go pre-bundles Feather so loadAsync fails with "already registered"
+        // (CTFontManagerError code 104). The font IS available — manually mark it
+        // so @expo/vector-icons' Font.isLoaded() check passes and icons render.
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          const { markLoaded } = require("expo-font/build/memory");
+          Object.keys(Feather.font).forEach(markLoaded);
+        } catch (_) {}
+        setFeatherReady(true);
+      });
+  }, []);
+
+  if (!featherReady || (!customFontsLoaded && !customFontError)) return null;
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <PushPermissionGate />
