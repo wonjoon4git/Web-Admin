@@ -3,6 +3,7 @@ import { Stack, SplashScreen, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { View, Platform } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useFonts } from "expo-font";
 import { Feather } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
@@ -138,16 +139,18 @@ export default function RootLayout() {
 
   if (!fontsLoaded) return null;
   return (
-    <ErrorBoundary>
-      <AuthProvider>
-        <CartProvider>
-          <NotificationProvider>
-            <LoginModalProvider>
-              <AppGate />
-            </LoginModalProvider>
-          </NotificationProvider>
-        </CartProvider>
-      </AuthProvider>
-    </ErrorBoundary>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ErrorBoundary>
+        <AuthProvider>
+          <CartProvider>
+            <NotificationProvider>
+              <LoginModalProvider>
+                <AppGate />
+              </LoginModalProvider>
+            </NotificationProvider>
+          </CartProvider>
+        </AuthProvider>
+      </ErrorBoundary>
+    </GestureHandlerRootView>
   );
 }
