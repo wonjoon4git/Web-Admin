@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   Platform,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { ms, hs, vs } from "@/lib/scale";
 import { PngIcon } from "./PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -384,7 +385,7 @@ export default function ScheduleSheet({ visible, onClose, onConfirm, expertId }:
             <ActivityIndicator color={PRIMARY} style={{ marginVertical: 20 }} />
           ) : isHoliday ? (
             <View style={styles.holidayBox}>
-              <Text style={styles.holidayEmoji}>🚪</Text>
+              <Ionicons name="lock-closed-outline" size={32} color="#9CA3AF" />
               <Text style={styles.holidayText}>이날은 전문가가 휴무일로 지정했습니다</Text>
               <Text style={styles.holidaySub}>다른 날짜를 선택해주세요</Text>
             </View>

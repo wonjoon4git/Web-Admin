@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 
 const PRIMARY = "#2DB25E";
@@ -765,7 +766,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
         <View style={s.cFilterBar}>
           <View style={s.cSearchRow}>
             <View style={s.cSearchWrap}>
-              <Text style={s.cSearchIcon}>🔍</Text>
+              <Ionicons name="search-outline" size={16} color="#BABABA" />
               <TextInput
                 style={s.cSearchInput}
                 placeholder="고객명 또는 예약번호"
@@ -889,7 +890,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   const renderPendingDetail = () => {
     if (!selectedId) return (
       <View style={s.center}>
-        <Text style={s.emptyIcon}>📋</Text>
+        <Ionicons name="clipboard-outline" size={40} color="#D1D5DB" />
         <Text style={s.emptyTitle}>예약 건을 선택하세요</Text>
         <Text style={s.emptySub}>왼쪽 목록에서 예약 건을 클릭하면{"\n"}상세 정보를 확인할 수 있습니다.</Text>
       </View>
@@ -1128,7 +1129,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
               {!inlineRepairOpen && (
                 <Pressable style={s.irEditBtn} onPress={() => openInlineRepair(r)}>
                   <Text style={s.irEditBtnText}>
-                    {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0) ? "✏ 수정" : "+ 입력"}
+                    {r.repairContent || (Array.isArray(r.repairImageUrls) && r.repairImageUrls.length > 0) ? "수정" : "+ 입력"}
                   </Text>
                 </Pressable>
               )}
@@ -1227,7 +1228,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
   const renderCompletedDetail = () => {
     if (!selectedId) return (
       <View style={s.center}>
-        <Text style={s.emptyIcon}>✅</Text>
+        <Ionicons name="checkmark-circle-outline" size={40} color="#D1D5DB" />
         <Text style={s.emptyTitle}>수선 건을 선택하세요</Text>
         <Text style={s.emptySub}>왼쪽 목록에서 수선 건을 클릭하면{"\n"}상세 정보를 확인할 수 있습니다.</Text>
       </View>
@@ -1287,7 +1288,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
                     >
                       <Image source={{ uri: url }} style={cd.imgCellImg} resizeMode="cover" />
                       <View style={cd.imgOverlay}>
-                        <Text style={cd.imgOverlayText}>🔍</Text>
+                        <Ionicons name="search-outline" size={18} color="#fff" />
                       </View>
                     </Pressable>
                   ))}
@@ -1309,7 +1310,7 @@ export function InlineSectionPanel({ section, token, baseUrl, onBack, desktopOve
           </View>
         ) : (
           <View style={[s.detailCard, { alignItems: "center" as any, paddingVertical: 24 }]}>
-            <Text style={{ fontSize: 32, marginBottom: 8 }}>📷</Text>
+            <Ionicons name="camera-outline" size={32} color="#D1D5DB" style={{ marginBottom: 8 }} />
             <Text style={[s.detailSectionTitle, { textAlign: "center" as any }]}>수선 결과 사진 없음</Text>
             <Text style={[s.emptySub, { textAlign: "center" as any }]}>아직 등록된 수선 결과 사진이 없습니다.</Text>
           </View>

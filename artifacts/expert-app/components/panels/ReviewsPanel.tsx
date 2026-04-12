@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { getApiBaseUrl } from "@/utils/api";
@@ -159,7 +160,7 @@ export function ReviewsPanel({ onBack }: { onBack: () => void }) {
 
           {reviews.length === 0 ? (
             <View style={r.empty}>
-              <Text style={r.emptyEmoji}>⭐</Text>
+              <Ionicons name="star-outline" size={40} color="#D1D5DB" />
               <Text style={r.emptyTitle}>아직 리뷰가 없습니다</Text>
               <Text style={r.emptySub}>서비스를 완료하면 고객 리뷰가 여기에 표시됩니다</Text>
             </View>
