@@ -587,12 +587,15 @@ export default function MapScreen() {
           </View>
         </View>
 
-        {/* LIST */}
+        {/* LIST — peek 모드에서는 panHandlers로 터치를 시트 드래그로 전달 */}
+        <View
+          style={{ flex: 1 }}
+          {...(sheetMode === "peek" ? panResponder.panHandlers : {})}
+        >
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
           scrollEnabled={sheetMode === "list"}
-          nestedScrollEnabled
         >
           {sortedListShops.map((shop) => {
             const isSelected = selectedShop?.id === shop.id;
@@ -613,6 +616,7 @@ export default function MapScreen() {
             );
           })}
         </ScrollView>
+        </View>
         </Animated.View>
       </View>
     </View>
