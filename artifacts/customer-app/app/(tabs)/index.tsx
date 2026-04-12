@@ -268,7 +268,7 @@ export default function HomeScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <LinearGradient
-        colors={[GRAD_START, BG_GRAY]}
+        colors={[HERO_BG, BG_GRAY]}
         locations={[0, 0.22]}
         style={[StyleSheet.absoluteFill, { height: 280, pointerEvents: "none" }]}
       />
