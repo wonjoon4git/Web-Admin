@@ -30,7 +30,8 @@
       },
       "permissions": [
         "android.permission.READ_MEDIA_IMAGES",
-        "android.permission.READ_EXTERNAL_STORAGE"
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -57,6 +58,11 @@
       "typedRoutes": true,
       "reactCompiler": true,
       "baseUrl": "/expert-app"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "49c8756c-eafb-4070-a49a-fd872a7b7184"
+      }
     }
   }
 }
