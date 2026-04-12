@@ -284,6 +284,7 @@ export default function HomeScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        style={{ backgroundColor: HERO_BG }}
         contentContainerStyle={{ paddingBottom: 100, backgroundColor: BG_GRAY }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />
