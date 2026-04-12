@@ -974,7 +974,10 @@ export default function ExpertChatRoomScreen() {
                 ) : isPriceOffer ? null
                 : isMine ? (
                   <View style={styles.rowRight}>
-                    <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: hs(3) }}>
+                      {!msg.isRead && <Text style={styles.unreadCount}>1</Text>}
+                      <Text style={styles.timeText}>{fmtTime(msg.createdAt)}</Text>
+                    </View>
                     {msg.msgType === "IMAGE" ? (
                       <Pressable onPress={() => setLightboxUrl(msg.content)} style={styles.chatImagePressable}>
                         <Image source={{ uri: msg.content }} style={styles.chatImage} resizeMode="cover" />
