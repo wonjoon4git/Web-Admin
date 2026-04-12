@@ -10,7 +10,6 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnreadCountProvider } from "@/contexts/UnreadCountContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { AppSplash } from "@/components/AppSplash";
-import { usePushNotifications, useRequestPushPermissionOnLaunch } from "@/hooks/usePushNotifications";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,7 +18,6 @@ function AppGate() {
   const router = useRouter();
   const segments = useSegments();
   const [splashDone, setSplashDone] = useState(false);
-  usePushNotifications();
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -60,11 +58,6 @@ function AppGate() {
   );
 }
 
-function PushPermissionGate() {
-  useRequestPushPermissionOnLaunch();
-  return null;
-}
-
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     ...Feather.font,
@@ -74,7 +67,6 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
   return (
     <GestureHandlerRootView style={styles.root}>
-      <PushPermissionGate />
       <AuthProvider>
         <NotificationProvider>
           <UnreadCountProvider>

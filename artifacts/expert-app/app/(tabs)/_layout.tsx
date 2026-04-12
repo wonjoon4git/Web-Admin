@@ -91,7 +91,7 @@ function ClassicTabLayout() {
   const isDesktop = useIsDesktop();
 
   const chatBadge = !isDesktop && totalUnread > 0
-    ? (totalUnread > 99 ? "99+" : String(totalUnread))
+    ? (totalUnread > 99 ? "99+" : totalUnread)
     : undefined;
 
   const tabBarStyle = isDesktop

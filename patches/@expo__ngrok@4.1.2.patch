@@ -1,39 +1,8 @@
-diff --git a/index.js b/index.js
---- a/index.js
-+++ b/index.js
-@@ -15,19 +15,24 @@
- async function connect(opts) {
-   opts = defaults(opts);
-   validate(opts);
--  if (opts.authtoken) {
--    await setAuthtoken(opts);
--  }
-+  // Skip setAuthtoken and configPath: use our pre-configured token from ~/.ngrok2/ngrok.yml
-+  // Expo's hardcoded authToken targets exp.direct (requires ngrok v2 / paid plan)
-+  delete opts.authtoken;
-+  delete opts.configPath;
- 
-   processUrl = await getProcess(opts);
-   ngrokClient = new NgrokClient(processUrl);
-+  // Small delay to ensure ngrok fully binds port 4040 before first API call
-+  await new Promise((r) => setTimeout(r, 500));
-   return connectRetry(opts);
- }
- 
- async function connectRetry(opts, retryCount = 0) {
-   opts.name = String(opts.name || uuid.v4());
-+  // Strip ngrok v2 agent-level and custom domain options not supported with free ngrok v3
-+  const { authtoken, configPath, onLogEvent, onStatusChange, region, port, host, hostname, subdomain, ...tunnelOpts } = opts;
-   try {
--    const response = await ngrokClient.startTunnel(opts);
-+    const response = await ngrokClient.startTunnel(tunnelOpts);
-     return response.public_url;
-   } catch (err) {
-     if (!isRetriable(err) || retryCount >= 100) {
 diff --git a/src/client.js b/src/client.js
+index 3f748a3239830a7e10826c8e1ad7264551c89da0..549dc95447da27f027f758bd3d5669bd2d5b1475 100644
 --- a/src/client.js
 +++ b/src/client.js
-@@ -28,6 +28,9 @@
+@@ -28,6 +28,9 @@ class NgrokClient {
        }
      } catch (error) {
        let clientError;
@@ -43,7 +12,7 @@ diff --git a/src/client.js b/src/client.js
        try {
          const response = JSON.parse(error.response.body);
          clientError = new NgrokClientError(
-@@ -52,6 +55,9 @@
+@@ -52,6 +55,9 @@ class NgrokClient {
          (response) => response.statusCode === 204
        );
      } catch (error) {
@@ -53,16 +22,3 @@ diff --git a/src/client.js b/src/client.js
        const response = JSON.parse(error.response.body);
        throw new NgrokClientError(response.msg, error.response, response);
      }
-diff --git a/src/utils.js b/src/utils.js
---- a/src/utils.js
-+++ b/src/utils.js
-@@ -34,7 +34,8 @@
- 
- function isRetriable(err) {
-   if (!err.response) {
--    return false;
-+    // Retry on network connection errors (ngrok may not be ready yet)
-+    return err.code === 'ECONNREFUSED' || err.code === 'ECONNRESET' || err.code === 'ENOTFOUND';
-   }
-   const statusCode = err.response.statusCode;
-   const body = err.body;

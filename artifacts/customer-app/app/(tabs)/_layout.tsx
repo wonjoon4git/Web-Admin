@@ -118,7 +118,6 @@ function NativeTabLayout() {
         }}
       />
       <NativeTabs.Trigger
-        key={hasUnread ? "unread" : "none"}
         name="reservations"
         options={{
           title: "마이수선",

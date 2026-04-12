@@ -124,7 +124,7 @@ export default function MyScreen() {
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: 'images',
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
         quality: 0.8,
         base64: true,
       });
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: hs(3),
   },
   badgeText: { fontSize: ms(10), color: "#fff", fontWeight: "700" },
-  scroll: { paddingBottom: vs(120) },
+  scroll: { paddingBottom: vs(40) },
   profileCard: {
     marginHorizontal: hs(16), marginTop: vs(12), marginBottom: vs(20),
     borderWidth: 1, borderColor: BORDER, borderRadius: hs(16),

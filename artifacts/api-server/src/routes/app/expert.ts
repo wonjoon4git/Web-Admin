@@ -477,21 +477,6 @@ router.patch("/profile", async (req, res) => {
   }
 });
 
-router.post("/push-token", async (req, res) => {
-  try {
-    const expertId = req.appUser!.id;
-    const { pushToken } = req.body;
-    if (!pushToken || typeof pushToken !== "string") {
-      return void res.status(400).json({ error: "pushToken이 필요합니다." });
-    }
-    await db.update(expertsTable).set({ pushToken, updatedAt: new Date() }).where(eq(expertsTable.id, expertId));
-    return void res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    return void res.status(500).json({ error: "서버 오류" });
-  }
-});
-
 router.get("/schedule/:date", async (req, res) => {
   try {
     const expertId = req.appUser!.id;

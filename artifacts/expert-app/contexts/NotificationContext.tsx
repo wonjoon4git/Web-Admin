@@ -11,7 +11,7 @@ import { getApiBaseUrl } from "@/utils/api";
 
 export interface ExpertNotification {
   id: number;
-  type: "NEW_RESERVATION" | "RESERVATION_CANCELED" | "NEW_MESSAGE" | "NEW_REVIEW" | "PAYMENT_COMPLETED";
+  type: "NEW_RESERVATION" | "RESERVATION_CANCELED" | "NEW_MESSAGE" | "NEW_REVIEW";
   title: string;
   body: string;
   relatedId: number | null;
@@ -81,9 +81,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       });
       if (!res.ok) return;
       const data = await res.json();
-      const list: ExpertNotification[] = (data.notifications ?? []).filter(
-        (n: ExpertNotification) => n.type !== "NEW_MESSAGE"
-      );
+      const list: ExpertNotification[] = data.notifications ?? [];
       setNotifications(list);
       setUnreadCount(list.filter((n) => !n.isRead).length);
     } catch {
@@ -168,7 +166,6 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                 const msg = JSON.parse(line.slice(6));
                 if (msg.type === "NOTIFICATION") {
                   const notif: ExpertNotification = msg.data;
-                  if (notif.type === "NEW_MESSAGE") continue;
                   setNotifications((prev) => [notif, ...prev]);
                   setUnreadCount((prev) => prev + 1);
                 }
