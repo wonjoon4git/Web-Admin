@@ -7,8 +7,14 @@ const AUTH_TOKEN_KEY = "customer_auth_token";
 function getBaseUrl(): string {
   if (Platform.OS === "web") return window.location.origin;
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
-  if (domain) return `https://${domain}`;
-  return "";
+  if (domain && domain !== "YOUR_API_SERVER_DOMAIN" && domain !== "YOUR_PRODUCTION_API_DOMAIN") {
+    return `https://${domain}`;
+  }
+  throw new Error(
+    `EXPO_PUBLIC_DOMAIN이 설정되지 않았습니다.\n` +
+    `Replit 셸에서 'pnpm tunnel' 또는 'pnpm lan'으로 실행하세요.\n` +
+    `현재 값: ${domain ?? "(없음)"}`
+  );
 }
 
 export function getOrigin(): string {

@@ -8,7 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_DOMAIN": "YOUR_API_SERVER_DOMAIN"
+        "EXPO_PUBLIC_DOMAIN": "916e140c-9298-4e43-9a1a-c93783579150-00-3kyty41r75szd.riker.replit.dev"
       }
     },
     "preview": {
@@ -17,13 +17,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_DOMAIN": "YOUR_API_SERVER_DOMAIN"
+        "EXPO_PUBLIC_DOMAIN": "916e140c-9298-4e43-9a1a-c93783579150-00-3kyty41r75szd.riker.replit.dev"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_DOMAIN": "YOUR_API_SERVER_DOMAIN"
+        "EXPO_PUBLIC_DOMAIN": "YOUR_PRODUCTION_API_DOMAIN"
       }
     }
   },
