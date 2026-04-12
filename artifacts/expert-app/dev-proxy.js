@@ -18,7 +18,7 @@ delete expoEnv.npm_lifecycle_event;
 
 const expo = spawn(
   "pnpm",
-  ["exec", "expo", "start", "--web", "--localhost", "--port", String(EXPO_PORT), "--clear"],
+  ["exec", "expo", "start", "--port", String(EXPO_PORT), "--clear"],
   { stdio: "inherit", env: expoEnv }
 );
 
