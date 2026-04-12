@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
 import { DesktopShell } from "@/components/DesktopShell";
+import { Ionicons } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
 const TEXT_MAIN = "#111111";
@@ -140,7 +141,7 @@ export default function CareerVerificationScreen() {
             />
           ) : (
             <View style={styles.uploadPlaceholder}>
-              <Text style={styles.uploadIcon}>📷</Text>
+              <Ionicons name="camera-outline" size={ms(40)} color="#AAAAAA" />
               <Text style={styles.uploadText}>사진을 선택하세요</Text>
               <Text style={styles.uploadSub}>JPG, PNG 형식 지원</Text>
             </View>

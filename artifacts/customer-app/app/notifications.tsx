@@ -12,7 +12,7 @@ import { ms, hs, vs } from "@/lib/scale";
 import Swipeable from "react-native-gesture-handler/Swipeable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { apiFetch } from "@/lib/api";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useResponsive, CONTENT_MAX_WIDTH } from "@/lib/responsive";
@@ -42,12 +42,12 @@ interface UserNotification {
   createdAt: string;
 }
 
-const TYPE_META: Record<UserNotificationType, { emoji: string; color: string }> = {
-  RESERVATION_CONFIRMED: { emoji: "✅", color: "#2DB25E" },
-  RESERVATION_CANCELED: { emoji: "❌", color: "#FF3B30" },
-  REPAIR_STEP_CHANGED: { emoji: "🔧", color: "#007AFF" },
-  PAYMENT_REQUESTED: { emoji: "💳", color: "#FF9500" },
-  REPAIR_COMPLETED: { emoji: "🎉", color: "#2DB25E" },
+const TYPE_META: Record<UserNotificationType, { iconName: React.ComponentProps<typeof Ionicons>["name"]; color: string }> = {
+  RESERVATION_CONFIRMED: { iconName: "checkmark-circle", color: "#2DB25E" },
+  RESERVATION_CANCELED: { iconName: "close-circle", color: "#FF3B30" },
+  REPAIR_STEP_CHANGED: { iconName: "construct", color: "#007AFF" },
+  PAYMENT_REQUESTED: { iconName: "card", color: "#FF9500" },
+  REPAIR_COMPLETED: { iconName: "ribbon", color: "#2DB25E" },
 };
 
 function timeAgo(iso: string) {
@@ -70,14 +70,14 @@ function NotificationItem({
   onPress: (item: UserNotification) => void;
   onDelete?: (id: number) => void;
 }) {
-  const meta = TYPE_META[item.type] ?? { emoji: "🔔", color: PRIMARY };
+  const meta = TYPE_META[item.type] ?? { iconName: "notifications" as React.ComponentProps<typeof Ionicons>["name"], color: PRIMARY };
   return (
     <Pressable
       style={[styles.item, !item.isRead && styles.itemUnread]}
       onPress={() => onPress(item)}
     >
       <View style={[styles.iconCircle, { backgroundColor: meta.color + "18" }]}>
-        <Text style={styles.emoji}>{meta.emoji}</Text>
+        <Ionicons name={meta.iconName} size={ms(20)} color={meta.color} />
       </View>
       <View style={styles.itemContent}>
         <View style={styles.itemRow}>
@@ -248,7 +248,7 @@ export default function NotificationsScreen() {
             ) : notifications.length === 0 ? (
               <View style={styles.center}>
                 <View style={styles.emptyIconWrap}>
-                  <Text style={styles.emptyEmoji}>🔔</Text>
+                  <Ionicons name="notifications-outline" size={ms(36)} color="#DDD" />
                 </View>
                 <Text style={styles.emptyText}>아직 알림이 없어요</Text>
               </View>
@@ -304,7 +304,7 @@ export default function NotificationsScreen() {
         ) : notifications.length === 0 ? (
           <View style={styles.center}>
             <View style={styles.emptyIconWrap}>
-              <Text style={styles.emptyEmoji}>🔔</Text>
+              <Ionicons name="notifications-outline" size={ms(36)} color="#DDD" />
             </View>
             <Text style={styles.emptyText}>아직 알림이 없어요</Text>
           </View>

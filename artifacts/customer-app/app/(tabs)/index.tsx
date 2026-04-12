@@ -45,7 +45,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useCart } from "@/contexts/CartContext";
 import { getOrigin } from "@/lib/api";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
 const TEXT_DARK = "#131415";
@@ -617,12 +617,12 @@ function DesktopHome({
                   </View>
                   <View style={dStyles.slideVisualCards}>
                     {[
-                      { icon: "📣", txt: "자동 노출" },
-                      { icon: "📅", txt: "즉시 예약" },
-                      { icon: "💰", txt: "투명 정산" },
+                      { icon: "megaphone-outline" as const, txt: "자동 노출" },
+                      { icon: "calendar-outline" as const, txt: "즉시 예약" },
+                      { icon: "cash-outline" as const, txt: "투명 정산" },
                     ].map((c, i) => (
                       <View key={i} style={[dStyles.slideVisualCard, { backgroundColor: "rgba(255,255,255,0.07)", borderColor: "rgba(126,219,164,0.20)" }]}>
-                        <Text style={dStyles.slideVisualCardIcon}>{c.icon}</Text>
+                        <Ionicons name={c.icon} size={22} color="rgba(126,219,164,0.9)" />
                         <Text style={[dStyles.slideVisualCardTxt, { color: "rgba(255,255,255,0.85)" }]}>{c.txt}</Text>
                       </View>
                     ))}
@@ -642,12 +642,12 @@ function DesktopHome({
                   </LinearGradient>
                   <View style={dStyles.slideVisualCards}>
                     {[
-                      { icon: "✨", txt: "수선 스토리" },
-                      { icon: "📸", txt: "전문가 소식" },
-                      { icon: "💡", txt: "꿀팁 공유" },
+                      { icon: "sparkles-outline" as const, txt: "수선 스토리" },
+                      { icon: "camera-outline" as const, txt: "전문가 소식" },
+                      { icon: "bulb-outline" as const, txt: "꿀팁 공유" },
                     ].map((c, i) => (
                       <View key={i} style={[dStyles.slideVisualCard, { backgroundColor: "rgba(255,255,255,0.07)", borderColor: "rgba(225,48,108,0.30)" }]}>
-                        <Text style={dStyles.slideVisualCardIcon}>{c.icon}</Text>
+                        <Ionicons name={c.icon} size={22} color="rgba(255,255,255,0.85)" />
                         <Text style={[dStyles.slideVisualCardTxt, { color: "rgba(255,255,255,0.85)" }]}>{c.txt}</Text>
                       </View>
                     ))}

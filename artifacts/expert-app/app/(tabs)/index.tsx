@@ -18,6 +18,7 @@ import { useNotifications } from "@/contexts/NotificationContext";
 import { hs, vs, ms, useResponsive, DESKTOP_NAV_HEIGHT, CONTENT_MAX_WIDTH } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
 import { InlineSectionPanel, SectionType } from "@/components/InlineSectionPanel";
+import { Ionicons } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
 const SUNDAY_COLOR = "#E53935";
@@ -486,7 +487,7 @@ export default function ReservationsScreen() {
         ) : isStructurallyClosedDay ? (
           /* 영업시간상 영업 안 하는 날 */
           <View style={styles.closedBox}>
-            <Text style={styles.closedEmoji}>🚪</Text>
+            <Ionicons name="lock-closed-outline" size={ms(28)} color="#999" />
             <Text style={styles.closedTitle}>이날은 영업하지 않는 날이에요</Text>
             <Text style={styles.closedSub}>영업시간 설정에서 요일 정보를 변경하세요</Text>
           </View>
@@ -700,7 +701,7 @@ export default function ReservationsScreen() {
                         <ActivityIndicator color={PRIMARY} style={{ marginTop: 20 }} />
                       ) : isStructurallyClosedDay ? (
                         <View style={deskStyles.closedBox}>
-                          <Text style={deskStyles.closedEmoji}>🚪</Text>
+                          <Ionicons name="lock-closed-outline" size={32} color="#999" />
                           <Text style={deskStyles.closedTitle}>이날은 영업하지 않는 날이에요</Text>
                         </View>
                       ) : (
