@@ -25,7 +25,7 @@
     "android": {
       "package": "zip.suseonzip.expert",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png",
+        "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#2DB25E"
       },
       "permissions": [

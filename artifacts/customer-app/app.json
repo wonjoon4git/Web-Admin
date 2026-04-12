@@ -2,7 +2,7 @@
   "expo": {
     "name": "수선집 이용자",
     "slug": "customer-app",
-    "owner": "YOUR_EXPO_ORG",
+    "owner": "suseonzip",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -27,7 +27,7 @@
     "android": {
       "package": "zip.suseonzip.customer",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png",
+        "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#2DB25E"
       },
       "permissions": [
