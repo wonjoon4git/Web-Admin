@@ -626,7 +626,7 @@ export default function ReservationsScreen() {
           <ScrollView
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 80 }]}
           >
             {loading ? (
               <ActivityIndicator color={PRIMARY} style={{ marginTop: 60 }} />
@@ -638,14 +638,13 @@ export default function ReservationsScreen() {
             ) : (
               filtered.map((r) => <ReservationCard key={r.id} r={r} />)
             )}
-            <View style={{ height: 40 }} />
           </ScrollView>
         </>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PRIMARY} />}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 80 }]}
         >
           {chatLoading ? (
             <ActivityIndicator color={PRIMARY} style={{ marginTop: 60 }} />
@@ -692,7 +691,6 @@ export default function ReservationsScreen() {
               </Pressable>
             ))
           )}
-          <View style={{ height: 40 }} />
         </ScrollView>
       )}
     </View>

@@ -18,7 +18,9 @@ import {
   Dimensions,
   TextInput,
   Platform,
+  Alert,
 } from "react-native";
+import * as Location from "expo-location";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -265,34 +267,42 @@ export default function MapScreen() {
     [sheetAnim],
   );
 
+  const dragStartY = useRef<number | null>(null);
+
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
-      onPanResponderGrant: () => {},
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 3,
+      onPanResponderGrant: () => {
+        dragStartY.current = (sheetAnim as any)._value;
+      },
       onPanResponderMove: (_, g) => {
-        const cur = (sheetAnim as any)._value;
-        const next = Math.max(SHEET_PEEK, Math.min(SHEET_LIST, cur - g.dy));
+        const startVal = dragStartY.current ?? (sheetAnim as any)._value;
+        const next = Math.max(SHEET_PEEK, Math.min(SHEET_LIST, startVal - g.dy));
         sheetAnim.setValue(next);
       },
       onPanResponderRelease: (_, g) => {
+        dragStartY.current = null;
         const cur = (sheetAnim as any)._value;
         const mid = (SHEET_PEEK + SHEET_LIST) / 2;
-        if (g.vy < -0.5 || cur > mid) {
+        if (g.vy < -0.3 || cur > mid) {
           Animated.spring(sheetAnim, {
             toValue: SHEET_LIST,
             useNativeDriver: false,
-            tension: 68,
-            friction: 12,
+            tension: 80,
+            friction: 10,
           }).start(() => setSheetMode("list"));
         } else {
           Animated.spring(sheetAnim, {
             toValue: SHEET_PEEK,
             useNativeDriver: false,
-            tension: 68,
-            friction: 12,
+            tension: 80,
+            friction: 10,
           }).start(() => setSheetMode("peek"));
         }
+      },
+      onPanResponderTerminate: () => {
+        dragStartY.current = null;
       },
     }),
   ).current;
@@ -302,6 +312,24 @@ export default function MapScreen() {
     setSelectedShop(full);
     animateSheet(SHEET_LIST, "list");
   };
+
+  const handleFlyToCurrentLocation = useCallback(async () => {
+    if (Platform.OS === "web") {
+      mapRef.current?.flyToCurrentLocation();
+      return;
+    }
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("위치 권한 필요", "설정에서 위치 권한을 허용해주세요.");
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      mapRef.current?.flyToCoords(pos.coords.latitude, pos.coords.longitude);
+    } catch {
+      mapRef.current?.flyToCurrentLocation();
+    }
+  }, []);
 
   const handleReSearch = () => {
     const center = mapRef.current?.getBoundsCenter();
@@ -351,7 +379,7 @@ export default function MapScreen() {
             </Pressable>
             <Pressable
               style={dMap.gpsBtn}
-              onPress={() => mapRef.current?.flyToCurrentLocation()}
+              onPress={handleFlyToCurrentLocation}
               pointerEvents="auto"
             >
               <PngIcon name="crosshair" size={20} color="#555" />
@@ -535,7 +563,7 @@ export default function MapScreen() {
           </Pressable>
           <Pressable
             style={styles.gpsBtn}
-            onPress={() => mapRef.current?.flyToCurrentLocation()}
+            onPress={handleFlyToCurrentLocation}
             pointerEvents="auto"
           >
             <PngIcon name="crosshair" size={20} color="#555" />
@@ -546,17 +574,17 @@ export default function MapScreen() {
         <Animated.View
           style={[styles.sheet, { height: sheetAnim, bottom: tabsH }]}
         >
-        {/* Drag handle */}
-        <View style={styles.dragHandle} {...panResponder.panHandlers}>
-          <View style={styles.handleBar} />
-        </View>
-
-        {/* Region / count row */}
-        <View style={styles.regionRow}>
-          <Text style={styles.regionLabel}>{regionLabel}</Text>
-          <Text style={styles.regionCount}>
-            <Text style={{ color: PRIMARY }}>{sortedListShops.length}</Text>건
-          </Text>
+        {/* Drag handle + region row — combined drag area */}
+        <View {...panResponder.panHandlers}>
+          <View style={styles.dragHandle}>
+            <View style={styles.handleBar} />
+          </View>
+          <View style={styles.regionRow}>
+            <Text style={styles.regionLabel}>{regionLabel}</Text>
+            <Text style={styles.regionCount}>
+              <Text style={{ color: PRIMARY }}>{sortedListShops.length}</Text>건
+            </Text>
+          </View>
         </View>
 
         {/* LIST */}

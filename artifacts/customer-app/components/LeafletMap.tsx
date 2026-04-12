@@ -25,6 +25,7 @@ export interface MapBounds {
 
 export interface LeafletMapHandle {
   flyToCurrentLocation: () => void;
+  flyToCoords: (lat: number, lng: number) => void;
   getBoundsCenter: () => { lat: number; lng: number } | null;
   getZoom: () => number | null;
   getBounds: () => MapBounds | null;
@@ -192,6 +193,10 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
   useImperativeHandle(ref, () => ({
     flyToCurrentLocation: () => {
       webViewRef.current?.injectJavaScript("flyToCurrentLocation(); true;");
+    },
+    flyToCoords: (lat: number, lng: number) => {
+      const js = `(function(){if(!map)return;var ll=new kakao.maps.LatLng(${lat},${lng});map.panTo(ll);})(); true;`;
+      webViewRef.current?.injectJavaScript(js);
     },
     getBoundsCenter: () => centerRef.current,
     getZoom: () => zoomRef.current,
