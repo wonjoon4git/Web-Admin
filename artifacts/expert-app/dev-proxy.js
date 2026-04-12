@@ -5,15 +5,27 @@ const PORT = parseInt(process.env.PORT || "25297", 10);
 const EXPO_PORT = PORT + 100;
 const BASE_PATH = "/expert-app";
 const BUST = Date.now();
+const DOMAIN = process.env.REPLIT_DEV_DOMAIN || "localhost";
+const NATIVE_URL = `exp://${DOMAIN}${BASE_PATH}`;
+
+// QR 코드 출력
+try {
+  const qrcode = require("qrcode-terminal");
+  console.log(`\n📱 Expo Go 연결 URL: ${NATIVE_URL}\n`);
+  qrcode.generate(NATIVE_URL, { small: true });
+  console.log(`\n위 QR코드를 Expo Go(Android) 또는 카메라 앱(iOS)으로 스캔하세요.\n`);
+} catch (e) {
+  console.log(`\n📱 Expo Go 연결 URL: ${NATIVE_URL}\n`);
+}
 
 const expoEnv = {
   ...process.env,
-  CI: "1",
   PORT: String(EXPO_PORT),
   EXPO_SKIP_MANIFEST_VALIDATION_CHECK: "1",
   EXPO_NO_DOCTOR: "1",
   EXPO_OFFLINE: "1",
 };
+delete expoEnv.CI;
 delete expoEnv.npm_lifecycle_event;
 
 const expo = spawn(
