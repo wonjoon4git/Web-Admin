@@ -1,7 +1,7 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
-import { Image, Platform, StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnreadCount } from "@/contexts/UnreadCountContext";
 import { DesktopNav } from "@/components/DesktopNav";
@@ -17,13 +17,21 @@ const TAB_ICONS = {
   my: require("../../assets/images/expert-tab-my.png"),
 };
 
-function TabIcon({ source, color }: { source: number; color: string }) {
+function TabIcon({ source, color, badge }: { source: number; color: string; badge?: number }) {
+  const badgeText = badge && badge > 0 ? (badge > 99 ? "99+" : String(badge)) : null;
   return (
-    <Image
-      source={source}
-      style={[{ width: 24, height: 24 }, { tintColor: color }]}
-      resizeMode="contain"
-    />
+    <View style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
+      <Image
+        source={source}
+        style={[{ width: 24, height: 24 }, { tintColor: color }]}
+        resizeMode="contain"
+      />
+      {badgeText !== null && (
+        <View style={styles.badgeDot}>
+          <Text style={styles.badgeText}>{badgeText}</Text>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -90,9 +98,7 @@ function ClassicTabLayout() {
   const { totalUnread } = useUnreadCount();
   const isDesktop = useIsDesktop();
 
-  const chatBadge = !isDesktop && totalUnread > 0
-    ? (totalUnread > 99 ? "99+" : totalUnread)
-    : undefined;
+  const chatUnread = !isDesktop && totalUnread > 0 ? totalUnread : 0;
 
   const tabBarStyle = isDesktop
     ? { display: "none" as const }
@@ -127,15 +133,6 @@ function ClassicTabLayout() {
               fontSize: 11,
               fontWeight: "500" as const,
             },
-            tabBarBadgeStyle: {
-              backgroundColor: "#E53935",
-              color: "#fff",
-              fontSize: 10,
-              fontWeight: "700" as const,
-              minWidth: 18,
-              height: 18,
-              lineHeight: 18,
-            },
           }}
         >
           <Tabs.Screen
@@ -152,9 +149,8 @@ function ClassicTabLayout() {
             options={{
               title: "채팅",
               tabBarIcon: ({ color }) => (
-                <TabIcon source={TAB_ICONS.chat} color={color} />
+                <TabIcon source={TAB_ICONS.chat} color={color} badge={chatUnread} />
               ),
-              tabBarBadge: chatBadge,
             }}
           />
           <Tabs.Screen
@@ -178,3 +174,24 @@ export default function TabLayout() {
   }
   return <ClassicTabLayout />;
 }
+
+const styles = StyleSheet.create({
+  badgeDot: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#E53935",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  badgeText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "700",
+    lineHeight: 12,
+  },
+});
