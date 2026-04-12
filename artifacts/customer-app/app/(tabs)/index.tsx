@@ -831,7 +831,7 @@ function DesktopHome({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG_GRAY },
+  container: { flex: 1, backgroundColor: GRAD_START },
   header: {
     flexDirection: "row",
     alignItems: "center",

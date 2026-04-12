@@ -648,7 +648,7 @@ export default function MyScreen() {
   // ─── MOBILE ───────────────────────────────────────────────────────────────
   if (!token) {
     return (
-      <View style={[mob.root, { paddingTop: insets.top, backgroundColor: "#fff" }]}>
+      <View style={[mob.root, { paddingTop: insets.top, paddingBottom: insets.bottom + 49, backgroundColor: "#fff" }]}>
         <TabHeader title="MY" />
         <LoginGate
           iconName="user"

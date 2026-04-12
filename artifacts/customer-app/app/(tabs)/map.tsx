@@ -45,7 +45,7 @@ function getImageUrl(path: string | null | undefined): string | null {
 const SHEET_PEEK = 88;
 const SHEET_LIST = SCREEN_H * 0.56;
 const SHEET_PIN = 230;
-const TABS_H = 84;
+const TAB_BAR_H = 49;
 
 const CATEGORIES = ["의류", "가방", "신발", "안경", "시계", "주얼리", "리폼"] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -100,6 +100,7 @@ type FavState = { isFavorite: boolean; favoriteId: number | null; loading: boole
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
+  const tabsH = TAB_BAR_H + insets.bottom;
   const mapRef = useRef<LeafletMapHandle>(null);
   const searchBoundsRef = useRef<MapBounds | null>(null);
   const { token } = useAuth();
@@ -453,7 +454,7 @@ export default function MapScreen() {
       {/* MAP 컨테이너 */}
       <View style={styles.mapContainer}>
         {/* MAP */}
-        <View style={styles.mapLayer}>
+        <View style={[styles.mapLayer, { bottom: tabsH }]}>
           <LeafletMap
             ref={mapRef}
             shops={mapShops}
@@ -521,7 +522,7 @@ export default function MapScreen() {
 
         {/* MAP ACTION BUTTONS */}
         <View
-          style={[styles.mapActions, { bottom: SHEET_PEEK + TABS_H + 14 }]}
+          style={[styles.mapActions, { bottom: SHEET_PEEK + tabsH + 14 }]}
           pointerEvents="box-none"
         >
           <Pressable
@@ -543,7 +544,7 @@ export default function MapScreen() {
 
         {/* BOTTOM SHEET */}
         <Animated.View
-          style={[styles.sheet, { height: sheetAnim, bottom: TABS_H }]}
+          style={[styles.sheet, { height: sheetAnim, bottom: tabsH }]}
         >
         {/* Drag handle */}
         <View style={styles.dragHandle} {...panResponder.panHandlers}>
@@ -803,7 +804,7 @@ const dMap = StyleSheet.create({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#E8EAED" },
   mapContainer: { flex: 1 },
-  mapLayer: { ...StyleSheet.absoluteFillObject },
+  mapLayer: { position: "absolute", top: 0, left: 0, right: 0 },
   mapFallback: {
     flex: 1,
     alignItems: "center",
