@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -200,10 +200,16 @@ export default function ReservationsScreen() {
     } catch { setChatRooms([]); } finally { setChatLoading(false); }
   }, [token]);
 
+  const chatPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   useFocusEffect(
     useCallback(() => {
       fetchReservations();
       fetchChatRooms();
+      chatPollRef.current = setInterval(fetchChatRooms, 3000);
+      return () => {
+        if (chatPollRef.current) { clearInterval(chatPollRef.current); chatPollRef.current = null; }
+      };
     }, [fetchReservations, fetchChatRooms])
   );
 
