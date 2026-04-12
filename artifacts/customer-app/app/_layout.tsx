@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { View, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useFonts } from "expo-font";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -130,6 +130,7 @@ function injectGlobalDesktopCSS() {
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     ...Feather.font,
+    ...Ionicons.font,
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
   });
 
