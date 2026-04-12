@@ -189,9 +189,10 @@ export default function InquiryScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={isDesktop ? [deskInq.root, { paddingTop: DESKTOP_NAV_HEIGHT }] : [styles.root, { paddingTop: insets.top }]}
+      style={isDesktop ? [deskInq.root, { paddingTop: DESKTOP_NAV_HEIGHT }] : styles.root}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
+      {!isDesktop && <View style={{ height: insets.top, backgroundColor: "#fff" }} />}
       {!isDesktop && <AppHeader title="1:1 문의" onBack={() => router.back()} />}
 
       {isDesktop ? (

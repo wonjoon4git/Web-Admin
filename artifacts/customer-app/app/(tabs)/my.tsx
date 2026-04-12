@@ -660,7 +660,8 @@ export default function MyScreen() {
   }
 
   return (
-    <View style={[mob.root, { paddingTop: insets.top }]}>
+    <View style={mob.root}>
+      <View style={{ height: insets.top, backgroundColor: "#fff" }} />
       <TabHeader title="MY" />
       <ScrollView
         showsVerticalScrollIndicator={false}

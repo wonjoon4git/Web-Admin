@@ -51,7 +51,8 @@ export default function RecentExpertsScreen() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <View style={[styles.root, { paddingTop: isDesktop ? DESKTOP_NAV_HEIGHT : insets.top }, isDesktop && styles.deskBg]}>
+    <View style={[styles.root, isDesktop && { paddingTop: DESKTOP_NAV_HEIGHT }, isDesktop && styles.deskBg]}>
+      {!isDesktop && <View style={{ height: insets.top, backgroundColor: "#fff" }} />}
       {!isDesktop && <AppHeader title="최근 본 전문가" onBack={() => router.back()} />}
 
       <ScrollView

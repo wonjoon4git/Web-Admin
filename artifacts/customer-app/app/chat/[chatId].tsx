@@ -813,7 +813,7 @@ export default function ChatRoomScreen() {
   /* ── no auth guard (after all hooks) ── */
   if (!token) {
     return (
-      <View style={[styles.root, { paddingTop: insets.top, alignItems: "center", justifyContent: "center", gap: vs(16) }]}>
+      <View style={[styles.root, { alignItems: "center", justifyContent: "center", gap: vs(16) }]}>
         <Feather name="lock" size={40} color="#CCC" />
         <Text style={{ fontSize: ms(15), color: "#888" }}>로그인이 필요합니다</Text>
         <Pressable style={styles.modalSubmitBtn} onPress={() => router.replace("/login" as never)}>
@@ -1043,10 +1043,11 @@ export default function ChatRoomScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { paddingTop: insets.top }]}
+      style={styles.root}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={0}
     >
+      <View style={{ height: insets.top, backgroundColor: "#fff" }} />
       {/* HEADER */}
       <View style={styles.header}>
         <Pressable

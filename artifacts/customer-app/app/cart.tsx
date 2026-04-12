@@ -536,7 +536,8 @@ export default function CartScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
+      <View style={{ height: insets.top, backgroundColor: "#fff" }} />
       <View style={{ alignSelf: "center" as const, width: "100%", maxWidth: CONTENT_MAX_WIDTH, flex: 1 }}>
         <AppHeader title="장바구니" onBack={() => router.back()} />
 

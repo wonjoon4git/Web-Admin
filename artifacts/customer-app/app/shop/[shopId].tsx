@@ -200,7 +200,8 @@ export default function ShopDetailScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.container}>
+        <View style={{ height: insets.top, backgroundColor: "#fff" }} />
         <ActivityIndicator color={C.primary} style={{ marginTop: 100 }} />
       </View>
     );
@@ -208,7 +209,8 @@ export default function ShopDetailScreen() {
 
   if (!shop) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.container}>
+        <View style={{ height: insets.top, backgroundColor: "#fff" }} />
         <AppHeader onBack={() => router.back()} title="" />
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>수선집을 찾을 수 없습니다.</Text>
@@ -571,7 +573,8 @@ export default function ShopDetailScreen() {
   const centeredStyle = { flex: 1 };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
+      <View style={{ height: insets.top, backgroundColor: "#fff" }} />
       <View style={centeredStyle}>
       <AppHeader
         title={shop.name}

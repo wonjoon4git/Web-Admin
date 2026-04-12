@@ -21,7 +21,8 @@ export default function NoticesMenuScreen() {
   const { isDesktop } = useResponsive();
 
   return (
-    <View style={[styles.root, { paddingTop: isDesktop ? 0 : insets.top }, isDesktop && styles.deskBg]}>
+    <View style={[styles.root, isDesktop && styles.deskBg]}>
+      {!isDesktop && <View style={{ height: insets.top, backgroundColor: "#fff" }} />}
       {!isDesktop && <AppHeader title="공지사항 및 이용약관" onBack={() => router.back()} />}
 
       <ScrollView
