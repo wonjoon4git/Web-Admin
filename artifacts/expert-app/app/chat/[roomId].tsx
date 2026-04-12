@@ -173,6 +173,10 @@ export default function ExpertChatRoomScreen() {
       setRoom(data.room);
       setMessages(data.messages ?? []);
       if (!silent) setLoading(false);
+      fetch(`${BASE_URL}/expert/chat/rooms/${roomId}/read`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
     } catch {
       if (!silent) setLoading(false);
     }

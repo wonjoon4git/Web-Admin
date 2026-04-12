@@ -457,10 +457,13 @@ export default function ChatRoomScreen() {
       setMessages(data.messages ?? []);
       setPendingReview(data.pendingReview ?? null);
       if (!silent) setLoading(false);
+      apiFetch(`/chat/rooms/${chatId}/read`, { method: "PATCH" })
+        .then(() => refreshNotif())
+        .catch(() => {});
     } catch {
       if (!silent) setLoading(false);
     }
-  }, [chatId, token]);
+  }, [chatId, token, refreshNotif]);
 
   /* ── fetch sidebar rooms ── */
   const fetchSidebarRooms = useCallback(async () => {
@@ -488,14 +491,6 @@ export default function ChatRoomScreen() {
       cleanup?.();
     };
   }, [fetchMessages]);
-
-  /* ── mark as read ── */
-  useEffect(() => {
-    if (!token || !chatId) return;
-    apiFetch(`/chat/rooms/${chatId}/read`, { method: "PATCH" })
-      .then(() => refreshNotif())
-      .catch(() => {});
-  }, [chatId, token]);
 
   /* ── poll sidebar (desktop only) ── */
   useEffect(() => {
