@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router, useFocusEffect } from "expo-router";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 type FeatherIconName = React.ComponentProps<typeof Feather>["name"];
 import { PngIcon } from "@/components/PngIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -128,12 +128,12 @@ interface Notice {
 }
 
 // ─── Inline panel: Notifications ───────────────────────────────────────────
-const NOTIF_META: Record<string, { emoji: string; color: string }> = {
-  RESERVATION_CONFIRMED: { emoji: "✅", color: "#2DB25E" },
-  RESERVATION_CANCELED:  { emoji: "❌", color: "#EF4444" },
-  REPAIR_STEP_CHANGED:   { emoji: "🔧", color: "#F59E0B" },
-  REPAIR_COMPLETED:      { emoji: "🎉", color: "#2DB25E" },
-  PAYMENT_REQUESTED:     { emoji: "💳", color: "#8B5CF6" },
+const NOTIF_META: Record<string, { iconName: React.ComponentProps<typeof Ionicons>["name"]; color: string }> = {
+  RESERVATION_CONFIRMED: { iconName: "checkmark-circle", color: "#2DB25E" },
+  RESERVATION_CANCELED:  { iconName: "close-circle", color: "#EF4444" },
+  REPAIR_STEP_CHANGED:   { iconName: "construct", color: "#F59E0B" },
+  REPAIR_COMPLETED:      { iconName: "ribbon", color: "#2DB25E" },
+  PAYMENT_REQUESTED:     { iconName: "card", color: "#8B5CF6" },
 };
 function timeAgoFmt(dateStr: string): string {
   const ms2 = Date.now() - new Date(dateStr).getTime();
@@ -177,11 +177,11 @@ function NotificationsPanel() {
   return (
     <ScrollView showsVerticalScrollIndicator={false}>
       {items.map((item) => {
-        const meta = NOTIF_META[item.type] ?? { emoji: "🔔", color: PRIMARY };
+        const meta = NOTIF_META[item.type] ?? { iconName: "notifications" as React.ComponentProps<typeof Ionicons>["name"], color: PRIMARY };
         return (
           <Pressable key={item.id} style={[panel.notifItem, !item.isRead && panel.notifUnread]} onPress={() => handlePress(item)}>
             <View style={[panel.notifIcon, { backgroundColor: meta.color + "18" }]}>
-              <Text style={{ fontSize: 16 }}>{meta.emoji}</Text>
+              <Ionicons name={meta.iconName} size={ms(16)} color={meta.color} />
             </View>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
