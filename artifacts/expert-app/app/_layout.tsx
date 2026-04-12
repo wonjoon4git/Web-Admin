@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useFonts } from "expo-font";
-import { Feather, Ionicons } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnreadCountProvider } from "@/contexts/UnreadCountContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -60,8 +59,6 @@ function AppGate() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    feather: require("../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Feather.ttf"),
-    ionicons: require("../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf"),
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
     "YeongdoOTF-Bold": require("../assets/fonts/YeongdoOTF-Bold.otf"),
   });
