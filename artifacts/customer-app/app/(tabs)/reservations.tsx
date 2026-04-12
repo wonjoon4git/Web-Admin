@@ -595,7 +595,7 @@ export default function ReservationsScreen() {
               <Text style={[styles.tabLabel, topTab === t && styles.tabLabelActive]}>
                 {t === "예약" ? "나의 예약" : "문의"}
               </Text>
-              {t === "문의" && chatUnreadCount > 0 && topTab !== "문의" && (
+              {t === "문의" && chatUnreadCount > 0 && (
                 <View style={styles.tabBadgeCount}>
                   <Text style={styles.tabBadgeCountTxt}>{chatUnreadCount > 99 ? "99+" : chatUnreadCount}</Text>
                 </View>

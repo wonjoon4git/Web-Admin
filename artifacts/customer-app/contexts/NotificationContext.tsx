@@ -154,10 +154,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     };
   }, [token]);
 
-  // Polling fallback + initial count (30초 간격으로 채팅 미읽음도 갱신)
+  // Polling fallback + initial count (5초 간격으로 채팅 미읽음도 갱신)
   useEffect(() => {
     fetchCount();
-    intervalRef.current = setInterval(fetchCount, 30_000);
+    intervalRef.current = setInterval(fetchCount, 5_000);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
