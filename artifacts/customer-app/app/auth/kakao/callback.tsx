@@ -4,6 +4,7 @@ import { useLocalSearchParams, router } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import * as Linking from "expo-linking";
 import Colors from "@/constants/colors";
+import { Ionicons } from "@expo/vector-icons";
 
 const C = Colors.light;
 
@@ -61,7 +62,7 @@ export default function KakaoCallbackScreen() {
   if (errMsg) {
     return (
       <View style={styles.container}>
-        <Text style={styles.errorIcon}>⚠️</Text>
+        <Ionicons name="warning-outline" size={40} color="#FF9500" />
         <Text style={styles.errorTitle}>로그인 실패</Text>
         <Text style={styles.errorMsg}>{errMsg}</Text>
         <Pressable style={styles.retryBtn} onPress={() => router.replace("/login")}>

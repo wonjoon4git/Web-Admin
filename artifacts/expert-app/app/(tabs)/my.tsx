@@ -21,6 +21,7 @@ import { getApiBaseUrl } from "@/utils/api";
 import { ServicesPanel } from "@/components/panels/ServicesPanel";
 import { BusinessInfoPanel } from "@/components/panels/BusinessInfoPanel";
 import { ReviewsPanel } from "@/components/panels/ReviewsPanel";
+import { Ionicons } from "@expo/vector-icons";
 
 type CareerVerificationStatus = "pending" | "approved" | "rejected" | null;
 
@@ -208,8 +209,9 @@ export default function MyScreen() {
     }
     if (careerVerificationStatus === "pending") {
       return (
-        <View style={[cvStyles.badge, cvStyles.pendingBadge, style]}>
-          <Text style={[cvStyles.badgeTxt, { color: "#B45309" }]}>⏳ 경력 인증 심사 중</Text>
+        <View style={[cvStyles.badge, cvStyles.pendingBadge, style, { flexDirection: "row", alignItems: "center", gap: 4 }]}>
+          <Ionicons name="hourglass-outline" size={ms(13)} color="#B45309" />
+          <Text style={[cvStyles.badgeTxt, { color: "#B45309" }]}>경력 인증 심사 중</Text>
         </View>
       );
     }

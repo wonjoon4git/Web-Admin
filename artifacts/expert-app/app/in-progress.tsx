@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms, useResponsive, CONTENT_MAX_WIDTH } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
 import { DesktopShell } from "@/components/DesktopShell";
+import { Ionicons } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
 const PRIMARY_LIGHT = "#E8F7EE";
@@ -680,7 +681,7 @@ export default function InProgressScreen() {
           {dateNotSet && <Text style={styles.dateBlockNote}>완료 예정일 기입 후 다음 단계로 진행할 수 있습니다.</Text>}
           {paymentNotDone && (
             <View style={styles.paymentBlockBanner}>
-              <Text style={styles.paymentBlockBannerIcon}>⚠️</Text>
+              <Ionicons name="warning-outline" size={ms(22)} color="#B45309" />
               <Text style={styles.paymentBlockBannerText}>결제 요청 및 이용자 결제 완료 후{"\n"}다음 단계로 진행할 수 있습니다.</Text>
             </View>
           )}

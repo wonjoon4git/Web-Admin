@@ -16,6 +16,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useNotifications, ExpertNotification } from "@/contexts/NotificationContext";
 import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { DesktopShell } from "@/components/DesktopShell";
+import { Ionicons } from "@expo/vector-icons";
 
 const ICON_BACK = require("../assets/images/expert-icon-chevron-left.png");
 
@@ -27,12 +28,12 @@ const BADGE_RED = "#FF3B30";
 
 const TYPE_META: Record<
   ExpertNotification["type"],
-  { emoji: string; color: string }
+  { iconName: React.ComponentProps<typeof Ionicons>["name"]; color: string }
 > = {
-  NEW_RESERVATION: { emoji: "📅", color: "#2DB25E" },
-  RESERVATION_CANCELED: { emoji: "❌", color: "#FF3B30" },
-  NEW_MESSAGE: { emoji: "💬", color: "#007AFF" },
-  NEW_REVIEW: { emoji: "⭐", color: "#FF9500" },
+  NEW_RESERVATION: { iconName: "calendar-outline", color: "#2DB25E" },
+  RESERVATION_CANCELED: { iconName: "close-circle", color: "#FF3B30" },
+  NEW_MESSAGE: { iconName: "chatbubble-outline", color: "#007AFF" },
+  NEW_REVIEW: { iconName: "star-outline", color: "#FF9500" },
 };
 
 function timeAgo(iso: string) {
@@ -53,14 +54,14 @@ function NotificationItem({
   item: ExpertNotification;
   onPress: (item: ExpertNotification) => void;
 }) {
-  const meta = TYPE_META[item.type] ?? { emoji: "🔔", color: PRIMARY };
+  const meta = TYPE_META[item.type] ?? { iconName: "notifications" as React.ComponentProps<typeof Ionicons>["name"], color: PRIMARY };
   return (
     <Pressable
       style={[styles.item, !item.isRead && styles.itemUnread]}
       onPress={() => onPress(item)}
     >
       <View style={[styles.iconCircle, { backgroundColor: meta.color + "18" }]}>
-        <Text style={styles.emoji}>{meta.emoji}</Text>
+        <Ionicons name={meta.iconName} size={ms(20)} color={meta.color} />
       </View>
       <View style={styles.itemContent}>
         <View style={styles.itemRow}>
@@ -173,7 +174,7 @@ export default function NotificationsScreen() {
           <View style={styles.center}><ActivityIndicator color={PRIMARY} size="large" /></View>
         ) : notifications.length === 0 ? (
           <View style={styles.center}>
-            <Text style={styles.emptyEmoji}>🔔</Text>
+            <Ionicons name="notifications-outline" size={ms(36)} color="#DDD" />
             <Text style={styles.emptyText}>아직 알림이 없어요</Text>
           </View>
         ) : (
@@ -184,8 +185,8 @@ export default function NotificationsScreen() {
                   style={[styles.item, !item.isRead && styles.itemUnread, dStyles.itemWrap]}
                   onPress={() => handlePress(item)}
                 >
-                  <View style={[styles.iconCircle, { backgroundColor: (TYPE_META[item.type] ?? { color: PRIMARY }).color + "18" }]}>
-                    <Text style={styles.emoji}>{(TYPE_META[item.type] ?? { emoji: "🔔" }).emoji}</Text>
+                  <View style={[styles.iconCircle, { backgroundColor: (TYPE_META[item.type] ?? { iconName: "notifications", color: PRIMARY }).color + "18" }]}>
+                    <Ionicons name={(TYPE_META[item.type] ?? { iconName: "notifications" as React.ComponentProps<typeof Ionicons>["name"] }).iconName} size={ms(20)} color={(TYPE_META[item.type] ?? { color: PRIMARY }).color} />
                   </View>
                   <View style={styles.itemContent}>
                     <View style={styles.itemRow}>
@@ -230,7 +231,7 @@ export default function NotificationsScreen() {
         </View>
       ) : notifications.length === 0 ? (
         <View style={styles.center}>
-          <Text style={styles.emptyEmoji}>🔔</Text>
+          <Ionicons name="notifications-outline" size={ms(48)} color="#DDD" />
           <Text style={styles.emptyText}>아직 알림이 없어요</Text>
         </View>
       ) : (

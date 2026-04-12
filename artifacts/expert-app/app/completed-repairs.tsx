@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
 import { DesktopShell } from "@/components/DesktopShell";
+import { Ionicons } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
 const LATE_COLOR = "#E53935";
@@ -196,7 +197,7 @@ function DesktopDetailPanel({
   if (!detail) {
     return (
       <View style={dStyles.detailCenter}>
-        <Text style={dStyles.emptyIcon}>🧵</Text>
+        <Ionicons name="cut-outline" size={ms(40)} color="#DDD" />
         <Text style={dStyles.emptyTitle}>수선 건을 선택하세요</Text>
         <Text style={dStyles.emptySub}>왼쪽 목록에서 완료된 수선 건을 클릭하면{"\n"}상세 결과를 확인할 수 있습니다.</Text>
       </View>
@@ -442,7 +443,7 @@ export default function CompletedRepairsScreen() {
               {/* 검색 필터 */}
               <View style={dStyles.filterBox}>
                 <View style={dStyles.filterSearchRow}>
-                  <Text style={dStyles.filterSearchIcon}>🔍</Text>
+                  <Ionicons name="search-outline" size={ms(16)} color="#AAAAAA" />
                   <TextInput
                     style={dStyles.filterSearchInput}
                     placeholder="예약번호(#) 또는 고객명"
@@ -568,7 +569,7 @@ export default function CompletedRepairsScreen() {
       {/* 검색 필터 */}
       <View style={styles.filterBox}>
         <View style={styles.filterSearchRow}>
-          <Text style={styles.filterSearchIcon}>🔍</Text>
+          <Ionicons name="search-outline" size={ms(16)} color="#AAAAAA" />
           <TextInput
             style={styles.filterSearchInput}
             placeholder="예약번호(#) 또는 고객명"

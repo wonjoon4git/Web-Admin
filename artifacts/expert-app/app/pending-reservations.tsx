@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { hs, vs, ms, useResponsive } from "@/utils/responsive";
 import { getApiBaseUrl } from "@/utils/api";
 import { DesktopShell } from "@/components/DesktopShell";
+import { Ionicons } from "@expo/vector-icons";
 
 const PRIMARY = "#2DB25E";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -191,7 +192,7 @@ function DesktopDetailPanel({
   if (!detail) {
     return (
       <View style={dStyles.detailCenter}>
-        <Text style={dStyles.emptyIcon}>📋</Text>
+        <Ionicons name="clipboard-outline" size={ms(40)} color="#DDD" />
         <Text style={dStyles.emptyTitle}>예약 건을 선택하세요</Text>
         <Text style={dStyles.emptySub}>왼쪽 목록에서 예약 건을 클릭하면{"\n"}상세 정보를 확인할 수 있습니다.</Text>
       </View>
