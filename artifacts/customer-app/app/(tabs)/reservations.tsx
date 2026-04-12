@@ -294,7 +294,9 @@ export default function ReservationsScreen() {
                       {t === "예약" ? "나의 예약" : "채팅 문의"}
                     </Text>
                     {t === "문의" && chatUnreadCount > 0 && (
-                      <View style={dRes.tabUnreadDot} />
+                      <View style={dRes.tabBadgeCount}>
+                        <Text style={dRes.tabBadgeCountTxt}>{chatUnreadCount > 99 ? "99+" : chatUnreadCount}</Text>
+                      </View>
                     )}
                   </Pressable>
                 </React.Fragment>
@@ -400,18 +402,20 @@ export default function ReservationsScreen() {
                       resizeMode="cover"
                     />
                     <View style={{ flex: 1, gap: 3 }}>
-                      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                        <Text style={dRes.listName} numberOfLines={1}>{room.expertName ?? "전문가"}</Text>
-                        <Text style={dRes.listDate}>{fmtChatTime(room.lastMessageAt)}</Text>
+                      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                        <Text style={[dRes.listName, room.userUnreadCount > 0 && dRes.listNameUnread]} numberOfLines={1}>{room.expertName ?? "전문가"}</Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                          {room.userUnreadCount > 0 && (
+                            <View style={dRes.unreadBadge}>
+                              <Text style={dRes.unreadTxt}>{room.userUnreadCount > 99 ? "99+" : room.userUnreadCount}</Text>
+                            </View>
+                          )}
+                          <Text style={dRes.listDate}>{fmtChatTime(room.lastMessageAt)}</Text>
+                        </View>
                       </View>
                       <Text style={dRes.listService} numberOfLines={1}>{room.shopName ?? "수선집"}</Text>
-                      <Text style={dRes.listPreview} numberOfLines={1}>{room.lastMessage ?? "대화를 시작해보세요"}</Text>
+                      <Text style={[dRes.listPreview, room.userUnreadCount > 0 && dRes.listPreviewUnread]} numberOfLines={1}>{room.lastMessage ?? "대화를 시작해보세요"}</Text>
                     </View>
-                    {room.userUnreadCount > 0 && (
-                      <View style={dRes.unreadBadge}>
-                        <Text style={dRes.unreadTxt}>{room.userUnreadCount > 9 ? "9+" : room.userUnreadCount}</Text>
-                      </View>
-                    )}
                   </Pressable>
                 ))
               )
@@ -592,7 +596,9 @@ export default function ReservationsScreen() {
                 {t === "예약" ? "나의 예약" : "문의"}
               </Text>
               {t === "문의" && chatUnreadCount > 0 && topTab !== "문의" && (
-                <View style={styles.tabBadgeDot} />
+                <View style={styles.tabBadgeCount}>
+                  <Text style={styles.tabBadgeCountTxt}>{chatUnreadCount > 99 ? "99+" : chatUnreadCount}</Text>
+                </View>
               )}
             </View>
             {topTab === t && <View style={styles.tabUnderline} />}
@@ -665,23 +671,23 @@ export default function ReservationsScreen() {
                 </View>
                 <View style={styles.chatInfo}>
                   <View style={styles.chatTop}>
-                    <Text style={styles.chatName} numberOfLines={1}>
+                    <Text style={[styles.chatName, room.userUnreadCount > 0 && styles.chatNameUnread]} numberOfLines={1}>
                       {room.expertName ?? "전문가"}
                     </Text>
-                    <Text style={styles.chatTime}>{fmtChatTime(room.lastMessageAt)}</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: hs(5) }}>
+                      {room.userUnreadCount > 0 && (
+                        <View style={styles.unreadBadge}>
+                          <Text style={styles.unreadTxt}>
+                            {room.userUnreadCount > 99 ? "99+" : room.userUnreadCount}
+                          </Text>
+                        </View>
+                      )}
+                      <Text style={styles.chatTime}>{fmtChatTime(room.lastMessageAt)}</Text>
+                    </View>
                   </View>
-                  <View style={styles.chatBottom}>
-                    <Text style={styles.chatPreview} numberOfLines={1}>
-                      {room.lastMessage ?? "대화를 시작해보세요"}
-                    </Text>
-                    {room.userUnreadCount > 0 && (
-                      <View style={styles.unreadBadge}>
-                        <Text style={styles.unreadTxt}>
-                          {room.userUnreadCount > 9 ? "9+" : room.userUnreadCount}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
+                  <Text style={[styles.chatPreview, room.userUnreadCount > 0 && styles.chatPreviewUnread]} numberOfLines={1}>
+                    {room.lastMessage ?? "대화를 시작해보세요"}
+                  </Text>
                 </View>
               </Pressable>
             ))
@@ -886,12 +892,17 @@ const dRes = StyleSheet.create({
   topTabActive: { backgroundColor: "#fff", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.07, shadowRadius: 3 },
   topTabTxt: { fontSize: 13, fontWeight: "500", color: "#6B7280" },
   topTabTxtActive: { fontSize: 13, fontWeight: "700", color: "#111827" },
-  tabUnreadDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+  tabBadgeCount: {
     backgroundColor: "#FF3B30",
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    marginLeft: 4,
   },
+  tabBadgeCountTxt: { fontSize: 11, fontWeight: "700", color: "#fff" },
 
   subTabRow: {
     flexDirection: "row",
@@ -920,10 +931,12 @@ const dRes = StyleSheet.create({
   },
   listItemActive: { backgroundColor: "#F0FAF4" },
   listAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#E4E6EA", flexShrink: 0 },
-  listName: { fontSize: 14, fontWeight: "600", color: "#111827", flex: 1 },
+  listName: { fontSize: 14, fontWeight: "600", color: "#374151", flex: 1 },
+  listNameUnread: { fontWeight: "700", color: "#111827" },
   listService: { fontSize: 12, color: "#6B7280" },
   listDate: { fontSize: 11, color: "#9CA3AF" },
   listPreview: { fontSize: 12, color: "#9CA3AF" },
+  listPreviewUnread: { color: "#374151", fontWeight: "600" },
   listBadge: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   listBadgeGreen: { backgroundColor: "#D1FAE5" },
   listBadgeGray: { backgroundColor: "#F3F4F6" },
@@ -931,7 +944,7 @@ const dRes = StyleSheet.create({
   listBadgeTxtGreen: { color: "#059669" },
   listBadgeTxtGray: { color: "#6B7280" },
   unreadBadge: {
-    backgroundColor: PRIMARY,
+    backgroundColor: "#FF3B30",
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -939,7 +952,7 @@ const dRes = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 5,
   },
-  unreadTxt: { fontSize: 10, fontWeight: "700", color: "#fff" },
+  unreadTxt: { fontSize: 11, fontWeight: "700", color: "#fff" },
 
   sidebarEmpty: { alignItems: "center", paddingVertical: 60, gap: 12 },
   sidebarEmptyTitle: { fontSize: 15, fontWeight: "600", color: "#9CA3AF" },
@@ -1193,11 +1206,16 @@ const styles = StyleSheet.create({
   },
   tabLabel: { fontSize: ms(14), fontWeight: "500", color: "#AAA" },
   tabLabelActive: { color: "#1A1A1A", fontWeight: "700" },
-  tabBadgeDot: {
-    width: hs(7), height: hs(7), borderRadius: hs(4),
+  tabBadgeCount: {
     backgroundColor: "#FF3B30",
-    marginTop: vs(1),
+    borderRadius: hs(10),
+    minWidth: hs(18),
+    height: hs(18),
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: hs(4),
   },
+  tabBadgeCountTxt: { fontSize: ms(11), fontWeight: "700", color: "#fff" },
   tabUnderline: {
     position: "absolute",
     bottom: 0,
@@ -1348,25 +1366,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: vs(4),
   },
-  chatName: { fontSize: ms(15), fontWeight: "700", color: "#1A1A1A", flex: 1 },
-  chatTime: { fontSize: ms(12), color: "#AAA", marginLeft: hs(8) },
-  chatBottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  chatPreview: { fontSize: ms(14), color: "#777", flex: 1 },
+  chatName: { fontSize: ms(15), fontWeight: "600", color: "#333", flex: 1 },
+  chatNameUnread: { fontWeight: "700", color: "#1A1A1A" },
+  chatTime: { fontSize: ms(12), color: "#BBB" },
+  chatPreview: { fontSize: ms(13), color: "#999", marginTop: vs(3) },
+  chatPreviewUnread: { color: "#555", fontWeight: "600" },
   unreadBadge: {
-    backgroundColor: PRIMARY,
-    borderRadius: hs(12),
-    minWidth: hs(22),
-    height: vs(22),
+    backgroundColor: "#FF3B30",
+    borderRadius: hs(10),
+    minWidth: hs(20),
+    height: hs(20),
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: hs(5),
-    marginLeft: hs(8),
   },
-  unreadTxt: { fontSize: ms(12), fontWeight: "700", color: "#fff" },
+  unreadTxt: { fontSize: ms(11), fontWeight: "700", color: "#fff" },
 
   center: {
     flex: 1,
