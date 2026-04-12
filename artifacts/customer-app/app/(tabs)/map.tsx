@@ -802,7 +802,7 @@ const dMap = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#E8EAED" },
+  root: { flex: 1, backgroundColor: "#fff" },
   mapContainer: { flex: 1 },
   mapLayer: { position: "absolute", top: 0, left: 0, right: 0 },
   mapFallback: {

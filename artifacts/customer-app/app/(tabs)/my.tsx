@@ -654,12 +654,6 @@ export default function MyScreen() {
           iconName="user"
           title={"로그인하고 더 많은\n기능을 이용해보세요"}
           subtitle={"예약, 찜, 리뷰 등 다양한 서비스를\n로그인 후 이용할 수 있어요"}
-          footer={
-            <Pressable style={mob.noticesRow} onPress={() => router.push("/my/notices")}>
-              <Text style={mob.noticesLabel}>공지사항 및 이용약관</Text>
-              <PngIcon name="chevron-right" size={16} color="#CCC" />
-            </Pressable>
-          }
         />
       </View>
     );
