@@ -60,8 +60,8 @@ function AppGate() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    ...Feather.font,
-    ...Ionicons.font,
+    feather: require("../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Feather.ttf"),
+    ionicons: require("../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf"),
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
     "YeongdoOTF-Bold": require("../assets/fonts/YeongdoOTF-Bold.otf"),
   });

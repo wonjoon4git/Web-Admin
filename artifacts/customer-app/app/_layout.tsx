@@ -129,8 +129,8 @@ function injectGlobalDesktopCSS() {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    ...Feather.font,
-    ...Ionicons.font,
+    feather: require("../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Feather.ttf"),
+    ionicons: require("../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf"),
     "YeongdoOTF-Heavy": require("../assets/fonts/YeongdoOTF-Heavy.otf"),
   });
 
