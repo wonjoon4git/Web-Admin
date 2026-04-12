@@ -62,7 +62,6 @@ function NativeTabLayout() {
         }}
       />
       <NativeTabs.Trigger
-        key={chatBadge ?? "none"}
         name="chat"
         options={{
           title: "채팅",
@@ -92,7 +91,7 @@ function ClassicTabLayout() {
   const isDesktop = useIsDesktop();
 
   const chatBadge = !isDesktop && totalUnread > 0
-    ? (totalUnread > 99 ? "99+" : totalUnread)
+    ? (totalUnread > 99 ? "99+" : String(totalUnread))
     : undefined;
 
   const tabBarStyle = isDesktop
