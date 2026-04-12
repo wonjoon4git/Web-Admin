@@ -151,6 +151,11 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
         mapRef.current.panTo(new kakao.maps.LatLng(pos.coords.latitude, pos.coords.longitude));
       }, () => {});
     },
+    flyToCoords: (lat: number, lng: number) => {
+      const kakao = (window as any).kakao;
+      if (!mapRef.current || !kakao?.maps) return;
+      mapRef.current.panTo(new kakao.maps.LatLng(lat, lng));
+    },
     getBoundsCenter: () => {
       if (!mapRef.current) return null;
       const c = mapRef.current.getCenter();

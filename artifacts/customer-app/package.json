@@ -57,7 +57,7 @@
   "dependencies": {
     "expo-image-picker": "~17.0.10",
     "expo-linear-gradient": "~15.0.8",
-    "expo-location": "^55.1.8",
+    "expo-location": "~17.0.1",
     "expo-secure-store": "~15.0.8",
     "react-native-webview": "13.15.0"
   }
