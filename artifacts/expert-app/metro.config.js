@@ -2,7 +2,7 @@ const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
 
-const BASE_PATH = "/customer-app";
+const BASE_PATH = "/expert-app";
 
 config.server = {
   ...config.server,
