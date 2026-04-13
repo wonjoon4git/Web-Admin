@@ -174,6 +174,7 @@ export default function UserList() {
                 <span className="inline-flex items-center">로그인 수단 <SortIcon col="loginMethod" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
               <th>비밀번호</th>
+              <th>마케팅 수신</th>
               <th className={thClass} onClick={() => handleSort("createdAt")}>
                 <span className="inline-flex items-center">가입일 <SortIcon col="createdAt" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
@@ -183,10 +184,10 @@ export default function UserList() {
           <tbody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i}>{Array.from({ length: 7 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
+                <tr key={i}>{Array.from({ length: 8 }).map((_, j) => <td key={j}><div className="h-4 bg-muted rounded animate-pulse" /></td>)}</tr>
               ))
             ) : data?.users?.length === 0 ? (
-              <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">조건에 맞는 이용자가 없습니다.</td></tr>
+              <tr><td colSpan={8} className="text-center py-12 text-muted-foreground">조건에 맞는 이용자가 없습니다.</td></tr>
             ) : (
               data?.users?.map((user: any) => {
                 const m = LOGIN_METHOD_STYLES[user.loginMethod] ?? { label: user.loginMethod, bg: "hsl(220 14% 90%)", color: "hsl(220 14% 40%)" };
@@ -205,6 +206,22 @@ export default function UserList() {
                         ? <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 30%)" }}>설정됨</span>
                         : <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: "hsl(220 14% 90%)", color: "hsl(220 14% 50%)" }}>없음</span>
                       }
+                    </td>
+                    <td>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap w-fit"
+                          style={user.agreedMarketingSms
+                            ? { background: "hsl(148 60% 40% / 0.12)", color: "hsl(148 60% 30%)" }
+                            : { background: "hsl(220 14% 90%)", color: "hsl(220 14% 50%)" }}>
+                          SMS {user.agreedMarketingSms ? "동의" : "거부"}
+                        </span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap w-fit"
+                          style={user.agreedMarketingEmail
+                            ? { background: "hsl(213 94% 58% / 0.12)", color: "hsl(213 80% 38%)" }
+                            : { background: "hsl(220 14% 90%)", color: "hsl(220 14% 50%)" }}>
+                          이메일 {user.agreedMarketingEmail ? "동의" : "거부"}
+                        </span>
+                      </div>
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap">{new Date(user.createdAt).toLocaleDateString("ko-KR")}</td>
                     <td>
