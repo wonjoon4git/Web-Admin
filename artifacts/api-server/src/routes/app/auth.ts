@@ -232,8 +232,12 @@ router.post("/portone/verify", async (req, res) => {
     }
 
     const certAny = cert as Record<string, unknown>;
-    const rawPhone = certAny["phone"] ?? certAny["mobile"] ?? certAny["phone_number"] ?? "";
+    const rawPhone = certAny["phone"] ?? certAny["mobile"] ?? certAny["phone_number"]
+      ?? certAny["tel_no"] ?? certAny["mobile_no"] ?? certAny["phoneNumber"] ?? "";
     const phone = String(rawPhone).replace(/[^0-9]/g, "");
+    if (!phone) {
+      console.warn("[portone/verify] ⚠️ Danal이 전화번호를 반환하지 않았습니다. 가맹점 설정에서 전화번호 수집 항목을 활성화하세요. certFields:", Object.keys(certAny));
+    }
 
     if (phone) {
       const [phoneExisting] = await db
