@@ -129,6 +129,25 @@ function generateOtp(): string {
 
 const router = Router();
 
+/* ─── GET /check-email: 이메일 중복 확인 (인증 불필요) ─── */
+router.get("/check-email", async (req, res) => {
+  try {
+    const { email } = req.query as { email?: string };
+    if (!email || typeof email !== "string") {
+      return void res.status(400).json({ error: "email 파라미터가 필요합니다." });
+    }
+    const normalized = email.trim().toLowerCase();
+    const [existing] = await db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.email, normalized));
+    return void res.json({ available: !existing });
+  } catch (err) {
+    console.error("[check-email]", err);
+    return void res.status(500).json({ error: "서버 오류" });
+  }
+});
+
 router.post("/register", async (req, res) => {
   try {
     const { name, email, password, phone, imp_uid, agreedToPrivacy, agreedMarketingSms, agreedMarketingEmail } = req.body;

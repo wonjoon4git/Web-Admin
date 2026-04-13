@@ -21,7 +21,7 @@ import { AuthCard } from "@/components/AuthCard";
 import Colors from "@/constants/colors";
 import { ms, hs, vs } from "@/lib/scale";
 import { useResponsive } from "@/lib/responsive";
-import { getOrigin } from "@/lib/api";
+import { apiFetch, getOrigin } from "@/lib/api";
 
 const C = Colors.light;
 const PW_MIN = 8;
@@ -85,9 +85,12 @@ export default function RegisterScreen() {
   const touch = (f: keyof typeof touched) =>
     setTouched(p => ({ ...p, [f]: true }));
 
+  const [emailTaken,     setEmailTaken]     = useState(false);
+  const [checkingEmail,  setCheckingEmail]  = useState(false);
+
   const errors = {
     name:            validateName(name),
-    email:           validateEmail(email),
+    email:           emailTaken ? "이미 가입된 이메일입니다." : validateEmail(email),
     password:        validatePw(password),
     confirmPassword: validateConfirm(confirmPassword, password),
   };
@@ -126,10 +129,27 @@ export default function RegisterScreen() {
     if (step === "cert")  { setStep("terms"); return; }
   };
 
-  const handleInfoNext = () => {
+  const handleInfoNext = async () => {
     setTouched({ name: true, email: true, password: true, confirmPassword: true });
     if (!isInfoValid) return;
-    setStep("terms");
+    // 서버에서 이메일 중복 확인
+    setCheckingEmail(true);
+    try {
+      const res = await apiFetch<{ available: boolean }>(
+        `/auth/check-email?email=${encodeURIComponent(email.trim())}`,
+      );
+      if (!res.available) {
+        setEmailTaken(true);
+        return;
+      }
+      setEmailTaken(false);
+      setStep("terms");
+    } catch {
+      // API 오류 시 그냥 다음 단계로 (회원가입 시점에 다시 체크됨)
+      setStep("terms");
+    } finally {
+      setCheckingEmail(false);
+    }
   };
 
   const handleTermsNext = () => {
@@ -299,7 +319,7 @@ export default function RegisterScreen() {
             placeholder="이메일을 입력하세요"
             placeholderTextColor={C.textTertiary}
             value={email}
-            onChangeText={setEmail}
+            onChangeText={v => { setEmail(v); if (emailTaken) setEmailTaken(false); }}
             onBlur={() => touch("email")}
             autoCapitalize="none"
             keyboardType="email-address"
@@ -360,10 +380,14 @@ export default function RegisterScreen() {
   const infoFooter = (
     <>
       <Pressable
-        style={[s.submitBtn, !isInfoValid && s.submitBtnDisabled]}
+        style={[s.submitBtn, (!isInfoValid || checkingEmail) && s.submitBtnDisabled]}
         onPress={handleInfoNext}
+        disabled={checkingEmail}
       >
-        <Text style={s.submitText}>다음</Text>
+        {checkingEmail
+          ? <ActivityIndicator size="small" color="#fff" />
+          : <Text style={s.submitText}>다음</Text>
+        }
       </Pressable>
       <Pressable onPress={() => router.replace("/login")} style={s.switchBtn}>
         <Text style={s.switchText}>
