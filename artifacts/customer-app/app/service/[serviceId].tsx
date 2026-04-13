@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
+import * as ImagePickerLib from "expo-image-picker";
 import {
   View,
   Text,
@@ -37,13 +38,28 @@ const DESK_STICKY = Platform.select<object>({
   default: {},
 })!;
 
-async function uploadPhoto(file: File): Promise<string> {
-  const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
-    "/storage/uploads/request-url",
-    { method: "POST", body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }) },
-  );
-  await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-  return objectPath;
+type QuotePhotoItem =
+  | { kind: "web"; previewUri: string; file: File }
+  | { kind: "native"; previewUri: string; assetUri: string; mimeType: string; name: string };
+
+async function uploadQuotePhoto(item: QuotePhotoItem): Promise<string> {
+  if (item.kind === "web") {
+    const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
+      "/storage/uploads/request-url",
+      { method: "POST", body: JSON.stringify({ name: item.file.name, size: item.file.size, contentType: item.file.type }) },
+    );
+    await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": item.file.type }, body: item.file });
+    return objectPath;
+  } else {
+    const response = await fetch(item.assetUri);
+    const blob = await response.blob();
+    const { uploadURL, objectPath } = await apiFetch<{ uploadURL: string; objectPath: string }>(
+      "/storage/uploads/request-url",
+      { method: "POST", body: JSON.stringify({ name: item.name, size: blob.size, contentType: item.mimeType }) },
+    );
+    await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": item.mimeType }, body: blob });
+    return objectPath;
+  }
 }
 
 interface ServiceOption {
@@ -89,12 +105,10 @@ export default function ServiceDetailScreen() {
   /* ─── 견적 요청 sheet 상태 ─── */
   const [quoteSheetVisible, setQuoteSheetVisible] = useState(false);
   const [quoteDesc, setQuoteDesc] = useState("");
-  const [quotePhotos, setQuotePhotos] = useState<File[]>([]);
-  const [quotePreviews, setQuotePreviews] = useState<string[]>([]);
+  const [quotePhotos, setQuotePhotos] = useState<QuotePhotoItem[]>([]);
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const [quoteDone, setQuoteDone] = useState(false);
   const [quoteChatRoomId, setQuoteChatRoomId] = useState<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!serviceId) return;
@@ -153,23 +167,54 @@ export default function ServiceDetailScreen() {
   /* ─── 견적 요청 사진 선택 ─── */
   const handlePickPhoto = () => {
     if (Platform.OS === "web") {
-      fileInputRef.current?.click();
+      /* document.createElement 방식 — Modal 포털 안에서도 안정적으로 동작 */
+      const el = document.createElement("input");
+      el.type = "file";
+      el.accept = "image/*";
+      el.multiple = true;
+      el.onchange = (e) => {
+        const files = Array.from((e.target as HTMLInputElement).files ?? []);
+        if (!files.length) return;
+        setQuotePhotos((prev) => {
+          const remaining = 5 - prev.length;
+          const items: QuotePhotoItem[] = files.slice(0, remaining).map((f) => ({
+            kind: "web",
+            previewUri: URL.createObjectURL(f),
+            file: f,
+          }));
+          return [...prev, ...items].slice(0, 5);
+        });
+      };
+      el.click();
+    } else {
+      (async () => {
+        const perm = await ImagePickerLib.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert("권한 필요", "사진 라이브러리 접근 권한이 필요합니다.");
+          return;
+        }
+        const result = await ImagePickerLib.launchImageLibraryAsync({
+          mediaTypes: "images",
+          allowsMultipleSelection: true,
+          selectionLimit: Math.max(1, 5 - quotePhotos.length),
+          quality: 0.8,
+        });
+        if (result.canceled || !result.assets?.length) return;
+        setQuotePhotos((prev) => {
+          const remaining = 5 - prev.length;
+          const items: QuotePhotoItem[] = result.assets.slice(0, remaining).map((a) => {
+            const ext = a.uri.split(".").pop() ?? "jpg";
+            const mt = a.mimeType ?? `image/${ext === "jpg" ? "jpeg" : ext}`;
+            return { kind: "native", previewUri: a.uri, assetUri: a.uri, mimeType: mt, name: `photo-${Date.now()}.${ext}` };
+          });
+          return [...prev, ...items].slice(0, 5);
+        });
+      })();
     }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-    const newFiles = [...quotePhotos, ...files].slice(0, 5);
-    setQuotePhotos(newFiles);
-    const previews = newFiles.map((f) => URL.createObjectURL(f));
-    setQuotePreviews(previews);
-    if (e.target) e.target.value = "";
   };
 
   const removePhoto = (idx: number) => {
     setQuotePhotos((prev) => prev.filter((_, i) => i !== idx));
-    setQuotePreviews((prev) => prev.filter((_, i) => i !== idx));
   };
 
   /* ─── 견적 요청 제출 ─── */
@@ -197,9 +242,9 @@ export default function ServiceDetailScreen() {
 
       /* 2. 사진 먼저 업로드하여 URL 수집 */
       const photoUrls: string[] = [];
-      for (const file of quotePhotos) {
+      for (const item of quotePhotos) {
         try {
-          const objectPath = await uploadPhoto(file);
+          const objectPath = await uploadQuotePhoto(item);
           photoUrls.push(objectPath);
         } catch {
           /* 사진 업로드 실패 시 무시 */
@@ -260,7 +305,6 @@ export default function ServiceDetailScreen() {
     setQuoteSheetVisible(false);
     setQuoteDesc("");
     setQuotePhotos([]);
-    setQuotePreviews([]);
     setQuoteDone(false);
     setQuoteChatRoomId(null);
   };
@@ -364,9 +408,9 @@ export default function ServiceDetailScreen() {
                 style={styles.photoRow}
                 contentContainerStyle={{ gap: 8, paddingRight: 4 }}
               >
-                {quotePreviews.map((uri, idx) => (
+                {quotePhotos.map((item, idx) => (
                   <View key={idx} style={styles.photoThumbWrap}>
-                    <Image source={{ uri }} style={styles.photoThumb} resizeMode="cover" />
+                    <Image source={{ uri: item.previewUri }} style={styles.photoThumb} resizeMode="cover" />
                     <Pressable style={styles.photoRemove} onPress={() => removePhoto(idx)}>
                       <Feather name="x" size={11} color="#fff" />
                     </Pressable>
@@ -401,16 +445,6 @@ export default function ServiceDetailScreen() {
   if (isDesktop) {
     return (
       <View style={[styles.container, { backgroundColor: "#F0F2F5" }]}>
-        {Platform.OS === "web" && (
-          <input
-            ref={fileInputRef as React.RefObject<HTMLInputElement>}
-            type="file"
-            accept="image/*"
-            multiple
-            style={{ display: "none" }}
-            onChange={(e) => handleFileChange(e as React.ChangeEvent<HTMLInputElement>)}
-          />
-        )}
         <AppHeader title={service?.title ?? ""} onBack={() => router.back()} />
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={deskStyles.scrollContent}>
@@ -620,18 +654,6 @@ export default function ServiceDetailScreen() {
   return (
     <View style={styles.container}>
       <View style={{ flex: 1 }}>
-      {/* 웹 전용 파일 input */}
-      {Platform.OS === "web" && (
-        <input
-          ref={fileInputRef as React.RefObject<HTMLInputElement>}
-          type="file"
-          accept="image/*"
-          multiple
-          style={{ display: "none" }}
-          onChange={(e) => handleFileChange(e as React.ChangeEvent<HTMLInputElement>)}
-        />
-      )}
-
       <View style={[styles.headerOverlay, { top: insets.top + 8 }]}>
         <Pressable onPress={() => router.back()} style={styles.overlayBtn}>
           <PngIcon name="chevron-left" size={24} color="#fff" />
