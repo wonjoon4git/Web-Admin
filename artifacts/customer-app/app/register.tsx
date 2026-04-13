@@ -85,9 +85,14 @@ export default function RegisterScreen() {
   const touch = (f: keyof typeof touched) =>
     setTouched(p => ({ ...p, [f]: true }));
 
-  const [emailTaken,     setEmailTaken]     = useState(false);
-  const [emailCheckErr,  setEmailCheckErr]  = useState(false);
-  const [checkingEmail,  setCheckingEmail]  = useState(false);
+  /* 이메일 중복확인 상태 */
+  const [emailAvailable, setEmailAvailable] = useState(false);   // 확인 완료 + 사용 가능
+  const [emailTaken,     setEmailTaken]     = useState(false);   // 이미 가입됨
+  const [emailCheckErr,  setEmailCheckErr]  = useState(false);   // API 오류
+  const [checkingEmail,  setCheckingEmail]  = useState(false);   // 확인 중
+
+  /* 이메일 포맷 유효성 (중복확인 버튼 활성화 여부용) */
+  const emailFormatOk = !validateEmail(email);
 
   const errors = {
     name:            validateName(name),
@@ -99,7 +104,13 @@ export default function RegisterScreen() {
     password:        validatePw(password),
     confirmPassword: validateConfirm(confirmPassword, password),
   };
-  const isInfoValid = !errors.name && !errors.email && !errors.password && !errors.confirmPassword;
+  /* 다음 단계로 가려면 중복확인 완료(사용 가능) 상태가 필요 */
+  const isInfoValid =
+    !errors.name &&
+    !errors.email &&
+    emailAvailable &&
+    !errors.password &&
+    !errors.confirmPassword;
 
   /* ── step 2: terms ── */
   const [checked, setChecked] = useState<Record<TermKey, boolean>>({
@@ -134,26 +145,33 @@ export default function RegisterScreen() {
     if (step === "cert")  { setStep("terms"); return; }
   };
 
-  const handleInfoNext = async () => {
-    setTouched({ name: true, email: true, password: true, confirmPassword: true });
-    if (!isInfoValid) return;
-    // 서버에서 이메일 중복 확인
+  /* 중복확인 버튼 핸들러 */
+  const handleCheckEmail = async () => {
+    setEmailAvailable(false);
+    setEmailTaken(false);
+    setEmailCheckErr(false);
+    setTouched(p => ({ ...p, email: true }));
     setCheckingEmail(true);
     try {
       const res = await apiFetch<{ available: boolean }>(
         `/auth/check-email?email=${encodeURIComponent(email.trim())}`,
       );
-      if (!res.available) {
+      if (res.available) {
+        setEmailAvailable(true);
+      } else {
         setEmailTaken(true);
-        return;
       }
-      setEmailTaken(false);
-      setStep("terms");
     } catch {
       setEmailCheckErr(true);
     } finally {
       setCheckingEmail(false);
     }
+  };
+
+  const handleInfoNext = () => {
+    setTouched({ name: true, email: true, password: true, confirmPassword: true });
+    if (!isInfoValid) return;
+    setStep("terms");
   };
 
   const handleTermsNext = () => {
@@ -318,18 +336,60 @@ export default function RegisterScreen() {
 
         <View style={s.fieldGroup}>
           <Text style={s.fieldLabel}>이메일</Text>
-          <TextInput
-            style={[s.input, touched.email && errors.email ? s.inputError : undefined]}
-            placeholder="이메일을 입력하세요"
-            placeholderTextColor={C.textTertiary}
-            value={email}
-            onChangeText={v => { setEmail(v); setEmailTaken(false); setEmailCheckErr(false); }}
-            onBlur={() => touch("email")}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-          />
-          {touched.email && errors.email ? <ErrRow msg={errors.email} /> : null}
+          <View style={s.emailRow}>
+            <TextInput
+              style={[
+                s.input,
+                s.emailInput,
+                touched.email && errors.email ? s.inputError : undefined,
+                emailAvailable ? s.inputSuccess : undefined,
+              ]}
+              placeholder="이메일을 입력하세요"
+              placeholderTextColor={C.textTertiary}
+              value={email}
+              onChangeText={v => {
+                setEmail(v);
+                setEmailAvailable(false);
+                setEmailTaken(false);
+                setEmailCheckErr(false);
+              }}
+              onBlur={() => touch("email")}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+            />
+            <Pressable
+              style={[
+                s.checkEmailBtn,
+                !emailFormatOk || checkingEmail ? s.checkEmailBtnDisabled
+                  : emailAvailable            ? s.checkEmailBtnOk
+                  : emailTaken || emailCheckErr ? s.checkEmailBtnErr
+                  : undefined,
+              ]}
+              onPress={handleCheckEmail}
+              disabled={!emailFormatOk || checkingEmail}
+            >
+              {checkingEmail ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={[
+                  s.checkEmailText,
+                  !emailFormatOk             ? s.checkEmailTextDisabled
+                    : emailAvailable         ? s.checkEmailTextOk
+                    : emailTaken || emailCheckErr ? s.checkEmailTextErr
+                    : undefined,
+                ]} numberOfLines={1}>
+                  {emailAvailable ? "사용 가능" : emailTaken ? "사용 불가" : emailCheckErr ? "재확인" : "중복확인"}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+          {touched.email && errors.email
+            ? <ErrRow msg={errors.email} />
+            : emailAvailable
+            ? <OkRow msg="사용 가능한 이메일입니다." />
+            : null
+          }
         </View>
 
         <View style={s.fieldGroup}>
@@ -384,14 +444,10 @@ export default function RegisterScreen() {
   const infoFooter = (
     <>
       <Pressable
-        style={[s.submitBtn, (!isInfoValid || checkingEmail) && s.submitBtnDisabled]}
+        style={[s.submitBtn, !isInfoValid && s.submitBtnDisabled]}
         onPress={handleInfoNext}
-        disabled={checkingEmail}
       >
-        {checkingEmail
-          ? <ActivityIndicator size="small" color="#fff" />
-          : <Text style={s.submitText}>다음</Text>
-        }
+        <Text style={s.submitText}>다음</Text>
       </Pressable>
       <Pressable onPress={() => router.replace("/login")} style={s.switchBtn}>
         <Text style={s.switchText}>
@@ -658,6 +714,22 @@ const s = StyleSheet.create({
   input:       { borderWidth: 1, borderColor: "#E0E0E0", borderRadius: hs(10), paddingHorizontal: hs(14), paddingVertical: vs(14), fontSize: ms(15), color: C.text, backgroundColor: "#FAFAFA" },
   inputError:  { borderColor: "#E53935", backgroundColor: "#FFF5F5" },
   inputSuccess:{ borderColor: "#2DB25E", backgroundColor: "#F0FDF4" },
+  /* email field with inline check button */
+  emailRow:    { flexDirection: "row", gap: 8, alignItems: "stretch" },
+  emailInput:  { flex: 1 },
+  checkEmailBtn: {
+    flexBasis: 76, flexShrink: 0, flexGrow: 0, maxWidth: 76,
+    borderWidth: 1, borderColor: "#CCCCCC", borderRadius: 8,
+    justifyContent: "center", alignItems: "center",
+    backgroundColor: "#F0F0F0",
+  },
+  checkEmailBtnDisabled: { borderColor: "#DDDDDD", backgroundColor: "#F0F0F0" },
+  checkEmailBtnOk:  { borderColor: "#2DB25E", backgroundColor: "#ECFDF5" },
+  checkEmailBtnErr: { borderColor: "#E53935", backgroundColor: "#FFF5F5" },
+  checkEmailText:         { fontSize: 12, fontWeight: "600", color: "#6B7280" },
+  checkEmailTextDisabled: { color: "#AAAAAA" },
+  checkEmailTextOk:       { color: "#2DB25E" },
+  checkEmailTextErr:      { color: "#E53935" },
   pwWrap:      { position: "relative" },
   pwInput:     { paddingRight: hs(48) },
   eyeBtn:      { position: "absolute", right: hs(14), top: 0, bottom: 0, justifyContent: "center" },
