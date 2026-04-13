@@ -240,7 +240,7 @@ export default function CartScreen() {
   const itemsScrollJSX = (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: isDesktop ? 60 : 148, backgroundColor: BG }}
+      contentContainerStyle={{ paddingBottom: isDesktop ? 60 : insets.bottom + 200, backgroundColor: BG }}
     >
             {/* 예약 일정 카드 */}
             <View style={styles.scheduleCard}>
