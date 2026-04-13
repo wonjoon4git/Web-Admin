@@ -63,7 +63,7 @@ function DeskEmailForm(p: {
         <Feather name="mail" size={16} color={C.textTertiary} style={desk.inputIcon} />
         <TextInput
           style={desk.input}
-          placeholder="이메일 또는 아이디"
+          placeholder="이메일"
           placeholderTextColor={C.textTertiary}
           value={p.email}
           onChangeText={p.setEmail}
@@ -141,7 +141,7 @@ function MobileSocialView(p: {
         </Pressable>
       </View>
       <Pressable style={mob.emailLink} onPress={p.goEmail}>
-        <Text style={mob.emailLinkText}>이메일 또는 아이디로 로그인</Text>
+        <Text style={mob.emailLinkText}>이메일로 로그인</Text>
         <PngIcon name="chevron-right" size={14} color="#6F7277" />
       </Pressable>
       <View style={mob.dividerRow}><View style={mob.dividerLine} /></View>

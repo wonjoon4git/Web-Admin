@@ -184,7 +184,7 @@ export function DesktopLoginModal() {
             </View>
 
             <Pressable style={styles.emailLink} onPress={() => setView("email")}>
-              <Text style={styles.emailLinkText}>이메일 또는 아이디로 로그인</Text>
+              <Text style={styles.emailLinkText}>이메일로 로그인</Text>
               <Feather name="chevron-right" size={14} color="#6F7277" />
             </Pressable>
 
