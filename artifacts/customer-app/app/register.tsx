@@ -137,54 +137,132 @@ export default function RegisterScreen() {
     setStep("cert");
   };
 
+  /* ── PortOne 인증 완료 처리 (imp_uid 수신 후 공통 로직) ── */
+  const completeCert = async (
+    returnedImpUid: string,
+    returnedMerchantUid: string,
+    regName: string,
+    regEmail: string,
+    regPassword: string,
+    regMarketing: { agreedMarketingSms: boolean; agreedMarketingEmail: boolean },
+  ) => {
+    const verified = await verifyPortone(returnedImpUid, returnedMerchantUid);
+    setImpUid(returnedImpUid);
+    setCertPhone(verified.phone);
+    setCertDone(true);
+    await registerWithPortone(regName, regEmail, regPassword, returnedImpUid, regMarketing);
+    router.replace("/(tabs)");
+  };
+
   /* ── PortOne 인증 시작 ── */
   const handleStartCert = async () => {
     setCertError("");
     setCertLoading(true);
-    try {
-      const merchantUid = `suseonzip_cert_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const callbackUri = getCertCallbackUri();
-      const origin      = getOrigin();
-      const certUrl     = `${origin}/api/certification?merchant_uid=${encodeURIComponent(merchantUid)}&callback_uri=${encodeURIComponent(callbackUri)}`;
 
+    const merchantUid = `suseonzip_cert_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const callbackUri = getCertCallbackUri();
+    const origin      = getOrigin();
+    const certUrl     = `${origin}/api/certification?merchant_uid=${encodeURIComponent(merchantUid)}&callback_uri=${encodeURIComponent(callbackUri)}`;
+
+    const regName     = name.trim();
+    const regEmail    = email.trim();
+    const regPassword = password;
+    const regMarketing = {
+      agreedMarketingSms:   checked.smsMarketing,
+      agreedMarketingEmail: checked.emailMarketing,
+    };
+
+    /* ── 웹: window.open + postMessage ── */
+    if (Platform.OS === "web") {
+      // sessionStorage에 회원가입 데이터 저장 (팝업 차단 시 callback 페이지가 사용)
+      sessionStorage.setItem("portone_pending", JSON.stringify({
+        name: regName, email: regEmail, password: regPassword,
+        marketing: regMarketing, merchantUid,
+      }));
+
+      let messageReceived = false;
+
+      const handleMessage = async (event: MessageEvent) => {
+        if (event.origin !== window.location.origin) return;
+        if ((event.data as Record<string, unknown>)?.type !== "portone_callback") return;
+        messageReceived = true;
+        window.removeEventListener("message", handleMessage);
+        sessionStorage.removeItem("portone_pending");
+
+        const { imp_uid, merchant_uid: retMuid, success, error_msg } =
+          event.data as { imp_uid?: string; merchant_uid?: string; success: boolean; error_msg?: string };
+
+        if (!success || !imp_uid) {
+          setCertError(error_msg || "인증에 실패했습니다.");
+          setCertLoading(false);
+          return;
+        }
+
+        try {
+          await completeCert(imp_uid, retMuid ?? merchantUid, regName, regEmail, regPassword, regMarketing);
+        } catch (err) {
+          setCertError(err instanceof Error ? err.message : "인증에 실패했습니다.");
+          setCertLoading(false);
+        }
+      };
+
+      window.addEventListener("message", handleMessage);
+
+      const popup = window.open(certUrl, "portone_cert", "width=500,height=680,scrollbars=yes,resizable=yes");
+
+      if (!popup || popup.closed) {
+        // 팝업 차단됨 → 직접 이동 (callback 페이지가 sessionStorage로 처리)
+        window.removeEventListener("message", handleMessage);
+        window.location.href = certUrl;
+        return; // 페이지가 이동하므로 loading false 불필요
+      }
+
+      // 팝업 닫힘 감지
+      const checkClosed = setInterval(() => {
+        try {
+          if (popup.closed) {
+            clearInterval(checkClosed);
+            if (!messageReceived) {
+              window.removeEventListener("message", handleMessage);
+              sessionStorage.removeItem("portone_pending");
+              setCertError("인증이 취소되었습니다.");
+              setCertLoading(false);
+            }
+          }
+        } catch {
+          // cross-origin 에러 무시
+        }
+      }, 500);
+
+      return; // 나머지는 handleMessage에서 처리
+    }
+
+    /* ── 네이티브: WebBrowser ── */
+    try {
       const result = await WebBrowser.openAuthSessionAsync(certUrl, callbackUri);
 
       if (result.type === "cancel" || result.type === "dismiss") {
         setCertError("인증이 취소되었습니다.");
         return;
       }
-
       if (result.type !== "success") {
         setCertError("인증에 실패했습니다. 다시 시도해주세요.");
         return;
       }
 
-      const url         = new URL(result.url);
-      // PortOne m_redirect_url 리디렉트 시 imp_success, JS 콜백 시 success 파라미터 사용
-      const successFlag = url.searchParams.get("imp_success") || url.searchParams.get("success");
-      const returnedImpUid = url.searchParams.get("imp_uid");
-      const returnedMerchantUid = url.searchParams.get("merchant_uid");
-      const errMsg      = url.searchParams.get("error_msg");
+      const url             = new URL(result.url);
+      const successFlag     = url.searchParams.get("imp_success") || url.searchParams.get("success");
+      const returnedImpUid  = url.searchParams.get("imp_uid");
+      const retMuid         = url.searchParams.get("merchant_uid");
+      const errMsg          = url.searchParams.get("error_msg");
 
-      // imp_uid 가 있으면 성공으로 간주 (일부 PortOne 환경에서 success 파라미터 없음)
       const isSuccess = successFlag === "true" || (!!returnedImpUid && successFlag !== "false");
       if (!isSuccess || !returnedImpUid) {
         setCertError(decodeURIComponent(errMsg ?? "") || "인증에 실패했습니다.");
         return;
       }
 
-      const verified = await verifyPortone(returnedImpUid, returnedMerchantUid ?? merchantUid);
-
-      setImpUid(returnedImpUid);
-      setCertPhone(verified.phone);
-      setCertDone(true);
-
-      const marketing = {
-        agreedMarketingSms:   checked.smsMarketing,
-        agreedMarketingEmail: checked.emailMarketing,
-      };
-      await registerWithPortone(name.trim(), email.trim(), password, returnedImpUid, marketing);
-      router.replace("/(tabs)");
+      await completeCert(returnedImpUid, retMuid ?? merchantUid, regName, regEmail, regPassword, regMarketing);
     } catch (err) {
       setCertError(err instanceof Error ? err.message : "인증에 실패했습니다. 다시 시도해주세요.");
     } finally {

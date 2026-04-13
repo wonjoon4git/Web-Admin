@@ -206,24 +206,30 @@ router.post("/portone/verify", async (req, res) => {
     }
 
     const cert = await verifyCertification(imp_uid);
+    console.log("[portone/verify] cert:", JSON.stringify(cert));
 
     if (merchant_uid && cert.merchant_uid !== merchant_uid) {
       return void res.status(400).json({ error: "인증 정보가 일치하지 않습니다." });
     }
 
-    const phone = cert.phone.replace(/[^0-9]/g, "");
+    const certAny = cert as Record<string, unknown>;
+    const rawPhone = certAny["phone"] ?? certAny["mobile"] ?? certAny["phone_number"] ?? "";
+    const phone = String(rawPhone).replace(/[^0-9]/g, "");
 
-    const [phoneExisting] = await db
-      .select({ id: usersTable.id })
-      .from(usersTable)
-      .where(eq(usersTable.phone, phone));
-    if (phoneExisting) {
-      return void res.status(409).json({ error: "이미 가입된 전화번호입니다." });
+    if (phone) {
+      const [phoneExisting] = await db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.phone, phone));
+      if (phoneExisting) {
+        return void res.status(409).json({ error: "이미 가입된 전화번호입니다." });
+      }
     }
 
-    markPortoneVerified(imp_uid, phone, cert.name);
+    const certName = cert.name ?? "인증사용자";
+    markPortoneVerified(imp_uid, phone, certName);
 
-    return void res.json({ success: true, phone, name: cert.name });
+    return void res.json({ success: true, phone, name: certName });
   } catch (err) {
     console.error("[portone/verify]", err);
     return void res.status(400).json({
