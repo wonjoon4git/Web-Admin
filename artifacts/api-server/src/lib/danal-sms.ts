@@ -14,7 +14,8 @@ const DANAL_SENDER = process.env.DANAL_SENDER_NUMBER ?? "";
 const DANAL_SMS_URL = process.env.DANAL_SMS_URL ?? "https://sms.goni.me/";
 
 export function isDanalConfigured(): boolean {
-  return !!(DANAL_CPID && DANAL_CP_PWD);
+  /* 포트원(PortOne) 연동 방식으로 교체 예정 — 직접 SMS API 비활성화 */
+  return false;
 }
 
 /**
