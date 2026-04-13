@@ -47,12 +47,85 @@ export default function PhoneVerifyScreen() {
   const handleStartCert = async () => {
     setError("");
     setLoading(true);
-    try {
-      const merchantUid = `suseonzip_cert_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const callbackUri = getCertCallbackUri();
-      const origin      = getOrigin();
-      const certUrl     = `${origin}/api/certification?merchant_uid=${encodeURIComponent(merchantUid)}&callback_uri=${encodeURIComponent(callbackUri)}`;
 
+    const merchantUid = `suseonzip_cert_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const callbackUri = getCertCallbackUri();
+    const origin      = getOrigin();
+    const certUrl     = `${origin}/api/certification?merchant_uid=${encodeURIComponent(merchantUid)}&callback_uri=${encodeURIComponent(callbackUri)}`;
+
+    /* ── 웹: window.open 팝업 + postMessage ── */
+    if (Platform.OS === "web") {
+      // 팝업 차단 시 콜백 페이지가 사용할 데이터 저장
+      sessionStorage.setItem("portone_phoneverify_pending", JSON.stringify({
+        source: source ?? "kakao",
+        marketing,
+      }));
+
+      let messageReceived = false;
+
+      const handleMessage = async (event: MessageEvent) => {
+        if (event.origin !== window.location.origin) return;
+        if ((event.data as Record<string, unknown>)?.type !== "portone_callback") return;
+        messageReceived = true;
+        window.removeEventListener("message", handleMessage);
+        sessionStorage.removeItem("portone_phoneverify_pending");
+
+        const { imp_uid, merchant_uid: retMuid, success, error_msg } =
+          event.data as { imp_uid?: string; merchant_uid?: string; success: boolean; error_msg?: string };
+
+        if (!success || !imp_uid) {
+          setError(error_msg || "인증에 실패했습니다.");
+          setLoading(false);
+          return;
+        }
+
+        try {
+          const verified = await verifyPortone(imp_uid, retMuid ?? merchantUid);
+          setCertPhone(verified.phone);
+          setCertDone(true);
+          if (source === "naver") {
+            await confirmSocialConsentPortone(imp_uid, "naver", marketing);
+          } else {
+            await confirmKakaoConsentPortone(imp_uid, marketing);
+          }
+          router.replace("/(tabs)");
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "인증에 실패했습니다.");
+          setLoading(false);
+        }
+      };
+
+      window.addEventListener("message", handleMessage);
+
+      const popup = window.open(certUrl, "portone_cert", "width=500,height=680,scrollbars=yes,resizable=yes");
+
+      if (!popup || popup.closed) {
+        // 팝업 차단 → 동일 탭으로 이동 (callback 페이지가 처리)
+        window.removeEventListener("message", handleMessage);
+        window.location.href = certUrl;
+        return;
+      }
+
+      // 팝업 닫힘 감지
+      const checkClosed = setInterval(() => {
+        try {
+          if (popup.closed) {
+            clearInterval(checkClosed);
+            if (!messageReceived) {
+              window.removeEventListener("message", handleMessage);
+              sessionStorage.removeItem("portone_phoneverify_pending");
+              setError("인증이 취소되었습니다.");
+              setLoading(false);
+            }
+          }
+        } catch { /* cross-origin 무시 */ }
+      }, 500);
+
+      return;
+    }
+
+    /* ── 네이티브: WebBrowser ── */
+    try {
       const result = await WebBrowser.openAuthSessionAsync(certUrl, callbackUri);
 
       if (result.type === "cancel" || result.type === "dismiss") {

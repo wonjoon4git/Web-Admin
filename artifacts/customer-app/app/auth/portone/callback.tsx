@@ -2,7 +2,8 @@
  * PortOne 본인인증 콜백 페이지
  *
  * 웹 팝업 모드: window.opener 에 postMessage 전송 후 팝업 닫기
- * 동일 탭 모드: sessionStorage 의 portone_pending 로 직접 회원가입 처리
+ * 동일 탭 모드: sessionStorage 의 portone_pending(회원가입) 또는
+ *              portone_phoneverify_pending(소셜 로그인 본인인증) 로 처리
  */
 import React, { useEffect, useState } from "react";
 import { View, Text, ActivityIndicator, StyleSheet, Platform } from "react-native";
@@ -23,7 +24,7 @@ export default function PortoneCallbackScreen() {
     error_msg?: string;
   }>();
 
-  const { verifyPortone, registerWithPortone } = useAuth();
+  const { verifyPortone, registerWithPortone, confirmSocialConsentPortone, confirmKakaoConsentPortone } = useAuth();
   const [status, setStatus] = useState<Status>("loading");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -70,6 +71,35 @@ export default function PortoneCallbackScreen() {
         setTimeout(() => {
           try { window.history.back(); } catch { router.replace("/register"); }
         }, 3000);
+        return;
+      }
+
+      /* ── phone-verify 동일 탭 모드 ── */
+      const rawPhone = sessionStorage.getItem("portone_phoneverify_pending");
+      if (!raw && rawPhone) {
+        const pending = JSON.parse(rawPhone) as {
+          source: string;
+          marketing: { agreedMarketingSms: boolean; agreedMarketingEmail: boolean };
+        };
+        setStatus("registering");
+        (async () => {
+          try {
+            await verifyPortone(imp_uid, merchant_uid ?? imp_uid);
+            if (pending.source === "naver") {
+              await confirmSocialConsentPortone(imp_uid, "naver", pending.marketing);
+            } else {
+              await confirmKakaoConsentPortone(imp_uid, pending.marketing);
+            }
+            sessionStorage.removeItem("portone_phoneverify_pending");
+            setStatus("success");
+            setTimeout(() => router.replace("/(tabs)"), 1000);
+          } catch (err) {
+            sessionStorage.removeItem("portone_phoneverify_pending");
+            setStatus("error");
+            setErrorMsg(err instanceof Error ? err.message : "인증에 실패했습니다.");
+            setTimeout(() => router.replace("/auth/phone-verify"), 3000);
+          }
+        })();
         return;
       }
 

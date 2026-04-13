@@ -94,15 +94,17 @@ app.get("/api/certification", (req, res) => {
       box-shadow: 0 20px 60px rgba(0,0,0,0.15);
     }
     .logo {
-      width: 56px;
-      height: 56px;
-      background: #ECFDF5;
+      background: #2DB25E;
       border-radius: 16px;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       margin: 0 auto 20px;
-      font-size: 28px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 900;
+      color: white;
+      letter-spacing: -0.5px;
     }
     h1 { font-size: 22px; font-weight: 800; color: #111827; margin-bottom: 8px; }
     p { font-size: 14px; color: #6B7280; line-height: 1.6; margin-bottom: 32px; }
@@ -133,7 +135,7 @@ app.get("/api/certification", (req, res) => {
 </head>
 <body>
   <div class="card">
-    <div class="logo">✂️</div>
+    <div class="logo">수선집</div>
     <h1>수선집 본인인증</h1>
     <p>다날을 통해 본인인증을 진행합니다.<br>잠시만 기다려주세요.</p>
     <div class="spinner" id="spinner"></div>
