@@ -160,12 +160,15 @@ export default function RegisterScreen() {
       }
 
       const url         = new URL(result.url);
-      const successFlag = url.searchParams.get("success");
+      // PortOne m_redirect_url 리디렉트 시 imp_success, JS 콜백 시 success 파라미터 사용
+      const successFlag = url.searchParams.get("imp_success") || url.searchParams.get("success");
       const returnedImpUid = url.searchParams.get("imp_uid");
       const returnedMerchantUid = url.searchParams.get("merchant_uid");
       const errMsg      = url.searchParams.get("error_msg");
 
-      if (successFlag !== "true" || !returnedImpUid) {
+      // imp_uid 가 있으면 성공으로 간주 (일부 PortOne 환경에서 success 파라미터 없음)
+      const isSuccess = successFlag === "true" || (!!returnedImpUid && successFlag !== "false");
+      if (!isSuccess || !returnedImpUid) {
         setCertError(decodeURIComponent(errMsg ?? "") || "인증에 실패했습니다.");
         return;
       }

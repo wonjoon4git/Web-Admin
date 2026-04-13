@@ -176,6 +176,7 @@ app.get("/api/certification", (req, res) => {
           merchant_uid: MERCHANT_UID,
           company: '수선집',
           popup: false,
+          m_redirect_url: CALLBACK_URI,
         }, function(rsp) {
           if (rsp.success) {
             updateStatus('인증 완료! 잠시만 기다려주세요...');
