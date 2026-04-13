@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { signToken } from "../../middleware/jwt";
 import { sendOtpViaDanal, isDanalConfigured } from "../../lib/danal-sms";
+import { verifyCertification, isPortOneConfigured } from "../../lib/portone";
 
 const KAKAO_REST_API_KEY =
   process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY ?? process.env.KAKAO_REST_API_KEY ?? "";
@@ -48,6 +49,24 @@ function _consumePhoneOtpVerified(phone: string): boolean {
   const exp = _otpVerifiedPhones.get(phone);
   _otpVerifiedPhones.delete(phone);
   return exp !== undefined && Date.now() <= exp;
+}
+
+/* ─── PortOne 본인인증 완료 추적 (imp_uid → phone + name) ─── */
+const _portoneVerified = new Map<string, { phone: string; name: string; expiresAt: number }>();
+
+export function markPortoneVerified(impUid: string, phone: string, name: string): void {
+  if (_portoneVerified.size > 500) {
+    const now = Date.now();
+    for (const [k, v] of _portoneVerified) if (now > v.expiresAt) _portoneVerified.delete(k);
+  }
+  _portoneVerified.set(impUid, { phone, name, expiresAt: Date.now() + 10 * 60 * 1000 });
+}
+
+function _consumePortoneVerified(impUid: string): { phone: string; name: string } | null {
+  const data = _portoneVerified.get(impUid);
+  _portoneVerified.delete(impUid);
+  if (!data || Date.now() > data.expiresAt) return null;
+  return { phone: data.phone, name: data.name };
 }
 
 const KAKAO_CALLBACK_PATH = "/customer-app/auth/kakao/callback";
@@ -112,7 +131,7 @@ const router = Router();
 
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password, phone, agreedToPrivacy, agreedMarketingSms, agreedMarketingEmail } = req.body;
+    const { name, email, password, phone, imp_uid, agreedToPrivacy, agreedMarketingSms, agreedMarketingEmail } = req.body;
     if (!name || !email || !password) {
       return void res.status(400).json({ error: "이름, 이메일, 비밀번호는 필수입니다." });
     }
@@ -120,16 +139,33 @@ router.post("/register", async (req, res) => {
       return void res.status(400).json({ error: "개인정보 처리방침에 동의해야 합니다." });
     }
 
+    let verifiedPhone: string | null = phone ?? null;
+
+    if (imp_uid) {
+      const portoneData = _consumePortoneVerified(imp_uid);
+      if (!portoneData) {
+        return void res.status(400).json({ error: "본인인증이 만료되었거나 유효하지 않습니다. 다시 인증해주세요." });
+      }
+      verifiedPhone = portoneData.phone;
+    }
+
     const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email));
     if (existing) {
       return void res.status(409).json({ error: "이미 등록된 이메일입니다." });
+    }
+
+    if (verifiedPhone) {
+      const [phoneExisting] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.phone, verifiedPhone));
+      if (phoneExisting) {
+        return void res.status(409).json({ error: "이미 등록된 전화번호입니다." });
+      }
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
     const [user] = await db.insert(usersTable).values({
       name,
       email,
-      phone: phone ?? null,
+      phone: verifiedPhone,
       passwordHash,
       loginMethod: "이메일",
       hasPassword: true,
@@ -145,6 +181,54 @@ router.post("/register", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "서버 오류" });
+  }
+});
+
+/* ─── POST /portone/verify: 아임포트 본인인증 검증 ─── */
+router.post("/portone/verify", async (req, res) => {
+  try {
+    const { imp_uid, merchant_uid } = req.body as { imp_uid?: string; merchant_uid?: string };
+    if (!imp_uid) {
+      return void res.status(400).json({ error: "imp_uid가 필요합니다." });
+    }
+
+    const isDevMode = process.env.NODE_ENV !== "production";
+    const isTestUid = imp_uid.startsWith("test_") || imp_uid.startsWith("mock_");
+
+    if (!isPortOneConfigured() || (isDevMode && isTestUid)) {
+      if (isDevMode) {
+        const mockPhone = "01000000000";
+        const mockName  = "테스트사용자";
+        markPortoneVerified(imp_uid, mockPhone, mockName);
+        return void res.json({ success: true, phone: mockPhone, name: mockName, _dev: true });
+      }
+      return void res.status(503).json({ error: "본인인증 서비스를 사용할 수 없습니다." });
+    }
+
+    const cert = await verifyCertification(imp_uid);
+
+    if (merchant_uid && cert.merchant_uid !== merchant_uid) {
+      return void res.status(400).json({ error: "인증 정보가 일치하지 않습니다." });
+    }
+
+    const phone = cert.phone.replace(/[^0-9]/g, "");
+
+    const [phoneExisting] = await db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.phone, phone));
+    if (phoneExisting) {
+      return void res.status(409).json({ error: "이미 가입된 전화번호입니다." });
+    }
+
+    markPortoneVerified(imp_uid, phone, cert.name);
+
+    return void res.json({ success: true, phone, name: cert.name });
+  } catch (err) {
+    console.error("[portone/verify]", err);
+    return void res.status(400).json({
+      error: err instanceof Error ? err.message : "본인인증 검증에 실패했습니다.",
+    });
   }
 });
 
@@ -334,8 +418,8 @@ router.post("/kakao", async (req, res) => {
 
 router.post("/kakao/confirm", async (req, res) => {
   try {
-    const { tempToken, agreedToPrivacy, phone, agreedMarketingSms, agreedMarketingEmail } = req.body as {
-      tempToken: string; agreedToPrivacy: boolean; phone?: string;
+    const { tempToken, agreedToPrivacy, phone, imp_uid, agreedMarketingSms, agreedMarketingEmail } = req.body as {
+      tempToken: string; agreedToPrivacy: boolean; phone?: string; imp_uid?: string;
       agreedMarketingSms?: boolean; agreedMarketingEmail?: boolean;
     };
     if (!tempToken) {
@@ -357,30 +441,38 @@ router.post("/kakao/confirm", async (req, res) => {
       return void res.status(400).json({ error: "이미 사용된 인증 토큰입니다." });
     }
 
-    /* 파라미터 변조 방지: phone이 있으면 OTP 인증 완료 여부 서버 검증 */
-    if (phone) {
+    /* 파라미터 변조 방지: 전화번호 인증 검증 (OTP 또는 PortOne) */
+    let verifiedPhone: string | null = null;
+    if (imp_uid) {
+      const portoneData = _consumePortoneVerified(imp_uid);
+      if (!portoneData) {
+        return void res.status(400).json({ error: "본인인증이 만료되었거나 유효하지 않습니다. 다시 인증해주세요." });
+      }
+      verifiedPhone = portoneData.phone;
+    } else if (phone) {
       if (!_consumePhoneOtpVerified(phone)) {
         return void res.status(400).json({ error: "휴대폰 인증을 먼저 완료해주세요." });
       }
+      verifiedPhone = phone;
     }
 
     const [existing] = await db.select().from(usersTable).where(eq(usersTable.kakaoId, payload.kakaoId));
     if (existing) {
-      if (phone) {
-        await db.update(usersTable).set({ phone }).where(eq(usersTable.id, existing.id));
+      if (verifiedPhone) {
+        await db.update(usersTable).set({ phone: verifiedPhone }).where(eq(usersTable.id, existing.id));
       }
       if (payload.jti) _blacklistJti(payload.jti);
       const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
       return void res.json({
         token,
-        user: { id: existing.id, name: existing.name, email: existing.email, phone: phone ?? existing.phone },
+        user: { id: existing.id, name: existing.name, email: existing.email, phone: verifiedPhone ?? existing.phone },
       });
     }
 
     const [newUser] = await db.insert(usersTable).values({
       name: payload.name,
       email: payload.email,
-      phone: phone ?? null,
+      phone: verifiedPhone ?? null,
       loginMethod: "카카오",
       hasPassword: false,
       kakaoId: payload.kakaoId,
@@ -483,8 +575,8 @@ router.post("/naver", async (req, res) => {
 /* ─── Naver 신규 사용자 가입 확정 ─── */
 router.post("/naver/confirm", async (req, res) => {
   try {
-    const { tempToken, agreedToPrivacy, phone, agreedMarketingSms, agreedMarketingEmail } = req.body as {
-      tempToken: string; agreedToPrivacy: boolean; phone?: string;
+    const { tempToken, agreedToPrivacy, phone, imp_uid, agreedMarketingSms, agreedMarketingEmail } = req.body as {
+      tempToken: string; agreedToPrivacy: boolean; phone?: string; imp_uid?: string;
       agreedMarketingSms?: boolean; agreedMarketingEmail?: boolean;
     };
     if (!tempToken || !agreedToPrivacy) {
@@ -503,11 +595,19 @@ router.post("/naver/confirm", async (req, res) => {
       return void res.status(400).json({ error: "이미 사용된 인증 토큰입니다." });
     }
 
-    /* 파라미터 변조 방지: phone이 있으면 OTP 인증 완료 여부 서버 검증 */
-    if (phone) {
+    /* 파라미터 변조 방지: 전화번호 인증 검증 (OTP 또는 PortOne) */
+    let verifiedPhone: string | null = null;
+    if (imp_uid) {
+      const portoneData = _consumePortoneVerified(imp_uid);
+      if (!portoneData) {
+        return void res.status(400).json({ error: "본인인증이 만료되었거나 유효하지 않습니다. 다시 인증해주세요." });
+      }
+      verifiedPhone = portoneData.phone;
+    } else if (phone) {
       if (!_consumePhoneOtpVerified(phone)) {
         return void res.status(400).json({ error: "휴대폰 인증을 먼저 완료해주세요." });
       }
+      verifiedPhone = phone;
     }
 
     const isNaver = payload.kakaoId.startsWith("naver:");
@@ -519,19 +619,19 @@ router.post("/naver/confirm", async (req, res) => {
 
     const [existing] = await db.select().from(usersTable).where(whereClause);
     if (existing) {
-      if (phone) await db.update(usersTable).set({ phone }).where(eq(usersTable.id, existing.id));
+      if (verifiedPhone) await db.update(usersTable).set({ phone: verifiedPhone }).where(eq(usersTable.id, existing.id));
       if (payload.jti) _blacklistJti(payload.jti);
       const token = signToken({ id: existing.id, role: "user", email: existing.email ?? "" });
       return void res.json({
         token,
-        user: { id: existing.id, name: existing.name, email: existing.email, phone: phone ?? existing.phone },
+        user: { id: existing.id, name: existing.name, email: existing.email, phone: verifiedPhone ?? existing.phone },
       });
     }
 
     const [newUser] = await db.insert(usersTable).values({
       name: payload.name,
       email: payload.email,
-      phone: phone ?? null,
+      phone: verifiedPhone ?? null,
       loginMethod: isNaver ? "네이버" : "카카오",
       hasPassword: false,
       agreedMarketingSms: !!agreedMarketingSms,
