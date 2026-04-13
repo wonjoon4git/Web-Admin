@@ -74,6 +74,15 @@ export default function PortoneCallbackScreen() {
         return;
       }
 
+      /* ── 회원가입 전화번호 인증 동일 탭 모드 ── */
+      const rawRegCert = sessionStorage.getItem("portone_register_cert_pending");
+      if (!raw && rawRegCert) {
+        sessionStorage.setItem("portone_register_cert_result", JSON.stringify({ imp_uid, merchant_uid }));
+        sessionStorage.removeItem("portone_register_cert_pending");
+        router.replace("/register");
+        return;
+      }
+
       /* ── phone-verify 동일 탭 모드 ── */
       const rawPhone = sessionStorage.getItem("portone_phoneverify_pending");
       if (!raw && rawPhone) {

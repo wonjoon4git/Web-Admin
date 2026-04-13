@@ -24,7 +24,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, phone?: string, marketing?: MarketingConsent) => Promise<void>;
-  registerWithPortone: (name: string, email: string, password: string, imp_uid: string, marketing?: MarketingConsent) => Promise<void>;
+  registerWithPortone: (name: string, email: string, password: string, imp_uid: string, marketing?: MarketingConsent, phone?: string) => Promise<void>;
   loginWithKakaoCode: (code: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
   loginWithNaverCode: (code: string, state: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
   confirmSocialConsent: (phone: string, source: "kakao" | "naver", marketing?: MarketingConsent) => Promise<void>;
@@ -96,11 +96,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await _saveAuth(data.token, data.user);
   }, [_saveAuth]);
 
-  const registerWithPortone = useCallback(async (name: string, email: string, password: string, imp_uid: string, marketing?: MarketingConsent) => {
+  const registerWithPortone = useCallback(async (name: string, email: string, password: string, imp_uid: string, marketing?: MarketingConsent, phone?: string) => {
     const data = await apiFetch<{ token: string; user: UserData }>("/auth/register", {
       method: "POST",
       body: JSON.stringify({
-        name, email, password, imp_uid,
+        name, email, password, imp_uid, phone,
         agreedToPrivacy: true,
         agreedMarketingSms: marketing?.agreedMarketingSms ?? false,
         agreedMarketingEmail: marketing?.agreedMarketingEmail ?? false,

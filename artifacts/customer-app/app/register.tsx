@@ -1,12 +1,15 @@
 /**
- * 이용자 회원가입 — 3단계 단일 페이지
+ * 이용자 회원가입 — 2단계 단일 페이지
  *
- * step: "info" → "terms" → "cert" (PortOne 본인인증)
+ * step: "info" → "terms"
  *
- * Desktop : 좌측 브랜드 패널 + 우측 카드
- * Mobile  : AuthCard 기반 단일 화면, 뒤로가기로 단계 이동
+ * info 스텝: 이름 / 전화번호(+다날 인증) / 이메일(중복확인) / 비밀번호
+ * terms 스텝: 약관 동의 후 바로 회원가입
+ *
+ * Desktop: 좌측 브랜드 패널 + 우측 카드
+ * Mobile:  AuthCard 기반 단일 화면, 뒤로가기로 단계 이동
  */
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View, Text, TextInput, StyleSheet, Pressable,
   Platform, ActivityIndicator, ScrollView,
@@ -40,6 +43,12 @@ type TermKey = typeof TERMS[number]["key"];
 
 /* ─────────── Validation ─────────── */
 const validateName   = (v: string) => v.trim().length === 0 ? "이름을 입력해주세요" : "";
+const validatePhone  = (v: string) => {
+  const digits = v.replace(/[^0-9]/g, "");
+  if (!digits) return "전화번호를 입력해주세요";
+  if (!/^01[016789]\d{7,8}$/.test(digits)) return "올바른 전화번호 형식이 아닙니다 (예: 010-0000-0000)";
+  return "";
+};
 const validateEmail  = (v: string) => {
   if (!v.trim()) return "이메일을 입력해주세요";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) return "올바른 이메일 형식이 아닙니다";
@@ -69,48 +78,36 @@ export default function RegisterScreen() {
   const { isDesktop } = useResponsive();
   const { verifyPortone, registerWithPortone } = useAuth();
 
-  type Step = "info" | "terms" | "cert";
+  type Step = "info" | "terms";
   const [step, setStep] = useState<Step>("info");
 
   /* ── step 1: info ── */
   const [name,            setName]            = useState("");
+  const [phone,           setPhone]           = useState("");
   const [email,           setEmail]           = useState("");
   const [password,        setPassword]        = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPw,          setShowPw]          = useState(false);
   const [showConfirm,     setShowConfirm]     = useState(false);
   const [touched, setTouched] = useState({
-    name: false, email: false, password: false, confirmPassword: false,
+    name: false, phone: false, email: false, password: false, confirmPassword: false,
   });
   const touch = (f: keyof typeof touched) =>
     setTouched(p => ({ ...p, [f]: true }));
 
   /* 이메일 중복확인 상태 */
-  const [emailAvailable, setEmailAvailable] = useState(false);   // 확인 완료 + 사용 가능
-  const [emailTaken,     setEmailTaken]     = useState(false);   // 이미 가입됨
-  const [emailCheckErr,  setEmailCheckErr]  = useState(false);   // API 오류
-  const [checkingEmail,  setCheckingEmail]  = useState(false);   // 확인 중
-
-  /* 이메일 포맷 유효성 (중복확인 버튼 활성화 여부용) */
+  const [emailAvailable, setEmailAvailable] = useState(false);
+  const [emailTaken,     setEmailTaken]     = useState(false);
+  const [emailCheckErr,  setEmailCheckErr]  = useState(false);
+  const [checkingEmail,  setCheckingEmail]  = useState(false);
   const emailFormatOk = !validateEmail(email);
 
-  const errors = {
-    name:            validateName(name),
-    email:           emailTaken
-      ? "이미 가입된 이메일입니다."
-      : emailCheckErr
-      ? "이메일 확인 중 오류가 발생했습니다. 다시 시도해주세요."
-      : validateEmail(email),
-    password:        validatePw(password),
-    confirmPassword: validateConfirm(confirmPassword, password),
-  };
-  /* 다음 단계로 가려면 중복확인 완료(사용 가능) 상태가 필요 */
-  const isInfoValid =
-    !errors.name &&
-    !errors.email &&
-    emailAvailable &&
-    !errors.password &&
-    !errors.confirmPassword;
+  /* 전화번호 인증 상태 */
+  const [phoneVerified,  setPhoneVerified]  = useState(false);
+  const [phoneCertError, setPhoneCertError] = useState("");
+  const [phoneImpUid,    setPhoneImpUid]    = useState<string | null>(null);
+  const [certLoading,    setCertLoading]    = useState(false);
+  const phoneFormatOk = !validatePhone(phone);
 
   /* ── step 2: terms ── */
   const [checked, setChecked] = useState<Record<TermKey, boolean>>({
@@ -119,33 +116,65 @@ export default function RegisterScreen() {
   });
   const allRequired = TERMS.filter(t => t.required).every(t => checked[t.key]);
   const allChecked  = TERMS.every(t => checked[t.key]);
-  const toggleAll = () => {
-    const next = !allChecked;
-    const upd  = {} as Record<TermKey, boolean>;
-    TERMS.forEach(t => { upd[t.key] = next; });
-    setChecked(upd);
-  };
-  const openUrl = async (url: string) => {
-    if (url.startsWith("/")) { router.push(url as any); return; }
-    if (Platform.OS === "web") { window.open(url, "_blank"); }
-    else { await WebBrowser.openBrowserAsync(url); }
-  };
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [termsError,    setTermsError]    = useState("");
 
-  /* ── step 3: certification ── */
-  const [certLoading, setCertLoading] = useState(false);
-  const [certError,   setCertError]   = useState("");
-  const [certDone,    setCertDone]    = useState(false);
-  const [impUid,      setImpUid]      = useState<string | null>(null);
-  const [certPhone,   setCertPhone]   = useState<string>("");
+  /* ── Validation ── */
+  const errors = {
+    name:            validateName(name),
+    phone:           validatePhone(phone),
+    email:           emailTaken
+      ? "이미 가입된 이메일입니다."
+      : emailCheckErr
+      ? "이메일 확인 중 오류가 발생했습니다. 다시 시도해주세요."
+      : validateEmail(email),
+    password:        validatePw(password),
+    confirmPassword: validateConfirm(confirmPassword, password),
+  };
+  const isInfoValid =
+    !errors.name &&
+    phoneVerified &&
+    !errors.email &&
+    emailAvailable &&
+    !errors.password &&
+    !errors.confirmPassword;
+
+  /* ── 팝업차단 폴백: 페이지 복귀 시 sessionStorage에서 인증 결과 복원 ── */
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const raw = sessionStorage.getItem("portone_register_cert_result");
+    const pending = sessionStorage.getItem("portone_register_cert_pending");
+    if (raw && pending) {
+      try {
+        const result = JSON.parse(raw) as { imp_uid: string; merchant_uid: string };
+        const saved = JSON.parse(pending) as {
+          name: string; phone: string; email: string; password: string; merchantUid: string;
+        };
+        sessionStorage.removeItem("portone_register_cert_result");
+        sessionStorage.removeItem("portone_register_cert_pending");
+        setName(saved.name);
+        setPhone(saved.phone);
+        setEmail(saved.email);
+        setPassword(saved.password);
+        setConfirmPassword(saved.password);
+        setEmailAvailable(true);
+        setPhoneImpUid(result.imp_uid);
+        setPhoneVerified(true);
+        setTouched({ name: true, phone: true, email: true, password: true, confirmPassword: true });
+      } catch {
+        sessionStorage.removeItem("portone_register_cert_result");
+        sessionStorage.removeItem("portone_register_cert_pending");
+      }
+    }
+  }, []);
 
   /* ── navigation ── */
   const goBack = () => {
     if (step === "info")  { router.canGoBack() ? router.back() : router.replace("/login"); return; }
     if (step === "terms") { setStep("info"); return; }
-    if (step === "cert")  { setStep("terms"); return; }
   };
 
-  /* 중복확인 버튼 핸들러 */
+  /* ── 중복확인 버튼 핸들러 ── */
   const handleCheckEmail = async () => {
     setEmailAvailable(false);
     setEmailTaken(false);
@@ -169,36 +198,57 @@ export default function RegisterScreen() {
   };
 
   const handleInfoNext = () => {
-    setTouched({ name: true, email: true, password: true, confirmPassword: true });
+    setTouched({ name: true, phone: true, email: true, password: true, confirmPassword: true });
     if (!isInfoValid) return;
     setStep("terms");
   };
 
-  const handleTermsNext = () => {
-    if (!allRequired) return;
-    setStep("cert");
+  const handleTermsNext = async () => {
+    if (!allRequired || !phoneVerified || !phoneImpUid || isRegistering) return;
+    setIsRegistering(true);
+    setTermsError("");
+    try {
+      const marketing = {
+        agreedMarketingSms:   checked.smsMarketing,
+        agreedMarketingEmail: checked.emailMarketing,
+      };
+      await registerWithPortone(
+        name.trim(), email.trim(), password, phoneImpUid, marketing,
+        phone.replace(/[^0-9]/g, ""),
+      );
+      router.replace("/(tabs)");
+    } catch (err) {
+      setTermsError(err instanceof Error ? err.message : "회원가입에 실패했습니다.");
+      setIsRegistering(false);
+    }
   };
 
-  /* ── PortOne 인증 완료 처리 (imp_uid 수신 후 공통 로직) ── */
-  const completeCert = async (
-    returnedImpUid: string,
-    returnedMerchantUid: string,
-    regName: string,
-    regEmail: string,
-    regPassword: string,
-    regMarketing: { agreedMarketingSms: boolean; agreedMarketingEmail: boolean },
-  ) => {
-    const verified = await verifyPortone(returnedImpUid, returnedMerchantUid);
-    setImpUid(returnedImpUid);
-    setCertPhone(verified.phone);
-    setCertDone(true);
-    await registerWithPortone(regName, regEmail, regPassword, returnedImpUid, regMarketing);
-    router.replace("/(tabs)");
+  const openUrl = async (url: string) => {
+    if (url.startsWith("/")) { router.push(url as any); return; }
+    if (Platform.OS === "web") { window.open(url, "_blank"); }
+    else { await WebBrowser.openBrowserAsync(url); }
+  };
+
+  const toggleAll = () => {
+    const next = !allChecked;
+    const upd  = {} as Record<TermKey, boolean>;
+    TERMS.forEach(t => { upd[t.key] = next; });
+    setChecked(upd);
+  };
+
+  /* ── PortOne 인증 완료 처리 ── */
+  const completeCert = async (returnedImpUid: string, returnedMerchantUid: string) => {
+    await verifyPortone(returnedImpUid, returnedMerchantUid);
+    setPhoneImpUid(returnedImpUid);
+    setPhoneVerified(true);
+    setPhoneCertError("");
   };
 
   /* ── PortOne 인증 시작 ── */
   const handleStartCert = async () => {
-    setCertError("");
+    setTouched(p => ({ ...p, phone: true }));
+    if (!phoneFormatOk) return;
+    setPhoneCertError("");
     setCertLoading(true);
 
     const merchantUid = `suseonzip_cert_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -206,22 +256,8 @@ export default function RegisterScreen() {
     const origin      = getOrigin();
     const certUrl     = `${origin}/api/certification?merchant_uid=${encodeURIComponent(merchantUid)}&callback_uri=${encodeURIComponent(callbackUri)}`;
 
-    const regName     = name.trim();
-    const regEmail    = email.trim();
-    const regPassword = password;
-    const regMarketing = {
-      agreedMarketingSms:   checked.smsMarketing,
-      agreedMarketingEmail: checked.emailMarketing,
-    };
-
     /* ── 웹: window.open + postMessage ── */
     if (Platform.OS === "web") {
-      // sessionStorage에 회원가입 데이터 저장 (팝업 차단 시 callback 페이지가 사용)
-      sessionStorage.setItem("portone_pending", JSON.stringify({
-        name: regName, email: regEmail, password: regPassword,
-        marketing: regMarketing, merchantUid,
-      }));
-
       let messageReceived = false;
 
       const handleMessage = async (event: MessageEvent) => {
@@ -229,21 +265,21 @@ export default function RegisterScreen() {
         if ((event.data as Record<string, unknown>)?.type !== "portone_callback") return;
         messageReceived = true;
         window.removeEventListener("message", handleMessage);
-        sessionStorage.removeItem("portone_pending");
 
         const { imp_uid, merchant_uid: retMuid, success, error_msg } =
           event.data as { imp_uid?: string; merchant_uid?: string; success: boolean; error_msg?: string };
 
         if (!success || !imp_uid) {
-          setCertError(error_msg || "인증에 실패했습니다.");
+          setPhoneCertError(error_msg || "인증에 실패했습니다.");
           setCertLoading(false);
           return;
         }
 
         try {
-          await completeCert(imp_uid, retMuid ?? merchantUid, regName, regEmail, regPassword, regMarketing);
+          await completeCert(imp_uid, retMuid ?? merchantUid);
         } catch (err) {
-          setCertError(err instanceof Error ? err.message : "인증에 실패했습니다.");
+          setPhoneCertError(err instanceof Error ? err.message : "인증에 실패했습니다.");
+        } finally {
           setCertLoading(false);
         }
       };
@@ -253,30 +289,29 @@ export default function RegisterScreen() {
       const popup = window.open(certUrl, "portone_cert", "width=500,height=680,scrollbars=yes,resizable=yes");
 
       if (!popup || popup.closed) {
-        // 팝업 차단됨 → 직접 이동 (callback 페이지가 sessionStorage로 처리)
         window.removeEventListener("message", handleMessage);
+        /* 팝업 차단 → sessionStorage에 폼 데이터 저장 후 동일 탭 이동 */
+        sessionStorage.setItem("portone_register_cert_pending", JSON.stringify({
+          name: name.trim(), phone, email: email.trim(), password, merchantUid,
+        }));
         window.location.href = certUrl;
-        return; // 페이지가 이동하므로 loading false 불필요
+        return;
       }
 
-      // 팝업 닫힘 감지
       const checkClosed = setInterval(() => {
         try {
           if (popup.closed) {
             clearInterval(checkClosed);
             if (!messageReceived) {
               window.removeEventListener("message", handleMessage);
-              sessionStorage.removeItem("portone_pending");
-              setCertError("인증이 취소되었습니다.");
+              setPhoneCertError("인증이 취소되었습니다.");
               setCertLoading(false);
             }
           }
-        } catch {
-          // cross-origin 에러 무시
-        }
+        } catch { /* cross-origin 에러 무시 */ }
       }, 500);
 
-      return; // 나머지는 handleMessage에서 처리
+      return;
     }
 
     /* ── 네이티브: WebBrowser ── */
@@ -284,29 +319,29 @@ export default function RegisterScreen() {
       const result = await WebBrowser.openAuthSessionAsync(certUrl, callbackUri);
 
       if (result.type === "cancel" || result.type === "dismiss") {
-        setCertError("인증이 취소되었습니다.");
+        setPhoneCertError("인증이 취소되었습니다.");
         return;
       }
       if (result.type !== "success") {
-        setCertError("인증에 실패했습니다. 다시 시도해주세요.");
+        setPhoneCertError("인증에 실패했습니다. 다시 시도해주세요.");
         return;
       }
 
-      const url             = new URL(result.url);
-      const successFlag     = url.searchParams.get("imp_success") || url.searchParams.get("success");
-      const returnedImpUid  = url.searchParams.get("imp_uid");
-      const retMuid         = url.searchParams.get("merchant_uid");
-      const errMsg          = url.searchParams.get("error_msg");
+      const url            = new URL(result.url);
+      const successFlag    = url.searchParams.get("imp_success") || url.searchParams.get("success");
+      const returnedImpUid = url.searchParams.get("imp_uid");
+      const retMuid        = url.searchParams.get("merchant_uid");
+      const errMsg         = url.searchParams.get("error_msg");
 
       const isSuccess = successFlag === "true" || (!!returnedImpUid && successFlag !== "false");
       if (!isSuccess || !returnedImpUid) {
-        setCertError(decodeURIComponent(errMsg ?? "") || "인증에 실패했습니다.");
+        setPhoneCertError(decodeURIComponent(errMsg ?? "") || "인증에 실패했습니다.");
         return;
       }
 
-      await completeCert(returnedImpUid, retMuid ?? merchantUid, regName, regEmail, regPassword, regMarketing);
+      await completeCert(returnedImpUid, retMuid ?? merchantUid);
     } catch (err) {
-      setCertError(err instanceof Error ? err.message : "인증에 실패했습니다. 다시 시도해주세요.");
+      setPhoneCertError(err instanceof Error ? err.message : "인증에 실패했습니다. 다시 시도해주세요.");
     } finally {
       setCertLoading(false);
     }
@@ -320,6 +355,7 @@ export default function RegisterScreen() {
       {!isDesktop && <Text style={s.title}>회원가입</Text>}
       {!isDesktop && <Text style={s.subtitle}>수선집에 오신 것을 환영합니다</Text>}
       <View style={s.form}>
+        {/* 이름 */}
         <View style={s.fieldGroup}>
           <Text style={s.fieldLabel}>이름</Text>
           <TextInput
@@ -334,6 +370,68 @@ export default function RegisterScreen() {
           {touched.name && errors.name ? <ErrRow msg={errors.name} /> : null}
         </View>
 
+        {/* 전화번호 + 인증하기 */}
+        <View style={s.fieldGroup}>
+          <Text style={s.fieldLabel}>전화번호</Text>
+          <View style={s.emailRow}>
+            <TextInput
+              style={[
+                s.input,
+                s.emailInput,
+                touched.phone && errors.phone && !phoneVerified ? s.inputError : undefined,
+                phoneVerified ? s.inputSuccess : undefined,
+              ]}
+              placeholder="010-0000-0000"
+              placeholderTextColor={C.textTertiary}
+              value={phone}
+              onChangeText={v => {
+                setPhone(v);
+                setPhoneVerified(false);
+                setPhoneCertError("");
+                setPhoneImpUid(null);
+              }}
+              onBlur={() => touch("phone")}
+              keyboardType="phone-pad"
+              textContentType="telephoneNumber"
+              editable={!certLoading && !phoneVerified}
+            />
+            <Pressable
+              style={[
+                s.checkEmailBtn,
+                !phoneFormatOk || certLoading || phoneVerified ? s.checkEmailBtnDisabled
+                  : phoneCertError                             ? s.checkEmailBtnErr
+                  : undefined,
+                phoneVerified ? s.checkEmailBtnOk : undefined,
+              ]}
+              onPress={phoneVerified ? undefined : handleStartCert}
+              disabled={!phoneFormatOk || certLoading || phoneVerified}
+            >
+              {certLoading ? (
+                <ActivityIndicator size="small" color={C.primary} />
+              ) : (
+                <Text style={[
+                  s.checkEmailText,
+                  !phoneFormatOk || certLoading ? s.checkEmailTextDisabled
+                    : phoneVerified             ? s.checkEmailTextOk
+                    : phoneCertError            ? s.checkEmailTextErr
+                    : undefined,
+                ]} numberOfLines={1}>
+                  {phoneVerified ? "인증완료" : phoneCertError ? "재시도" : "인증하기"}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+          {phoneVerified
+            ? <OkRow msg={`${phone.replace(/[^0-9]/g, "").replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")} 인증 완료`} />
+            : touched.phone && !phoneVerified && errors.phone
+            ? <ErrRow msg={errors.phone} />
+            : phoneCertError
+            ? <ErrRow msg={phoneCertError} />
+            : null
+          }
+        </View>
+
+        {/* 이메일 */}
         <View style={s.fieldGroup}>
           <Text style={s.fieldLabel}>이메일</Text>
           <View style={s.emailRow}>
@@ -362,8 +460,8 @@ export default function RegisterScreen() {
               style={[
                 s.checkEmailBtn,
                 !emailFormatOk || checkingEmail ? s.checkEmailBtnDisabled
-                  : emailAvailable            ? s.checkEmailBtnOk
-                  : emailTaken || emailCheckErr ? s.checkEmailBtnErr
+                  : emailAvailable              ? s.checkEmailBtnOk
+                  : emailTaken || emailCheckErr  ? s.checkEmailBtnErr
                   : undefined,
               ]}
               onPress={handleCheckEmail}
@@ -374,8 +472,8 @@ export default function RegisterScreen() {
               ) : (
                 <Text style={[
                   s.checkEmailText,
-                  !emailFormatOk             ? s.checkEmailTextDisabled
-                    : emailAvailable         ? s.checkEmailTextOk
+                  !emailFormatOk              ? s.checkEmailTextDisabled
+                    : emailAvailable          ? s.checkEmailTextOk
                     : emailTaken || emailCheckErr ? s.checkEmailTextErr
                     : undefined,
                 ]} numberOfLines={1}>
@@ -392,6 +490,7 @@ export default function RegisterScreen() {
           }
         </View>
 
+        {/* 비밀번호 */}
         <View style={s.fieldGroup}>
           <Text style={s.fieldLabel}>비밀번호</Text>
           <View style={s.pwWrap}>
@@ -413,6 +512,7 @@ export default function RegisterScreen() {
           {!errors.password && password.length > 0 ? <OkRow msg="사용 가능한 비밀번호입니다" /> : null}
         </View>
 
+        {/* 비밀번호 확인 */}
         <View style={s.fieldGroup}>
           <Text style={s.fieldLabel}>비밀번호 확인</Text>
           <View style={s.pwWrap}>
@@ -496,82 +596,30 @@ export default function RegisterScreen() {
   );
 
   const termsFooter = (
-    <Pressable
-      style={[s.submitBtn, !allRequired && s.submitBtnDisabled]}
-      onPress={handleTermsNext}
-      disabled={!allRequired}
-    >
-      <Text style={[s.submitText, !allRequired && { color: "#AAAAAA" }]}>다음</Text>
-    </Pressable>
-  );
-
-  /* Step 3 – Cert */
-  const certContent = (
     <>
-      {!isDesktop && <Text style={s.title}>본인인증</Text>}
-
-      <View style={s.certCard}>
-        <View style={s.certIconWrap}>
-          <Feather name="shield" size={ms(32)} color={C.primary} />
-        </View>
-        <Text style={s.certTitle}>다날 본인인증</Text>
-        <Text style={s.certDesc}>
-          안전한 서비스 이용을 위해{"\n"}휴대폰 본인인증이 필요합니다.
-        </Text>
-
-        {certDone && certPhone ? (
-          <View style={s.certSuccessBox}>
-            <Feather name="check-circle" size={ms(16)} color="#2DB25E" />
-            <Text style={s.certSuccessText}>
-              {certPhone.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")} 인증 완료
-            </Text>
-          </View>
-        ) : (
-          <View style={s.certInfoBox}>
-            <Feather name="info" size={ms(14)} color="#6B7280" />
-            <Text style={s.certInfoText}>
-              실명·휴대폰 번호로 인증합니다.{"\n"}본인 명의 휴대폰만 사용 가능합니다.
-            </Text>
-          </View>
-        )}
-      </View>
-    </>
-  );
-
-  const certFooter = (
-    <>
-      {!!certError && (
+      {!!termsError && (
         <View style={s.errorBanner}>
           <Feather name="alert-circle" size={ms(14)} color="#E53935" />
-          <Text style={s.errorBannerText}>{certError}</Text>
+          <Text style={s.errorBannerText}>{termsError}</Text>
         </View>
       )}
       <Pressable
-        style={[s.submitBtn, certLoading && s.submitBtnDisabled]}
-        onPress={handleStartCert}
-        disabled={certLoading}
+        style={[s.submitBtn, (!allRequired || isRegistering) && s.submitBtnDisabled]}
+        onPress={handleTermsNext}
+        disabled={!allRequired || isRegistering}
       >
-        {certLoading ? (
+        {isRegistering ? (
           <ActivityIndicator size="small" color="#fff" />
         ) : (
-          <View style={s.certBtnInner}>
-            <Feather name="shield" size={ms(16)} color="#fff" style={{ marginRight: hs(6) }} />
-            <Text style={s.submitText}>본인인증 시작</Text>
-          </View>
+          <Text style={[s.submitText, !allRequired && { color: "#AAAAAA" }]}>완료</Text>
         )}
       </Pressable>
     </>
   );
 
   /* ─── Pick content for current step ─── */
-  const content = step === "info"  ? infoContent
-               : step === "terms" ? termsContent
-               :                    certContent;
-
-  const footer  = step === "info"  ? infoFooter
-               : step === "terms" ? termsFooter
-               :                    certFooter;
-
+  const content = step === "info" ? infoContent : termsContent;
+  const footer  = step === "info" ? infoFooter  : termsFooter;
   const backIcon = step === "info" ? "x" : "chevron-left";
 
   /* ─────────────────────────── Desktop layout ─────────────────────────── */
@@ -592,9 +640,8 @@ export default function RegisterScreen() {
             <Text style={d.taglineSub}>가방, 시계, 의류, 신발까지 전문가에게 간편하게 맡기세요.</Text>
             <View style={d.featureList}>
               {[
-                { icon: "edit-3" as const,      label: "정보 입력",  desc: "이름·이메일·비밀번호를 입력하세요" },
+                { icon: "edit-3" as const,      label: "정보 입력",  desc: "이름·전화번호 인증·이메일·비밀번호를 입력하세요" },
                 { icon: "check-square" as const, label: "약관 동의",  desc: "서비스 이용에 필요한 약관에 동의하세요" },
-                { icon: "shield" as const,       label: "본인인증",   desc: "다날을 통해 안전하게 본인 확인합니다" },
               ].map(f => (
                 <View key={f.label} style={d.featureItem}>
                   <View style={d.featureIconWrap}>
@@ -626,14 +673,12 @@ export default function RegisterScreen() {
                 <Text style={d.cardBadgeText}>이용자 가입</Text>
               </View>
               <Text style={d.formTitle}>
-                {step === "info"  ? "회원가입"
-               : step === "terms" ? "약관 동의"
-               :                    "본인인증"}
+                {step === "info" ? "회원가입" : "약관 동의"}
               </Text>
               <Text style={d.formSubtitle}>
-                {step === "info"  ? "수선집에 오신 것을 환영합니다"
-               : step === "terms" ? "서비스 이용에 필요한 약관에 동의해주세요"
-               :                    "다날을 통해 본인 확인을 진행합니다"}
+                {step === "info"
+                  ? "수선집에 오신 것을 환영합니다"
+                  : "서비스 이용에 필요한 약관에 동의해주세요"}
               </Text>
 
               <StepDots current={step} />
@@ -665,9 +710,9 @@ export default function RegisterScreen() {
   );
 }
 
-/* ── Step dots ── */
-function StepDots({ current }: { current: "info" | "terms" | "cert" }) {
-  const steps: Array<"info" | "terms" | "cert"> = ["info", "terms", "cert"];
+/* ── Step dots (2 steps) ── */
+function StepDots({ current }: { current: "info" | "terms" }) {
+  const steps: Array<"info" | "terms"> = ["info", "terms"];
   return (
     <View style={d.stepDots}>
       {steps.map(s => (
@@ -714,7 +759,6 @@ const s = StyleSheet.create({
   input:       { borderWidth: 1, borderColor: "#E0E0E0", borderRadius: hs(10), paddingHorizontal: hs(14), paddingVertical: vs(14), fontSize: ms(15), color: C.text, backgroundColor: "#FAFAFA" },
   inputError:  { borderColor: "#E53935", backgroundColor: "#FFF5F5" },
   inputSuccess:{ borderColor: "#2DB25E", backgroundColor: "#F0FDF4" },
-  /* email field with inline check button */
   emailRow:    { flexDirection: "row", gap: 8, alignItems: "stretch" },
   emailInput:  { flex: 1 },
   checkEmailBtn: {
@@ -747,15 +791,6 @@ const s = StyleSheet.create({
   required:    { color: C.primary, fontSize: ms(12) },
   optional:    { color: C.textTertiary, fontSize: ms(12) },
   viewBtn:     { padding: hs(4) },
-  certCard:    { backgroundColor: "#F9FAFB", borderRadius: hs(16), padding: hs(24), alignItems: "center", marginVertical: vs(8) },
-  certIconWrap:{ width: ms(64), height: ms(64), borderRadius: ms(32), backgroundColor: "#ECFDF5", alignItems: "center", justifyContent: "center", marginBottom: vs(16) },
-  certTitle:   { fontSize: ms(18), fontWeight: "700", color: C.text, marginBottom: vs(8) },
-  certDesc:    { fontSize: ms(13), color: C.textSecondary, textAlign: "center", lineHeight: ms(20), marginBottom: vs(16) },
-  certInfoBox: { flexDirection: "row", alignItems: "flex-start", gap: hs(8), backgroundColor: "#F3F4F6", borderRadius: hs(10), padding: hs(12), width: "100%" },
-  certInfoText:{ flex: 1, fontSize: ms(12), color: "#6B7280", lineHeight: ms(18) },
-  certSuccessBox:{ flexDirection: "row", alignItems: "center", gap: hs(8), backgroundColor: "#ECFDF5", borderRadius: hs(10), padding: hs(12), width: "100%" },
-  certSuccessText:{ flex: 1, fontSize: ms(13), color: "#2DB25E", fontWeight: "600" },
-  certBtnInner:{ flexDirection: "row", alignItems: "center" },
   errorBanner: { flexDirection: "row", alignItems: "center", gap: hs(6), backgroundColor: "#FFF5F5", borderWidth: 1, borderColor: "#FFCDD2", borderRadius: hs(8), paddingHorizontal: hs(12), paddingVertical: vs(10), marginBottom: vs(10) },
   errorBannerText: { flex: 1, fontSize: ms(13), color: "#E53935", lineHeight: ms(18) },
   submitBtn:         { height: vs(56), backgroundColor: C.primary, borderRadius: hs(12), alignItems: "center", justifyContent: "center", marginBottom: vs(12) },

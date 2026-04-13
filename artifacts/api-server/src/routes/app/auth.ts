@@ -158,14 +158,14 @@ router.post("/register", async (req, res) => {
       return void res.status(400).json({ error: "개인정보 처리방침에 동의해야 합니다." });
     }
 
-    let verifiedPhone: string | null = phone ?? null;
+    let verifiedPhone: string | null = typeof phone === "string" ? phone.replace(/[^0-9]/g, "") || null : null;
 
     if (imp_uid) {
       const portoneData = _consumePortoneVerified(imp_uid);
       if (!portoneData) {
         return void res.status(400).json({ error: "본인인증이 만료되었거나 유효하지 않습니다. 다시 인증해주세요." });
       }
-      verifiedPhone = portoneData.phone;
+      verifiedPhone = portoneData.phone || verifiedPhone;
     }
 
     const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email));
