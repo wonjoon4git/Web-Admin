@@ -86,11 +86,16 @@ export default function RegisterScreen() {
     setTouched(p => ({ ...p, [f]: true }));
 
   const [emailTaken,     setEmailTaken]     = useState(false);
+  const [emailCheckErr,  setEmailCheckErr]  = useState(false);
   const [checkingEmail,  setCheckingEmail]  = useState(false);
 
   const errors = {
     name:            validateName(name),
-    email:           emailTaken ? "이미 가입된 이메일입니다." : validateEmail(email),
+    email:           emailTaken
+      ? "이미 가입된 이메일입니다."
+      : emailCheckErr
+      ? "이메일 확인 중 오류가 발생했습니다. 다시 시도해주세요."
+      : validateEmail(email),
     password:        validatePw(password),
     confirmPassword: validateConfirm(confirmPassword, password),
   };
@@ -145,8 +150,7 @@ export default function RegisterScreen() {
       setEmailTaken(false);
       setStep("terms");
     } catch {
-      // API 오류 시 그냥 다음 단계로 (회원가입 시점에 다시 체크됨)
-      setStep("terms");
+      setEmailCheckErr(true);
     } finally {
       setCheckingEmail(false);
     }
@@ -319,7 +323,7 @@ export default function RegisterScreen() {
             placeholder="이메일을 입력하세요"
             placeholderTextColor={C.textTertiary}
             value={email}
-            onChangeText={v => { setEmail(v); if (emailTaken) setEmailTaken(false); }}
+            onChangeText={v => { setEmail(v); setEmailTaken(false); setEmailCheckErr(false); }}
             onBlur={() => touch("email")}
             autoCapitalize="none"
             keyboardType="email-address"
