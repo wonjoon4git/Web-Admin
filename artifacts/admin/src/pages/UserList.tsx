@@ -19,9 +19,11 @@ const LOGIN_METHOD_STYLES: Record<string, { label: string; bg: string; color: st
 
 const LOGIN_METHODS = ["카카오", "네이버", "애플", "휴대폰", "이메일", "아이디"] as const;
 
-interface Filters { search: string; loginMethod: string; hasPassword: string; dateFrom: string; dateTo: string; }
-const EMPTY: Filters = { search: "", loginMethod: "", hasPassword: "", dateFrom: "", dateTo: "" };
+interface Filters { search: string; loginMethod: string; hasPassword: string; marketing: string; dateFrom: string; dateTo: string; }
+const EMPTY: Filters = { search: "", loginMethod: "", hasPassword: "", marketing: "", dateFrom: "", dateTo: "" };
 function activeCount(f: Filters) { return Object.values(f).filter(v => v !== "").length; }
+
+const MARKETING_LABELS: Record<string, string> = { sms: "SMS만 동의", email: "이메일만 동의", both: "SMS·이메일 둘 다 동의" };
 
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
@@ -53,6 +55,7 @@ export default function UserList() {
       if (applied.search)      p.set("search",      applied.search);
       if (applied.loginMethod) p.set("loginMethod", applied.loginMethod);
       if (applied.hasPassword) p.set("hasPassword", applied.hasPassword);
+      if (applied.marketing)   p.set("marketing",   applied.marketing);
       if (applied.dateFrom)    p.set("dateFrom",    applied.dateFrom);
       if (applied.dateTo)      p.set("dateTo",      applied.dateTo);
       const res = await fetch(`/api/users?${p}`, { credentials: "include" });
@@ -102,7 +105,7 @@ export default function UserList() {
           )}
         </div>
 
-        <div className="p-5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+        <div className="p-5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
           <div className="xl:col-span-2">
             <label className="filter-label">이름 · 이메일 · 전화번호</label>
             <div className="relative">
@@ -131,6 +134,16 @@ export default function UserList() {
           </div>
 
           <div>
+            <label className="filter-label">마케팅 수신</label>
+            <select className="filter-select w-full text-[13px]" value={draft.marketing} onChange={e => set("marketing", e.target.value)}>
+              <option value="">전체</option>
+              <option value="sms">SMS만 동의</option>
+              <option value="email">이메일만 동의</option>
+              <option value="both">SMS·이메일 둘 다</option>
+            </select>
+          </div>
+
+          <div>
             <label className="filter-label">가입일</label>
             <div className="flex gap-1.5 items-center">
               <input type="date" className="filter-input flex-1 text-[12px] px-2" value={draft.dateFrom} onChange={e => set("dateFrom", e.target.value)} />
@@ -153,6 +166,7 @@ export default function UserList() {
           {applied.search      && <FilterChip label={`검색: "${applied.search}"`}        onRemove={() => removeOne("search")} />}
           {applied.loginMethod && <FilterChip label={`로그인: ${applied.loginMethod}`}   onRemove={() => removeOne("loginMethod")} />}
           {applied.hasPassword && <FilterChip label={applied.hasPassword === "true" ? "비밀번호: 설정됨" : "비밀번호: 없음"} onRemove={() => removeOne("hasPassword")} />}
+          {applied.marketing   && <FilterChip label={`마케팅: ${MARKETING_LABELS[applied.marketing]}`} onRemove={() => removeOne("marketing")} />}
           {(applied.dateFrom || applied.dateTo) && <FilterChip label={`가입일: ${applied.dateFrom || "~"} ~ ${applied.dateTo || "~"}`} onRemove={removeDate} />}
         </div>
       )}

@@ -16,6 +16,7 @@ router.get("/", async (req, res) => {
     const hasPassword = req.query.hasPassword as string | undefined;
     const dateFrom    = req.query.dateFrom    as string | undefined;
     const dateTo      = req.query.dateTo      as string | undefined;
+    const marketing   = req.query.marketing   as string | undefined;
 
     const conditions: any[] = [];
 
@@ -31,6 +32,9 @@ router.get("/", async (req, res) => {
     if (hasPassword === "false") conditions.push(eq(usersTable.hasPassword, false));
     if (dateFrom) conditions.push(gte(usersTable.createdAt, new Date(dateFrom)));
     if (dateTo)   { const d = new Date(dateTo); d.setHours(23,59,59,999); conditions.push(lte(usersTable.createdAt, d)); }
+    if (marketing === "sms")   conditions.push(eq(usersTable.agreedMarketingSms, true));
+    if (marketing === "email") conditions.push(eq(usersTable.agreedMarketingEmail, true));
+    if (marketing === "both")  { conditions.push(eq(usersTable.agreedMarketingSms, true)); conditions.push(eq(usersTable.agreedMarketingEmail, true)); }
 
     const sortBy  = req.query.sortBy  as string | undefined;
     const sortDir = req.query.sortDir === "desc" ? "desc" : "asc";
