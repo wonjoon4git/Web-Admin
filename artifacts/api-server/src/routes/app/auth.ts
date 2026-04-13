@@ -578,17 +578,22 @@ router.post("/send-otp", async (req, res) => {
       try {
         await sendOtpViaDanal(phone, code);
         console.log(`[OTP] 다날 SMS 발송 완료 phone=${phone}`);
+        /* 운영 환경에서는 devCode 미노출 */
+        return void res.json({
+          success: true,
+          devCode: process.env.NODE_ENV !== "production" ? code : undefined,
+        });
       } catch (smsErr) {
-        otpStore.delete(phone);
         console.error("[OTP] 다날 SMS 발송 실패:", smsErr);
+        if (process.env.NODE_ENV !== "production") {
+          /* 개발 환경: 다날 실패 시 devCode fallback — 테스트 계속 가능 */
+          console.warn("[OTP] 개발 환경 fallback — 실제 SMS 미발송");
+          return void res.json({ success: true, devCode: code });
+        }
+        otpStore.delete(phone);
         const msg = smsErr instanceof Error ? smsErr.message : "SMS 발송에 실패했습니다.";
         return void res.status(500).json({ error: msg });
       }
-      /* 운영 환경에서는 devCode 미노출 */
-      return void res.json({
-        success: true,
-        devCode: process.env.NODE_ENV !== "production" ? code : undefined,
-      });
     } else {
       /* 다날 미설정 시 개발 모드 fallback */
       console.log(`[OTP DEV] phone=${phone} code=${code}`);
