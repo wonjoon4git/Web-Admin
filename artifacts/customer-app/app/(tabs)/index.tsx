@@ -362,7 +362,7 @@ export default function HomeScreen() {
                   <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
                     <Image
                       source={REPAIR_CATEGORIES[1].image}
-                      style={{ width: hs(40), height: hs(40) }}
+                      style={{ width: hs(55), height: hs(55) }}
                       resizeMode="contain"
                     />
                   </View>
@@ -375,7 +375,7 @@ export default function HomeScreen() {
                   <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
                     <Image
                       source={REPAIR_CATEGORIES[2].image}
-                      style={{ width: hs(40), height: hs(40) }}
+                      style={{ width: hs(55), height: hs(55) }}
                       resizeMode="contain"
                     />
                   </View>
