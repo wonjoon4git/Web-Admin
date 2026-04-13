@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { ms, hs, vs } from "@/lib/scale";
 import { router } from "expo-router";
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { PngIcon } from "@/components/PngIcon";
@@ -110,7 +110,7 @@ function DeskEmailForm(p: {
 function MobileSocialView(p: {
   kakaoLoading: boolean; naverLoading: boolean;
   handleKakaoLogin: () => void; handleNaverLogin: () => void;
-  goPhone: () => void; goEmail: () => void;
+  goEmail: () => void;
 }) {
   return (
     <View style={mob.btnSection}>
@@ -126,18 +126,6 @@ function MobileSocialView(p: {
           onPress={p.handleNaverLogin} disabled={p.naverLoading}
         >
           {p.naverLoading ? <ActivityIndicator size="small" color="#fff" /> : <Image source={IMG.btnNaver} style={mob.btnContent} resizeMode="contain" />}
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [mob.socialBtn, mob.borderedBtn, pressed && mob.pressed]}
-          onPress={() => Alert.alert("Apple 로그인", "현재 준비 중인 로그인 방식입니다.")}
-        >
-          <Image source={IMG.btnApple} style={mob.btnContent} resizeMode="contain" />
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [mob.socialBtn, mob.borderedBtn, pressed && mob.pressed]}
-          onPress={p.goPhone}
-        >
-          <Image source={IMG.btnPhone} style={mob.btnContent} resizeMode="contain" />
         </Pressable>
       </View>
       <Pressable style={mob.emailLink} onPress={p.goEmail}>
@@ -511,14 +499,6 @@ export default function LoginScreen() {
                     <Pressable style={[desk.socialBtn, { backgroundColor: "#03C75A" }, naverLoading && { opacity: 0.7 }]} onPress={handleNaverLogin} disabled={naverLoading}>
                       {naverLoading ? <ActivityIndicator size="small" color="#fff" /> : <><Text style={desk.naverN}>N</Text><Text style={[desk.socialBtnText, { color: "#fff" }]}>네이버로 로그인</Text></>}
                     </Pressable>
-                    <Pressable style={[desk.socialBtn, desk.borderedBtn]} onPress={() => Alert.alert("Apple 로그인", "현재 준비 중인 로그인 방식입니다.")}>
-                      <Ionicons name="logo-apple" size={18} color="#1A1A1A" />
-                      <Text style={desk.socialBtnText}>Apple로 계속하기</Text>
-                    </Pressable>
-                    <Pressable style={[desk.socialBtn, desk.borderedBtn]} onPress={goPhone}>
-                      <Feather name="phone" size={18} color="#1A1A1A" />
-                      <Text style={desk.socialBtnText}>휴대폰번호로 로그인</Text>
-                    </Pressable>
                   </View>
                   <View style={desk.dividerRow}>
                     <View style={desk.dividerLine} />
@@ -560,7 +540,6 @@ export default function LoginScreen() {
             <MobileSocialView
               kakaoLoading={kakaoLoading} naverLoading={naverLoading}
               handleKakaoLogin={handleKakaoLogin} handleNaverLogin={handleNaverLogin}
-              goPhone={goPhone}
               goEmail={() => { setErrorMsg(null); setView("email"); }}
             />
           )}

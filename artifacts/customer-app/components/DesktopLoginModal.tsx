@@ -168,19 +168,6 @@ export function DesktopLoginModal() {
                   : <Image source={IMG.btnNaver} style={styles.btnContent} resizeMode="contain" />}
               </Pressable>
 
-              <Pressable
-                style={[styles.socialBtn, styles.borderedBtn]}
-                onPress={() => Alert.alert("Apple", "현재 준비 중입니다.")}
-              >
-                <Image source={IMG.btnApple} style={styles.btnContent} resizeMode="contain" />
-              </Pressable>
-
-              <Pressable
-                style={[styles.socialBtn, styles.borderedBtn]}
-                onPress={() => Alert.alert("휴대폰", "현재 준비 중입니다.")}
-              >
-                <Image source={IMG.btnPhone} style={styles.btnContent} resizeMode="contain" />
-              </Pressable>
             </View>
 
             <Pressable style={styles.emailLink} onPress={() => setView("email")}>
