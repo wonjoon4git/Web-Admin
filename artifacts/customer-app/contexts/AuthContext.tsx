@@ -28,7 +28,7 @@ interface AuthContextType {
   loginWithNaverCode: (code: string, state: string, redirectUri: string) => Promise<{ isNewUser: boolean }>;
   confirmSocialConsent: (phone: string, source: "kakao" | "naver", marketing?: MarketingConsent) => Promise<void>;
   confirmKakaoConsent: (phone: string, marketing?: MarketingConsent) => Promise<void>;
-  sendOtp: (phone: string) => Promise<{ devCode?: string }>;
+  sendOtp: (phone: string, options?: { checkDuplicate?: boolean }) => Promise<{ devCode?: string }>;
   verifyOtp: (phone: string, code: string) => Promise<void>;
   updatePhone: (phone: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -168,10 +168,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await confirmSocialConsent(phone, "kakao", marketing);
   }, [confirmSocialConsent]);
 
-  const sendOtp = useCallback(async (phone: string): Promise<{ devCode?: string }> => {
+  const sendOtp = useCallback(async (phone: string, options?: { checkDuplicate?: boolean }): Promise<{ devCode?: string }> => {
     return apiFetch<{ success: boolean; devCode?: string }>("/auth/send-otp", {
       method: "POST",
-      body: JSON.stringify({ phone }),
+      body: JSON.stringify({ phone, checkDuplicate: options?.checkDuplicate }),
     });
   }, []);
 

@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { signToken } from "../../middleware/jwt";
+import { sendOtpViaDanal, isDanalConfigured } from "../../lib/danal-sms";
 
 const KAKAO_REST_API_KEY =
   process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY ?? process.env.KAKAO_REST_API_KEY ?? "";
@@ -553,21 +554,46 @@ router.post("/naver/confirm", async (req, res) => {
 /* ─── OTP: 발송 ─── */
 router.post("/send-otp", async (req, res) => {
   try {
-    const { phone } = req.body as { phone?: string };
+    const { phone, checkDuplicate } = req.body as { phone?: string; checkDuplicate?: boolean };
     if (!phone || !/^01[0-9]{8,9}$/.test(phone)) {
       return void res.status(400).json({ error: "유효한 휴대폰 번호를 입력해주세요." });
+    }
+
+    /* 전화번호 중복 체크 (회원가입 시 checkDuplicate=true 전달) */
+    if (checkDuplicate) {
+      const [existing] = await db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.phone, phone));
+      if (existing) {
+        return void res.status(409).json({ error: "이미 가입된 휴대폰 번호입니다." });
+      }
     }
 
     const code = generateOtp();
     otpStore.set(phone, { code, expiresAt: Date.now() + 3 * 60 * 1000 });
 
-    /* 실제 SMS 발송 서비스 연동 시 여기에 추가 */
-    console.log(`[OTP] phone=${phone} code=${code}`);
-
-    return void res.json({
-      success: true,
-      devCode: process.env.NODE_ENV !== "production" ? code : undefined,
-    });
+    if (isDanalConfigured()) {
+      /* 다날 SMS API로 실제 인증번호 발송 */
+      try {
+        await sendOtpViaDanal(phone, code);
+        console.log(`[OTP] 다날 SMS 발송 완료 phone=${phone}`);
+      } catch (smsErr) {
+        otpStore.delete(phone);
+        console.error("[OTP] 다날 SMS 발송 실패:", smsErr);
+        const msg = smsErr instanceof Error ? smsErr.message : "SMS 발송에 실패했습니다.";
+        return void res.status(500).json({ error: msg });
+      }
+      /* 운영 환경에서는 devCode 미노출 */
+      return void res.json({
+        success: true,
+        devCode: process.env.NODE_ENV !== "production" ? code : undefined,
+      });
+    } else {
+      /* 다날 미설정 시 개발 모드 fallback */
+      console.log(`[OTP DEV] phone=${phone} code=${code}`);
+      return void res.json({ success: true, devCode: code });
+    }
   } catch (err) {
     console.error("[/auth/send-otp]", err);
     return void res.status(500).json({ error: "서버 오류" });

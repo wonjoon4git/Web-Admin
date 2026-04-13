@@ -47,6 +47,13 @@ The project is structured as a pnpm workspace monorepo, enforcing a modular and 
 - **Validation**: Requests and responses are validated using Zod schemas generated from an OpenAPI specification.
 - **File Uploads**: Supports image uploads with static serving from the API server.
 
+**SMS Authentication (다날 연동)**:
+- 다날 SMS 인증 API 연동 완료 (`artifacts/api-server/src/lib/danal-sms.ts`)
+- 환경변수: `DANAL_CPID`, `DANAL_CP_PWD`, `DANAL_SENDER_NUMBER`, `DANAL_SMS_URL`
+- `DANAL_SMS_URL` 기본값: `https://sms.goni.me/` (다날 포털에서 제공하는 정확한 엔드포인트로 교체 필요)
+- 회원가입 `send-otp` 라우트: 다날 설정 시 실제 SMS 발송, 미설정 시 개발 모드 fallback
+- 전화번호 중복 체크 (`checkDuplicate: true`) 기능 추가
+
 **UI/UX Decisions**:
 - **Expert App**: Complete UI redesign implemented across 19 Figma screens. Primary color scheme changed to green (#2DB25E) for consistency with the customer app.
 - **Customer App**: Features a 5-tab bottom navigation with intuitive screens for home, map, favorites, reservations, and profile.

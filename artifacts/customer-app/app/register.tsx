@@ -170,7 +170,7 @@ export default function RegisterScreen() {
     }
     setSendError(""); setSendLoading(true);
     try {
-      const res = await sendOtp(p);
+      const res = await sendOtp(p, { checkDuplicate: true });
       setDevCode(res.devCode ?? null);
       startTimer();
       setStep("otp");
