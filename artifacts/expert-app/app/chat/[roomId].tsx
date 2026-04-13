@@ -796,7 +796,8 @@ export default function ExpertChatRoomScreen() {
           </Pressable>
         </Modal>
 
-        <Modal visible={counterModalVisible} transparent animationType="fade" onRequestClose={() => setCounterModalVisible(false)}>
+        <Modal visible={counterModalVisible} transparent animationType="slide" onRequestClose={() => setCounterModalVisible(false)}>
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
           <Pressable style={styles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
             <Pressable style={[styles.modalSheet, { maxHeight: 360 }]} onPress={e => e.stopPropagation()}>
               <View style={styles.quoteSheetHeader}>
@@ -830,6 +831,7 @@ export default function ExpertChatRoomScreen() {
               </Pressable>
             </Pressable>
           </Pressable>
+          </KeyboardAvoidingView>
         </Modal>
       </DesktopShell>
     );
@@ -1203,7 +1205,8 @@ export default function ExpertChatRoomScreen() {
       </Modal>
 
       {/* 역제안 금액 입력 모달 */}
-      <Modal visible={counterModalVisible} transparent animationType="fade" onRequestClose={() => setCounterModalVisible(false)}>
+      <Modal visible={counterModalVisible} transparent animationType="slide" onRequestClose={() => setCounterModalVisible(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <Pressable style={styles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
           <Pressable style={[styles.modalSheet, { gap: 16 }]} onPress={e => e.stopPropagation()}>
             <View style={styles.resModalHeader}>
@@ -1253,6 +1256,7 @@ export default function ExpertChatRoomScreen() {
             </Pressable>
           </Pressable>
         </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
 
       {lightboxUrl && (

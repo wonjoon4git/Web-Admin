@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -1043,7 +1044,11 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
       </Modal>
 
       {/* Counter offer modal */}
-      <Modal visible={counterModalVisible} transparent animationType="fade" onRequestClose={() => setCounterModalVisible(false)}>
+      <Modal visible={counterModalVisible} transparent animationType="slide" onRequestClose={() => setCounterModalVisible(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={{ flex: 1 }}
+        >
         <Pressable style={eStyles.modalOverlay} onPress={() => setCounterModalVisible(false)}>
           <Pressable style={[eStyles.modalSheet, { maxHeight: 360 }]} onPress={e => e.stopPropagation()}>
             <View style={eStyles.resModalHeader}>
@@ -1091,6 +1096,7 @@ export function EmbeddedChatPane({ roomId, token, baseUrl, onRoomUpdate }: Props
             </Pressable>
           </Pressable>
         </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
 
       {lightboxUrl && (
