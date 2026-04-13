@@ -451,7 +451,7 @@ export default function ChatRoomScreen() {
     }
     try {
       const data = await apiFetch<{ room: ChatRoom; messages: Message[]; pendingReview: { reservationId: number } | null }>(
-        `/chat/rooms/${chatId}/messages`,
+        `/chat/rooms/${chatId}/messages?limit=100`,
       );
       setRoom(data.room);
       setMessages(data.messages ?? []);
@@ -465,6 +465,10 @@ export default function ChatRoomScreen() {
     }
   }, [chatId, token, refreshNotif]);
 
+  /* ref로 항상 최신 fetchMessages 참조 — poll effect가 재시작되지 않도록 */
+  const fetchMessagesRef = useRef(fetchMessages);
+  useEffect(() => { fetchMessagesRef.current = fetchMessages; }, [fetchMessages]);
+
   /* ── fetch sidebar rooms ── */
   const fetchSidebarRooms = useCallback(async () => {
     if (!token) return;
@@ -474,15 +478,16 @@ export default function ChatRoomScreen() {
     } catch {}
   }, [token]);
 
-  /* ── poll messages ── */
+  /* ── poll messages — chatId 바뀔 때만 재시작 ── */
   useEffect(() => {
     setLoading(true);
     setMessages([]);
-    fetchMessages();
-    pollRef.current = setInterval(() => fetchMessages(true), POLL_MS);
+    fetchMessagesRef.current();
+    if (pollRef.current) clearInterval(pollRef.current);
+    pollRef.current = setInterval(() => fetchMessagesRef.current(true), POLL_MS);
     let cleanup: (() => void) | undefined;
     if (Platform.OS === "web" && typeof document !== "undefined") {
-      const onVisibility = () => { if (document.visibilityState === "visible") fetchMessages(true); };
+      const onVisibility = () => { if (document.visibilityState === "visible") fetchMessagesRef.current(true); };
       document.addEventListener("visibilitychange", onVisibility);
       cleanup = () => document.removeEventListener("visibilitychange", onVisibility);
     }
@@ -490,7 +495,8 @@ export default function ChatRoomScreen() {
       if (pollRef.current) clearInterval(pollRef.current);
       cleanup?.();
     };
-  }, [fetchMessages]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatId]);
 
   /* ── poll sidebar (desktop only) ── */
   useEffect(() => {

@@ -112,10 +112,11 @@ router.get("/rooms/:roomId/messages", async (req, res) => {
       .where(and(eq(chatRoomsTable.id, roomId), eq(chatRoomsTable.userId, userId)));
     if (!room) return void res.status(404).json({ error: "채팅방을 찾을 수 없습니다." });
 
-    const messages = await db.select().from(messagesTable)
+    const rows = await db.select().from(messagesTable)
       .where(eq(messagesTable.roomId, roomId))
-      .orderBy(asc(messagesTable.createdAt))
+      .orderBy(desc(messagesTable.createdAt))
       .limit(limit);
+    const messages = rows.reverse();
 
     // 읽음 처리는 명시적 PATCH /read 엔드포인트에서만 수행
 
